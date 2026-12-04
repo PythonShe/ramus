@@ -125,10 +125,10 @@ jobs:
           cd "$RUNNER_TEMP/dist"
           ls -l linux-amd64 *.AppImage
           dpkg-deb --info linux-amd64/ramus_*_amd64.deb
-          dpkg-deb --contents linux-amd64/ramus_*_amd64.deb | grep -q './opt/ramus/ramus$'
-          tar tzf linux-amd64/ramus-*-linux-amd64.tar.gz | grep -qx 'ramus'
+          grep -q './opt/ramus/ramus$' < <(dpkg-deb --contents linux-amd64/ramus_*_amd64.deb)
+          grep -qx 'ramus' < <(tar tzf linux-amd64/ramus-*-linux-amd64.tar.gz)
           rpm -qip linux-amd64/ramus-*.x86_64.rpm
-          rpm -qlp linux-amd64/ramus-*.x86_64.rpm | grep -q '/opt/ramus/ramus$'
+          grep -q '/opt/ramus/ramus$' < <(rpm -qlp linux-amd64/ramus-*.x86_64.rpm)
           chmod +x ramus-*-linux-x86_64.AppImage
           ./ramus-*-linux-x86_64.AppImage --appimage-extract >/dev/null
           test -x squashfs-root/usr/lib/ramus/ramus
