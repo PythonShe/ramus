@@ -159,7 +159,11 @@ else
 fi
 racelog=$(mktemp)
 racing=
-trap 'if [ -n "$racing" ]; then kill "$racing" 2>/dev/null || true; fi; rm -f "$racelog"; if [ -n "$ours" ]; then rm -rf "$ours"; fi' EXIT
+# logs holds what the go tests run side by side print, shown once all
+# are done; parts are their process ids, stopped if check.sh is.
+logs=$(mktemp -d)
+parts=
+trap 'for p in $racing $parts; do kill "$p" 2>/dev/null || true; done; rm -f "$racelog"; rm -rf "$logs"; if [ -n "$ours" ]; then rm -rf "$ours"; fi' EXIT
 
 # gotest is go test of the arguments after the first, printing go test's
 # usual output, its events kept in $events in a file named by the first
@@ -190,16 +194,62 @@ failures() {
 	fi
 }
 
+# part prints a -run pattern for the tests of package $1 whose place in
+# go test -list, from 0, is $2 modulo $3.
+part() {
+	listed=$(go test -list '^Test' "$1") || fail "go test -list $1 failed"
+	listed=$(pick "$listed" '^Test') || exit 1
+	[ -n "$listed" ] || fail "go test -list named no test in $1"
+	printf '%s\n' "$listed" | awk -v i="$2" -v n="$3" 'BEGIN { printf "^(" } (NR - 1) % n == i { printf "%s%s", sep, $0; sep = "|" } END { printf ")$" }'
+}
+
 # mygo is pure Go; building without cgo keeps cross-compiling working.
 # The write package takes 13 to 18 minutes on GitHub's Windows runner,
 # past go test's default timeout of ten, and grows with every test: past
 # this one, go test reports a hang.
 timeout=30m
 if [ -z "$race" ]; then
-	if ! CGO_ENABLED=0 gotest all -timeout "$timeout" ./...; then
-		failures "go test" all
-		exit 1
-	fi
+	# One go test lasts as long as its slowest package. On Windows, where
+	# a git started costs 15 times what it does on Linux, the ui's tests
+	# and the write's take ten minutes and more each, one after another
+	# (the write's call t.Setenv, which t.Parallel refuses): each runs in
+	# three parts, side by side with the rest, a process each.
+	split='ramus/internal/ui ramus/internal/git/write'
+	n=3
+	pkgs=$(go list ./...) || fail "go list failed"
+	rest=$(pick "$pkgs" -v -x -F -e ramus/internal/ui -e ramus/internal/git/write) || exit 1
+	runs=all
+	# One package a word.
+	# shellcheck disable=SC2086
+	CGO_ENABLED=0 gotest all -timeout "$timeout" $rest >"$logs/all" 2>&1 &
+	parts=$!
+	for p in $split; do
+		has "$pkgs" "$p" || fail "go list named no $p"
+		i=0
+		while [ "$i" -lt "$n" ]; do
+			run=$(part "$p" "$i" "$n") || exit 1
+			name=$(basename "$p")-$i
+			CGO_ENABLED=0 gotest "$name" -timeout "$timeout" -run "$run" "$p" >"$logs/$name" 2>&1 &
+			parts="$parts $!"
+			runs="$runs $name"
+			i=$((i + 1))
+		done
+	done
+	failed=
+	# shellcheck disable=SC2086
+	set -- $parts
+	for name in $runs; do
+		ok=1
+		wait "$1" || ok=
+		shift
+		cat "$logs/$name"
+		[ -n "$ok" ] || failed="$failed $name"
+	done
+	parts=
+	for name in $failed; do
+		failures "go test" "$name"
+	done
+	[ -z "$failed" ] || exit 1
 	exit 0
 fi
 pkgs=$(go list ./...) || fail "go list failed"
