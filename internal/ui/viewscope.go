@@ -113,6 +113,7 @@ func (a *App) leaveView(t *tab, name string) {
 	case "review":
 		t.rev.leave()
 		t.cv.leaveCount()
+		t.cv.leaveMarking()
 	case "stats":
 		ss := &t.stats
 		if ss.loading {
@@ -125,6 +126,7 @@ func (a *App) leaveView(t *tab, name string) {
 		}
 	default: // the changes view and what it shows beside the list
 		t.cv.leaveCount()
+		t.cv.leaveMarking()
 		if d := &t.cv.diff; d.loading {
 			d.key, d.loading = diffKey{}, false
 		}

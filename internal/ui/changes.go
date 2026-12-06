@@ -73,11 +73,19 @@ type changesState struct {
 	// marking are the files a Mark Resolved is reading, joined, and the
 	// repository it reads them in: a second Enter while it reads asks
 	// nothing more. A repository closed meanwhile never answers, so the
-	// guard holds only while marking.in is still the session's.
+	// guard holds only while marking.in is still the session's; nor does
+	// a read the view's leaving stopped, so leaving clears it.
 	marking struct {
 		paths string
 		in    *repo.Repository
 	}
+}
+
+// leaveMarking forgets a Mark Resolved whose reads the view's leaving
+// stopped: they are never answered, and the files are read again on the
+// next.
+func (cv *changesState) leaveMarking() {
+	cv.marking.paths, cv.marking.in = "", nil
 }
 
 // leaveCount forgets a count still running when its view is left, which

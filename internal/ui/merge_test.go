@@ -470,6 +470,36 @@ func TestMarkResolvedReadsOnce(t *testing.T) {
 	}
 }
 
+// A Mark Resolved whose read the view's leaving stopped is asked again
+// when the view is back: the read stopped never answers.
+func TestMarkResolvedAfterLeavingTheView(t *testing.T) {
+	h := newHarness(t)
+	r := conflictingRepo(h)
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.until("the repository", h.shows("No local changes"))
+	tb := h.app.current()
+	r.Run(nil, "merge", "topic")
+	h.until("the conflicts", func() bool { return hasExact(h, "a.txt") })
+	h.click("a.txt")
+	h.until("the editor", func() bool { return h.tt.HasText("Conflict 1") && !tb.merge.loading })
+	cf := &tb.cv.confirm
+
+	// The read is answered on the main thread, through the updates the
+	// harness runs only while it waits: History is shown before.
+	h.tt.Key(0, ui.KeyEnter)
+	h.click("History")
+	h.until("the history", func() bool { return tb.sel == "history" })
+	if cf.open {
+		t.Fatal("the question came after the view was left")
+	}
+	h.click("Changes")
+	h.until("the conflicts again", func() bool { return hasExact(h, "a.txt") })
+	h.click("a.txt")
+	h.tt.Key(0, ui.KeyEnter)
+	h.until("the question", func() bool { return cf.open })
+}
+
 // The merge editor emptied once nothing is left to resolve stays empty
 // when a build of what it showed lands after.
 func TestDroppedMergeStaysEmpty(t *testing.T) {
