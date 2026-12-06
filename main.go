@@ -185,6 +185,9 @@ func main() {
 		probeMark("app")
 	}
 	mygo.App.WhenReady(func() {
+		// App.Run pointed the runtime's crash output at mygo's crash.log;
+		// take it back for the report, as mygo's docs ask.
+		crash.CatchFatal()
 		if probe != "" {
 			probeMark("ready")
 		}
@@ -326,6 +329,8 @@ func runTool(req cli.Request) {
 		})
 	}
 	mygo.App.WhenReady(func() {
+		// As the app's: App.Run took the crash output for mygo's crash.log.
+		catchFatal("tool")
 		win = mygo.NewWindow(mygo.WindowOptions{
 			Title: title, Width: 1100, Height: 760, MinWidth: 640, MinHeight: 400,
 			StateKey: "tool", Content: mygoui.View(app.ToolView),

@@ -21,8 +21,7 @@ type tableState struct {
 	from settings.TableLayout
 }
 
-// chosen reports whether row is chosen: mygo paints it in the accent
-// colour with AccentText, which a cell's own colours must not fight.
+// chosen reports whether row is chosen.
 func (s *tableState) chosen(row int) bool {
 	return s.Selected != nil && *s.Selected == row
 }
@@ -46,18 +45,21 @@ func chosenInk(th *ui.Theme) ink {
 	return ink{th.AccentText, th.AccentText, th.AccentText, th.AccentText, th.AccentText}
 }
 
-// ink returns the colours for the cells of row.
+// ink returns the colours for the cells of row: AccentText only while
+// mygo paints the row in the accent, which it does while the table has
+// the focus; without it the row is grey and takes the theme's colours.
 func (s *tableState) ink(c *ui.Context, row int) ink {
-	if !s.chosen(row) {
+	if !s.chosen(row) || !s.Emphasized(c) {
 		return plainInk(c.Theme())
 	}
 	return chosenInk(c.Theme())
 }
 
 // rowInk returns the colours for the text of a list's row r, which mygo
-// paints in the accent while it is chosen, alone or among others.
+// paints in the accent while it is chosen, alone or among others, and its
+// list has the focus.
 func rowInk(r ui.ListRow) ink {
-	if r.Selected() {
+	if r.Emphasized() {
 		return chosenInk(r.Context.Theme())
 	}
 	return plainInk(r.Context.Theme())

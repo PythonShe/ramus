@@ -59,7 +59,9 @@ func TestChosenRowTextIsReadable(t *testing.T) {
 	if onAccent(h, "one")() {
 		t.Fatal("the row starts chosen")
 	}
-	h.click("old")
+	// The row's subject, in the table alone: the sidebar's "old" chooses
+	// the row too, but keeps the focus, and the table shows it grey.
+	h.click("one")
 	h.until("the row chosen", onAccent(h, "one"))
 	inkOnAccent(h, "one")
 }
@@ -112,7 +114,9 @@ func TestChosenListRowTextIsReadable(t *testing.T) {
 
 	h.click("a later subject")
 	h.until("its file", func() bool { return hasExact(h, "b") })
-	h.click("b")
+	// Its status, in the list alone: its name shows in the patch's
+	// header too.
+	h.click("A")
 	h.until("the file chosen", onAccent(h, "A"))
 	inkOnAccent(h, "A")
 }
@@ -128,5 +132,32 @@ func TestInkOnChosenRow(t *testing.T) {
 	}
 	if plainInk(th).Muted != th.TextMuted {
 		t.Fatal("a row not chosen changed its colours")
+	}
+}
+
+// A chosen row of a table without the focus is grey, and its text takes
+// the theme's colours again: AccentText there is near white on light grey.
+func TestChosenRowWithoutFocusTakesThemeInk(t *testing.T) {
+	h := newHarness(t)
+	r := h.repoWith()
+	r.Write("b", "2")
+	r.Commit("a later subject")
+	r.Git("branch", "old", "HEAD~1")
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.until("the repository", h.shows("No local changes"))
+	h.click("Branches and Tags")
+	h.until("the branch", func() bool { return hasExact(h, "old") })
+	h.click("one")
+	h.until("the row chosen", onAccent(h, "one"))
+
+	// The focus to the filter, out of the table.
+	h.click("Filter")
+	h.until("the row grey", func() bool { return !onAccent(h, "one")() })
+	th := ivoryTheme()
+	o, _ := h.tt.Find("one")
+	ink, _ := farthestInk(h.tt.Image(), o)
+	if accent, muted := rgb(th.AccentText), rgb(th.TextMuted); rgbDist(ink, muted) > rgbDist(ink, accent) {
+		t.Fatalf("%q drawn as %v without the focus, nearer AccentText %v than TextMuted %v", "one", ink, accent, muted)
 	}
 }

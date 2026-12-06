@@ -967,7 +967,7 @@ func (a *App) keepInView(t *tab, h session.HistoryState) {
 func (a *App) historyRowView(c *ui.Context, t *tab, h session.HistoryState, lr ui.ListRow) {
 	th := c.Theme()
 	hv := &t.hist
-	i, k, chosen := lr.Index, rowInk(lr), lr.Selected()
+	i, k, chosen := lr.Index, rowInk(lr), lr.Emphasized()
 	// Tooltips only on the row under the pointer, the one that can show
 	// them: the others' would be made for nothing on every frame.
 	hovered := lr.Hovered()
