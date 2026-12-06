@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -301,6 +302,25 @@ func TestMergeSaveErrorGoesWithARead(t *testing.T) {
 	}
 }
 
+// explainMarking says, for a Mark Resolved whose question never came,
+// what the tab's guard holds and the git commands run in the repository
+// since from, with how long each took: on Windows the question has not
+// come within a minute now and then, which no other machine has shown.
+func explainMarking(h *harness, tb *tab, from time.Time) func() string {
+	return func() string {
+		var b strings.Builder
+		fmt.Fprintf(&b, "marking %q (in the repository open: %v), chosen %d, git commands running %d", tb.cv.marking.paths, tb.cv.marking.in == tb.s.Repo, tb.cv.chosen, h.runner.Commands())
+		if tb.s.Repo != nil {
+			for _, rec := range tb.s.Repo.Runner.Journal().For(tb.s.Repo.GitDir) {
+				if !rec.Started.Before(from) {
+					fmt.Fprintf(&b, "\n  +%v %v exit %d %s: %s", rec.Started.Sub(from).Round(time.Millisecond), rec.Duration.Round(time.Millisecond), rec.Exit, rec.Err, rec.Short)
+				}
+			}
+		}
+		return b.String()
+	}
+}
+
 // Enter, a double click or Mark Resolved on a file that still holds
 // conflict markers asks before staging it, Cancel the default; a file
 // whose markers are gone is staged at once.
@@ -318,8 +338,10 @@ func TestConflictMarkersAskBeforeStaging(t *testing.T) {
 	h.click("a.txt")
 	h.until("the editor", h.shows("Conflict 1"))
 
+	h.explain = explainMarking(h, tb, time.Now())
 	h.tt.Key(0, ui.KeyEnter)
 	h.until("the question", func() bool { return cf.open })
+	h.explain = nil
 	if cf.safe || cf.button != locales.ChangesMarkResolvedAnyway() || !strings.Contains(cf.message, "a.txt") {
 		t.Fatalf("question %+v", *cf)
 	}
@@ -452,9 +474,11 @@ func TestMarkResolvedReadsOnce(t *testing.T) {
 	before := reads()
 	cf := &tb.cv.confirm
 
+	h.explain = explainMarking(h, tb, time.Now())
 	h.tt.Key(0, ui.KeyEnter)
 	h.tt.Key(0, ui.KeyEnter)
 	h.until("the question", func() bool { return cf.open })
+	h.explain = nil
 	if n := reads() - before; n != 1 {
 		t.Fatalf("two quick Enters read a.txt %d times", n)
 	}

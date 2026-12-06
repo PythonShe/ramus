@@ -39,6 +39,9 @@ type harness struct {
 	// panics lets a repository's work panic; otherwise a panic, which the
 	// app recovers from, fails the test with its stack at once.
 	panics bool
+	// explain, when set, adds to what a wait that timed out says: what
+	// the test knows of the state it waited on.
+	explain func() string
 }
 
 // note records the sessions of the tabs now open.
@@ -110,7 +113,11 @@ func (h *harness) until(what string, ok func() bool) {
 		case <-time.After(20 * time.Millisecond):
 		}
 		if time.Now().After(deadline) {
-			h.t.Fatalf("timed out waiting for %s; texts %q", what, h.tt.Texts())
+			more := ""
+			if h.explain != nil {
+				more = "\n" + h.explain()
+			}
+			h.t.Fatalf("timed out waiting for %s; texts %q%s", what, h.tt.Texts(), more)
 		}
 	}
 }
