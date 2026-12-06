@@ -180,6 +180,15 @@ jobs:
           set -- "$RUNNER_TEMP"/tests/*.json
           if [ ! -e "$1" ]; then echo "check.sh ran no tests"; exit 0; fi
           go run ./scripts/testlog -skips "$@"
+      # The slowest job: its tests' events say which tests take the time.
+      - name: Keep the tests' events
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-tests
+          path: ${{ runner.temp }}/tests
+          retention-days: 14
+          if-no-files-found: ignore
       - name: What starting git costs
         run: RAMUS_MEASURE=1 go test ./spike/spawn -run Spawn -v
       - name: Build without cgo
