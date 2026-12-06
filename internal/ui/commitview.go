@@ -38,6 +38,9 @@ type commitView struct {
 	wholeFocus bool
 	files      ui.ListState
 	file       int
+	// filesFocus is whether the files had the focus in the last frame,
+	// which they keep as the patch opens or closes and they move.
+	filesFocus bool
 	// infoW is the width of the commit beside its patch, and listW the
 	// list's beside them, while a patch is open; both are kept from commit
 	// to commit. wasOpen is whether one was open in the last frame.
@@ -212,6 +215,9 @@ func (a *App) commitDetail(c *ui.Context, t *tab, id []byte, cv *commitView) {
 	if open && c.Shortcut(0, ui.KeyEscape) {
 		cv.file, open = -1, false
 	}
+	// Read before the files are built in their new place, which they are
+	// as the patch opens or closes.
+	refocus := open != cv.wasOpen && cv.filesFocus
 	if open != cv.wasOpen {
 		// The list beside, built before, takes its other width.
 		cv.wasOpen = open
@@ -229,6 +235,10 @@ func (a *App) commitDetail(c *ui.Context, t *tab, id []byte, cv *commitView) {
 		}
 		keptSplit(c, &cv.infoW, &cv.infoRoom, leastInfoW, leastPatchW, top, func() { a.commitPatch(c, t, cv, d) }).SplitReset(commitInfoW).Fill()
 	})
+	if refocus {
+		// Asked for once the files are built in their new place.
+		cv.files.Focus(c)
+	}
 }
 
 // The widths of a commit and of the list beside it while its patch is
@@ -852,6 +862,7 @@ func (a *App) commitFiles(c *ui.Context, t *tab, cv *commitView, d *session.Comm
 			inkFileLines(c, k, lineAt(d.Lines, i))
 		})
 	}).Label(locales.CommitFilesLabel()).Grow(1)
+	cv.filesFocus = cv.files.FocusWithin(c)
 	if act != nil {
 		act()
 	}
