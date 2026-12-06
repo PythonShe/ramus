@@ -2,6 +2,7 @@ package write
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -50,14 +51,64 @@ type matrixCommit struct {
 	files map[string]string
 }
 
+// history reads main's commits above base in three gits, the commits and
+// their trees, then the files, through git cat-file --batch: the matrix
+// reads it hundreds of times, and a git started costs 15 times more on
+// Windows than on Linux. The trees are flat: the matrix's files are all
+// at the top.
 func (m *matrixRepo) history() []matrixCommit {
-	var out []matrixCommit
-	for _, id := range strings.Fields(m.h.r.Git("rev-list", "--reverse", "main", "^"+m.base)) {
-		files := map[string]string{}
-		for _, p := range strings.Fields(m.h.r.Git("ls-tree", "-r", "--name-only", id)) {
-			files[p] = m.h.r.Git("show", id+":"+p)
+	ids := strings.Fields(m.h.r.Git("rev-list", "--reverse", "main", "^"+m.base))
+	var ask strings.Builder
+	for _, id := range ids {
+		fmt.Fprintf(&ask, "%s\n%s^{tree}\n", id, id)
+	}
+	objs := m.batch(ask.String())
+	out := make([]matrixCommit, len(ids))
+	blobs := map[string]string{} // by name, of commit i as "i name"
+	ask.Reset()
+	for i := range ids {
+		_, msg, _ := strings.Cut(objs[2*i], "\n\n")
+		out[i] = matrixCommit{msg, map[string]string{}}
+		for tree := objs[2*i+1]; tree != ""; {
+			head, rest, _ := strings.Cut(tree, "\x00")
+			_, name, _ := strings.Cut(head, " ")
+			n := len(ids[i]) / 2 // the hash's length in bytes
+			blobs[fmt.Sprintf("%d %s", i, name)] = fmt.Sprintf("%x", rest[:n])
+			tree = rest[n:]
 		}
-		out = append(out, matrixCommit{m.h.rawMessage(id), files})
+	}
+	keys := slices.Sorted(maps.Keys(blobs))
+	for _, k := range keys {
+		ask.WriteString(blobs[k] + "\n")
+	}
+	for j, body := range m.batch(ask.String()) {
+		var i int
+		var name string
+		fmt.Sscanf(keys[j], "%d %s", &i, &name)
+		out[i].files[name] = body
+	}
+	return out
+}
+
+// batch returns the contents of the objects asked for, one name a line,
+// through one git cat-file --batch.
+func (m *matrixRepo) batch(ask string) []string {
+	m.h.t.Helper()
+	b, err := m.h.r.Run([]byte(ask), "cat-file", "--batch")
+	if err != nil {
+		m.h.t.Fatalf("cat-file --batch: %v", err)
+	}
+	var out []string
+	for b != "" {
+		head, rest, _ := strings.Cut(b, "\n")
+		f := strings.Fields(head)
+		if len(f) != 3 {
+			m.h.t.Fatalf("cat-file --batch: %q", head)
+		}
+		var n int
+		fmt.Sscan(f[2], &n)
+		out = append(out, rest[:n])
+		b = rest[n+1:]
 	}
 	return out
 }
@@ -199,6 +250,11 @@ func TestRewriteUnderTheUsersConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	all := []string{"reword", "drop", "fixup", "squash", "edit"}
+	// Not here, each a test of its own: core.commentChar and
+	// core.commentString (TestEditHistoryWhateverTheCommentChar),
+	// commit.cleanup (TestRewriteKeepsMessagesByteForByte), and a
+	// pre-commit that refuses (TestRewriteStoppedIsPutBack). Every case
+	// here starts gits by the dozen, which take minutes on Windows.
 	configs := []matrixConfig{
 		{name: "none", messages: true},
 		{name: "autoSquash", config: [][2]string{{"rebase.autoSquash", "true"}}, messages: true},
@@ -210,11 +266,6 @@ func TestRewriteUnderTheUsersConfig(t *testing.T) {
 		{name: "rebaseMerges", config: [][2]string{{"rebase.rebaseMerges", "rebase-cousins"}}, messages: true},
 		{name: "editors", config: [][2]string{{"core.editor", "'" + editor + "'"}, {"sequence.editor", "'" + editor + "'"}}, messages: true},
 		{name: "editors that fail", config: [][2]string{{"core.editor", "false"}, {"sequence.editor", "false"}}, messages: true},
-		{name: "commentChar letter", config: [][2]string{{"core.commentChar", "p"}}, messages: true},
-		{name: "commentChar auto", config: [][2]string{{"core.commentChar", "auto"}}, messages: true},
-		{name: "commentString", config: [][2]string{{"core.commentString", "e"}, {"commit.cleanup", "strip"}}, messages: true},
-		{name: "cleanup strip", config: [][2]string{{"commit.cleanup", "strip"}}, messages: true},
-		{name: "cleanup verbatim", config: [][2]string{{"commit.cleanup", "verbatim"}}, messages: true},
 		{name: "commitEncoding", config: [][2]string{{"i18n.commitEncoding", "ISO-8859-1"}}, messages: true},
 		{name: "pull and merge", config: [][2]string{{"pull.rebase", "interactive"}, {"merge.conflictStyle", "zdiff3"}, {"rebase.rescheduleFailedExec", "true"}}, messages: true},
 		{name: "hooks that rewrite messages", hooks: map[string]string{
@@ -222,8 +273,6 @@ func TestRewriteUnderTheUsersConfig(t *testing.T) {
 			"prepare-commit-msg": `if test "$2" != message; then printf 'PREP: %s' "$(cat "$1")" >"$1.tmp" && mv "$1.tmp" "$1"; fi`,
 		}},
 		{name: "commit-msg fails", hooks: map[string]string{"commit-msg": `echo "commit-msg says no" >&2; exit 1`},
-			fails: []string{"reword", "edit"}, messages: true},
-		{name: "pre-commit fails", hooks: map[string]string{"pre-commit": `echo "pre-commit says no" >&2; exit 1`},
 			fails: []string{"reword", "edit"}, messages: true},
 		{name: "pre-rebase refuses", hooks: map[string]string{"pre-rebase": `echo "pre-rebase says no" >&2; exit 1`},
 			fails: all, messages: true},
