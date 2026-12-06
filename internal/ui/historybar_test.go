@@ -290,12 +290,21 @@ func TestHistoryCountGivesWay(t *testing.T) {
 	}
 	whole, _ := h.tt.Find("20,001 commits")
 
-	// How narrow a pane the words give way in is the font's to say: it
-	// narrows until they do, where the number has room to spare.
-	for w := float32(600); w >= 200 && !h.describes("20,001 commits")(); w -= 10 {
-		hv.detailW = w
+	// How narrow a pane the words give way in is the font's to say: halved
+	// down to 10 DIPs between a detail width where they show (600) and one
+	// where they give way (200), each step a settle of 300 ms at least.
+	shows, gone := float32(600), float32(200)
+	for shows-gone > 10 {
+		hv.detailW = (shows + gone) / 2
 		h.settle()
+		if h.describes("20,001 commits")() {
+			gone = hv.detailW
+		} else {
+			shows = hv.detailW
+		}
 	}
+	hv.detailW = gone
+	h.settle()
 	box, _ := h.tt.Find("20,001 commits")
 	if !h.describes("20,001 commits")() || box.W >= whole.W {
 		t.Fatalf("the count %v wide, whole %v: not the number alone", box.W, whole.W)
