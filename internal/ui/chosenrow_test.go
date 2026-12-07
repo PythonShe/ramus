@@ -124,6 +124,26 @@ func TestChosenListRowTextIsReadable(t *testing.T) {
 	inkOnAccent(h, "A")
 }
 
+// Text outside a chosen row takes the theme's colours, and text on the
+// accent AccentText; a row's ink follows whether it shows in the accent.
+func TestInkOnChosenRow(t *testing.T) {
+	if plainInk().Muted() != style.Palette.TextMuted || plainInk().Warning() != style.Palette.Warning {
+		t.Fatal("a row not chosen changed its colours")
+	}
+	if chosenInk().Muted() != style.Palette.AccentText || chosenInk().Success() != style.Palette.AccentText {
+		t.Fatal("text on the accent is not AccentText")
+	}
+	on := false
+	k := inkWhen(func() bool { return on })
+	if k.Muted() != style.Palette.TextMuted || k.accented() {
+		t.Fatal("a row off the accent takes AccentText")
+	}
+	on = true
+	if k.Muted() != style.Palette.AccentText || !k.accented() {
+		t.Fatal("a row on the accent keeps the theme's colours")
+	}
+}
+
 // A chosen row of a table without the focus is grey, and its text takes
 // the theme's colours again: AccentText there is near white on light grey.
 func TestChosenRowWithoutFocusTakesThemeInk(t *testing.T) {
