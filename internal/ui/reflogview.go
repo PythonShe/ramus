@@ -240,7 +240,7 @@ func (a *App) reflogTable(t *tab) {
 		Label(locales.ReflogEntries()).Style(s.Grow(1))
 	keepTop(tbl.Rows, items, keyOf)
 	// Given back the focus as a commit is chosen in it or none is.
-	rs.detail.list = tbl.Rows.Element
+	pointWhileMade(&rs.detail.list, tbl.Rows.Element)
 }
 
 func (a *App) lostList(t *tab) {
@@ -339,7 +339,7 @@ func (a *App) lostTable(t *tab) {
 		CellMenu(func(m *ui.Menu, l session.LostCommit, _ int) { a.commitItems(m, t, l.OID, l.Merges) }).
 		Label(locales.ReflogLostList()).Style(s.Grow(1))
 	keepTop(tbl.Rows, items, keyOf)
-	rs.detail.list = tbl.Rows.Element
+	pointWhileMade(&rs.detail.list, tbl.Rows.Element)
 }
 
 // ago says how long before now t was, roughly.
