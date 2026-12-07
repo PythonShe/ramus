@@ -595,11 +595,13 @@ const metaStackW = leastInfoW + metaLabelW + metaGap + 2*insetX
 
 // metaKey is what the rows under the message are made of: the detail,
 // what came for it since (metaGen), whether they are narrow, whether the
-// repository is trusted and whether pull requests are asked for.
+// repository is trusted, whether pull requests are asked for, and the
+// branch checked out, which the refs that contain the commit show apart.
 type metaKey struct {
 	d                         *session.CommitDetail
 	gen                       int
 	stacked, restricted, pull bool
+	branch                    string
 }
 
 // commitMeta shows who made the commit, its id, signature and parents.
@@ -618,7 +620,11 @@ func (a *App) commitMeta(t *tab, cv *commitView) {
 	meta.Children(func() {
 		ui.DynamicOn(live(a, func() metaKey {
 			w := width()
-			return metaKey{d: cv.d, gen: cv.metaGen, stacked: w > 0 && w < metaStackW, restricted: t.s.State.Restricted, pull: a.Settings.PullRequests}
+			branch := ""
+			if h := t.s.State.Head; !h.Detached {
+				branch = h.Target
+			}
+			return metaKey{d: cv.d, gen: cv.metaGen, stacked: w > 0 && w < metaStackW, restricted: t.s.State.Restricted, pull: a.Settings.PullRequests, branch: branch}
 		}), func(k metaKey) { a.commitMetaRows(t, cv, k) })
 	})
 }
