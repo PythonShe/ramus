@@ -48,6 +48,9 @@ type changesState struct {
 		align s.Alignment
 		set   bool
 	}
+	// scrolled is where the list is scrolled, kept here as the list is
+	// made again each time its page shows.
+	scrolled *ui.ScrollState
 	// want is the path of a file to choose once the list is built: one
 	// chosen when the app last ran.
 	want string
@@ -237,7 +240,7 @@ type confirmState struct {
 }
 
 func newChangesState() changesState {
-	return changesState{chosen: -1, closed: map[openKey]bool{}, picked: ui.NewSet[rowKey](), diff: newDiffState()}
+	return changesState{chosen: -1, closed: map[openKey]bool{}, picked: ui.NewSet[rowKey](), diff: newDiffState(), scrolled: ui.NewScrollState()}
 }
 
 // rebuildChanges makes the model again, off the main thread, when the
@@ -544,6 +547,7 @@ func (a *App) changesRows(t *tab, model *ui.Memo[*changeModel]) {
 			a.changed()
 		}).
 		Label(locales.ChangesListLabel()).Style(s.Grow(1))
+	l.TrackScroll(cv.scrolled)
 	el = l.Element
 	l.OnKey(func(k ui.KeyEvent) bool {
 		m := cv.model

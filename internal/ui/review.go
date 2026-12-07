@@ -60,6 +60,9 @@ type reviewState struct {
 	stampedFor *status.Status
 	stamping   bool
 	onlyNew    bool
+	// scrolled is where the list is scrolled, kept here as the list is
+	// made again each time its page shows; made with the first list.
+	scrolled *ui.ScrollState
 }
 
 // reviewRow is a row of the review's list: the header or the body of
@@ -191,6 +194,9 @@ func (a *App) reviewView(t *tab) {
 // each.
 func (a *App) reviewPatches(t *tab) {
 	rv := &t.rev
+	if rv.scrolled == nil {
+		rv.scrolled = ui.NewScrollState()
+	}
 	listed := ui.NewMemo(live(a, func() uint32 { return rv.rowsGen }))
 	// st is the status the list's rows are of, which its keys read: set
 	// with them.
@@ -206,7 +212,7 @@ func (a *App) reviewPatches(t *tab) {
 		} else {
 			a.reviewHeader(t, st, int(r.e))
 		}
-	}).Header(func(r reviewRow) bool { return !r.body }).Label(locales.ReviewChanges()).Style(s.Grow(1))
+	}).Header(func(r reviewRow) bool { return !r.body }).Label(locales.ReviewChanges()).Style(s.Grow(1)).TrackScroll(rv.scrolled)
 }
 
 // rebuildReview lists the files to review again, off the main thread,
