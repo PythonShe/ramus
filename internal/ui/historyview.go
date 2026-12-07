@@ -1140,19 +1140,18 @@ func (a *App) historyList(t *tab) {
 	})
 }
 
-// historyRowLabel is what row i of h reads as to a screen reader.
-func (a *App) historyRowLabel(t *tab, h session.HistoryState, i int) string {
-	hv := &t.hist
-	s, au, _, w, ok := a.historyRow(t, h, i)
-	if !ok {
+// historyRowLabel is what a history row reads as to a screen reader: its
+// commit's text rt, and the refs at it, labels.
+func historyRowLabel(rt rowText, labels []refLabel) string {
+	if !rt.ok {
 		return locales.HistoryRowLoading()
 	}
-	date := w.Format("2006-01-02 15:04")
-	out := locales.HistoryRow(s, au, date)
-	if m := hv.historyMerged(h, i); m != "" {
-		out = locales.HistoryRowMerge(m, s, au, date)
+	date := rt.when.Format("2006-01-02 15:04")
+	out := locales.HistoryRow(rt.subject, rt.author, date)
+	if rt.merged != "" {
+		out = locales.HistoryRowMerge(rt.merged, rt.subject, rt.author, date)
 	}
-	if labels := hv.labels[string(h.OID(h.Snap.Commit(i)))]; len(labels) > 0 {
+	if len(labels) > 0 {
 		// The refs the row shows, named, as the row draws them: a
 		// commit can have tens of thousands, too many to read out.
 		names := make([]string, 0, min(len(labels), rowRefs))
@@ -1326,9 +1325,17 @@ func (a *App) historyRowView(t *tab, lr ui.ListRow, list *ui.Element, lay func()
 	// its commit's row: the list keeps the row as rows come above it or
 	// go, and gives it its new index once it lays out the history that
 	// moved it. Until then what the row shows stays (steady).
+	// Of one snapshot, an index is always the same commit: the row's
+	// bindings, run again as the app changes, compare it once.
+	var seen *lanes.Snapshot
+	var seenI int
+	var seenOK bool
 	cur := func() rowAt {
 		h, i := t.s.History, lr.Index()
-		return rowAt{h, i, historyKey(h, i) == id}
+		if h.Snap != seen || i != seenI {
+			seen, seenI, seenOK = h.Snap, i, historyKey(h, i) == id
+		}
+		return rowAt{h, i, seenOK}
 	}
 	txt := ui.NewMemo(live(a, steady(func() (rowText, bool) {
 		if c := cur(); c.ok {
@@ -1346,12 +1353,7 @@ func (a *App) historyRowView(t *tab, lr ui.ListRow, list *ui.Element, lay func()
 		}
 		return w
 	}, slices.Equal)
-	lr.Element().Label(live(a, steady(func() (string, bool) {
-		if c := cur(); c.ok {
-			return a.historyRowLabel(t, c.h, c.i), true
-		}
-		return "", false
-	})))
+	lr.Element().Label(func() string { return historyRowLabel(txt.Get(), labels.Get()) })
 	// No gap: the one after each column opens and closes with it, as the
 	// header's divider; the free room at the end follows.
 	row := ui.Row().Style(s.Height(historyRowHeight), s.Padding(0, insetX), s.PaddingEnd(func() float32 { return insetX + lay().end }),
