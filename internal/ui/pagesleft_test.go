@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -42,6 +43,35 @@ func TestBackToATagChosenInTheSidebar(t *testing.T) {
 	h.until("the tag chosen again", shows(refsTags, "refs/tags/v1"))
 	if tb.sel != "refs/tags/v1" {
 		t.Fatalf("back at %q", tb.sel)
+	}
+}
+
+// A page shown twice in the router's history asks once: the stashes'
+// Drop opens one dialog, not one for each stashes page kept.
+func TestDropAsksOnceAfterTheStashesShowAgain(t *testing.T) {
+	h := newHarness(t)
+	r := h.repoWith()
+	r.Write("README", "changed")
+	r.Git("stash", "push", "-q", "-m", "my work")
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.app.Changed()
+	h.until("the repository", h.shows("No local changes"))
+	tb := h.app.current()
+
+	h.click("Stashes (1)")
+	h.until("the stashes", func() bool { return hasExact(h, "On main: my work") })
+	h.click("Changes")
+	h.until("the changes", func() bool { return tb.sel == sideChanges && h.tt.HasText("No local changes") })
+	h.click("Stashes (1)")
+	h.until("the stashes again", func() bool { return hasExact(h, "On main: my work") })
+
+	stash := strings.TrimSpace(r.Git("rev-parse", "stash@{0}"))
+	h.menu("On main: my work", "Drop…")
+	h.until("the question", h.shows("Drop stash@{0} ("+stash[:10]+")?"))
+	h.tt.Frame()
+	if n := h.app.modals; n != 1 {
+		t.Fatalf("%d dialogs shown; want one", n)
 	}
 }
 
