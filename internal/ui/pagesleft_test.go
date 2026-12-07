@@ -1,0 +1,82 @@
+package ui
+
+import (
+	"testing"
+	"time"
+
+	"ramus/internal/git/run"
+)
+
+// The router keeps the pages near the one shown alive and hidden; what
+// is in a page goes as it hides and is made again as it shows. These
+// are what a page kept whole did wrong.
+
+// Back to a tag chosen in the sidebar shows the tags with it chosen, as
+// the page made again opens the view at its ref; a page kept whole
+// showed the branch chosen after it.
+func TestBackToATagChosenInTheSidebar(t *testing.T) {
+	h := newHarness(t)
+	r := h.repoWith()
+	r.Git("tag", "v1")
+	r.Git("branch", "topic")
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.app.Changed()
+	h.until("the repository", h.shows("No local changes"))
+	tb := h.app.current()
+	rs := &tb.refs
+	shows := func(kind int, ref string) func() bool {
+		return func() bool {
+			return rs.kind == kind && rs.chosenName == ref && rs.chosen >= 0 && rs.rowsFor.kind == kind
+		}
+	}
+
+	// The sidebar's tags start folded.
+	h.click("Tags (1)")
+	h.until("the tag in the sidebar", func() bool { return hasExact(h, "v1") })
+	h.click("v1")
+	h.until("the tag chosen", shows(refsTags, "refs/tags/v1"))
+	h.click("topic")
+	h.until("the branch chosen", shows(refsBranches, "refs/heads/topic"))
+	h.click("Back")
+	h.until("the tag chosen again", shows(refsTags, "refs/tags/v1"))
+	if tb.sel != "refs/tags/v1" {
+		t.Fatalf("back at %q", tb.sel)
+	}
+}
+
+// The command log polls the journal while it shows, not once left: a
+// command git runs while another page shows changes nothing.
+func TestGitLogLeftStopsPolling(t *testing.T) {
+	h := newHarness(t)
+	r := h.repoWith()
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.app.Changed()
+	h.until("the repository", h.shows("No local changes"))
+	tb := h.app.current()
+
+	h.click("Command Log")
+	h.click("Git Commands")
+	h.until("the log", func() bool { return len(tb.gitLog.recs) > 0 })
+	// While it shows, the poll sees a command and the log reads it.
+	n := len(tb.gitLog.recs)
+	tb.s.Repo.Runner.Run(t.Context(), &run.Cmd{GitDir: r.GitDir(), Read: true, Args: []string{"rev-parse", "HEAD"}})
+	h.until("the command in the log", func() bool {
+		h.tt.Advance(gitLogPoll)
+		return len(tb.gitLog.recs) > n
+	})
+
+	h.click("History")
+	h.until("the history", func() bool { return tb.sel == "history" })
+	h.settle()
+	was := h.app.rev.Peek()
+	tb.s.Repo.Runner.Run(t.Context(), &run.Cmd{GitDir: r.GitDir(), Read: true, Args: []string{"rev-parse", "HEAD"}})
+	for range 8 {
+		h.tt.Advance(gitLogPoll)
+		h.pumpFor(20 * time.Millisecond)
+	}
+	if now := h.app.rev.Peek(); now != was {
+		t.Fatalf("the state changed %d times as a command ran with the log left", now-was)
+	}
+}
