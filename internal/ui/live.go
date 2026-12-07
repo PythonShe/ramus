@@ -91,10 +91,10 @@ func (a *App) changed() {
 	a.rev.Update(func(n uint64) uint64 { return n + 1 })
 }
 
-// scene is what shows: the tab, and the page of its router.
+// scene is what shows: the tab, and the entry of its router.
 type scene struct {
-	t    *tab
-	page string
+	t     *tab
+	entry string
 }
 
 func (a *App) scene() scene {
@@ -102,7 +102,7 @@ func (a *App) scene() scene {
 	if t == nil || t.nav.router == nil {
 		return scene{t: t}
 	}
-	return scene{t, ui.Untrack(t.nav.router.Path)}
+	return scene{t, ui.Untrack(func() string { return t.nav.router.Query(entryKey) })}
 }
 
 // keeper is what a view keeps in step with the state while it shows.

@@ -150,8 +150,8 @@ func (a *App) openRepoView(t *tab) {
 				// what is in one goes as it hides, its reads, dialogs and
 				// timers with it, and is made again as it shows, as each
 				// frame made only the page shown before.
-				path := r.Path()
-				ui.Show(func() bool { return t.nav.router.Path() == path }, func() { a.page(t, path) })
+				path, entry := r.Path(), ui.Untrack(func() string { return r.Query(entryKey) })
+				ui.Show(func() bool { return t.nav.router.Query(entryKey) == entry }, func() { a.page(t, path) })
 				r.Title(a.text(func() string { return a.pageTitle(t) }))
 			})
 		}).Reset(220).Style(s.Grow(1))
