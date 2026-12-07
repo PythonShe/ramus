@@ -1029,17 +1029,19 @@ func commitFileRows(d *session.CommitDetail) ([]commitFile, []string) {
 // commitFileList is commitFiles with files to list.
 func (a *App) commitFileList(t *tab, cv *commitView, d func() *session.CommitDetail, onCopy func()) {
 	// The rows are made again only for another detail: a commit can
-	// change many thousands of files.
+	// change many thousands of files. The list is given them only then
+	// too, as given them again it places its rows anew.
+	detail := ui.NewMemo(live(a, d))
 	var of *session.CommitDetail
 	var rows []commitFile
 	var paths []string
 	read := func() {
-		if dd := d(); dd != of {
+		if dd := detail.Get(); dd != of {
 			of = dd
 			rows, paths = commitFileRows(dd)
 		}
 	}
-	items := live(a, func() []commitFile { read(); return rows })
+	items := func() []commitFile { read(); return rows }
 	keys := func() []string { read(); return paths }
 	ui.Row().Style(s.Padding(rowPadY, insetX), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
 		count := ui.Text(a.text(func() string { read(); return locales.CommitFilesChanged(len(rows)) })).
