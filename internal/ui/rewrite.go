@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -109,25 +110,30 @@ func (a *App) withCommit(t *tab, id []byte, fn func(session.CommitDetail)) {
 	})
 }
 
-func (a *App) messageView(c *ui.Context) {
+func (a *App) messageView() {
 	d := &a.message
 	if !d.open || d.t == nil {
 		return
 	}
-	th := c.Theme()
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogMedium).Children(func() {
-			ui.Text(c, d.title).Bold()
-			ui.TextArea(c, &d.message).Label(locales.CommonMessage()).Lines(4, 14).FillWidth().AutoFocus()
+
+	a.modal(&d.open, func() {
+		dialogBox().Style(style.Width(dialogMedium)).Children(func() {
+			ui.Text(d.title).Style(style.FontWeight(style.Bold))
+			// TODO(mygo 1.0): ui.TextArea takes a signal in 1.0, not a pointer: keep d.message in a *ui.Signal and pass it
+			ui.TextArea(&d.message).Lines(4, 14).Label(locales.CommonMessage()).Style(style.Width(style.Fill)).AutoFocus()
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if d.err != "" {
-				ui.Text(c, d.err).FontSize(textSmall).TextColor(th.Danger).Selectable()
+				ui.Text(d.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger)).Selectable()
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					d.open = false
-				}
-				if ui.PrimaryButton(c, d.button).Disabled(len(bytes.TrimSpace([]byte(d.message))) == 0).Clicked() {
+				})
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if ui.PrimaryButton(d.button).Disabled(len(bytes.TrimSpace([]byte(d.message))) == 0).Clicked() {
 					op, err := d.run(d.message + "\n")
 					if err != nil {
 						if errors.Is(err, write.ErrNeedsNewerGit) {
@@ -179,7 +185,7 @@ func (a *App) checkPushed(t *tab, seen write.Seen) {
 }
 
 // forcePushOffer is the offer, while HEAD is on the branch rewritten.
-func (a *App) forcePushOffer(c *ui.Context, t *tab) {
+func (a *App) forcePushOffer(t *tab) {
 	fp := t.forcePush
 	if fp.upstream == "" {
 		return
@@ -188,15 +194,17 @@ func (a *App) forcePushOffer(c *ui.Context, t *tab) {
 		t.forcePush = forcePush{}
 		return
 	}
-	th := c.Theme()
-	ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceL).AlignItems(ui.Center).Background(th.Surface).FillWidth().Children(func() {
-		ui.Text(c, locales.RewritePushedOffer(redact.Control(strings.TrimPrefix(fp.branch, "refs/heads/")), redact.Control(fp.upstream))).Grow(1)
-		if ui.Button(c, locales.RewriteNotNow()).Clicked() {
+
+	ui.Row().Style(style.Padding(bannerPadY, insetX), style.Gap(spaceL), style.Align(style.Center), style.Background(style.Palette.Surface), style.Width(style.Fill)).Children(func() {
+		ui.Text(locales.RewritePushedOffer(redact.Control(strings.TrimPrefix(fp.branch, "refs/heads/")), redact.Control(fp.upstream))).Style(style.Grow(1))
+		// TODO(mygo 1.0): this handler changes t.forcePush, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		ui.Button(locales.RewriteNotNow()).OnClick(func() {
 			t.forcePush = forcePush{}
-		}
+		})
 		// It overwrites the upstream, so it asks first, as Force Push
 		// with Lease does from the sync button.
-		if ui.Button(c, locales.RewriteForcePush()).Disabled(t.s.Queue == nil).Clicked() {
+		// TODO(mygo 1.0): this handler changes a.confirm, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		ui.Button(locales.RewriteForcePush()).Disabled(t.s.Queue == nil).OnClick(func() {
 			a.confirm = confirmState{open: true, title: locales.RefsForcePushTitle(redact.Control(fp.upstream)),
 				message: locales.RefsForcePushMessage(), button: locales.RefsForcePush(),
 				run: func() {
@@ -209,6 +217,6 @@ func (a *App) forcePushOffer(c *ui.Context, t *tab) {
 					}
 					a.submit(t, write.Push(t.s.Where(), write.PushOptions{ForceWithLease: true, Branch: fp.branch}), nil)
 				}}
-		}
+		})
 	})
 }

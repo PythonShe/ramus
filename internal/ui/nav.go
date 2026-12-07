@@ -61,7 +61,7 @@ func (a *App) syncNav(t *tab) {
 		n.router = ui.NewRouter(t.location())
 		// Pages come at once: a section built twice as one fades into
 		// the other would load twice.
-		n.router.Transition = ui.TransitionNone
+		n.router.Transition = ui.PageNone
 		n.at = n.router.Location()
 		return
 	}
@@ -135,19 +135,20 @@ func shortRef(name string) string {
 
 // navBar holds what goes through the pages of tab t: the sidebar's
 // toggle, Back and Forward.
-func (a *App) navBar(c *ui.Context, t *tab) {
+func (a *App) navBar(t *tab) {
 	// In a toolbar the buttons have no face until hovered.
-	ui.Toolbar(c, func() {
+	ui.Toolbar(func() {
 		label := locales.HidingHideSidebar()
 		if a.Settings.NoSidebar {
 			label = locales.HidingShowSidebar()
 		}
-		if iconButton(c, glyphs().sidebar, label).Clicked() {
+		iconButton(glyphs().sidebar, label).OnClick(func() {
 			a.setSidebar(a.Settings.NoSidebar)
-		}
+		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if r := t.nav.router; r != nil {
-			ui.BackButton(c, r)
-			ui.ForwardButton(c, r)
+			ui.BackButton(r)
+			ui.ForwardButton(r)
 		}
 	}).Label(locales.NavToolbar())
 }

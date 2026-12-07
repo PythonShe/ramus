@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/diff"
@@ -15,6 +16,8 @@ import (
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
+// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 // snapState is a tab's recovery view: its snapshots, and the files of
 // the one chosen.
 type snapState struct {
@@ -59,18 +62,22 @@ func newSnapState() snapState { return snapState{listed: -1, fileAt: -1, infoW: 
 
 // snapshotsView lists the snapshots kept in the repository and restores
 // all or some of the files of one.
-func (a *App) snapshotsView(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) snapshotsView(t *tab) {
 	ss := &t.snaps
 	a.loadSnapshots(t)
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceL).AlignItems(ui.Center).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceL), style.Align(style.Center)).Children(func() {
 			// The sidebar names the page, as it does the others.
-			ui.Spacer(c)
+			ui.Spacer()
 			ro := t.s.Queue == nil
-			name := ui.TextInput(c, &ss.name).Label(locales.SnapshotsName()).Placeholder(locales.SnapshotsNamePlaceholder()).Width(fieldMedium).Disabled(ro)
-			ui.Checkbox(c, &ss.ignored, locales.OpsIncludeIgnoredFiles()).Disabled(ro)
-			if ui.Button(c, locales.SnapshotsNow()).Disabled(ro).Clicked() || name.Submitted() && !ro {
+			// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep ss.name in a *ui.Signal and pass it
+			name := ui.TextInput(&ss.name).Placeholder(locales.SnapshotsNamePlaceholder()).Label(locales.SnapshotsName()).Style(style.Width(fieldMedium)).Disabled(ro)
+			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep ss.ignored in a *ui.Signal and pass it
+			ui.Checkbox(&ss.ignored, locales.OpsIncludeIgnoredFiles()).Disabled(ro)
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if ui.Button(locales.SnapshotsNow()).Disabled(ro).Clicked() || name.Submitted() && !ro {
 				if _, err := t.s.SnapshotNow(ss.name, ss.ignored); err != nil {
 					a.notice = errText(err)
 				} else {
@@ -78,16 +85,18 @@ func (a *App) snapshotsView(c *ui.Context, t *tab) {
 				}
 			}
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if ss.err != "" {
-			ui.Text(c, ss.err).TextColor(th.Danger).Padding(0, insetX)
+			ui.Text(ss.err).Style(style.TextColor(style.Palette.Danger), style.Padding(0, insetX))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(ss.list) == 0 {
-			ui.Column(c).Grow(1).Center().Children(func() {
+			ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 				msg := locales.SnapshotsNone()
 				if ss.loading {
 					msg = locales.SnapshotsReading()
 				}
-				ui.Text(c, msg).TextColor(th.TextMuted)
+				ui.Text(msg).Style(style.TextColor(style.Palette.TextMuted))
 			})
 			return
 		}
@@ -95,20 +104,25 @@ func (a *App) snapshotsView(c *ui.Context, t *tab) {
 		ss.snapList.Selected = &ss.chosen
 		ss.snapList.Key = func(i int) any { return list[i].Ref }
 		ss.snapList.Label = func(i int) string { return list[i].Reason }
-		ui.Split(c, &t.listW, func() {
-			ui.List(c, &ss.snapList, len(list)).Rows(func(r ui.ListRow) {
+		// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep t.listW in a *ui.Signal and pass it
+		// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
+		ui.Split(&t.listW, func() {
+			// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+			// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+			ui.List(&ss.snapList, len(list)).Rows(func(r ui.ListRow) {
 				s := list[r.Index]
-				ui.Column(c).Padding(rowTallPadY, insetX).Children(func() {
-					ui.Text(c, s.Reason).SingleLine()
-					ui.Text(c, s.Time.Format(time.DateTime)).FontSize(textSmall).TextColor(rowInk(r).Muted)
+				ui.Column().Style(style.Padding(rowTallPadY, insetX)).Children(func() {
+					ui.Text(s.Reason).Style(style.SingleLine(true))
+					// TODO(mygo 1.0): .TextColor(rowInk(r).Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(s.Time.Format(time.DateTime)).Style(style.FontSize(textSmall), style.TextColor(rowInk(r).Muted))
 				})
-			}).Label(locales.SnapshotsSaved()).Fill()
+			}).Label(locales.SnapshotsSaved()).Style(style.Width(style.Fill), style.Height(style.Fill))
 		}, func() {
 			if ss.chosen < 0 || ss.chosen >= len(list) {
 				return
 			}
-			a.snapshotFiles(c, t, list[ss.chosen])
-		}).SplitReset(420).Grow(1)
+			a.snapshotFiles(t, list[ss.chosen])
+		}).SplitReset(420).Style(style.Grow(1))
 	})
 }
 
@@ -141,12 +155,14 @@ func (a *App) loadSnapshots(t *tab) {
 }
 
 // snapshotFiles shows what one snapshot holds and restores it.
-func (a *App) snapshotFiles(c *ui.Context, t *tab, s snapshot.Snapshot) {
+func (a *App) snapshotFiles(t *tab, s snapshot.Snapshot) {
+	c := ui.Current()
 	th := c.Theme()
 	ss := &t.snaps
 	if ss.filesOf != s.Ref {
 		ss.filesOf, ss.files, ss.filesRead, ss.filesErr = s.Ref, nil, false, ""
 		ss.picked.Clear()
+		// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 		ss.fileList = ui.ListState{}
 		ss.fileAt, ss.patchFor = -1, ""
 		ref := s.Ref
@@ -174,10 +190,10 @@ func (a *App) snapshotFiles(c *ui.Context, t *tab, s snapshot.Snapshot) {
 	}
 	files := ss.files
 	info := func() {
-		ui.Column(c).Fill().Padding(spaceL).Gap(spaceM).Children(func() {
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, s.Reason).Bold().Grow(1)
-				a.deleteSnapshotButton(c, t, s)
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(spaceL), style.Gap(spaceM)).Children(func() {
+			ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+				ui.Text(s.Reason).Style(style.FontWeight(style.Bold), style.Grow(1))
+				a.deleteSnapshotButton(t, s)
 			})
 			var parts string
 			switch head := s.Head[:min(len(s.Head), 12)]; {
@@ -189,43 +205,47 @@ func (a *App) snapshotFiles(c *ui.Context, t *tab, s snapshot.Snapshot) {
 				parts = locales.SnapshotsIgnoredIncluded()
 			}
 			if parts != "" {
-				ui.Text(c, parts).FontSize(textSmall).TextColor(th.TextMuted)
+				ui.Text(parts).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 			}
 			if !ss.filesRead {
-				ui.Spinner(c).Label(locales.CommonLoading())
+				ui.Spinner().Label(locales.CommonLoading())
 				return
 			}
 			if ss.filesErr != "" {
-				ui.Text(c, ss.filesErr).TextColor(th.Danger)
+				ui.Text(ss.filesErr).Style(style.TextColor(style.Palette.Danger))
 				return
 			}
 			if len(files) == 0 {
-				ui.Text(c, locales.SnapshotsNothingDiffers()).TextColor(th.TextMuted)
+				ui.Text(locales.SnapshotsNothingDiffers()).Style(style.TextColor(style.Palette.TextMuted))
 				return
 			}
 			ss.fileList.Key = func(i int) any { return files[i].Path }
 			ss.fileList.Selection = &ss.picked
 			ss.fileList.Selected = &ss.fileAt
 			ss.fileList.Label = func(i int) string { return files[i].Path }
-			ui.List(c, &ss.fileList, len(files), func(i int) {
+			// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+			ui.List(&ss.fileList, len(files), func(i int) {
 				f := files[i]
 				shown, flagged := showPath(f.Path)
-				ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).Children(func() {
-					ui.Text(c, string(rune(f.Status))).Font("monospace").TextColor(fileStatusColor(plainInk(th), byte(f.Status))).Width(statusLetterW)
-					fileIcon(c, f.Path, plainInk(th))
-					name := pathLabel(c, shown).Grow(1)
+				ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceM)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(fileStatusColor(plainInk(th), byte(f.Status))) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(string(rune(f.Status))).Style(style.Font("monospace"), style.TextColor(fileStatusColor(plainInk(th), byte(f.Status))), style.Width(statusLetterW))
+					fileIcon(f.Path, plainInk(th))
+					name := pathLabel(shown).Style(style.Grow(1))
 					if flagged != "" {
-						name.TextColor(th.Warning).Description(flagged)
+						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+						name.TextColor(style.Palette.Warning).Description(flagged)
 					}
 				})
-			}).Label(locales.SnapshotsFiles()).Grow(1)
-			ui.Row(c).Gap(spaceM).Justify(ui.End).Children(func() {
+			}).Label(locales.SnapshotsFiles()).Style(style.Grow(1))
+			ui.Row().Style(style.Gap(spaceM), style.Justify(style.End)).Children(func() {
 				ro := t.s.Queue == nil
 				n := ss.picked.Len()
 				// Restore Selected is there once something is selected: until
 				// then it would be a button that cannot be pressed beside the
 				// one that can.
-				if n > 0 && ui.Button(c, locales.SnapshotsRestoreSelected(n)).Disabled(ro).Clicked() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				if n > 0 && ui.Button(locales.SnapshotsRestoreSelected(n)).Disabled(ro).Clicked() {
 					var paths []string
 					for _, f := range files {
 						if ss.picked.Has(f.Path) {
@@ -234,13 +254,13 @@ func (a *App) snapshotFiles(c *ui.Context, t *tab, s snapshot.Snapshot) {
 					}
 					a.restore(t, s, paths)
 				}
-				if ui.Button(c, locales.SnapshotsRestoreAll()).Disabled(ro).Clicked() {
+				ui.Button(locales.SnapshotsRestoreAll()).Disabled(ro).OnClick(func() {
 					paths := make([]string, len(files))
 					for i, f := range files {
 						paths[i] = f.Path
 					}
 					a.restore(t, s, paths)
-				}
+				})
 			})
 		})
 	}
@@ -251,12 +271,14 @@ func (a *App) snapshotFiles(c *ui.Context, t *tab, s snapshot.Snapshot) {
 		return
 	}
 	f := files[ss.fileAt]
-	ui.Split(c, &ss.infoW, info, func() { a.snapshotPatch(c, t, s, f) }).SplitReset(commitInfoW).Fill()
+	// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep ss.infoW in a *ui.Signal and pass it
+	// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
+	ui.Split(&ss.infoW, info, func() { a.snapshotPatch(t, s, f) }).SplitReset(commitInfoW).Style(style.Width(style.Fill), style.Height(style.Fill))
 }
 
 // snapshotPatch shows what snapshot s holds of file f, against the commit
 // it was taken on, as its list of files says how f differs.
-func (a *App) snapshotPatch(c *ui.Context, t *tab, s snapshot.Snapshot, f snapshot.File) {
+func (a *App) snapshotPatch(t *tab, s snapshot.Snapshot, f snapshot.File) {
 	ss := &t.snaps
 	ws := diff.Whitespace(a.diffOpts().ws)
 	key := fmt.Sprintf("%s\x00%s\x00%d", s.Ref, f.Path, ws)
@@ -292,33 +314,35 @@ func (a *App) snapshotPatch(c *ui.Context, t *tab, s snapshot.Snapshot, f snapsh
 		ss.loadPatch = load
 		load()
 	}
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
 			shown, _ := showPath(f.Path)
-			pathLabel(c, shown).Bold().Grow(1)
-			if closeButton(c, locales.CommitClosePatch(shown)).Clicked() {
+			pathLabel(shown).Style(style.FontWeight(style.Bold), style.Grow(1))
+			// TODO(mygo 1.0): this handler changes ss.fileAt, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			closeButton(locales.CommitClosePatch(shown)).OnClick(func() {
 				ss.fileAt = -1
-			}
+			})
 		})
-		a.diffBar(c, false, nil)
-		a.pagerNotice(c, &ss.pager, ss.patch, ss.patchLoading, "", ss.loadPatch)
-		a.patchBody(c, t, &ss.pv, ss.patch, nil)
+		a.diffBar(false, nil)
+		a.pagerNotice(&ss.pager, ss.patch, ss.patchLoading, "", ss.loadPatch)
+		a.patchBody(t, &ss.pv, ss.patch, nil)
 	})
 }
 
 // deleteSnapshotButton deletes snapshot s once the user confirms: it is
 // the last copy of what it holds.
-func (a *App) deleteSnapshotButton(c *ui.Context, t *tab, s snapshot.Snapshot) {
+func (a *App) deleteSnapshotButton(t *tab, s snapshot.Snapshot) {
 	ss := &t.snaps
-	if ui.Button(c, locales.SnapshotsDelete()).Disabled(t.s.Queue == nil).Clicked() {
+	// TODO(mygo 1.0): this handler changes ss.ask, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	ui.Button(locales.SnapshotsDelete()).Disabled(t.s.Queue == nil).OnClick(func() {
 		ss.ask = confirmState{open: true, title: locales.SnapshotsDeleteTitle(redact.Control(s.Reason)), message: locales.SnapshotsDeleteMessage(),
 			button: locales.CommonDelete(), run: func() {
 				if _, err := t.s.DeleteSnapshot(s); err != nil {
 					a.notice = errText(err)
 				}
 			}}
-	}
-	a.confirmView(c, &ss.ask)
+	})
+	a.confirmView(&ss.ask)
 }
 
 // restore writes files back; what they are now is kept first, so a

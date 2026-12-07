@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/lfs"
@@ -75,36 +76,41 @@ func (a *App) loadLocks(t *tab) {
 }
 
 // lfsLocksView lists the locks and takes and releases them.
-func (a *App) lfsLocksView(c *ui.Context, t *tab) {
+func (a *App) lfsLocksView(t *tab) {
 	ls := &t.locks
 	a.loadLocks(t)
 	ro := t.s.Queue == nil
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceL).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.RepoSectionLocks()).Bold().Grow(1)
-			in := ui.TextInput(c, &ls.path).Label(locales.LocksPath()).Placeholder(locales.LocksPath()).Width(fieldWide).Disabled(ro)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(bannerPadY, insetX), style.Gap(spaceL), style.Align(style.Center)).Children(func() {
+			ui.Text(locales.RepoSectionLocks()).Style(style.FontWeight(style.Bold), style.Grow(1))
+			// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep ls.path in a *ui.Signal and pass it
+			in := ui.TextInput(&ls.path).Placeholder(locales.LocksPath()).Label(locales.LocksPath()).Style(style.Width(fieldWide)).Disabled(ro)
 			path := strings.TrimSpace(ls.path)
-			if ui.Button(c, locales.LocksLock()).Disabled(ro || path == "").Clicked() || in.Submitted() && !ro && path != "" {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if ui.Button(locales.LocksLock()).Disabled(ro || path == "").Clicked() || in.Submitted() && !ro && path != "" {
 				if _, err := t.s.LFSLock(path); err != nil {
 					a.tell(t, errText(err))
 				} else {
 					ls.path = ""
 				}
 			}
-			if ui.Button(c, locales.MenuRefresh()).Disabled(ls.loading).Clicked() {
+			// TODO(mygo 1.0): this handler changes ls.listed, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			ui.Button(locales.MenuRefresh()).Disabled(ls.loading).OnClick(func() {
 				ls.listed = -1
-			}
+			})
 		})
 		locks := ls.locks.List
 		switch {
 		case ls.err != "":
-			errorMessage(c, ls.err)
+			errorMessage(ls.err)
 			return
 		case len(locks) == 0 && ls.loading:
-			loading(c, "")
+			loading("")
 			return
 		case len(locks) == 0:
-			emptyState(c, locales.LocksNone())
+			emptyState(locales.LocksNone())
 			return
 		}
 		ls.list.Selected = &ls.chosen
@@ -121,29 +127,30 @@ func (a *App) lfsLocksView(c *ui.Context, t *tab) {
 			dateColumn(),
 		}
 		now := a.Now()
-		a.savedTable(c, "lfslocks", &ls.list, cols, len(locks), func(i, col int) {
+		a.savedTable("lfslocks", &ls.list, cols, len(locks), func(i, col int) {
 			l := locks[i]
-			k := ls.list.ink(c, i)
+			k := ls.list.ink(i)
 			switch col {
 			case 0:
-				ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Children(func() {
-					fileIcon(c, l.Path, k)
-					ui.Text(c, redact.Control(l.Path)).SingleLine()
+				ui.Row().Style(style.Gap(spaceS), style.Align(style.Center)).Children(func() {
+					fileIcon(l.Path, k)
+					ui.Text(redact.Control(l.Path)).Style(style.SingleLine(true))
 				})
 			case 1:
-				o := ui.Text(c, lockOwner(l)).SingleLine()
+				o := ui.Text(lockOwner(l)).Style(style.SingleLine(true))
 				if !l.Ours {
+					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 					o.TextColor(k.Muted)
 				}
 			case 2:
-				mutedCell(c, k, ago(now, l.At))
+				mutedCell(k, ago(now, l.At))
 			}
-		}).Label(locales.LocksList()).Grow(1)
+		}).Label(locales.LocksList()).Style(style.Grow(1))
 		if act != nil {
 			act()
 		}
 	})
-	a.confirmView(c, &ls.ask)
+	a.confirmView(&ls.ask)
 }
 
 // lockOwner names who holds l, the user as themselves.

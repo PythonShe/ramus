@@ -3,6 +3,7 @@ package ui
 import (
 	"sync"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -114,35 +115,37 @@ var glyphs = sync.OnceValue(func() (g glyphSet) {
 // iconButton is a button showing only g, named label for assistive
 // technology and in a toolbar's overflow menu, which its tooltip shows.
 // In a toolbar it has no face until hovered.
-func iconButton(c *ui.Context, g *ui.SVG, label string) ui.Element {
-	b := ui.Button(c, "").Label(label).Tooltip(label)
-	b.Children(func() { ui.Icon(c, g).FontSize(iconLarge) })
+func iconButton(g *ui.SVG, label string) ui.Element {
+	b := ui.Button("").Label(label).Tooltip(label)
+	b.Children(func() { ui.Icon(g).Style(s.FontSize(iconLarge)) })
 	return b
 }
 
 // glyphMenuButton is a menu button that shows g before label and the
 // chevron after it, as ui.PopoverMenuButton does: the glyph ties it to
 // the top bar's button for the same action.
-func glyphMenuButton(c *ui.Context, g *ui.SVG, label string, build func(m *ui.Menu)) ui.Element {
-	th := c.Theme()
-	b := ui.Button(c, "").Label(label)
+func glyphMenuButton(g *ui.SVG, label string, build func(m *ui.Menu)) ui.Element {
+	b := ui.Button("").Label(label)
 	b.Children(func() {
-		ui.Icon(c, g).FontSize(iconMedium)
-		ui.Text(c, label).SingleLine()
-		ui.Icon(c, glyphs().chevronDown).FontSize(iconSmall).TextColor(th.TextMuted)
+		ui.Icon(g).Style(s.FontSize(iconMedium))
+		ui.Text(label).Style(s.SingleLine(true))
+		ui.Icon(glyphs().chevronDown).Style(s.FontSize(iconSmall), s.TextColor(s.Palette.TextMuted))
 	})
 	return b.PopoverMenuButton(build)
 }
 
 // smallIconButton is a small muted icon beside text that acts when
 // clicked, as Copy beside a hash, named label, which its tooltip says.
-func smallIconButton(c *ui.Context, g *ui.SVG, label string) ui.Element {
+func smallIconButton(g *ui.SVG, label string) ui.Element {
+	c := ui.Current()
 	th := c.Theme()
-	b := ui.ButtonBase(c).Label(label).Tooltip(label).Radius(th.Radius).Padding(space2XS).Shrink(0)
+	b := ui.ButtonBase().Label(label).Tooltip(label).Style(s.Radius(th.Radius), s.Padding(space2XS), s.NoShrink(true))
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() {
-		b.Background(th.SurfaceHover)
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		b.Background(s.Palette.SurfaceHover)
 	}
-	b.Children(func() { ui.Icon(c, g).FontSize(iconMedium).TextColor(th.TextMuted) })
+	b.Children(func() { ui.Icon(g).Style(s.FontSize(iconMedium), s.TextColor(s.Palette.TextMuted)) })
 	return b
 }
 
@@ -161,12 +164,14 @@ func disclosure(open bool) *ui.SVG {
 // tabular so that the width holds as the counts change. upstream is ""
 // inside a control, as a picker's row, which assistive technology reads
 // as one: the control then says the counts with describeAheadBehind.
-func aheadBehind(c *ui.Context, k ink, ahead, behind int, upstream string) ui.Element {
-	row := ui.Row(c).Gap(spaceM).AlignItems(ui.Center)
+func aheadBehind(k ink, ahead, behind int, upstream string) ui.Element {
+	c := ui.Current()
+	row := ui.Row().Style(s.Gap(spaceM), s.Align(s.Center))
 	if upstream != "" {
 		row.Description(locales.WorktreeAheadBehind(ahead, behind, redact.Control(upstream)))
 	}
 	return row.Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, p := range []struct {
 			n int
 			g *ui.SVG
@@ -174,10 +179,13 @@ func aheadBehind(c *ui.Context, k ink, ahead, behind int, upstream string) ui.El
 			if p.n == 0 {
 				continue
 			}
+			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 			c.Key(p.g)
-			ui.Row(c).Gap(space2XS).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, p.g).FontSize(iconMedium).TextColor(k.Muted)
-				ui.Text(c, locales.SyncCount(p.n)).FontFeatures("tnum").TextColor(k.Muted)
+			ui.Row().Style(s.Gap(space2XS), s.Align(s.Center)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Icon(p.g).Style(s.FontSize(iconMedium), s.TextColor(k.Muted))
+				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(locales.SyncCount(p.n)).Style(s.FontFeatures("tnum"), s.TextColor(k.Muted))
 			})
 		}
 	})

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/pathsafe"
@@ -21,6 +22,8 @@ import (
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
+// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 // fileState is a tab's view of one file or folder: its history, or its
 // lines blamed on commits.
 type fileState struct {
@@ -232,43 +235,47 @@ func within(root, abs string, real func(string) (string, error)) (string, bool) 
 	return "", false
 }
 
-func (a *App) fileView(c *ui.Context, t *tab) {
+func (a *App) fileView(t *tab) {
 	fs := &t.file
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
 			shown, _ := showPath(fs.path)
-			pathLabel(c, shown).Bold().Grow(1)
+			pathLabel(shown).Style(style.FontWeight(style.Bold), style.Grow(1))
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if fs.blame == 0 {
 				if !strings.HasSuffix(fs.path, "/") {
-					ui.Checkbox(c, &fs.follow, locales.FileHistoryFollowRenames())
+					// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep fs.follow in a *ui.Signal and pass it
+					ui.Checkbox(&fs.follow, locales.FileHistoryFollowRenames())
 				}
-				ui.Checkbox(c, &fs.noMerges, locales.FileHistoryHideMerges())
+				// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep fs.noMerges in a *ui.Signal and pass it
+				ui.Checkbox(&fs.noMerges, locales.FileHistoryHideMerges())
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if !strings.HasSuffix(fs.path, "/") {
 				modes := []string{locales.RepoSectionHistory(), locales.FileHistoryBlame()}
 				if fs.lines.from > 0 {
 					modes = append(modes, fs.lines.label())
 				}
-				ui.Segmented(c, &fs.blame, modes...)
+				// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep fs.blame in a *ui.Signal and pass it
+				ui.Segmented(&fs.blame, modes...)
 			}
 		})
 		switch {
 		case strings.HasSuffix(fs.path, "/"):
 		case fs.blame == 1:
-			a.blameView(c, t)
+			a.blameView(t)
 			return
 		case fs.blame == linesMode && fs.lines.from > 0:
-			a.lineHistoryView(c, t)
+			a.lineHistoryView(t)
 			return
 		case fs.blame == linesMode:
 			fs.blame = 0
 		}
-		a.fileHistory(c, t)
+		a.fileHistory(t)
 	})
 }
 
-func (a *App) fileHistory(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) fileHistory(t *tab) {
 	fs := &t.file
 	key := fs.path + "\x00" + strconv.FormatBool(fs.follow) + strconv.FormatBool(fs.noMerges)
 	// Another file, or the same followed otherwise, is read at once; a
@@ -302,24 +309,26 @@ func (a *App) fileHistory(c *ui.Context, t *tab) {
 			}
 		})
 	}
-	listBesideCommit(c, &fs.detailW, 560, &fs.detail, fs.chosen >= 0 && fs.chosen < len(fs.commits), &fs.list.ListState, func() {
-		ui.Column(c).Fill().Children(func() {
+	listBesideCommit(&fs.detailW, 560, &fs.detail, fs.chosen >= 0 && fs.chosen < len(fs.commits), &fs.list.ListState, func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch {
 			case fs.logErr != "":
-				errorMessage(c, fs.logErr)
+				errorMessage(fs.logErr)
 				return
 			case fs.commits == nil:
-				ui.Column(c).Fill().Center().Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 					if fs.logLoading {
-						ui.Spinner(c).Label(locales.CommonLoading())
+						ui.Spinner().Label(locales.CommonLoading())
 						return
 					}
-					ui.Text(c, locales.FileHistoryNoCommits()).TextColor(th.TextMuted)
+					ui.Text(locales.FileHistoryNoCommits()).Style(style.TextColor(style.Palette.TextMuted))
 				})
 				return
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if fs.limited {
-				ui.Text(c, locales.FileHistoryLatest(session.MaxFileLog)).FontSize(textSmall).TextColor(th.TextMuted).Padding(0, insetX)
+				ui.Text(locales.FileHistoryLatest(session.MaxFileLog)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Padding(0, insetX))
 			}
 			cs := fs.commits
 			now := a.Now()
@@ -343,9 +352,9 @@ func (a *App) fileHistory(c *ui.Context, t *tab) {
 				}
 				a.commitItems(m, t, fc.OID, fc.Merges)
 			}
-			a.savedTable(c, "fileHistory", &fs.list, commitColumns(), len(cs), func(i, col int) {
-				fileCommitCell(c, fs.list.ink(c, i), cs[i], fs.path, now, col)
-			}).Label(locales.FileHistoryFileCommits()).Grow(1)
+			a.savedTable("fileHistory", &fs.list, commitColumns(), len(cs), func(i, col int) {
+				fileCommitCell(fs.list.ink(i), cs[i], fs.path, now, col)
+			}).Label(locales.FileHistoryFileCommits()).Style(style.Grow(1))
 		})
 	}, func() {
 		var id []byte
@@ -355,29 +364,29 @@ func (a *App) fileHistory(c *ui.Context, t *tab) {
 				fs.detail.want = p
 			}
 		}
-		a.commitDetail(c, t, id, &fs.detail)
-	}).Fill()
+		a.commitDetail(t, id, &fs.detail)
+	}).Style(style.Width(style.Fill), style.Height(style.Fill))
 }
 
 // fileCommitCell builds column col (commitColumns) of a commit in the
 // history of the file at path, which says where the file was when the
 // commit had it at another path.
-func fileCommitCell(c *ui.Context, k ink, fc session.FileCommit, path string, now time.Time, col int) {
+func fileCommitCell(k ink, fc session.FileCommit, path string, now time.Time, col int) {
 	switch col {
 	case 0:
-		ui.Row(c).Grow(1).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, redact.Control(fc.Subject)).SingleLine().Grow(1)
+		ui.Row().Style(style.Grow(1), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+			ui.Text(redact.Control(fc.Subject)).Style(style.SingleLine(true), style.Grow(1))
 			if fc.Path != "" && fc.Path != path {
 				shown, _ := showPath(fc.Path)
-				mutedCell(c, k, locales.FileHistoryAsPath(shown)).MaxWidth(200)
+				mutedCell(k, locales.FileHistoryAsPath(shown)).Style(style.MaxWidth(200))
 			}
 		})
 	case 1:
-		mutedCell(c, k, redact.Control(fc.Author))
+		mutedCell(k, redact.Control(fc.Author))
 	case 2:
-		mutedCell(c, k, ago(now, fc.Time))
+		mutedCell(k, ago(now, fc.Time))
 	case 3:
-		hashCell(c, k, fc.OID)
+		hashCell(k, fc.OID)
 	}
 }
 
@@ -496,22 +505,22 @@ func fileStat(root, path string) string {
 	return fmt.Sprint(st.Size(), st.ModTime().UnixNano(), st.Mode())
 }
 
-func (a *App) blameView(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) blameView(t *tab) {
 	fs := &t.file
 	a.loadBlame(t)
 	if fs.blameErr != "" {
-		errorMessage(c, fs.blameErr)
+		errorMessage(fs.blameErr)
 		return
 	}
 	if fs.text == nil {
-		loading(c, "")
+		loading("")
 		return
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if !fs.blameDone {
-		ui.Row(c).Padding(0, insetX).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			ui.Spinner(c).Label(locales.FileHistoryBlaming())
-			ui.Text(c, locales.FileHistoryBlaming()).FontSize(textSmall).TextColor(th.TextMuted)
+		ui.Row().Style(style.Padding(0, insetX), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+			ui.Spinner().Label(locales.FileHistoryBlaming())
+			ui.Text(locales.FileHistoryBlaming()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 		})
 	}
 	text, starts, lc, cs := fs.text, fs.starts, fs.lineCommit, fs.bcommits
@@ -532,18 +541,20 @@ func (a *App) blameView(c *ui.Context, t *tab) {
 		return locales.FileHistoryBlameLine(i+1, who, line(i))
 	}
 	fs.blameList.Selection, fs.blameList.DragSelect = &fs.bpicked, true
-	ui.List(c, &fs.blameList, len(starts), func(i int) {
+	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+	ui.List(&fs.blameList, len(starts), func(i int) {
 		k := lc[i]
 		first := i == 0 || lc[i-1] != k
-		row := ui.Row(c).Padding(0, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth()
+		row := ui.Row().Style(style.Padding(0, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill))
 		row.Children(func() {
 			who := ""
 			if first && k >= 0 && int(k) < len(cs) {
 				who = blameWho(cs[k], now)
 			}
-			ui.Text(c, who).FontSize(textCaption).Width(260).TextColor(th.TextMuted).SingleLine()
-			ui.Text(c, strconv.Itoa(i+1)).Font("monospace").FontSize(textSmall).Width(numW).TextColor(th.TextMuted)
-			ui.Text(c, line(i)).Font("monospace").FontSize(textSmall).SingleLine().Grow(1)
+			ui.Text(who).Style(style.FontSize(textCaption), style.Width(260), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+			// TODO(mygo 1.0): .Width(numW) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(strconv.Itoa(i+1)).Style(style.Font("monospace"), style.FontSize(textSmall), style.Width(numW), style.TextColor(style.Palette.TextMuted))
+			ui.Text(line(i)).Style(style.Font("monospace"), style.FontSize(textSmall), style.SingleLine(true), style.Grow(1))
 		})
 		var id []byte
 		if k >= 0 && int(k) < len(cs) && !cs[k].Uncommitted {
@@ -563,7 +574,7 @@ func (a *App) blameView(c *ui.Context, t *tab) {
 				a.clip = hex.EncodeToString(id)
 			}
 		})
-	}).Label(locales.FileHistoryBlameLines()).Grow(1)
+	}).Label(locales.FileHistoryBlameLines()).Style(style.Grow(1))
 }
 
 // blameWho is the short line naming a blamed commit.

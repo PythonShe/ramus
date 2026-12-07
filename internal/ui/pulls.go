@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/forge"
@@ -168,15 +169,17 @@ func (a *App) forgeNotice(err error) {
 
 // pullBadge shows a branch's pull request in its row: its number, which
 // opens it, its state, and an open one's checks.
-func pullBadge(c *ui.Context, k ink, p session.PullInfo) {
+func pullBadge(k ink, p session.PullInfo) {
+	c := ui.Current()
 	th := c.Theme()
 	ref := p.Ref(p.Repo.Kind)
-	link := ui.Link(c, ref, p.URL).FontSize(textSmall).Tooltip(redact.Control(p.Title))
+	link := ui.Link(ref, p.URL).Style(style.FontSize(textSmall)).Tooltip(redact.Control(p.Title))
 	if k != plainInk(th) {
 		// The link colour is the accent, which the chosen row is.
+		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 		link.TextColor(k.Accent)
 	}
-	pullState(c, k, p.Pull)
+	pullState(k, p.Pull)
 	if p.State != forge.PullOpen {
 		return
 	}
@@ -192,14 +195,15 @@ func pullBadge(c *ui.Context, k ink, p session.PullInfo) {
 		mark, says = g.dot, locales.PullsChecksRunning()
 	}
 	if mark != nil {
-		ui.Icon(c, mark).FontSize(iconMedium).TextColor(color).Label(says).Tooltip(says)
+		// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Icon(mark).Style(style.FontSize(iconMedium), style.TextColor(color)).Label(says).Tooltip(says)
 	}
 }
 
 // pullState names a pull request's state in the colors the hosts give
 // it: open in green, merged in the accent, closed muted, and an open
 // draft as a draft.
-func pullState(c *ui.Context, k ink, p forge.Pull) {
+func pullState(k ink, p forge.Pull) {
 	text, color := locales.PullsStateOpen(), k.Success
 	switch {
 	case p.State == forge.PullMerged:
@@ -209,7 +213,8 @@ func pullState(c *ui.Context, k ink, p forge.Pull) {
 	case p.Draft:
 		text, color = locales.PullsDraft(), k.Muted
 	}
-	ui.Text(c, text).FontSize(textSmall).TextColor(color).SingleLine()
+	// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(text).Style(style.FontSize(textSmall), style.TextColor(color), style.SingleLine(true))
 }
 
 // pullItems are a branch's menu items for its pull requests on the web:
@@ -270,7 +275,7 @@ func (a *App) findStackTool() {
 
 // stackBadge shows where a branch is in the GitHub stack gh stack keeps,
 // and its pull request there when the host was not asked.
-func (a *App) stackBadge(c *ui.Context, k ink, t *tab, info *session.RefInfo, b session.BranchInfo) {
+func (a *App) stackBadge(k ink, t *tab, info *session.RefInfo, b session.BranchInfo) {
 	short := strings.TrimPrefix(b.Name, "refs/heads/")
 	st, i, ok := forge.StackOf(info.GitHubStacks, short)
 	if !ok {
@@ -280,13 +285,15 @@ func (a *App) stackBadge(c *ui.Context, k ink, t *tab, info *session.RefInfo, b 
 	if st.Number > 0 {
 		what = locales.PullsStackBranchNumber(i+1, len(st.Branches), st.Number)
 	}
-	ui.Text(c, locales.PullsStackPosition(i+1, len(st.Branches))).FontSize(textSmall).TextColor(k.Muted).SingleLine().Label(what).Tooltip(what)
+	// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(locales.PullsStackPosition(i+1, len(st.Branches))).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true)).Label(what).Tooltip(what)
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if _, asked := t.pulls.by[b.Name]; !asked || !a.Settings.PullRequests {
 		// The file is in the git directory, which a repository handed over
 		// as a folder brings along: its link goes to the remote's host only.
 		repo, _, isOn := session.BranchRepo(b, info.Remotes)
 		if br := st.Branches[i]; br.PR > 0 && br.URL != "" && !br.Merged && isOn && repo.Kind == forge.GitHub {
-			ui.Link(c, fmt.Sprintf("#%d", br.PR), t.s.PullsRepo(repo, info.Remotes).PullURL(br.URL, br.PR)).FontSize(textSmall)
+			ui.Link(fmt.Sprintf("#%d", br.PR), t.s.PullsRepo(repo, info.Remotes).PullURL(br.URL, br.PR)).Style(style.FontSize(textSmall))
 		}
 	}
 }

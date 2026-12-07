@@ -19,12 +19,14 @@ import (
 // shows what came there, and scrolled away from it it keeps the row the
 // user scrolled to at its top.
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // top returns the row at the top of l as last laid out.
 func top(l *ui.ListState) int {
 	first, _ := l.Visible()
 	return first
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // scrollDown scrolls the list named name down by rows rows, as the user
 // does with a touchpad, and waits until it is scrolled.
 func (h *harness) scrollDown(l *ui.ListState, name string, rows int) {
@@ -36,6 +38,7 @@ func (h *harness) scrollDown(l *ui.ListState, name string, rows int) {
 	h.until("the list scrolled", func() bool { return top(l) > 0 })
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // rowsComeAbove checks list l, named name, as add puts rows above the row
 // at its top, which added reports once the list has them: shown from its
 // top, it shows them; scrolled down by scroll rows, it keeps the row the
@@ -51,6 +54,7 @@ func (h *harness) rowsComeAbove(l *ui.ListState, name string, scroll int, add fu
 	}
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // rowsMoveUnder is rowsComeAbove for a list whose rows are sorted again
 // and filtered: scrolled, it stays where it is scrolled.
 func (h *harness) rowsMoveUnder(l *ui.ListState, name string, scroll int, add func(), added func() bool) {
@@ -61,6 +65,7 @@ func (h *harness) rowsMoveUnder(l *ui.ListState, name string, scroll int, add fu
 	}
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // placeThen scrolls l down by scroll rows, or waits for it at its top,
 // and runs add until added: it returns the row that was at the top, and
 // its key.
@@ -80,6 +85,7 @@ func (h *harness) placeThen(l *ui.ListState, name string, scroll int, add func()
 	return first, was
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // uniqueKeys fails unless l's Key gives each of its n rows a key of its
 // own, as mygo asks.
 func uniqueKeys(t *testing.T, l *ui.ListState, n int) {

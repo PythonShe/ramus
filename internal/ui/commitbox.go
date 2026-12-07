@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/drafts"
@@ -124,8 +125,7 @@ func coAuthorList(s string) []string {
 }
 
 // commitBox is the message editor under the changes list.
-func (a *App) commitBox(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) commitBox(t *tab) {
 	cs := &t.commit
 	if t.s.Queue == nil {
 		return
@@ -166,7 +166,7 @@ func (a *App) commitBox(c *ui.Context, t *tab) {
 	cs.wasAmend = cs.amend
 	followTrack(t)
 	a.keepDraft(t)
-	a.confirmView(c, &cs.confirm)
+	a.confirmView(&cs.confirm)
 	if commitHidden(t) {
 		return
 	}
@@ -180,13 +180,15 @@ func (a *App) commitBox(c *ui.Context, t *tab) {
 	}
 	head := t.s.State.Head
 	op := t.s.State.Operation
-	ui.Column(c).Padding(spaceM, insetX).Gap(spaceS).Background(th.Surface).FillWidth().Children(func() {
-		ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Children(func() {
-			ui.TextInput(c, &cs.subject).Label(locales.CommitBoxSummary()).Placeholder(locales.CommitBoxSummary()).Grow(1).Disabled(cs.busy)
-			a.coAuthorButton(c, t)
+	ui.Column().Style(style.Padding(spaceM, insetX), style.Gap(spaceS), style.Background(style.Palette.Surface), style.Width(style.Fill)).Children(func() {
+		ui.Row().Style(style.Gap(spaceS), style.Align(style.Center)).Children(func() {
+			// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep cs.subject in a *ui.Signal and pass it
+			ui.TextInput(&cs.subject).Placeholder(locales.CommitBoxSummary()).Label(locales.CommitBoxSummary()).Style(style.Grow(1)).Disabled(cs.busy)
+			a.coAuthorButton(t)
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if cs.setup != nil && len(cs.setup.Recent) > 0 {
 				recent := cs.setup.Recent
-				ui.PopoverMenuButton(c, locales.CommitBoxRecent(), func(m *ui.Menu) {
+				ui.PopoverMenuButton(locales.CommitBoxRecent(), func(m *ui.Menu) {
 					for _, msg := range recent {
 						subject, _ := message.Split(msg)
 						if m.Item(redact.Control(subject)).Chosen() {
@@ -196,24 +198,30 @@ func (a *App) commitBox(c *ui.Context, t *tab) {
 				})
 			}
 		})
-		ui.TextArea(c, &cs.body).Label(locales.CommitBoxDescription()).Placeholder(locales.CommitBoxDescription()).Lines(2, 8).FillWidth().Disabled(cs.busy)
-		coAuthorChips(c, cs)
-		ui.Row(c).Gap(spaceL).Children(func() {
+		// TODO(mygo 1.0): ui.TextArea takes a signal in 1.0, not a pointer: keep cs.body in a *ui.Signal and pass it
+		ui.TextArea(&cs.body).Placeholder(locales.CommitBoxDescription()).Lines(2, 8).Label(locales.CommitBoxDescription()).Style(style.Width(style.Fill)).Disabled(cs.busy)
+		coAuthorChips(cs)
+		ui.Row().Style(style.Gap(spaceL)).Children(func() {
 			// git amends nothing while a merge, cherry-pick or revert
 			// waits for its commit.
-			ui.Checkbox(c, &cs.amend, locales.CommitBoxAmend()).Disabled(cs.busy || head.Unborn || len(head.OID) == 0 || operationCommit(op))
-			ui.Checkbox(c, &cs.signOff, locales.CommitBoxSignOff())
+			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep cs.amend in a *ui.Signal and pass it
+			ui.Checkbox(&cs.amend, locales.CommitBoxAmend()).Disabled(cs.busy || head.Unborn || len(head.OID) == 0 || operationCommit(op))
+			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep cs.signOff in a *ui.Signal and pass it
+			ui.Checkbox(&cs.signOff, locales.CommitBoxSignOff())
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if cs.setup != nil && cs.setup.CanSign {
-				ui.Checkbox(c, &cs.sign, locales.CommitBoxSign())
+				// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep cs.sign in a *ui.Signal and pass it
+				ui.Checkbox(&cs.sign, locales.CommitBoxSign())
 			}
-			ui.Checkbox(c, &cs.noVerify, locales.CommitBoxSkipHooks())
+			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep cs.noVerify in a *ui.Signal and pass it
+			ui.Checkbox(&cs.noVerify, locales.CommitBoxSkipHooks())
 		})
 		if cs.err != "" {
-			a.commitError(c, t)
+			a.commitError(t)
 		}
 		ready, why := commitWhyNot(t)
 		upstream, pushed := amendsPushed(t)
-		ui.Row(c).Gap(spaceM).Children(func() {
+		ui.Row().Style(style.Gap(spaceM)).Children(func() {
 			branch := strings.TrimPrefix(head.Target, "refs/heads/")
 			label := locales.CommitBoxCommitTo(redact.Control(branch))
 			switch {
@@ -228,9 +236,9 @@ func (a *App) commitBox(c *ui.Context, t *tab) {
 			case head.Detached:
 				label = locales.CommitBoxCommit()
 			}
-			if ui.PrimaryButton(c, label).Tooltip(why).Disabled(!ready).Grow(1).Clicked() {
+			ui.PrimaryButton(label).Tooltip(why).Disabled(!ready).Style(style.Grow(1)).OnClick(func() {
 				a.startCommit(t, commitRun{})
-			}
+			})
 			second := locales.CommitBoxCommitAndPush()
 			switch {
 			case cs.amend && pushed:
@@ -238,15 +246,16 @@ func (a *App) commitBox(c *ui.Context, t *tab) {
 			case cs.amend:
 				second = locales.CommitBoxAmendAndPush()
 			}
-			if ui.Button(c, second).Disabled(!ready || head.Detached).Clicked() {
+			ui.Button(second).Disabled(!ready || head.Detached).OnClick(func() {
 				a.commitAndPush(t, upstream, pushed)
-			}
+			})
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if cs.busy {
-			ui.Row(c).Gap(spaceS).AlignItems(ui.Center).FillWidth().Children(func() {
-				ui.Spinner(c).FontSize(textSmall).Label(locales.CommitBoxCommitting())
+			ui.Row().Style(style.Gap(spaceS), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+				ui.Spinner().Style(style.FontSize(textSmall)).Label(locales.CommitBoxCommitting())
 				if line := runningLine(cs.running); line != "" {
-					ui.Text(c, line).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().TruncateMiddle().Shrink(1)
+					ui.Text(line).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(1)).TruncateMiddle()
 				}
 			})
 		}
@@ -255,17 +264,18 @@ func (a *App) commitBox(c *ui.Context, t *tab) {
 
 // commitError is why the last commit failed, in its last lines, with
 // what can be done about it.
-func (a *App) commitError(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) commitError(t *tab) {
 	cs := &t.commit
 	text, cut := lastLines(cs.err, errLines)
-	ui.Text(c, text).FontSize(textSmall).TextColor(th.Danger).Selectable().MaxLines(errLines).FillWidth()
+	ui.Text(text).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger), style.MaxLines(errLines), style.Width(style.Fill)).Selectable()
 	inLog := cut && cs.errLog != nil
 	if !cs.withoutHooks && !inLog {
 		return
 	}
-	ui.Row(c).Gap(spaceS).Children(func() {
-		if cs.withoutHooks && ui.Button(c, locales.CommitBoxWithoutHooks()).Disabled(cs.busy).Clicked() {
+	ui.Row().Style(style.Gap(spaceS)).Children(func() {
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if cs.withoutHooks && ui.Button(locales.CommitBoxWithoutHooks()).Disabled(cs.busy).Clicked() {
 			// The push is decided again: Amend may have been ticked or
 			// unticked since, which a force turns on.
 			r := commitRun{noHooks: true}
@@ -276,7 +286,9 @@ func (a *App) commitError(c *ui.Context, t *tab) {
 				a.commitAndPushRun(t, upstream, pushed, r)
 			}
 		}
-		if inLog && ui.Button(c, locales.RepoShowInLog()).Clicked() {
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if inLog && ui.Button(locales.RepoShowInLog()).Clicked() {
 			a.showLogEntry(t, cs.errLog)
 		}
 	})

@@ -479,8 +479,10 @@ func accelerator(km *keymap, id string) string {
 }
 
 // shortcuts runs the command of every chord pressed this frame.
-func (a *App) shortcuts(c *ui.Context) {
+func (a *App) shortcuts() {
+	c := ui.Current()
 	for _, b := range a.keys().bindings {
+		// TODO(mygo 1.0): c.Shortcut is gone: use ui.Shortcut(mods, key, func() { … })
 		if !c.Shortcut(b.mods, b.key) {
 			continue
 		}

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/locales"
@@ -48,7 +49,8 @@ func tabWidth(room float32, n int) float32 {
 // write the user asked for runs there. A click shows it, a drag puts it
 // elsewhere, its button or the middle button closes it as Close Tab
 // would, asking first when that stops a write.
-func (a *App) tabsStrip(c *ui.Context) {
+func (a *App) tabsStrip() {
+	c := ui.Current()
 	n := len(a.tabs)
 	if n < 2 {
 		return
@@ -58,28 +60,40 @@ func (a *App) tabsStrip(c *ui.Context) {
 	w := tabWidth(s.room, n)
 	from, to, closing, moving := -1, -1, -1, -1
 	var act func()
-	sc := ui.ScrollHorizontal(c).FillWidth().Background(th.Surface)
+	sc := ui.ScrollView().Style(style.Direction(style.Horizontal), style.Overflow(style.ScrollX), style.Width(style.Fill), style.Background(style.Palette.Surface))
 	sc.Children(func() {
-		parts := ui.TabsBase(c, &a.active, n)
-		parts.List.Label(locales.TabsList()).Gap(space2XS).Padding(0, insetX, spaceXS, insetX).AlignItems(ui.Center).Children(func() {
+		// TODO(mygo 1.0): ui.TabsBase takes a signal in 1.0, not a pointer: keep a.active in a *ui.Signal and pass it
+		parts := ui.TabsBase(&a.active)
+		parts.List.Label(locales.TabsList()).Gap(space2XS).Padding(0, insetX, spaceXS, insetX).AlignItems(style.Center).Children(func() {
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i, t := range a.tabs {
+				// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 				c.Key(t.id)
-				tb := parts.Tab(i).Drag(tabDrag{t.id}).Width(w).MinHeight(controlHeight).Padding(0, spaceXS).Radius(th.Radius).Gap(spaceXS).AlignItems(ui.Center)
+				// TODO(mygo 1.0): .Tab() takes no index in 1.0: the first call makes tab 0, the next tab 1, so call it in their order (it was i)
+				// TODO(mygo 1.0): .AlignItems is an attribute now: put s.AlignItems(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .MinHeight is an attribute now: put s.MinHeight(…) in the element's Style, given a signal or a function of the state
+				// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
+				tb := parts.Tab().Drag(tabDrag{t.id}).Width(w).MinHeight(controlHeight).Padding(0, spaceXS).Radius(th.Radius).Gap(spaceXS).AlignItems(style.Center)
 				on, hover := i == a.active, tb.Hovered()
 				switch {
 				case on:
-					tb.Background(th.SurfacePressed)
+					tb.Background(style.Palette.SurfacePressed)
 				case hover:
-					tb.Background(th.SurfaceHover)
+					tb.Background(style.Palette.SurfaceHover)
 				}
+				// TODO(mygo 1.0): ui.DragOver is gone: use el.OnDragOver(func(v T, over bool) { … })
 				if _, over := ui.DragOver[tabDrag](tb); over {
-					tb.Border(1, th.Accent)
+					tb.Border(1, style.Palette.Accent)
 				}
+				// TODO(mygo 1.0): ui.Drop is gone: use el.OnDrop(func(v T, at ui.Point) { … })
 				if d, ok := ui.Drop[tabDrag](tb); ok {
 					from, to = a.indexOf(d.id), i
 				}
 				if tb.Dragging() {
-					tb.Opacity(0.5)
+					tb.Style(ui.LiveOpacity(0.5))
 				}
 				if b, ok := tb.PressedButton(); ok && b == 2 {
 					s.middle = t.id
@@ -110,19 +124,21 @@ func (a *App) tabsStrip(c *ui.Context) {
 					// The close button first, as Safari has it, in a slot
 					// kept empty when it does not show, and another as
 					// wide after the name, which stays centred.
-					ui.Row(c).Width(tabCloseW).Shrink(0).Children(func() {
-						if (on || hover) && closeButton(c, locales.TabsClose(name)).Shrink(0).Clicked() {
+					ui.Row().Style(style.Width(tabCloseW), style.NoShrink(true)).Children(func() {
+						// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+						if (on || hover) && closeButton(locales.TabsClose(name)).Style(style.NoShrink(true)).Clicked() {
 							closing = i
 						}
 					})
-					ui.Spacer(c)
-					txt := ui.Text(c, name).SingleLine().TruncateMiddle().Shrink(1)
+					ui.Spacer()
+					txt := ui.Text(name).Style(style.SingleLine(true), style.Shrink(1)).TruncateMiddle()
 					if !on {
-						txt.TextColor(th.TextMuted)
+						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+						txt.TextColor(style.Palette.TextMuted)
 					}
-					tabMark(c, state, write, th.TextMuted)
-					ui.Spacer(c)
-					ui.Box(c).Width(tabCloseW).Shrink(0)
+					tabMark(state, write, style.Palette.TextMuted)
+					ui.Spacer()
+					ui.Box().Style(style.Width(tabCloseW), style.NoShrink(true))
 				})
 			}
 		})
@@ -130,6 +146,7 @@ func (a *App) tabsStrip(c *ui.Context) {
 	if room := sc.LayoutBounds().W; room != s.room {
 		// The tabs take their share of the new room in the next frame.
 		s.room = room
+		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 		c.AnimationFrame()
 	}
 	if act != nil {
@@ -162,11 +179,11 @@ func tabState(t *tab) (state, write string) {
 
 // tabMark shows state as tabState says it: a spinner named by the write
 // while it runs, a dot in col while there are changes.
-func tabMark(c *ui.Context, state, write string, col ui.Color) {
+func tabMark(state, write string, col style.Color) {
 	switch state {
 	case "running":
-		ui.Spinner(c).FontSize(textSmall).Shrink(0).Label(write)
+		ui.Spinner().Style(style.FontSize(textSmall), style.NoShrink(true)).Label(write)
 	case "changed":
-		ui.Icon(c, glyphs().dot).FontSize(iconMedium).TextColor(col).Shrink(0)
+		ui.Icon(glyphs().dot).Style(style.FontSize(iconMedium), style.TextColor(col), style.NoShrink(true))
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/lanes"
@@ -179,7 +180,7 @@ func pickedIDs(t *tab, h session.HistoryState) []string {
 // pickedBar shows, under the history, how many commits are picked while
 // several are, with what acts on them all: compare two, cherry-pick
 // them, or let them go.
-func (a *App) pickedBar(c *ui.Context, t *tab, h session.HistoryState) {
+func (a *App) pickedBar(t *tab, h session.HistoryState) {
 	hv := &t.hist
 	if hv.picked.Len() < 2 || h.Snap == nil {
 		return
@@ -195,30 +196,32 @@ func (a *App) pickedBar(c *ui.Context, t *tab, h session.HistoryState) {
 	if n < 2 {
 		return
 	}
-	th := c.Theme()
+
 	_, off := pickOnto(t)
 	why := ""
 	if hv.merges > 0 {
 		why = locales.OpsPickedMerge()
 	}
-	ui.Row(c).Padding(barPadY, insetX).Gap(spaceM).AlignItems(ui.Center).Background(th.Surface).Children(func() {
-		ui.Text(c, locales.HistoryPicked(n)).Bold().SingleLine().Grow(1)
-		if n == 2 && ui.Button(c, locales.HistoryPickedCompare()).Clicked() {
+	ui.Row().Style(style.Padding(barPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
+		ui.Text(locales.HistoryPicked(n)).Style(style.FontWeight(style.Bold), style.SingleLine(true), style.Grow(1))
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if n == 2 && ui.Button(locales.HistoryPickedCompare()).Clicked() {
 			if ids := pickedIDs(t, h); len(ids) == 2 {
 				from, _ := hex.DecodeString(ids[1])
 				to, _ := hex.DecodeString(ids[0])
 				a.compareCommits(t, from, to, ids[1][:10], ids[0][:10])
 			}
 		}
-		if ui.Button(c, locales.HistoryPickedCherryPick()).Disabled(off || why != "").Tooltip(why).Clicked() {
+		ui.Button(locales.HistoryPickedCherryPick()).Disabled(off || why != "").Tooltip(why).OnClick(func() {
 			// Counted afresh: a merge must never go in with the others.
 			if _, merges := pickedCount(t, h); merges == 0 {
 				a.cherryPick(t, pickedIDs(t, h))
 			}
-		}
-		if ui.Button(c, locales.HistoryPickedClear()).Clicked() {
+		})
+		ui.Button(locales.HistoryPickedClear()).OnClick(func() {
 			hv.unpick()
-		}
+		})
 	})
 }
 
@@ -381,16 +384,16 @@ func (a *App) loadBisect(t *tab) {
 
 // bisectBar shows a bisect in progress over the history: how far it is,
 // and the marks for the commit checked out.
-func (a *App) bisectBar(c *ui.Context, t *tab) {
+func (a *App) bisectBar(t *tab) {
 	a.loadBisect(t)
 	bs := t.bisect.state
 	if !bs.Active {
 		return
 	}
-	th := c.Theme()
+
 	ro := t.s.Queue == nil
 	w := t.s.Where()
-	ui.Row(c).Padding(barPadY, insetX).Gap(spaceM).AlignItems(ui.Center).Background(th.Surface).Children(func() {
+	ui.Row().Style(style.Padding(barPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
 		var what string
 		switch {
 		case bs.FirstBad != "":
@@ -406,18 +409,19 @@ func (a *App) bisectBar(c *ui.Context, t *tab) {
 		default:
 			what = locales.OpsBisectMarkGood()
 		}
-		ui.Text(c, what).Bold().SingleLine().Grow(1)
+		ui.Text(what).Style(style.FontWeight(style.Bold), style.SingleLine(true), style.Grow(1))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if bs.FirstBad != "" {
-			if ui.Button(c, locales.OpsBisectShow()).Clicked() {
+			ui.Button(locales.OpsBisectShow()).OnClick(func() {
 				id, _ := hex.DecodeString(bs.FirstBad)
 				a.chooseCommit(t, id)
-			}
+			})
 		} else {
 			for _, v := range []struct {
 				label string
 				v     write.BisectVerdict
 			}{{locales.OpsBisectGood(), write.BisectGood}, {locales.OpsBisectBad(), write.BisectBad}, {locales.OpsBisectSkip(), write.BisectSkip}} {
-				if ui.Button(c, v.label).Disabled(ro).Clicked() {
+				ui.Button(v.label).Disabled(ro).OnClick(func() {
 					// The commit under test as the bar is clicked: a second
 					// click queued behind the first must not mark the commit
 					// the first one checks out next, untested.
@@ -427,15 +431,16 @@ func (a *App) bisectBar(c *ui.Context, t *tab) {
 					}
 					op, err := write.BisectMarkTesting(w, bs.Term(v.v), under)
 					a.submit(t, op, err)
-				}
+				})
 			}
 		}
-		if ui.Button(c, locales.OpsEndBisect()).Disabled(ro).Clicked() {
+		ui.Button(locales.OpsEndBisect()).Disabled(ro).OnClick(func() {
 			a.submit(t, write.BisectReset(w), nil)
-		}
+		})
 	})
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // cleanState lists what git clean would delete, to delete it.
 type cleanState struct {
 	open    bool
@@ -468,55 +473,62 @@ func (a *App) listClean() {
 	})
 }
 
-func (a *App) cleanView(c *ui.Context) {
+func (a *App) cleanView() {
 	cs := &a.cleanUI
 	if !cs.open || cs.t == nil {
 		return
 	}
-	th := c.Theme()
+
 	t := cs.t
-	a.modal(c, &cs.open, func() {
-		dialogBox(c).Width(dialogMedium).Height(440).Children(func() {
-			ui.Text(c, locales.OpsCleanTitle()).Bold()
-			if ui.Checkbox(c, &cs.ignored, locales.OpsIncludeIgnoredFiles()).Changed() {
+	a.modal(&cs.open, func() {
+		dialogBox().Style(style.Width(dialogMedium), style.Height(440)).Children(func() {
+			ui.Text(locales.OpsCleanTitle()).Style(style.FontWeight(style.Bold))
+			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep cs.ignored in a *ui.Signal and pass it
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if ui.Checkbox(&cs.ignored, locales.OpsIncludeIgnoredFiles()).Changed() {
 				a.listClean()
 			}
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch {
 			case cs.loading:
-				loading(c, "")
+				loading("")
 			case cs.err != "":
-				ui.Text(c, cs.err).TextColor(th.Danger).Selectable().Grow(1)
+				ui.Text(cs.err).Style(style.TextColor(style.Palette.Danger), style.Grow(1)).Selectable()
 			case len(cs.paths) == 0:
-				ui.Column(c).Grow(1).Center().Children(func() {
-					ui.Text(c, locales.OpsNothingToClean()).TextColor(th.TextMuted)
+				ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+					ui.Text(locales.OpsNothingToClean()).Style(style.TextColor(style.Palette.TextMuted))
 				})
 			default:
 				paths := cs.paths
 				cs.list.Label = func(i int) string { return paths[i] }
-				ui.List(c, &cs.list, len(paths), func(i int) {
+				// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+				ui.List(&cs.list, len(paths), func(i int) {
 					shown, why := showPath(paths[i])
-					txt := pathLabel(c, shown).Font("monospace").FontSize(textSmall).Padding(rowPadY, insetX)
+					txt := pathLabel(shown).Style(style.Font("monospace"), style.FontSize(textSmall), style.Padding(rowPadY, insetX))
 					if why != "" {
-						txt.TextColor(th.Warning).Description(why)
+						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+						txt.TextColor(style.Palette.Warning).Description(why)
 					}
-				}).Label(locales.OpsFilesToDelete()).Grow(1)
+				}).Label(locales.OpsFilesToDelete()).Style(style.Grow(1))
 			}
 			n := len(cs.paths)
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
 				label := locales.CommonDelete()
 				if n > 0 {
 					label = locales.OpsDeleteItems(n)
 				}
 				// The destructive choice is never the default one.
-				if ui.Button(c, label).Disabled(n == 0 || cs.loading || t.s.Queue == nil).Clicked() {
+				// TODO(mygo 1.0): this handler changes cs.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(label).Disabled(n == 0 || cs.loading || t.s.Queue == nil).OnClick(func() {
 					op, err := write.Clean(t.s.Where(), cs.paths, cs.ignored, cs.seen)
 					a.submit(t, op, err)
 					cs.open = false
-				}
-				if ui.PrimaryButton(c, locales.CommonCancel()).Clicked() {
+				})
+				ui.PrimaryButton(locales.CommonCancel()).OnClick(func() {
 					cs.open = false
-				}
+				})
 			})
 		})
 	})

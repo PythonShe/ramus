@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/askpass"
@@ -163,13 +164,13 @@ func askTitle(q askpass.Question, host string) string {
 	return of(locales.AskpassPassword, locales.AskpassPasswordFor)
 }
 
-func (a *App) askView(c *ui.Context) {
+func (a *App) askView() {
 	d := &a.asking
 	if len(d.list) == 0 {
 		return
 	}
 	q := d.list[0]
-	th := c.Theme()
+
 	done := func(answer string, ok bool) {
 		if ok {
 			q.Answer(answer)
@@ -179,22 +180,26 @@ func (a *App) askView(c *ui.Context) {
 		a.dropAsk(q)
 	}
 	open := true
-	a.modal(c, &open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			ui.Text(c, askTitle(q.Question, d.hosts[q])).Bold()
-			ui.Text(c, strings.TrimSpace(redact.Shown(q.Prompt))).Selectable().FontSize(textSmall).TextColor(th.TextMuted)
+	a.modal(&open, func() {
+		dialogBox().Style(style.Width(dialogNarrow)).Children(func() {
+			ui.Text(askTitle(q.Question, d.hosts[q])).Style(style.FontWeight(style.Bold))
+			ui.Text(strings.TrimSpace(redact.Shown(q.Prompt))).Selectable().Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch q.Kind {
 			case askpass.Secret, askpass.Text:
-				in := ui.TextInput(c, &d.answer).Label(askTitle(q.Question, d.hosts[q])).AutoFocus().FillWidth()
+				// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep d.answer in a *ui.Signal and pass it
+				in := ui.TextInput(&d.answer).Label(askTitle(q.Question, d.hosts[q])).AutoFocus().Style(style.Width(style.Fill))
 				if q.Kind == askpass.Secret {
 					in.Password()
 				}
-				ui.Row(c).Gap(spaceM).Children(func() {
-					ui.Spacer(c)
-					if ui.Button(c, locales.CommonCancel()).Clicked() {
+				ui.Row().Style(style.Gap(spaceM)).Children(func() {
+					ui.Spacer()
+					ui.Button(locales.CommonCancel()).OnClick(func() {
 						done("", false)
-					}
-					if ui.PrimaryButton(c, locales.CommonOK()).Clicked() || in.Submitted() {
+					})
+					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+					// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
+					if ui.PrimaryButton(locales.CommonOK()).Clicked() || in.Submitted() {
 						done(d.answer, true)
 					}
 				})
@@ -203,21 +208,21 @@ func (a *App) askView(c *ui.Context) {
 				if q.Kind == askpass.HostKey {
 					yes = locales.AskpassConnect()
 				}
-				ui.Row(c).Gap(spaceM).Children(func() {
-					ui.Spacer(c)
-					if ui.Button(c, locales.CommonCancel()).Clicked() {
+				ui.Row().Style(style.Gap(spaceM)).Children(func() {
+					ui.Spacer()
+					ui.Button(locales.CommonCancel()).OnClick(func() {
 						done("no", q.Kind == askpass.HostKey)
-					}
-					if ui.PrimaryButton(c, yes).Clicked() {
+					})
+					ui.PrimaryButton(yes).OnClick(func() {
 						done("yes", true)
-					}
+					})
 				})
 			case askpass.Notice:
-				ui.Row(c).Children(func() {
-					ui.Spacer(c)
-					if ui.Button(c, locales.AskpassHide()).Clicked() {
+				ui.Row().Children(func() {
+					ui.Spacer()
+					ui.Button(locales.AskpassHide()).OnClick(func() {
 						done("", false)
-					}
+					})
 				})
 			}
 		})

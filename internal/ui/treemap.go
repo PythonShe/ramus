@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"slices"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -177,45 +178,48 @@ func (d *treemapData) makeTiles(n pathtree.Node) []tile {
 
 // treemapView shows the folder the state is in as a treemap; a folder's
 // tile opens it. While the data is read it says what is being read.
-func (a *App) treemapView(c *ui.Context, ts *treemapState, unit func(int64) string, what string) {
-	th := c.Theme()
+func (a *App) treemapView(ts *treemapState, unit func(int64) string, what string) {
+	c := ui.Current()
 	d := ts.data
 	if d == nil || ts.loading {
-		loading(c, what)
+		loading(what)
 		return
 	}
 	if d.pw.Err != nil {
-		errorMessage(c, errText(d.pw.Err))
+		errorMessage(errText(d.pw.Err))
 		return
 	}
 	if d.tree == nil {
-		emptyState(c, locales.TreemapNoFiles())
+		emptyState(locales.TreemapNoFiles())
 		return
 	}
 	cur := pathtree.Root
 	if len(ts.path) > 0 {
 		cur = ts.path[len(ts.path)-1]
 	}
-	ui.Row(c).Gap(spaceXS).Padding(0, 0, spaceM, 0).AlignItems(ui.Center).Children(func() {
-		if ui.Button(c, locales.TreemapAllFiles()).Disabled(len(ts.path) == 0).Clicked() {
+	ui.Row().Style(style.Gap(spaceXS), style.Padding(0, 0, spaceM, 0), style.Align(style.Center)).Children(func() {
+		// TODO(mygo 1.0): this handler changes ts.path, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		ui.Button(locales.TreemapAllFiles()).Disabled(len(ts.path) == 0).OnClick(func() {
 			ts.path = nil
-		}
+		})
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i, n := range ts.path {
-			ui.Text(c, "/").TextColor(th.TextMuted)
-			if ui.Button(c, redact.Control(d.tree.Name(n))).Disabled(i == len(ts.path)-1).Clicked() {
+			ui.Text("/").Style(style.TextColor(style.Palette.TextMuted))
+			ui.Button(redact.Control(d.tree.Name(n))).Disabled(i == len(ts.path)-1).OnClick(func() {
 				ts.path = ts.path[:i+1]
-			}
+			})
 		}
-		ui.Spacer(c)
-		ui.Text(c, unit(d.weights[cur])).FontSize(textSmall).TextColor(th.TextMuted)
+		ui.Spacer()
+		ui.Text(unit(d.weights[cur])).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 	})
 	total := float64(d.weights[cur])
-	box := ui.Box(c.Key("treemap")).Grow(1).FillWidth().MinHeight(240)
+	box := ui.Box().Key("treemap").Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(240))
 	// Laid out at the size the box had last frame; the first frame, and
 	// a resize, take one more to settle.
 	b := box.LayoutBounds()
 	if b.W != ts.laidW || b.H != ts.laidH {
 		ts.laidW, ts.laidH = b.W, b.H
+		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 		c.AnimationFrame()
 	}
 	if b.W <= 0 || b.H <= 0 {
@@ -225,8 +229,12 @@ func (a *App) treemapView(c *ui.Context, ts *treemapState, unit func(int64) stri
 	box.Children(func() {
 		for i, r := range d.layout(cur, w, h) {
 			tw, th := float32(max(r.w-2, 1)), float32(max(r.h-2, 1))
-			a.treemapTile(c, ts, d, r.t, total, unit, i, tw, th).
-				Absolute().Left(float32(r.x)).Top(float32(r.y)).Width(tw).Height(th)
+			// TODO(mygo 1.0): .Left(float32(r.x)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Top(float32(r.y)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Width(tw) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Height(th) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			a.treemapTile(ts, d, r.t, total, unit, i, tw, th).
+				Style(style.Position(style.Absolute), style.Left(float32(r.x)), style.Top(float32(r.y)), style.Width(tw), style.Height(th))
 		}
 	})
 }
@@ -276,8 +284,7 @@ func place(strips []strip, w, h float64) []placed {
 	return out
 }
 
-func (a *App) treemapTile(c *ui.Context, ts *treemapState, d *treemapData, t tile, total float64, unit func(int64) string, key int, w, h float32) ui.Element {
-	th := c.Theme()
+func (a *App) treemapTile(ts *treemapState, d *treemapData, t tile, total float64, unit func(int64) string, key int, w, h float32) ui.Element {
 	var name, tip string
 	dir := false
 	if t.other > 0 {
@@ -291,23 +298,26 @@ func (a *App) treemapTile(c *ui.Context, ts *treemapState, d *treemapData, t til
 		}
 		tip = locales.TreemapTile(t.w/total, name, unit(int64(t.w)))
 	}
-	bg := th.Accent.Alpha(0.22)
+	bg := style.Palette.Accent.Alpha(0.22)
 	if dir {
-		bg = th.Accent.Alpha(0.45)
+		bg = style.Palette.Accent.Alpha(0.45)
 	}
-	el := ui.ButtonBase(c.Key(key)).Background(bg).Radius(min(radiusSmall, w/4, h/4)).Tooltip(tip).Label(tip).
-		AlignItems(ui.Start).Justify(ui.Start)
+	// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	el := ui.ButtonBase().Key(key).Style(style.Background(bg), style.Radius(min(radiusSmall, w/4, h/4)), style.Align(style.Start), style.Justify(style.Start)).Tooltip(tip).Label(tip)
+
 	// A tile too small for a label shows none, so it keeps its size.
 	if w >= 32 && h >= 20 {
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
 		el.Padding(spaceXS, spaceS).Children(func() {
-			ui.Column(c).Children(func() {
-				ui.Text(c, name).FontSize(textCaption).SingleLine()
+			ui.Column().Children(func() {
+				ui.Text(name).Style(style.FontSize(textCaption), style.SingleLine(true))
 				if h >= 40 {
-					ui.Text(c, unit(int64(t.w))).FontSize(textCaption).TextColor(th.TextMuted).SingleLine()
+					ui.Text(unit(int64(t.w))).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 				}
 			})
 		})
 	}
+	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 	if dir && el.Clicked() {
 		ts.path = append(ts.path, t.node)
 	}

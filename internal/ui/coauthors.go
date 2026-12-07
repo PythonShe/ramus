@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -12,6 +13,7 @@ import (
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // coAuthorPick is the commit box's picker of co-authors: the people who
 // wrote the repository's recent commits, searched by name or address,
 // and anyone typed in whole as Name <email>.
@@ -47,31 +49,34 @@ func (r coAuthorRow) person() string { return r.name + " <" + r.email + ">" }
 var typedPerson = regexp.MustCompile(`^([^<>\n]+)<([^<>\s]+)>$`)
 
 // coAuthorButton opens the picker, beside the summary.
-func (a *App) coAuthorButton(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) coAuthorButton(t *tab) {
 	cs := &t.commit
 	p := &cs.pick
 	label := locales.CommitBoxAddCoAuthor()
-	b := iconButton(c, glyphs().personAdd, label).Disabled(cs.busy)
-	if b.Clicked() {
+	b := iconButton(glyphs().personAdd, label).Disabled(cs.busy)
+	// TODO(mygo 1.0): this handler changes p.open, p.query, p.hi, p.hover, p.rowsOK, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	b.OnClick(func() {
 		if p.open {
 			p.open = false
 		} else {
 			p.open, p.query, p.hi, p.hover, p.rowsOK = true, "", -1, -1, false
 			t.s.LoadAuthors(func(people []session.Person) { p.people, p.read = people, true })
 		}
-	}
+	})
 	if !p.open {
 		return
 	}
 	var chosen *coAuthorRow
-	ui.Popover(c, b, &p.open, func() {
-		ui.Column(c).Width(pickWidth).Gap(spaceS).Children(func() {
+	// TODO(mygo 1.0): ui.Popover takes a signal in 1.0, not a pointer: keep p.open in a *ui.Signal and pass it
+	ui.Popover(b, &p.open, func() {
+		ui.Column().Style(style.Width(pickWidth), style.Gap(spaceS)).Children(func() {
 			var f ui.Element
-			ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Children(func() {
-				f = ui.SearchField(c, &p.query).Label(locales.CommitBoxSearchPeople()).Placeholder(locales.CommitBoxSearchPeople()).AutoFocus().Grow(1)
+			ui.Row().Style(style.Gap(spaceS), style.Align(style.Center)).Children(func() {
+				// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep p.query in a *ui.Signal and pass it
+				f = ui.SearchField(&p.query).Placeholder(locales.CommitBoxSearchPeople()).Label(locales.CommitBoxSearchPeople()).AutoFocus().Style(style.Grow(1))
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if !p.read {
-					ui.Spinner(c).FontSize(textSmall).Label(locales.CommonLoading())
+					ui.Spinner().Style(style.FontSize(textSmall)).Label(locales.CommonLoading())
 				}
 			})
 			rows := p.build(cs, a.Settings.Emails)
@@ -86,22 +91,27 @@ func (a *App) coAuthorButton(c *ui.Context, t *tab) {
 			if f.Submitted() && p.hi >= 0 && p.hi < len(rows) {
 				chosen = &rows[p.hi]
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(rows) == 0 {
 				if p.read && p.query != "" {
-					ui.Text(c, locales.CommitBoxNoPeople()).FontSize(textSmall).TextColor(th.TextMuted).Padding(spaceM, spaceS)
+					ui.Text(locales.CommitBoxNoPeople()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Padding(spaceM, spaceS))
 				}
 				return
 			}
 			hover := -1
-			ui.List(c, &p.list, len(rows), func(i int) {
-				r := coAuthorRowView(c, rows[i], i == p.hi)
-				if r.Clicked() {
+			// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+			// TODO(mygo 1.0): .Height(float32(min(len(rows), pickRows) * rowHeight)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.List(&p.list, len(rows), func(i int) {
+				r := coAuthorRowView(rows[i], i == p.hi)
+				// TODO(mygo 1.0): this handler changes chosen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				r.OnClick(func() {
 					chosen = &rows[i]
-				}
+				})
+				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				if r.Hovered() {
 					hover = i
 				}
-			}).Label(locales.CommitBoxPeople()).FillWidth().Height(float32(min(len(rows), pickRows) * rowHeight))
+			}).Label(locales.CommitBoxPeople()).Style(style.Width(style.Fill), style.Height(float32(min(len(rows), pickRows)*rowHeight)))
 			if hover != p.hover {
 				p.hover = hover
 				if hover >= 0 {
@@ -118,26 +128,27 @@ func (a *App) coAuthorButton(c *ui.Context, t *tab) {
 
 // coAuthorRowView builds a row of the picker: a person's name and
 // address, or someone typed in to add.
-func coAuthorRowView(c *ui.Context, r coAuthorRow, hi bool) ui.Element {
+func coAuthorRowView(r coAuthorRow, hi bool) ui.Element {
+	c := ui.Current()
 	th := c.Theme()
 	label := r.name
 	if r.typed {
 		label = locales.CommitBoxAddPerson(r.person())
 	}
-	row := ui.Row(c).Height(rowHeight).Padding(0, spaceS).Gap(spaceS).AlignItems(ui.Center).Radius(th.Radius).
-		Role(ui.RoleButton).Cursor(ui.CursorPointer).Label(label)
-	fg, muted := th.Text, th.TextMuted
+	row := ui.Row().Style(style.Height(rowHeight), style.Padding(0, spaceS), style.Gap(spaceS), style.Align(style.Center), style.Radius(th.Radius), style.Cursor(style.CursorPointer)).Role(ui.RoleButton).Label(label)
+	fg, muted := style.Palette.Text, style.Palette.TextMuted
 	if hi {
-		row.Background(th.Accent)
-		fg, muted = th.AccentText, th.AccentText
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		row.Background(style.Palette.Accent)
+		fg, muted = style.Palette.AccentText, style.Palette.AccentText
 	}
 	row.Children(func() {
 		if r.typed {
-			ui.Text(c, label).SingleLine().TruncateMiddle().Shrink(1).TextColor(fg)
+			ui.Text(label).Style(style.SingleLine(true), style.Shrink(1), style.TextColor(fg)).TruncateMiddle()
 			return
 		}
-		ui.Text(c, r.name).SingleLine().Shrink(0).TextColor(fg)
-		ui.Text(c, r.email).FontSize(textSmall).SingleLine().TruncateMiddle().Shrink(1).TextColor(muted)
+		ui.Text(r.name).Style(style.SingleLine(true), style.NoShrink(true), style.TextColor(fg))
+		ui.Text(r.email).Style(style.FontSize(textSmall), style.SingleLine(true), style.Shrink(1), style.TextColor(muted)).TruncateMiddle()
 	})
 	return row
 }
@@ -183,26 +194,31 @@ func (p *coAuthorPick) build(cs *commitState, mine []string) []coAuthorRow {
 
 // coAuthorChips are the co-authors chosen, each with a button taking it
 // off.
-func coAuthorChips(c *ui.Context, cs *commitState) {
+func coAuthorChips(cs *commitState) {
+	c := ui.Current()
 	people := coAuthorList(cs.coAuthors)
 	if len(people) == 0 {
 		return
 	}
 	th := c.Theme()
 	remove := -1
-	ui.Row(c).Gap(spaceXS).Wrap().FillWidth().Label(locales.CommitBoxCoAuthors()).Children(func() {
+	ui.Row().Style(style.Gap(spaceXS), style.Wrap(true), style.Width(style.Fill)).Label(locales.CommitBoxCoAuthors()).Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i, s := range people {
 			name := s
 			if m := typedPerson.FindStringSubmatch(s); m != nil {
 				name = strings.TrimSpace(m[1])
 			}
+			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 			c.Key(s)
-			ui.Row(c).Gap(space2XS).AlignItems(ui.Center).Padding(space2XS, space2XS, space2XS, spaceS).
-				Radius(th.Radius).Background(th.Background).Border(1, th.Border).Tooltip(redact.Control(s)).Children(func() {
-				ui.Text(c, redact.Control(name)).FontSize(textSmall).SingleLine()
-				if closeButton(c, locales.CommitBoxRemoveCoAuthor(name)).Disabled(cs.busy).Clicked() {
+			ui.Row().Style(style.Gap(space2XS), style.Align(style.Center), style.Padding(space2XS, space2XS, space2XS, spaceS), style.Radius(th.Radius), style.Background(style.Palette.
+				Background), style.BorderWidth(1), style.BorderColor(style.Palette.
+				Border)).Tooltip(redact.Control(s)).Children(func() {
+				ui.Text(redact.Control(name)).Style(style.FontSize(textSmall), style.SingleLine(true))
+				// TODO(mygo 1.0): this handler changes remove, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				closeButton(locales.CommitBoxRemoveCoAuthor(name)).Disabled(cs.busy).OnClick(func() {
 					remove = i
-				}
+				})
 			})
 		}
 	})

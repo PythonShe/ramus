@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 
@@ -130,16 +131,17 @@ func (a *App) comment(t *tab, rv *prReview, body string) *readComment {
 // commentBody shows p, a description or a comment, as its Markdown
 // reads; id is the entry it is in and key what tells it from the others
 // there, for the folds it has.
-func (a *App) commentBody(c *ui.Context, rv *prReview, id, key string, p *readComment) {
-	a.commentPartsView(c, rv, id, key, p.parts)
+func (a *App) commentBody(rv *prReview, id, key string, p *readComment) {
+	a.commentPartsView(rv, id, key, p.parts)
 }
 
-func (a *App) commentPartsView(c *ui.Context, rv *prReview, id, key string, parts []*commentPart) {
-	ui.Column(c).FillWidth().Gap(spaceM).Children(func() {
+func (a *App) commentPartsView(rv *prReview, id, key string, parts []*commentPart) {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(spaceM)).Children(func() {
 		for i, p := range parts {
 			k := key + "/" + strconv.Itoa(i)
 			if !p.fold {
-				markdown.View(c.Key(k), p.md, a.markdownOptions(rv)).FillWidth()
+				// TODO(mygo 1.0): View no longer takes a context: give the key to the element it makes with .Key
+				markdown.View(p.md, a.markdownOptions(rv)).FillWidth()
 				continue
 			}
 			open := rv.folds[id][k]
@@ -158,7 +160,7 @@ func (a *App) commentPartsView(c *ui.Context, rv *prReview, id, key string, part
 			if summary == "" {
 				summary = locales.PrsFold()
 			}
-			ui.Collapsible(c.Key(k), summary, open, func() { a.commentPartsView(c, rv, id, k, p.parts) }).FillWidth()
+			ui.Collapsible(summary, open, func() { a.commentPartsView(rv, id, k, p.parts) }).Key(k).Style(style.Width(style.Fill))
 		}
 	})
 }
@@ -170,7 +172,7 @@ func (e *prEvent) card(first bool) bool {
 }
 
 // mark is the icon of an entry that is a line, and its color.
-func (e *prEvent) mark(th *ui.Theme) (*ui.SVG, ui.Color) {
+func (e *prEvent) mark(th *ui.Theme) (*ui.SVG, style.Color) {
 	g := glyphs()
 	if e.event == nil {
 		switch e.state {
@@ -203,7 +205,7 @@ func (e *prEvent) mark(th *ui.Theme) (*ui.SVG, ui.Color) {
 }
 
 // whatColor colors what an entry says it is: a verdict in its color.
-func (e *prEvent) whatColor(th *ui.Theme) ui.Color {
+func (e *prEvent) whatColor(th *ui.Theme) style.Color {
 	switch e.state {
 	case forge.ReviewApproved:
 		return th.Success
@@ -223,26 +225,27 @@ func (rv *prReview) asideW() float32 {
 	return min(max(rv.paneW*asideShare, asideMinW), asideMaxW)
 }
 
-func (a *App) prConversation(c *ui.Context, t *tab, rv *prReview) {
-	th := c.Theme()
+func (a *App) prConversation(t *tab, rv *prReview) {
 	ev := rv.timeline()
 	side := rv.asideW()
 	// measured holds what is read to its measure, in the middle of the
 	// room it has.
 	measured := func(pad [4]float32, gap float32, fn func()) ui.Element {
-		return ui.Column(c).FillWidth().Padding(pad[0], pad[1], pad[2], pad[3]).AlignItems(ui.Center).Children(func() {
-			ui.Column(c).FillWidth().MaxWidth(convMaxW).Gap(gap).Children(fn)
+		// TODO(mygo 1.0): .Padding(pad[0]) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		return ui.Column().Style(style.Width(style.Fill), style.Padding(pad[0], pad[1], pad[2], pad[3]), style.Align(style.Center)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.MaxWidth(convMaxW), style.Gap(gap)).Children(fn)
 		})
 	}
 	// The line the conversation scrolls under, and the one between it
 	// and the details starts from.
-	ui.Box(c).Height(1).FillWidth().Background(th.Border)
+	ui.Box().Style(style.Height(1), style.Width(style.Fill), style.Background(style.Palette.Border))
 	// Grow, not Fill: the page's header is above it, and all the height
 	// would push the comment being written out of the window.
-	ui.Row(c).FillWidth().Grow(1).MinHeight(0).Children(func() {
-		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Children(func() {
+	ui.Row().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill)).Children(func() {
 			rv.conv.Label = func(i int) string { return ev[i].author + ", " + ev[i].what }
-			ui.List(c, &rv.conv, len(ev), func(i int) {
+			// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+			ui.List(&rv.conv, len(ev), func(i int) {
 				e := &ev[i]
 				top := float32(spaceS)
 				if i == 0 {
@@ -250,28 +253,30 @@ func (a *App) prConversation(c *ui.Context, t *tab, rv *prReview) {
 				}
 				measured([4]float32{top, insetX, spaceS, insetX}, 0, func() {
 					if e.card(i == 0) {
-						a.convCard(c, t, rv, e)
+						a.convCard(t, rv, e)
 					} else {
-						a.convLine(c, e)
+						a.convLine(e)
 					}
 				})
-			}).Label(locales.PrsConversationLabel()).Grow(1).MinHeight(0)
-			ui.Box(c).Height(1).FillWidth().Background(th.Border)
+			}).Label(locales.PrsConversationLabel()).Style(style.Grow(1), style.MinHeight(0))
+			ui.Box().Style(style.Height(1), style.Width(style.Fill), style.Background(style.Palette.Border))
 			measured([4]float32{spaceM, insetX, spaceM, insetX}, spaceS, func() {
-				ui.TextArea(c, &rv.comment).Label(locales.PrsCommentPlaceholder()).Placeholder(locales.PrsCommentPlaceholder()).Lines(2, 8).FillWidth()
+				// TODO(mygo 1.0): ui.TextArea takes a signal in 1.0, not a pointer: keep rv.comment in a *ui.Signal and pass it
+				ui.TextArea(&rv.comment).Placeholder(locales.PrsCommentPlaceholder()).Lines(2, 8).Label(locales.PrsCommentPlaceholder()).Style(style.Width(style.Fill))
 				body := strings.TrimSpace(rv.comment)
-				ui.Row(c).FillWidth().Children(func() {
-					ui.Spacer(c)
-					if ui.Button(c, locales.PrsAddComment()).Disabled(body == "" || rv.busy()).Clicked() {
+				ui.Row().Style(style.Width(style.Fill)).Children(func() {
+					ui.Spacer()
+					ui.Button(locales.PrsAddComment()).Disabled(body == "" || rv.busy()).OnClick(func() {
 						a.prSend(t, rv, func(ctx context.Context, cl *forge.CLI) error { return cl.AddComment(ctx, rv.repo, rv.n, body) },
 							func() { rv.comment = "" })
-					}
+					})
 				})
 			}).Shrink(0)
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if side > 0 {
-			ui.Box(c).Width(1).FillHeight().Background(th.Border)
-			a.prAside(c, t, rv, side)
+			ui.Box().Style(style.Width(1), style.Height(style.Fill), style.Background(style.Palette.Border))
+			a.prAside(t, rv, side)
 		}
 	})
 }
@@ -280,26 +285,28 @@ func (a *App) prConversation(c *ui.Context, t *tab, rv *prReview) {
 // narrow one has a row under the title: who reviews the pull request,
 // each with their latest verdict, whom it is assigned to, its labels,
 // and the checks to look at.
-func (a *App) prAside(c *ui.Context, t *tab, rv *prReview, w float32) {
+func (a *App) prAside(t *tab, rv *prReview, w float32) {
+	c := ui.Current()
 	th := c.Theme()
 	r := &rv.r
 	open := ""
 	section := func(title string, fn func()) {
-		ui.Column(c).FillWidth().Gap(spaceS).Children(func() {
-			ui.Text(c, title).FontSize(textSmall).Bold().TextColor(th.TextMuted).SingleLine()
+		ui.Column().Style(style.Width(style.Fill), style.Gap(spaceS)).Children(func() {
+			ui.Text(title).Style(style.FontSize(textSmall), style.FontWeight(style.Bold), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 			fn()
 		})
 	}
 	person := func(name string, tail func()) {
-		a.avatar(c, t, name, name, asideMark)
-		ui.Text(c, name).SingleLine().TruncateMiddle().Shrink(1)
-		ui.Spacer(c)
+		a.avatar(t, name, name, asideMark)
+		ui.Text(name).Style(style.SingleLine(true), style.Shrink(1)).TruncateMiddle()
+		ui.Spacer()
 		if tail != nil {
 			tail()
 		}
 	}
-	ui.Scroll(c).Width(w).Shrink(0).FillHeight().Children(func() {
-		ui.Column(c).FillWidth().Padding(spaceM, insetX, spaceL, insetX).Gap(spaceL + spaceXS).Children(func() {
+	ui.ScrollView().Style(style.Width(w), style.NoShrink(true), style.Height(style.Fill)).Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Padding(spaceM, insetX, spaceL, insetX), style.Gap(spaceL+spaceXS)).Children(func() {
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(r.Reviewers) > 0 {
 				section(locales.PrsReviewers(), func() {
 					for _, who := range r.Reviewers {
@@ -307,31 +314,36 @@ func (a *App) prAside(c *ui.Context, t *tab, rv *prReview, w float32) {
 						name := redact.Control(who.Name)
 						says := locales.PrsReviewer(name, word)
 						// A team may have the name of a user who reviewed.
-						ui.Row(c.Key(forge.Reviewer{Name: who.Name, Team: who.Team})).FillWidth().Gap(spaceM).AlignItems(ui.Center).
+						ui.Row().Key(forge.Reviewer{Name: who.Name, Team: who.Team}).Style(style.Width(style.Fill), style.Gap(spaceM), style.Align(style.Center)).
 							Label(says).Tooltip(says).Children(func() {
-							person(name, func() { ui.Icon(c, icon).FontSize(iconMedium).TextColor(col) })
+							person(name, func() {
+								// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+								ui.Icon(icon).Style(style.FontSize(iconMedium), style.TextColor(col))
+							})
 						})
 					}
 				})
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(r.Assignees) > 0 {
 				section(locales.PrsAssignees(), func() {
 					for _, who := range r.Assignees {
-						ui.Row(c.Key(who)).FillWidth().Gap(spaceM).AlignItems(ui.Center).Children(func() { person(redact.Control(who), nil) })
+						ui.Row().Key(who).Style(style.Width(style.Fill), style.Gap(spaceM), style.Align(style.Center)).Children(func() { person(redact.Control(who), nil) })
 					}
 				})
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if len(r.Labels) > 0 {
 				section(locales.PrsLabels(), func() {
-					ui.Row(c).FillWidth().Gap(spaceXS).Wrap().AlignItems(ui.Center).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Gap(spaceXS), style.Wrap(true), style.Align(style.Center)).Children(func() {
 						for _, l := range r.Labels {
-							labelChip(c, l)
+							labelChip(l)
 						}
 					})
 				})
 			}
 			if len(rv.checks) > 0 {
-				section(locales.PrsChecksLabel(), func() { open = a.asideChecks(c, rv) })
+				section(locales.PrsChecksLabel(), func() { open = a.asideChecks(rv) })
 			}
 		})
 	})
@@ -346,19 +358,20 @@ const asideMark = 18
 // asideChecks lists, beside the conversation, the checks that did not
 // pass, and counts the others; the counts lead to the page of them all.
 // It returns the page of the check that was clicked.
-func (a *App) asideChecks(c *ui.Context, rv *prReview) (open string) {
+func (a *App) asideChecks(rv *prReview) (open string) {
+	c := ui.Current()
 	th := c.Theme()
 	k := plainInk(th)
-	line := func(key any, icon *ui.SVG, col ui.Color, text, says, tip string) ui.Element {
-		row := ui.Row(c.Key(key)).FillWidth().Gap(spaceM).AlignItems(ui.Center).Label(says).Role(ui.RoleButton).Cursor(ui.CursorPointer)
+	line := func(key any, icon *ui.SVG, col style.Color, text, says, tip string) ui.Element {
+		row := ui.Row().Key(key).Style(style.Width(style.Fill), style.Gap(spaceM), style.Align(style.Center), style.Cursor(style.CursorPointer)).Label(says).Role(ui.RoleButton)
 		if tip != "" {
 			row.Tooltip(tip)
 		}
 		return row.Children(func() {
-			ui.Box(c).Size(asideMark, asideMark).Shrink(0).Center().Children(func() {
-				ui.Icon(c, icon).FontSize(iconMedium).TextColor(col)
+			ui.Box().Size(asideMark, asideMark).Style(style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+				ui.Icon(icon).Style(style.FontSize(iconMedium), style.TextColor(col))
 			})
-			ui.Text(c, text).SingleLine().TruncateMiddle().Shrink(1)
+			ui.Text(text).Style(style.SingleLine(true), style.Shrink(1)).TruncateMiddle()
 		})
 	}
 	// They are sorted: those to look at first, then the passed.
@@ -388,7 +401,7 @@ func (a *App) asideChecks(c *ui.Context, rv *prReview) (open string) {
 	}
 	g := glyphs()
 	// Each count leads to the page of all the checks.
-	count := func(key string, icon *ui.SVG, col ui.Color, n int, says string) {
+	count := func(key string, icon *ui.SVG, col style.Color, n int, says string) {
 		if n > 0 && line(key, icon, col, says, says, "").Clicked() {
 			rv.page = 2
 		}
@@ -402,41 +415,45 @@ func (a *App) asideChecks(c *ui.Context, rv *prReview) (open string) {
 
 // convCard is an entry with words: who wrote it and when on a strip, and
 // under it what they wrote, or the comments of a thread.
-func (a *App) convCard(c *ui.Context, t *tab, rv *prReview, e *prEvent) {
+func (a *App) convCard(t *tab, rv *prReview, e *prEvent) {
+	c := ui.Current()
 	th := c.Theme()
 	now := a.Now()
-	ui.Column(c).FillWidth().Border(1, th.Border).Radius(th.Radius).Clip().Children(func() {
-		ui.Row(c).FillWidth().Padding(spaceS, spaceL).Gap(spaceM).AlignItems(ui.Center).Background(th.Surface).Children(func() {
-			a.avatar(c, t, e.author, e.author, convMark)
-			ui.Text(c, e.author).Bold().FontSize(textSmall).SingleLine().Shrink(0)
-			ui.Text(c, e.what).FontSize(textSmall).TextColor(e.whatColor(th)).SingleLine().TruncateMiddle().Shrink(1)
-			ui.Spacer(c)
-			ui.Text(c, ago(now, e.at)).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Shrink(0)
+	ui.Column().Style(style.Width(style.Fill), style.BorderWidth(1), style.BorderColor(style.Palette.Border), style.Radius(th.Radius), style.Overflow(style.Clip)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Padding(spaceS, spaceL), style.Gap(spaceM), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
+			a.avatar(t, e.author, e.author, convMark)
+			ui.Text(e.author).Style(style.FontWeight(style.Bold), style.FontSize(textSmall), style.SingleLine(true), style.NoShrink(true))
+			// TODO(mygo 1.0): .TextColor(e.whatColor(th)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(e.what).Style(style.FontSize(textSmall), style.TextColor(e.whatColor(th)), style.SingleLine(true), style.Shrink(1)).TruncateMiddle()
+			ui.Spacer()
+			ui.Text(ago(now, e.at)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.NoShrink(true))
 		})
-		ui.Box(c).Height(1).FillWidth().Background(th.Border)
-		ui.Column(c).FillWidth().Padding(spaceL).Gap(spaceL).Children(func() {
+		ui.Box().Style(style.Height(1), style.Width(style.Fill), style.Background(style.Palette.Border))
+		ui.Column().Style(style.Width(style.Fill), style.Padding(spaceL), style.Gap(spaceL)).Children(func() {
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if e.thread != nil {
 				for n, cm := range e.thread.Comments {
-					ui.Column(c.Key(cm.ID)).FillWidth().Gap(spaceXS).Children(func() {
+					ui.Column().Key(cm.ID).Style(style.Width(style.Fill), style.Gap(spaceXS)).Children(func() {
 						// The first is whose the card says it is.
 						if n > 0 {
-							commentHead(c, cm.Author, cm.At, now)
+							commentHead(cm.Author, cm.At, now)
 						}
 						// One the host gave no id is told by its place.
 						key := cm.ID
 						if key == "" {
 							key = strconv.Itoa(n)
 						}
-						a.commentBody(c, rv, e.id, key, a.comment(t, rv, cm.Body))
+						a.commentBody(rv, e.id, key, a.comment(t, rv, cm.Body))
 					})
 				}
 				return
 			}
 			// One still being read is not said to be empty.
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if p := a.comment(t, rv, e.body); !p.ready || !p.empty {
-				a.commentBody(c, rv, e.id, "", p)
+				a.commentBody(rv, e.id, "", p)
 			} else {
-				ui.Text(c, locales.PrsNoDescription()).FontSize(noteBodySize).TextColor(th.TextMuted)
+				ui.Text(locales.PrsNoDescription()).Style(style.FontSize(noteBodySize), style.TextColor(style.Palette.TextMuted))
 			}
 		})
 	})
@@ -444,23 +461,26 @@ func (a *App) convCard(c *ui.Context, t *tab, rv *prReview, e *prEvent) {
 
 // convLine is an entry without words: an icon, who did what, and when,
 // with the commits an event added under it.
-func (a *App) convLine(c *ui.Context, e *prEvent) {
+func (a *App) convLine(e *prEvent) {
+	c := ui.Current()
 	th := c.Theme()
 	icon, col := e.mark(th)
 	// Its icon stands under the pictures of the cards around it.
-	ui.Column(c).FillWidth().Padding(0, spaceL+1).Gap(space2XS).Children(func() {
-		ui.Row(c).FillWidth().Gap(spaceM).AlignItems(ui.Start).Children(func() {
-			ui.Box(c).Size(convMark, convMark).Shrink(0).Center().Children(func() {
-				ui.Icon(c, icon).FontSize(iconMedium).TextColor(col)
+	ui.Column().Style(style.Width(style.Fill), style.Padding(0, spaceL+1), style.Gap(space2XS)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(spaceM), style.Align(style.Start)).Children(func() {
+			ui.Box().Size(convMark, convMark).Style(style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Icon(icon).Style(style.FontSize(iconMedium), style.TextColor(col))
 			})
-			ui.RichText(c,
-				ui.Span{Text: e.author, Size: textSmall, Weight: 600, Color: th.Text},
-				ui.Span{Text: " " + e.what, Size: textSmall, Color: e.whatColor(th)},
-			).Grow(1).Shrink(1).Padding(space2XS, 0)
-			ui.Text(c, ago(a.Now(), e.at)).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Shrink(0).Padding(space2XS, 0)
+			ui.RichText(func() {
+				ui.Text(e.author).Style(style.FontSize(textSmall), style.FontWeight(600), style.TextColor(style.Palette.Text))
+				ui.Text(" "+e.what).Style(style.FontSize(textSmall), style.TextColor(e.whatColor(th)))
+			}).Style(style.Grow(1), style.Shrink(1), style.Padding(space2XS, 0))
+			ui.Text(ago(a.Now(), e.at)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.NoShrink(true), style.Padding(space2XS, 0))
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if e.event != nil && len(e.event.Commits) > 0 {
-			ui.Column(c).FillWidth().Padding(0, 0, 0, convMark+spaceM).Children(func() { eventCommits(c, e.event) })
+			ui.Column().Style(style.Width(style.Fill), style.Padding(0, 0, 0, convMark+spaceM)).Children(func() { eventCommits(e.event) })
 		}
 	})
 }

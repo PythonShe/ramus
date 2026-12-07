@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -15,6 +16,7 @@ import (
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // historyEdit is the editor of a run of history: its commits, oldest
 // first as git replays them, each with what to do with it. The list
 // shows them newest first, as History does, so a row is where the user
@@ -143,16 +145,16 @@ func (he *historyEdit) move(rows []int, to int) {
 	he.rows = append(append(append(make([]editRow, 0, len(he.rows)), rest[:at]...), moved...), rest[at:]...)
 }
 
-func (a *App) historyEditView(c *ui.Context) {
+func (a *App) historyEditView() {
 	he := &a.history
 	if !he.open || he.t == nil {
 		return
 	}
 	t := he.t
-	th := c.Theme()
-	a.modal(c, &he.open, func() {
-		dialogBox(c).Width(760).Children(func() {
-			ui.Text(c, locales.RewriteEditHistoryFrom(he.rw.Commit[:min(10, len(he.rw.Commit))])).Bold()
+
+	a.modal(&he.open, func() {
+		dialogBox().Style(style.Width(760)).Children(func() {
+			ui.Text(locales.RewriteEditHistoryFrom(he.rw.Commit[:min(10, len(he.rw.Commit))])).Style(style.FontWeight(style.Bold))
 			rows := he.rows
 			he.list.Selected = &he.chosen
 			he.list.Key = func(i int) any { return string(rows[he.row(i)].OID) }
@@ -161,45 +163,57 @@ func (a *App) historyEditView(c *ui.Context) {
 				return locales.RewriteRowLabel(actionLabel(r.action), redact.Control(r.Subject))
 			}
 			he.list.Reorder = he.reorder
-			ui.List(c, &he.list, len(rows), func(i int) {
+			// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+			// TODO(mygo 1.0): .Height(min(float32(len(rows))*30+8, 360)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.List(&he.list, len(rows), func(i int) {
 				r := &rows[he.row(i)]
-				ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-					ui.PopoverMenuButton(c, actionLabel(r.action), func(m *ui.Menu) {
+				ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+					ui.PopoverMenuButton(actionLabel(r.action), func(m *ui.Menu) {
 						for _, act := range editActions {
 							if m.Item(actionLabel(act)).Checked(r.action == act).Chosen() {
 								a.setAction(he, he.row(i), act)
 								he.chosen = i
 							}
 						}
-					}).Width(96)
-					subject := ui.Text(c, redact.Control(r.Subject)).SingleLine().Grow(1)
+					}).Style(style.Width(96))
+					subject := ui.Text(redact.Control(r.Subject)).Style(style.SingleLine(true), style.Grow(1))
 					if r.action == write.DoDrop {
-						subject.TextColor(th.TextMuted).Strikethrough()
+						// TODO(mygo 1.0): .Strikethrough is an attribute now: put s.Strikethrough(…) in the element's Style, given a signal or a function of the state
+						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+						subject.TextColor(style.Palette.TextMuted).Strikethrough()
 					}
+					// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					for _, b := range r.Branches {
-						ui.Text(c, redact.Control(strings.TrimPrefix(b, "refs/heads/"))).FontSize(textCaption).TextColor(th.TextMuted).SingleLine().MaxWidth(140)
+						ui.Text(redact.Control(strings.TrimPrefix(b, "refs/heads/"))).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MaxWidth(140))
 					}
-					ui.Text(c, hex.EncodeToString(r.OID)[:8]).Font("monospace").FontSize(textSmall).Width(64).TextColor(th.TextMuted)
+					ui.Text(hex.EncodeToString(r.OID)[:8]).Style(style.Font("monospace"), style.FontSize(textSmall), style.Width(64), style.TextColor(style.Palette.TextMuted))
 				})
-			}).Label(locales.RewriteCommitsLabel()).Height(min(float32(len(rows))*30+8, 360))
+			}).Label(locales.RewriteCommitsLabel()).Style(style.Height(min(float32(len(rows))*30+8, 360)))
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if i := he.chosen; i >= 0 && i < len(rows) {
 				switch r := &rows[he.row(i)]; r.action {
 				case write.DoReword:
-					ui.TextArea(c, &r.message).Label(locales.CommonMessage()).Lines(3, 10).FillWidth()
+					// TODO(mygo 1.0): ui.TextArea takes a signal in 1.0, not a pointer: keep r.message in a *ui.Signal and pass it
+					ui.TextArea(&r.message).Lines(3, 10).Label(locales.CommonMessage()).Style(style.Width(style.Fill))
 				case write.DoSquash:
-					ui.TextArea(c, &r.message).Label(locales.CommonMessage()).Placeholder(locales.RewriteSquashPlaceholder()).Lines(3, 10).FillWidth()
+					// TODO(mygo 1.0): ui.TextArea takes a signal in 1.0, not a pointer: keep r.message in a *ui.Signal and pass it
+					ui.TextArea(&r.message).Placeholder(locales.RewriteSquashPlaceholder()).Lines(3, 10).Label(locales.CommonMessage()).Style(style.Width(style.Fill))
 				}
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if he.err != "" {
-				ui.Text(c, he.err).FontSize(textSmall).TextColor(th.Danger).Selectable()
+				ui.Text(he.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger)).Selectable()
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes he.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					he.open = false
-				}
+				})
 				n := len(rows)
-				if ui.PrimaryButton(c, locales.RewriteCommits(n)).Disabled(!he.changed()).Clicked() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if ui.PrimaryButton(locales.RewriteCommits(n)).Disabled(!he.changed()).Clicked() {
 					op, err := write.EditHistory(t.s.Where(), he.rw, he.steps(), he.seen)
 					if err != nil {
 						he.err = errText(err)

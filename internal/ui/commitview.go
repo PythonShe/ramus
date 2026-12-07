@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/forge"
@@ -22,6 +23,7 @@ import (
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // commitView is the detail of the commit chosen in the history: its
 // message, people, parents and signature, the files it changed, and the
 // patch of the file chosen.
@@ -123,9 +125,10 @@ type sigResult struct {
 }
 
 // commitDetail shows commit id in cv, reading it when id changes.
-func (a *App) commitDetail(c *ui.Context, t *tab, id []byte, cv *commitView) {
+func (a *App) commitDetail(t *tab, id []byte, cv *commitView) {
+	c := ui.Current()
 	if id == nil {
-		emptyPane(c)
+		emptyPane()
 		return
 	}
 	if !bytes.Equal(cv.id, id) {
@@ -153,7 +156,7 @@ func (a *App) commitDetail(c *ui.Context, t *tab, id []byte, cv *commitView) {
 		})
 	}
 	if cv.d == nil {
-		loading(c, "")
+		loading("")
 		return
 	}
 	d := cv.d
@@ -184,27 +187,30 @@ func (a *App) commitDetail(c *ui.Context, t *tab, id []byte, cv *commitView) {
 		}
 	}
 	if d.Err != nil {
-		errorMessage(c, errText(d.Err))
+		errorMessage(errText(d.Err))
 		return
 	}
 	top := func() {
-		ui.Column(c).Fill().Clip().Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Overflow(style.Clip)).Children(func() {
 			if _, body, _ := cv.message(d); len(body) == 0 {
-				a.commitMessage(c, t, cv, d)
-				a.commitMeta(c, t, cv, d)
-				a.commitFiles(c, t, cv, d, a.patchCopier(t, d))
+				a.commitMessage(t, cv, d)
+				a.commitMeta(t, cv, d)
+				a.commitFiles(t, cv, d, a.patchCopier(t, d))
 				return
 			}
 			// The message is as tall as the user drags it.
 			fit := cv.fittedMessage()
 			fitSplit(&cv.msgH, &cv.msgSet, &cv.msgSized, fit)
-			ui.SplitVertical(c, &cv.msgH, func() { a.commitMessage(c, t, cv, d) }, func() {
-				ui.Column(c).Fill().Children(func() {
-					a.commitMeta(c, t, cv, d)
-					a.commitFiles(c, t, cv, d, a.patchCopier(t, d))
+			// TODO(mygo 1.0): ui.SplitVertical takes a signal in 1.0, not a pointer: keep cv.msgH in a *ui.Signal and pass it
+			// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
+			ui.SplitVertical(&cv.msgH, func() { a.commitMessage(t, cv, d) }, func() {
+				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+					a.commitMeta(t, cv, d)
+					a.commitFiles(t, cv, d, a.patchCopier(t, d))
 				})
-			}).SplitReset(fit).Fill()
+			}).SplitReset(fit).Style(style.Width(style.Fill), style.Height(style.Fill))
 			if fit != cv.fittedMessage() {
+				// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 				c.AnimationFrame() // measured anew: lay out once more
 			}
 		})
@@ -212,6 +218,7 @@ func (a *App) commitDetail(c *ui.Context, t *tab, id []byte, cv *commitView) {
 	open := cv.patchOpen()
 	// Escape closes the patch wherever the focus is; a dialog or a field
 	// that takes Escape gets it first.
+	// TODO(mygo 1.0): c.Shortcut is gone: use ui.Shortcut(mods, key, func() { … })
 	if open && c.Shortcut(0, ui.KeyEscape) {
 		cv.file, open = -1, false
 	}
@@ -223,7 +230,7 @@ func (a *App) commitDetail(c *ui.Context, t *tab, id []byte, cv *commitView) {
 		cv.wasOpen = open
 		c.AnimationFrame()
 	}
-	ui.Column(c).Fill().Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 		// Until a file is chosen there is no patch: the commit takes the
 		// column. Its patch opens in a column of its own, beside it.
 		if !open {
@@ -233,11 +240,11 @@ func (a *App) commitDetail(c *ui.Context, t *tab, id []byte, cv *commitView) {
 		if cv.infoW == 0 {
 			cv.infoW = commitInfoW
 		}
-		keptSplit(c, &cv.infoW, &cv.infoRoom, leastInfoW, leastPatchW, top, func() { a.commitPatch(c, t, cv, d) }).SplitReset(commitInfoW).Fill()
+		keptSplit(&cv.infoW, &cv.infoRoom, leastInfoW, leastPatchW, top, func() { a.commitPatch(t, cv, d) }).SplitReset(commitInfoW).Style(style.Width(style.Fill), style.Height(style.Fill))
 	})
 	if refocus {
 		// Asked for once the files are built in their new place.
-		cv.files.Focus(c)
+		cv.files.Focus()
 	}
 }
 
@@ -279,6 +286,7 @@ func commitKeep(cv *commitView) float32 {
 	return leastPatchW
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // listBesideCommit splits a list of commits from the commit chosen in it.
 // While the commit's patch is open, the list takes a width of its own,
 // narrower, which leaves the patch room; it goes back to *w as the patch
@@ -286,14 +294,16 @@ func commitKeep(cv *commitView) float32 {
 // messages cut short beside nothing otherwise, and *w waits for one. ls
 // is the list's state, whose focus it keeps as the split opens: the list
 // is built anew inside it.
-func listBesideCommit(c *ui.Context, w *float32, reset float32, cv *commitView, chosen bool, ls *ui.ListState, list, detail func()) ui.Element {
+func listBesideCommit(w *float32, reset float32, cv *commitView, chosen bool, ls *ui.ListState, list, detail func()) ui.Element {
+	c := ui.Current()
 	if !chosen {
-		col := ui.Column(c).Children(list)
+		col := ui.Column().Children(list)
 		if rw := col.LayoutBounds().W; rw != cv.listRoom {
 			cv.listRoom = rw
+			// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 			c.AnimationFrame()
 		}
-		cv.wholeFocus = ls.FocusWithin(c)
+		cv.wholeFocus = ls.FocusWithin()
 		return col
 	}
 	// Read before the detail is built: the commit chosen anew clears cv.
@@ -305,10 +315,11 @@ func listBesideCommit(c *ui.Context, w *float32, reset float32, cv *commitView, 
 		}
 		w, reset = &cv.listW, commitListW
 	}
-	sp := keptSplit(c, w, &cv.listRoom, leastListW, commitKeep(cv), list, detail).SplitReset(reset)
+	// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
+	sp := keptSplit(w, &cv.listRoom, leastListW, commitKeep(cv), list, detail).SplitReset(reset)
 	if refocus {
 		// Asked for once the list is built in its new place.
-		ls.Focus(c)
+		ls.Focus()
 	}
 	return sp
 }
@@ -405,10 +416,11 @@ func (cv *commitView) shownMessage(d *session.CommitDetail, links *issuelink.Set
 	return m
 }
 
-func (a *App) commitMessage(c *ui.Context, t *tab, cv *commitView, d *session.CommitDetail) {
+func (a *App) commitMessage(t *tab, cv *commitView, d *session.CommitDetail) {
 	_, body, _ := cv.message(d)
-	col := ui.Column(c).Padding(messagePadY, insetX, 0, insetX).Gap(spaceS).FillWidth()
+	col := ui.Column().Style(style.Padding(messagePadY, insetX, 0, insetX), style.Gap(spaceS), style.Width(style.Fill))
 	if len(body) > 0 {
+		// TODO(mygo 1.0): .Fill is an attribute now: put s.Fill(…) in the element's Style, given a signal or a function of the state
 		col.Fill()
 	}
 	cv.msgColH = col.LayoutBounds().H
@@ -417,14 +429,15 @@ func (a *App) commitMessage(c *ui.Context, t *tab, cv *commitView, d *session.Co
 		m := cv.shownMessage(d, t.links.set)
 		// Selected and copied as any text; Copy Message in the row's
 		// menu copies the message whole.
-		s := linkedText(c, m.subject, m.subjectRefs).Bold()
+		s := linkedText(m.subject, m.subjectRefs).Style(style.FontWeight(style.Bold))
 		cv.subjectH = s.LayoutBounds().H
 		cv.bodyH = 0
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(body) > 0 {
 			// The body scrolls in its own box: text past an element's
 			// height still draws, over the rows below.
-			ui.Scroll(c.Key("message")).Grow(1).FillWidth().Children(func() {
-				b := linkedText(c, m.body, m.bodyRefs).FillWidth()
+			ui.ScrollView().Key("message").Style(style.Grow(1), style.Width(style.Fill)).Children(func() {
+				b := linkedText(m.body, m.bodyRefs).Style(style.Width(style.Fill))
 				cv.bodyH = max(b.LayoutBounds().H, 1)
 			})
 		}
@@ -444,34 +457,37 @@ const metaGap = spaceL
 const metaStackW = leastInfoW + metaLabelW + metaGap + 2*insetX
 
 // commitMeta shows who made the commit, its id, signature and parents.
-func (a *App) commitMeta(c *ui.Context, t *tab, cv *commitView, d *session.CommitDetail) {
+func (a *App) commitMeta(t *tab, cv *commitView, d *session.CommitDetail) {
+	c := ui.Current()
 	th := c.Theme()
 	cm := d.Commit
-	meta := ui.Column(c).Padding(spaceM, insetX, spaceL, insetX).Gap(spaceM).FillWidth()
+	meta := ui.Column().Style(style.Padding(spaceM, insetX, spaceL, insetX), style.Gap(spaceM), style.Width(style.Fill))
 	cv.metaH = meta.LayoutBounds().H
 	if w := meta.LayoutBounds().W; w != cv.metaW {
 		// The rows take their layout for the new width in the next frame.
 		cv.metaW = w
+		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 		c.AnimationFrame()
 	}
 	stacked := cv.metaW > 0 && cv.metaW < metaStackW
 	meta.Children(func() {
 		label := func(text string) {
-			l := ui.Text(c, text).FontSize(textSmall).TextColor(th.TextMuted)
+			l := ui.Text(text).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 			if !stacked {
+				// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 				l.Width(metaLabelW)
 			}
 		}
 		// row puts a label before what it labels, or above it when narrow.
-		row := func(text string, align ui.Align, value func()) {
+		row := func(text string, align style.Alignment, value func()) {
 			if stacked {
-				ui.Column(c).Gap(space2XS).FillWidth().Children(func() {
+				ui.Column().Style(style.Gap(space2XS), style.Width(style.Fill)).Children(func() {
 					label(text)
-					ui.Row(c).AlignItems(align).FillWidth().MinWidth(0).Children(value)
+					ui.Row().Style(style.Align(align), style.Width(style.Fill), style.MinWidth(0)).Children(value)
 				})
 				return
 			}
-			ui.Row(c).Gap(metaGap).AlignItems(align).Children(func() {
+			ui.Row().Style(style.Gap(metaGap), style.Align(align)).Children(func() {
 				label(text)
 				value()
 			})
@@ -479,8 +495,8 @@ func (a *App) commitMeta(c *ui.Context, t *tab, cv *commitView, d *session.Commi
 		// The time goes under the person it is theirs, rather than beside
 		// them, where a narrow panel would break it over lines.
 		person := func(role string, p object.Signature) {
-			row(role, ui.Start, func() {
-				a.personLine(c, t, string(p.Name), string(p.Email), avatarMeta, func() {
+			row(role, style.Start, func() {
+				a.personLine(t, string(p.Name), string(p.Email), avatarMeta, func() {
 					at := signatureTime(p)
 					when := zoneTime(at)
 					if stacked {
@@ -489,17 +505,19 @@ func (a *App) commitMeta(c *ui.Context, t *tab, cv *commitView, d *session.Commi
 						_, off := at.Zone()
 						when = locales.CommitTimeZone(at.Format("2006-01-02 15:04:05"), utcOffset(off))
 					}
-					ui.Text(c, when).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Shrink(1).MinWidth(0).Tooltip(since(a.Now(), at))
+					ui.Text(when).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(1), style.MinWidth(0)).Tooltip(since(a.Now(), at))
 				})
 			})
 		}
 		person(locales.CommitAuthor(), cm.Author)
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if _, _, co := cv.message(d); len(co) > 0 {
-			row(locales.CommitCoAuthors(len(co)), ui.Start, func() {
-				ui.Column(c).Gap(spaceS).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+			row(locales.CommitCoAuthors(len(co)), style.Start, func() {
+				ui.Column().Style(style.Gap(spaceS), style.Grow(1), style.Shrink(1), style.MinWidth(0)).Children(func() {
 					for i, p := range co {
+						// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 						c.Key(i)
-						a.personLine(c, t, p.Name, p.Email, avatarSmall, nil)
+						a.personLine(t, p.Name, p.Email, avatarSmall, nil)
 					}
 				})
 			})
@@ -508,51 +526,55 @@ func (a *App) commitMeta(c *ui.Context, t *tab, cv *commitView, d *session.Commi
 			person(locales.CommitCommitter(), cm.Committer)
 		}
 		// The people apart from what names the commit.
-		ui.Box(c).Height(spaceS)
-		row(locales.CommitHashLabel(), ui.Center, func() {
+		ui.Box().Style(style.Height(spaceS))
+		row(locales.CommitHashLabel(), style.Center, func() {
 			id := hex.EncodeToString(d.OID)
 			// Cut in its middle where it does not fit, as a hash is told
 			// by its start and its end; it is copied whole.
-			ui.Text(c, id).Font("monospace").FontSize(textSmall).SingleLine().TruncateMiddle().Shrink(1).MinWidth(0).Tooltip(id).Selectable()
-			if smallIconButton(c, glyphs().copy, locales.CommonCopyHash()).MarginStart(spaceXS).Clicked() {
+			ui.Text(id).Style(style.Font("monospace"), style.FontSize(textSmall), style.SingleLine(true), style.Shrink(1), style.MinWidth(0)).TruncateMiddle().Tooltip(id).Selectable()
+			// TODO(mygo 1.0): this handler changes a.clip, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			smallIconButton(glyphs().copy, locales.CommonCopyHash()).Style(style.MarginStart(spaceXS)).OnClick(func() {
 				a.clip = id
-			}
+			})
 		})
 		// The row shows only once the host names a pull request: nothing
 		// stands in for it while asking, so nothing moves when it does
 		// not.
 		a.loadCommitPull(t, cv, d)
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if p := cv.pull.Pull; a.Settings.PullRequests && cv.pull.Found {
-			row(locales.CommitPullRequest(kindName(p.Repo.Kind)), ui.Center, func() {
-				ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-					ui.Link(c, p.Ref(p.Repo.Kind), p.URL).FontSize(textSmall).Tooltip(redact.Control(p.Title))
-					pullState(c, plainInk(th), p.Pull)
+			row(locales.CommitPullRequest(kindName(p.Repo.Kind)), style.Center, func() {
+				ui.Row().Style(style.Gap(spaceS), style.Align(style.Center), style.Grow(1), style.Shrink(1), style.MinWidth(0)).Children(func() {
+					ui.Link(p.Ref(p.Repo.Kind), p.URL).Style(style.FontSize(textSmall)).Tooltip(redact.Control(p.Title))
+					pullState(plainInk(th), p.Pull)
 				})
 			})
 		}
 		// The commit's own signature, under its hash: the kind of key
 		// that made it, then what git made of it.
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if cm.Signed {
-			row(locales.CommitSignature(), ui.Center, func() {
-				ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
+			row(locales.CommitSignature(), style.Center, func() {
+				ui.Row().Style(style.Gap(spaceS), style.Align(style.Center), style.Shrink(1), style.MinWidth(0)).Children(func() {
 					if k := sigKindName(cm.SigKind); k != "" {
-						ui.Badge(c, k).FontSize(textCaption).Shrink(0)
+						ui.Badge(k).Style(style.FontSize(textCaption), style.NoShrink(true))
 					}
-					commitSigText(c, cv, d, t.s.State.Restricted)
+					commitSigText(cv, d, t.s.State.Restricted)
 				})
 			})
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if enc := string(cm.Encoding); !textenc.IsUTF8(enc) || d.Odd {
-			row(locales.CommitEncoding(), ui.Start, func() {
+			row(locales.CommitEncoding(), style.Start, func() {
 				name := redact.Control(enc)
 				if textenc.IsUTF8(enc) {
 					name = "UTF-8"
 				}
 				if !d.Odd {
-					ui.Text(c, name).FontSize(textSmall)
+					ui.Text(name).Style(style.FontSize(textSmall))
 					return
 				}
-				ui.Text(c, locales.CommitEncodingInvalid(name)).FontSize(textSmall).TextColor(th.Warning).Shrink(1).MinWidth(0)
+				ui.Text(locales.CommitEncodingInvalid(name)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning), style.Shrink(1), style.MinWidth(0))
 			})
 		}
 		if len(d.Parents) > 0 {
@@ -565,8 +587,8 @@ func (a *App) commitMeta(c *ui.Context, t *tab, cv *commitView, d *session.Commi
 					}
 				})
 			}
-			row(locales.CommitParents(len(d.Parents)), ui.Start, func() {
-				a.commitLinks(c, t, d.Parents, cv.parentSubjects, locales.CommitGoToParent())
+			row(locales.CommitParents(len(d.Parents)), style.Start, func() {
+				a.commitLinks(t, d.Parents, cv.parentSubjects, locales.CommitGoToParent())
 			})
 		}
 		a.loadRelations(t, cv)
@@ -576,26 +598,28 @@ func (a *App) commitMeta(c *ui.Context, t *tab, cv *commitView, d *session.Commi
 		if rel == nil || rel.Err != nil {
 			return
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if n := len(rel.Children); n > 0 {
-			row(locales.CommitChildren(n), ui.Start, func() {
-				ui.Column(c).Gap(spaceXS).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-					a.commitLinks(c, t, rel.Children[:min(n, shownChildren)], cv.childSubjects, locales.CommitGoToChild())
+			row(locales.CommitChildren(n), style.Start, func() {
+				ui.Column().Style(style.Gap(spaceXS), style.Grow(1), style.Shrink(1), style.MinWidth(0)).Children(func() {
+					a.commitLinks(t, rel.Children[:min(n, shownChildren)], cv.childSubjects, locales.CommitGoToChild())
 					if n > shownChildren {
-						ui.Text(c, locales.CommitMoreChildren(n-shownChildren)).FontSize(textSmall).TextColor(th.TextMuted)
+						ui.Text(locales.CommitMoreChildren(n-shownChildren)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 					}
 				})
 			})
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(rel.Refs) > 0 {
-			row(locales.CommitContainedIn(), ui.Start, func() {
-				ui.Row(c).Gap(spaceS).Wrap().AlignItems(ui.Center).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+			row(locales.CommitContainedIn(), style.Start, func() {
+				ui.Row().Style(style.Gap(spaceS), style.Wrap(true), style.Align(style.Center), style.Grow(1), style.Shrink(1), style.MinWidth(0)).Children(func() {
 					shown := min(len(rel.Refs), shownRefs)
 					for i, name := range rel.Refs[:shown] {
 						c.Key(i)
-						refChip(c, containedLabel(t, name))
+						refChip(containedLabel(t, name))
 					}
 					if more := len(rel.Refs) - shown + rel.More; more > 0 {
-						ui.Text(c, locales.CommitMoreRefs(more)).FontSize(textCaption).TextColor(th.TextMuted)
+						ui.Text(locales.CommitMoreRefs(more)).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted))
 					}
 				})
 			})
@@ -701,19 +725,18 @@ const (
 // personLine shows a person: their picture, their name, which shows the
 // history of their commits, their email, and under them what more is
 // given.
-func (a *App) personLine(c *ui.Context, t *tab, name, email string, size float32, more func()) {
-	th := c.Theme()
+func (a *App) personLine(t *tab, name, email string, size float32, more func()) {
 	name, email = redact.Control(name), redact.Control(email)
-	ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-		if a.avatar(c, t, name, email, size).Cursor(ui.CursorPointer).Tooltip(locales.CommitShowPersonHistory(name)).Clicked() {
+	ui.Row().Style(style.Gap(spaceM), style.Align(style.Center), style.Grow(1), style.Shrink(1), style.MinWidth(0)).Children(func() {
+		a.avatar(t, name, email, size).Style(style.Cursor(style.CursorPointer)).Tooltip(locales.CommitShowPersonHistory(name)).OnClick(func() {
 			a.showPersonHistory(t, name, email)
-		}
-		ui.Column(c).Gap(spaceXS).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-			ui.Row(c).Gap(spaceS).Wrap().AlignItems(ui.Center).Children(func() {
-				if clickable(ui.Text(c, name).FontSize(textSmall).FontWeight(600)).Tooltip(locales.CommitShowPersonHistory(name)).Clicked() {
+		})
+		ui.Column().Style(style.Gap(spaceXS), style.Grow(1), style.Shrink(1), style.MinWidth(0)).Children(func() {
+			ui.Row().Style(style.Gap(spaceS), style.Wrap(true), style.Align(style.Center)).Children(func() {
+				clickable(ui.Text(name).Style(style.FontSize(textSmall), style.FontWeight(600))).Tooltip(locales.CommitShowPersonHistory(name)).OnClick(func() {
 					a.showPersonHistory(t, name, email)
-				}
-				ui.Text(c, email).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Shrink(1).MinWidth(0).Selectable()
+				})
+				ui.Text(email).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(1), style.MinWidth(0)).Selectable()
 			})
 			if more != nil {
 				more()
@@ -737,25 +760,30 @@ func (a *App) showPersonHistory(t *tab, name, email string) {
 
 // commitLinks lists commits by their short ids and subjects, once read;
 // a click goes to one in the history.
-func (a *App) commitLinks(c *ui.Context, t *tab, ids [][]byte, subjects []string, tip string) {
-	th := c.Theme()
-	ui.Column(c).Gap(spaceXS).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+func (a *App) commitLinks(t *tab, ids [][]byte, subjects []string, tip string) {
+	c := ui.Current()
+	ui.Column().Style(style.Gap(spaceXS), style.Grow(1), style.Shrink(1), style.MinWidth(0)).Children(func() {
 		for i, id := range ids {
+			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 			c.Key(i)
-			row := ui.Row(c).Gap(spaceS).AlignItems(ui.Center).FillWidth().MinWidth(0).Cursor(ui.CursorPointer).Focusable().Role(ui.RoleButton).Tooltip(tip)
+			row := ui.Row().Style(style.Gap(spaceS), style.Align(style.Center), style.Width(style.Fill), style.MinWidth(0), style.Cursor(style.CursorPointer)).Focusable().Role(ui.RoleButton).Tooltip(tip)
 			row.Children(func() {
-				h := ui.Text(c, shortID(id)).Font("monospace").FontSize(textSmall).Shrink(0)
+				h := ui.Text(shortID(id)).Style(style.Font("monospace"), style.FontSize(textSmall), style.NoShrink(true))
+				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 				if row.Hovered() {
+					// TODO(mygo 1.0): .UnderlineOffset is an attribute now: put s.UnderlineOffset(…) in the element's Style, given a signal or a function of the state
+					// TODO(mygo 1.0): .Underline is an attribute now: put s.Underline(…) in the element's Style, given a signal or a function of the state
 					h.Underline().UnderlineOffset(3)
 				}
 				if i < len(subjects) && subjects[i] != "" {
-					ui.Text(c, redact.Control(subjects[i])).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Grow(1).Shrink(1).MinWidth(0)
+					ui.Text(redact.Control(subjects[i])).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Grow(1), style.Shrink(1), style.MinWidth(0))
 				}
 			})
-			if row.Clicked() {
+			// TODO(mygo 1.0): this handler changes t.sel, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			row.OnClick(func() {
 				t.sel = "history"
 				a.chooseCommit(t, id)
-			}
+			})
 		}
 	})
 }
@@ -796,16 +824,18 @@ func sigKindName(k object.SigKind) string {
 }
 
 // commitSigText says what git made of a signed commit's signature.
-func commitSigText(c *ui.Context, cv *commitView, d *session.CommitDetail, restricted bool) {
+func commitSigText(cv *commitView, d *session.CommitDetail, restricted bool) {
+	c := ui.Current()
+	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch {
 	case restricted:
-		ui.Text(c, locales.CommitSigNotTrusted()).FontSize(textSmall).TextColor(c.Theme().TextMuted)
+		ui.Text(locales.CommitSigNotTrusted()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 	case d.Sig.Code == 0 && d.SigErr == nil:
-		sigText(c, plainInk(c.Theme()), nil)
+		sigText(plainInk(c.Theme()), nil)
 	default:
 		r := &cv.sig
 		r.st, r.err = d.Sig, d.SigErr
-		sigText(c, plainInk(c.Theme()), r)
+		sigText(plainInk(c.Theme()), r)
 	}
 }
 
@@ -820,23 +850,24 @@ func (a *App) patchCopier(t *tab, d *session.CommitDetail) func() {
 
 // commitFiles lists the files d changed under their count; onCopy, when
 // not nil, makes the count copy their patch, which it stands for.
-func (a *App) commitFiles(c *ui.Context, t *tab, cv *commitView, d *session.CommitDetail, onCopy func()) {
-	th := c.Theme()
+func (a *App) commitFiles(t *tab, cv *commitView, d *session.CommitDetail, onCopy func()) {
 	f := d.Files
 	if f == nil && !d.Done {
-		loading(c, "")
+		loading("")
 		return
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if f == nil || f.Len() == 0 {
-		ui.Text(c, locales.CommitNoFiles()).TextColor(th.TextMuted).Padding(spaceM, insetX)
+		ui.Text(locales.CommitNoFiles()).Style(style.TextColor(style.Palette.TextMuted), style.Padding(spaceM, insetX))
 		return
 	}
-	ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-		count := ui.Text(c, locales.CommitFilesChanged(f.Len())).FontSize(textSmall).TextColor(th.TextMuted)
+	ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+		count := ui.Text(locales.CommitFilesChanged(f.Len())).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 		if onCopy != nil && clickable(count).Tooltip(locales.CommitCopyPatch()).Clicked() {
 			onCopy()
 		}
-		lineCounts(c, int(d.Sum.Added), int(d.Sum.Deleted))
+		lineCounts(int(d.Sum.Added), int(d.Sum.Deleted))
 	})
 	cv.files.Selected = &cv.file
 	// A menu opened on a file is built again for the item chosen, by then
@@ -847,22 +878,26 @@ func (a *App) commitFiles(c *ui.Context, t *tab, cv *commitView, d *session.Comm
 	}
 	// What a file's menu chose runs once the list is built.
 	var act func()
-	ui.List(c, &cv.files, f.Len()).Rows(func(r ui.ListRow) {
+	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+	// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+	ui.List(&cv.files, f.Len()).Rows(func(r ui.ListRow) {
 		i, k := r.Index, rowInk(r)
-		row := ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth()
+		row := ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill))
 		row.ContextMenu(func(m *ui.Menu) { a.commitFileMenu(m, t, d, cv.asOf, i, &act) })
 		row.Children(func() {
-			ui.Text(c, string(f.Status(i))).Font("monospace").FontSize(textSmall).Width(statusLetterSmallW).TextColor(fileStatusColor(k, f.Status(i)))
-			fileIcon(c, string(f.Path(i)), k)
+			// TODO(mygo 1.0): .TextColor(fileStatusColor(k, f.Status(i))) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(string(f.Status(i))).Style(style.Font("monospace"), style.FontSize(textSmall), style.Width(statusLetterSmallW), style.TextColor(fileStatusColor(k, f.Status(i))))
+			fileIcon(string(f.Path(i)), k)
 			shown, why := showPath(commitFileName(f, i))
-			txt := pathLabel(c, shown).Grow(1)
+			txt := pathLabel(shown).Style(style.Grow(1))
 			if why != "" {
+				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 				txt.TextColor(k.Warning).Tooltip(why)
 			}
-			inkFileLines(c, k, lineAt(d.Lines, i))
+			inkFileLines(k, lineAt(d.Lines, i))
 		})
-	}).Label(locales.CommitFilesLabel()).Grow(1)
-	cv.filesFocus = cv.files.FocusWithin(c)
+	}).Label(locales.CommitFilesLabel()).Style(style.Grow(1))
+	cv.filesFocus = cv.files.FocusWithin()
 	if act != nil {
 		act()
 	}
@@ -906,7 +941,7 @@ func fileStatusWord(st byte) string {
 	return locales.ChangesState("M")
 }
 
-func fileStatusColor(k ink, st byte) ui.Color {
+func fileStatusColor(k ink, st byte) style.Color {
 	switch st {
 	case 'A':
 		return k.Success
@@ -918,10 +953,10 @@ func fileStatusColor(k ink, st byte) ui.Color {
 	return k.Warning
 }
 
-func (a *App) commitPatch(c *ui.Context, t *tab, cv *commitView, d *session.CommitDetail) {
+func (a *App) commitPatch(t *tab, cv *commitView, d *session.CommitDetail) {
 	f := d.Files
 	if f == nil || cv.file < 0 || cv.file >= f.Len() {
-		emptyPane(c)
+		emptyPane()
 		return
 	}
 	paths := []string{string(f.Path(cv.file))}
@@ -981,44 +1016,48 @@ func (a *App) commitPatch(c *ui.Context, t *tab, cv *commitView, d *session.Comm
 		cv.loadPatch = load
 		load()
 	}
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
 			shown, _ := showPath(commitFileName(f, cv.file))
-			pathLabel(c, shown).Bold().Grow(1)
-			fileLines(c, lineAt(d.Lines, cv.file))
-			if !cv.stay && closeButton(c, locales.CommitClosePatch(shown)).Clicked() {
+			pathLabel(shown).Style(style.FontWeight(style.Bold), style.Grow(1))
+			fileLines(lineAt(d.Lines, cv.file))
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			if !cv.stay && closeButton(locales.CommitClosePatch(shown)).Clicked() {
 				cv.file = -1
 			}
 		})
-		a.diffBar(c, false, func() {
-			if ui.Button(c, locales.DiffOpenInTool()).Disabled(t.s.Queue == nil || len(d.Parents) == 0).Clicked() {
+		a.diffBar(false, func() {
+			ui.Button(locales.DiffOpenInTool()).Disabled(t.s.Queue == nil || len(d.Parents) == 0).OnClick(func() {
 				to := locales.CompareWorkTree()
 				if !d.WorkTree {
 					to = shortID(d.OID)
 				}
 				t.s.OpenDiffTool(session.DiffToolRequest{Paths: paths, From: d.Parents[0], To: d.OID, Own: a.ownDiffTool(shortID(d.Parents[0]), to)}, a.toolDone)
-			}
+			})
 		})
-		a.pagerNotice(c, &cv.pager, cv.patch, cv.patchLoading, "", cv.loadPatch)
-		a.patchBody(c, t, &cv.pv, cv.patch, nil)
+		a.pagerNotice(&cv.pager, cv.patch, cv.patchLoading, "", cv.loadPatch)
+		a.patchBody(t, &cv.pv, cv.patch, nil)
 	})
 }
 
 // sigText shows a verdict on a signature, colored by what it means: one
 // that checks from a key git trusts, one that checks from another key,
 // and one that does not check.
-func sigText(c *ui.Context, k ink, r *sigResult) {
+func sigText(k ink, r *sigResult) {
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if r == nil {
-		ui.Text(c, locales.CommitSigCheckingVerdict()).FontSize(textSmall).TextColor(k.Muted)
+		// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.CommitSigCheckingVerdict()).Style(style.FontSize(textSmall), style.TextColor(k.Muted))
 		return
 	}
 	// Why it was not checked is git's own word, often long: a popover
 	// holds it.
 	why := func(short, reason string) {
-		ui.Row(c).Gap(spaceXS).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
-			ui.Text(c, short).FontSize(textSmall).TextColor(k.Muted).SingleLine().Shrink(1).MinWidth(0)
+		ui.Row().Style(style.Gap(spaceXS), style.Align(style.Center), style.Shrink(1), style.MinWidth(0)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(short).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true), style.Shrink(1), style.MinWidth(0))
 			if reason != "" {
-				infoButton(c, &r.info, locales.CommitSigWhy(), reason, k.Warning)
+				infoButton(&r.info, locales.CommitSigWhy(), reason, k.Warning)
 			}
 		})
 	}
@@ -1040,7 +1079,8 @@ func sigText(c *ui.Context, k ink, r *sigResult) {
 	case signature.None:
 		color = k.Muted
 	}
-	ui.Text(c, verdictText(st)).FontSize(textSmall).TextColor(color).Selectable()
+	// TODO(mygo 1.0): .TextColor(color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(verdictText(st)).Style(style.FontSize(textSmall), style.TextColor(color)).Selectable()
 }
 
 // verdictText says git's verdict on a signature, naming the signer when

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/repo"
@@ -11,6 +12,7 @@ import (
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // gitLogState is the command log's view of every git command the app ran
 // in the repository, reads included, as the runner's journal keeps them.
 type gitLogState struct {
@@ -58,7 +60,8 @@ func (a *App) loadGitLog(t *tab) {
 	})
 }
 
-func (a *App) gitLogView(c *ui.Context, t *tab) {
+func (a *App) gitLogView(t *tab) {
+	c := ui.Current()
 	th := c.Theme()
 	gl := &t.gitLog
 	a.loadGitLog(t)
@@ -66,17 +69,22 @@ func (a *App) gitLogView(c *ui.Context, t *tab) {
 	n := len(recs)
 	gl.list.Selected = &gl.chosen
 	gl.list.Label = func(i int) string { r := &recs[n-1-i]; return locales.GitLogRowLabel(r.Short, recordStatus(r)) }
-	ui.Split(c, &t.listW, func() {
-		ui.List(c, &gl.list, n).Rows(func(row ui.ListRow) {
+	// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep t.listW in a *ui.Signal and pass it
+	ui.Split(&t.listW, func() {
+		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+		// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+		ui.List(&gl.list, n).Rows(func(row ui.ListRow) {
 			r, k := &recs[n-1-row.Index], rowInk(row)
-			ui.Column(c).Padding(rowTallPadY, insetX).Children(func() {
-				ui.Row(c).Gap(spaceM).Children(func() {
-					ui.Text(c, r.Short).Font("monospace").FontSize(textSmall).SingleLine().Grow(1)
-					ui.Text(c, recordStatus(r)).FontSize(textSmall).TextColor(recordColor(k, r))
+			ui.Column().Style(style.Padding(rowTallPadY, insetX)).Children(func() {
+				ui.Row().Style(style.Gap(spaceM)).Children(func() {
+					ui.Text(r.Short).Style(style.Font("monospace"), style.FontSize(textSmall), style.SingleLine(true), style.Grow(1))
+					// TODO(mygo 1.0): .TextColor(recordColor(k, r)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(recordStatus(r)).Style(style.FontSize(textSmall), style.TextColor(recordColor(k, r)))
 				})
-				ui.Text(c, r.Started.Format(time.TimeOnly)).FontSize(textSmall).TextColor(k.Muted)
+				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(r.Started.Format(time.TimeOnly)).Style(style.FontSize(textSmall), style.TextColor(k.Muted))
 			})
-		}).Label(locales.GitLogCommandsRun()).Fill()
+		}).Label(locales.GitLogCommandsRun()).Style(style.Width(style.Fill), style.Height(style.Fill))
 	}, func() {
 		k := n - 1 - gl.chosen
 		if gl.chosen < 0 || k < 0 || k >= n {
@@ -90,22 +98,27 @@ func (a *App) gitLogView(c *ui.Context, t *tab) {
 				gl.lines = nil
 			}
 		}
-		ui.Column(c).Fill().Padding(spaceL).Gap(spaceM).Children(func() {
-			ui.Text(c, r.Line).Font("monospace").FontSize(textSmall).TextColor(th.TextMuted).Selectable()
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(spaceL), style.Gap(spaceM)).Children(func() {
+			ui.Text(r.Line).Style(style.Font("monospace"), style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted)).Selectable()
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if r.Err != "" {
-				ui.Text(c, r.Err).TextColor(recordColor(plainInk(th), r)).Selectable()
+				// TODO(mygo 1.0): .TextColor(recordColor(plainInk(th), r)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(r.Err).Style(style.TextColor(recordColor(plainInk(th), r))).Selectable()
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if r.Stderr != "" {
-				ui.Text(c, strings.TrimSpace(r.Stderr)).Font("monospace").FontSize(textSmall).Selectable()
+				ui.Text(strings.TrimSpace(r.Stderr)).Style(style.Font("monospace"), style.FontSize(textSmall)).Selectable()
 			}
-			ui.List(c, &gl.out, len(gl.lines), func(i int) {
-				ui.Text(c, gl.lines[i]).Font("monospace").FontSize(textSmall).Selectable()
-			}).Label(locales.GitLogOutput()).Grow(1)
+			// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+			ui.List(&gl.out, len(gl.lines), func(i int) {
+				ui.Text(gl.lines[i]).Style(style.Font("monospace"), style.FontSize(textSmall)).Selectable()
+			}).Label(locales.GitLogOutput()).Style(style.Grow(1))
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if more := r.StdoutLen - len(r.Stdout); r.StdoutLen > 0 && more > 0 {
-				ui.Text(c, locales.GitLogBytesDropped(more)).FontSize(textSmall).TextColor(th.TextMuted)
+				ui.Text(locales.GitLogBytesDropped(more)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 			}
 		})
-	}).Fill()
+	}).Style(style.Width(style.Fill), style.Height(style.Fill))
 }
 
 // recordStatus is how a command ended, for the log.
@@ -123,7 +136,7 @@ func recordStatus(r *run.Record) string {
 	return r.Duration.Round(time.Millisecond).String()
 }
 
-func recordColor(k ink, r *run.Record) ui.Color {
+func recordColor(k ink, r *run.Record) style.Color {
 	// Exit 1 is how config --get, merge-base --is-ancestor and diff
 	// --quiet answer no, which the engine asks all the time.
 	if r.Err != "" && !r.Stopped && r.Exit != 1 {

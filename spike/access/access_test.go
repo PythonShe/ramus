@@ -10,29 +10,32 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
 func TestHistoryRows(t *testing.T) {
 	const n = 100_000
+	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 	var list ui.ListState
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
 		list.Label = func(i int) string { return fmt.Sprintf("Commit %d", i) }
-		ui.List(c, &list, n, func(i int) {
-			ui.Row(c).Height(24).Children(func() {
+		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+		ui.List(&list, n, func(i int) {
+			ui.Row().Style(s.Height(24)).Children(func() {
 				desc := "commit on the main line"
 				if i%10 == 0 {
 					desc = "merge of main and topic-" + fmt.Sprint(i)
 				}
-				ui.Box(c).Width(120).Height(24).Role(ui.RoleImage).Label(desc).
-					Draw(func(p *ui.Painter, r ui.Rect) { p.Fill(r, ui.Hex("#888888"), 0) })
-				ui.Text(c, fmt.Sprintf("Commit %d", i))
+				ui.Box().Style(s.Width(120), s.Height(24)).Role(ui.RoleImage).Label(desc).
+					Draw(func(p *ui.Painter, r ui.Rect) { p.Fill(r, s.Hex("#888888"), 0) })
+				ui.Textf("Commit %d", i)
 			})
-		}).Grow(1)
+		}).Style(s.Grow(1))
 	}, 800, 600)
 	tt.Frame()
-	list.ScrollTo(50_000, ui.Start)
+	list.ScrollTo(50_000, s.Start)
 	tt.Frame()
 	tt.Frame()
 	var items, images int
@@ -70,8 +73,8 @@ func TestDiffRows(t *testing.T) {
 		}
 	}
 	d := &editor.DiffState{Old: editor.NewBuffer(old.String()), New: editor.NewBuffer(new.String()), Layout: editor.DiffSplit}
-	tt := ui.NewTester(func(c *ui.Context) {
-		editor.DiffView(c, d).Grow(1).FillWidth()
+	tt := ui.NewTester(func() {
+		editor.DiffView(d).Grow(1).FillWidth()
 	}, 1000, 600)
 	tt.Frame()
 	roles := map[string]int{}

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -114,8 +115,7 @@ func (a *App) compareFrom(t *tab, cc *commitCompare) []byte {
 // shortID names a commit by the start of its hash.
 func shortID(id []byte) string { return hex.EncodeToString(id)[:10] }
 
-func (a *App) commitCompareView(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) commitCompareView(t *tab) {
 	cc := &t.cmp
 	if !cc.shown() {
 		return
@@ -168,33 +168,38 @@ func (a *App) commitCompareView(c *ui.Context, t *tab) {
 	}
 	// side names one side by its name, its subject under it.
 	side := func(name string, k int) {
-		ui.Column(c).Gap(space2XS).Shrink(1).MinWidth(0).Children(func() {
-			n := ui.Text(c, redact.Control(name)).SingleLine().MinWidth(0)
+		ui.Column().Style(style.Gap(space2XS), style.Shrink(1), style.MinWidth(0)).Children(func() {
+			n := ui.Text(redact.Control(name)).Style(style.SingleLine(true), style.MinWidth(0))
 			if k == 0 || !cc.workTree {
+				// TODO(mygo 1.0): .Font is an attribute now: put s.Font(…) in the element's Style, given a signal or a function of the state
 				n.Font("monospace")
 			}
 			if k < len(cc.subjects) && cc.subjects[k] != "" {
-				ui.Text(c, redact.Control(cc.subjects[k])).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().MinWidth(0)
+				ui.Text(redact.Control(cc.subjects[k])).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MinWidth(0))
 			}
 		})
 	}
 	// The comparison has nothing else to show: a file stays chosen. A
 	// file is restored as the newer side has it.
 	cc.cv.stay, cc.cv.asOf = true, cc.toName
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(bannerPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
 			side(cc.fromName, 0)
-			ui.Text(c, "→").TextColor(th.TextMuted).Shrink(0)
+			ui.Text("→").Style(style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 			side(cc.toName, 1)
-			ui.Spacer(c)
+			ui.Spacer()
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if cc.branches {
 				was := cc.tips
-				ui.Segmented(c, &cc.tips, locales.CompareSinceSplit(), locales.CompareTipToTip())
+				// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep cc.tips in a *ui.Signal and pass it
+				ui.Segmented(&cc.tips, locales.CompareSinceSplit(), locales.CompareTipToTip())
 				if cc.tips != was {
 					a.compareBranches(t, cc.from, cc.to, cc.fromName, cc.toName, cc.tips)
 				}
 			}
-			if !cc.workTree && ui.Button(c, locales.CompareSwap()).Clicked() {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if !cc.workTree && ui.Button(locales.CompareSwap()).Clicked() {
 				if cc.branches {
 					a.compareBranches(t, cc.to, cc.from, cc.toName, cc.fromName, cc.tips)
 				} else {
@@ -202,18 +207,21 @@ func (a *App) commitCompareView(c *ui.Context, t *tab) {
 				}
 			}
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if cc.note != "" && cc.tips == 0 {
-			ui.Text(c, cc.note).FontSize(textSmall).TextColor(th.TextMuted).Padding(0, insetX, spaceS, insetX).Selectable()
+			ui.Text(cc.note).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Padding(0, insetX, spaceS, insetX)).Selectable()
 		}
 		d := cc.d
 		if d == nil {
-			loading(c, "")
+			loading("")
 			return
 		}
 		if d.Err != nil {
-			errorMessage(c, errText(d.Err))
+			errorMessage(errText(d.Err))
 			return
 		}
-		ui.Split(c, &cc.split, func() { a.commitFiles(c, t, &cc.cv, d, nil) }, func() { a.commitPatch(c, t, &cc.cv, d) }).SplitReset(360).Fill()
+		// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep cc.split in a *ui.Signal and pass it
+		// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
+		ui.Split(&cc.split, func() { a.commitFiles(t, &cc.cv, d, nil) }, func() { a.commitPatch(t, &cc.cv, d) }).SplitReset(360).Style(style.Width(style.Fill), style.Height(style.Fill))
 	})
 }

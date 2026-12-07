@@ -145,6 +145,7 @@ func TestCheckMenuFollowsItsCheck(t *testing.T) {
 	keysUnique(t, len(rv.checks), rv.checkList.Key)
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // atTop fails t unless the list shows its first row: one that came in
 // above the rows it showed, when it showed its first, is in view.
 func atTop(t *testing.T, h *harness, s *ui.ListState) {

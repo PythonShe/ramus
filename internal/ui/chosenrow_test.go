@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -33,7 +34,7 @@ func absInt(n int) int {
 	return n
 }
 
-func rgb(c ui.Color) [3]int { return [3]int{int(c.R), int(c.G), int(c.B)} }
+func rgb(c style.Color) [3]int { return [3]int{int(c.R), int(c.G), int(c.B)} }
 
 func rgbDist(a, b [3]int) int {
 	return absInt(a[0]-b[0]) + absInt(a[1]-b[1]) + absInt(a[2]-b[2])

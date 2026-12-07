@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/activity"
@@ -142,7 +143,7 @@ func (a *App) summarize() {
 	})
 }
 
-func (a *App) libStatsView(c *ui.Context) {
+func (a *App) libStatsView() {
 	s := &a.libStats
 	if !s.open {
 		if s.loading && s.loader != nil {
@@ -153,53 +154,61 @@ func (a *App) libStatsView(c *ui.Context) {
 		}
 		return
 	}
-	th := c.Theme()
-	a.modal(c, &s.open, func() {
-		dialogBox(c).Width(980).Height(740).Children(func() {
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, locales.StatsLibraryTitle()).Bold()
-				a.libScopeMenu(c)
-				from := ui.TextInput(c, &s.from).Placeholder(locales.StatsFromPlaceholder()).Label(locales.StatsFrom()).Width(fieldNarrow)
-				to := ui.TextInput(c, &s.to).Placeholder(locales.StatsToPlaceholder()).Label(locales.StatsTo()).Width(fieldNarrow)
+
+	a.modal(&s.open, func() {
+		dialogBox().Style(style.Width(980), style.Height(740)).Children(func() {
+			ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+				ui.Text(locales.StatsLibraryTitle()).Style(style.FontWeight(style.Bold))
+				a.libScopeMenu()
+				// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep s.from in a *ui.Signal and pass it
+				from := ui.TextInput(&s.from).Placeholder(locales.StatsFromPlaceholder()).Label(locales.StatsFrom()).Style(style.Width(fieldNarrow))
+				// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep s.to in a *ui.Signal and pass it
+				to := ui.TextInput(&s.to).Placeholder(locales.StatsToPlaceholder()).Label(locales.StatsTo()).Style(style.Width(fieldNarrow))
+				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 				if from.Submitted() || to.Submitted() {
 					a.summarize()
 				}
-				if ui.Checkbox(c, &s.mine, locales.StatsOnlyMine()).Changed() {
+				// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep s.mine in a *ui.Signal and pass it
+				// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if ui.Checkbox(&s.mine, locales.StatsOnlyMine()).Changed() {
 					a.summarize()
 				}
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if s.err != "" {
-					ui.Text(c, s.err).FontSize(textSmall).TextColor(th.Danger).SingleLine()
+					ui.Text(s.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger), style.SingleLine(true))
 				}
-				ui.Spacer(c)
+				ui.Spacer()
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if done := countDone(s.repos); s.loading {
-					ui.Text(c, locales.StatsReadRepositories(done, len(s.repos))).FontSize(textSmall).TextColor(th.TextMuted)
+					ui.Text(locales.StatsReadRepositories(done, len(s.repos))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 				}
 			})
 			sum := s.sum
 			switch {
 			case len(s.repos) == 0:
-				emptyState(c, locales.StatsNoRepositories())
+				emptyState(locales.StatsNoRepositories())
 				return
 			case sum == nil:
-				loading(c, "")
+				loading("")
 				return
 			}
-			ui.Row(c).Gap(space3XL).AlignItems(ui.End).Children(func() {
-				ui.Text(c, strconv.Itoa(sum.Commits)).FontSize(textDisplay).Bold()
-				ui.Text(c, locales.StatsLibrarySummary(sum.Commits, sum.Contributors, sum.ActiveDays, len(sum.Rows))).TextColor(th.TextMuted)
+			ui.Row().Style(style.Gap(space3XL), style.Align(style.End)).Children(func() {
+				ui.Text(strconv.Itoa(sum.Commits)).Style(style.FontSize(textDisplay), style.FontWeight(style.Bold))
+				ui.Text(locales.StatsLibrarySummary(sum.Commits, sum.Contributors, sum.ActiveDays, len(sum.Rows))).Style(style.TextColor(style.Palette.TextMuted))
 			})
-			ui.Row(c).Gap(space3XL).FillWidth().Children(func() {
-				ui.Column(c).Gap(spaceS).Children(func() {
-					ui.Text(c, locales.StatsByWeekdayAndHour()).FontSize(textSmall).Bold()
-					heatMap(c, &sum.Heat)
+			ui.Row().Style(style.Gap(space3XL), style.Width(style.Fill)).Children(func() {
+				ui.Column().Style(style.Gap(spaceS)).Children(func() {
+					ui.Text(locales.StatsByWeekdayAndHour()).Style(style.FontSize(textSmall), style.FontWeight(style.Bold))
+					heatMap(&sum.Heat)
 				})
-				calendarStats(c, sum.Calendar)
+				calendarStats(sum.Calendar)
 			})
-			ui.Column(c).Gap(spaceS).FillWidth().Children(func() {
-				ui.Text(c, locales.StatsDaysWithCommits()).FontSize(textSmall).Bold()
-				a.calendarView(c, sum)
+			ui.Column().Style(style.Gap(spaceS), style.Width(style.Fill)).Children(func() {
+				ui.Text(locales.StatsDaysWithCommits()).Style(style.FontSize(textSmall), style.FontWeight(style.Bold))
+				a.calendarView(sum)
 			})
-			a.compareTable(c, sum)
+			a.compareTable(sum)
 		})
 	})
 }
@@ -214,13 +223,13 @@ func countDone(repos []libstats.Repo) int {
 	return n
 }
 
-func (a *App) libScopeMenu(c *ui.Context) {
+func (a *App) libScopeMenu() {
 	s := &a.libStats
 	label := locales.StatsAllRepositories()
 	if s.scope != "" {
 		label = s.scope
 	}
-	givesWay(ui.PopoverMenuButton(c, label, func(m *ui.Menu) {
+	givesWay(ui.PopoverMenuButton(label, func(m *ui.Menu) {
 		if m.Item(locales.StatsAllRepositories()).Chosen() && s.scope != "" {
 			s.scope = ""
 			a.loadLibStats()
@@ -244,17 +253,15 @@ func shade(n, most int) int {
 }
 
 // shadeColor is one hue, light to dark with the count.
-func shadeColor(c *ui.Context, step int) ui.Color {
-	th := c.Theme()
+func shadeColor(step int) style.Color {
 	if step == 0 {
-		return th.TextMuted.Alpha(0.1)
+		return style.Palette.TextMuted.Alpha(0.1)
 	}
-	return th.Accent.Alpha([]float32{0, 0.3, 0.5, 0.75, 1}[step])
+	return style.Palette.Accent.Alpha([]float32{0, 0.3, 0.5, 0.75, 1}[step])
 }
 
 // heatMap draws commits by weekday, Monday first, and hour.
-func heatMap(c *ui.Context, heat *activity.Heat) {
-	th := c.Theme()
+func heatMap(heat *activity.Heat) {
 	most := 0
 	for _, row := range heat {
 		for _, n := range row {
@@ -262,23 +269,24 @@ func heatMap(c *ui.Context, heat *activity.Heat) {
 		}
 	}
 	const cell = 14
-	ui.Column(c).Gap(space2XS).Children(func() {
+	ui.Column().Style(style.Gap(space2XS)).Children(func() {
 		for i := range 7 {
 			d := (i + 1) % 7
-			ui.Row(c.Key(d)).Gap(space2XS).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, locales.StatsWeekdayShort(weekdayDate(time.Weekday(d)))).FontSize(textCaption).TextColor(th.TextMuted).Width(30)
+			ui.Row().Key(d).Style(style.Gap(space2XS), style.Align(style.Center)).Children(func() {
+				ui.Text(locales.StatsWeekdayShort(weekdayDate(time.Weekday(d)))).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted), style.Width(30))
 				for h := range 24 {
 					n := heat[d][h]
 					tip := locales.StatsHeatTip(weekdayDate(time.Weekday(d)), fmt.Sprintf("%02d:00", h), fmt.Sprintf("%02d:59", h), n)
-					ui.Box(c.Key(h)).Size(cell, cell).Radius(2).Background(shadeColor(c, shade(n, most))).
+					// TODO(mygo 1.0): .Background(shadeColor(shade(n, most))) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Box().Key(h).Size(cell, cell).Style(style.Radius(2), style.Background(shadeColor(shade(n, most)))).
 						Tooltip(tip).Label(tip).Role(ui.RoleImage)
 				}
 			})
 		}
-		ui.Row(c).Gap(space2XS).Children(func() {
-			ui.Box(c).Width(30)
+		ui.Row().Style(style.Gap(space2XS)).Children(func() {
+			ui.Box().Style(style.Width(30))
 			for h := 0; h < 24; h += 6 {
-				ui.Text(c, fmt.Sprintf("%02d", h)).FontSize(textCaption).TextColor(th.TextMuted).Width(6*cell + 5*2 + 2)
+				ui.Textf("%02d", h).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted), style.Width(6*cell+5*2+2))
 			}
 		})
 	})
@@ -289,8 +297,7 @@ const calendarWeeks = 53
 
 // calendarView shows a year of days, a week a column, ending with the
 // range, and the streaks and busiest times beside it.
-func (a *App) calendarView(c *ui.Context, sum *libstats.Summary) {
-	th := c.Theme()
+func (a *App) calendarView(sum *libstats.Summary) {
 	s := &a.libStats
 	end := activity.DayOf(a.Now())
 	if until, err := parseDay(s.to); err == nil && !until.IsZero() {
@@ -304,10 +311,10 @@ func (a *App) calendarView(c *ui.Context, sum *libstats.Summary) {
 		most = max(most, sum.Days[d])
 	}
 	const cell = 13
-	ui.Column(c).Gap(spaceXS).Children(func() {
-		ui.Row(c).Gap(space2XS).Children(func() {
+	ui.Column().Style(style.Gap(spaceXS)).Children(func() {
+		ui.Row().Style(style.Gap(space2XS)).Children(func() {
 			for w := range calendarWeeks {
-				ui.Column(c.Key(w)).Gap(space2XS).Children(func() {
+				ui.Column().Key(w).Style(style.Gap(space2XS)).Children(func() {
 					for i := range 7 {
 						d := first + int32(7*w+i)
 						if d > end {
@@ -315,35 +322,35 @@ func (a *App) calendarView(c *ui.Context, sum *libstats.Summary) {
 						}
 						n := sum.Days[d]
 						tip := locales.StatsCalendarTip(activity.Date(d), activity.Date(d).Format("2006-01-02"), n)
-						ui.Box(c.Key(i)).Size(cell, cell).Radius(2).Background(shadeColor(c, shade(n, most))).
+						// TODO(mygo 1.0): .Background(shadeColor(shade(n, most))) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Box().Key(i).Size(cell, cell).Style(style.Radius(2), style.Background(shadeColor(shade(n, most)))).
 							Tooltip(tip).Label(tip).Role(ui.RoleImage)
 					}
 				})
 			}
 		})
-		ui.Row(c).FillWidth().Children(func() {
-			ui.Text(c, activity.Date(first).Format("2006-01-02")).FontSize(textCaption).TextColor(th.TextMuted)
-			ui.Spacer(c)
-			ui.Text(c, activity.Date(end).Format("2006-01-02")).FontSize(textCaption).TextColor(th.TextMuted)
+		ui.Row().Style(style.Width(style.Fill)).Children(func() {
+			ui.Text(activity.Date(first).Format("2006-01-02")).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted))
+			ui.Spacer()
+			ui.Text(activity.Date(end).Format("2006-01-02")).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted))
 		})
 	})
 }
 
 // calendarStats says the streaks and the busiest day and month.
-func calendarStats(c *ui.Context, cal activity.Calendar) {
-	th := c.Theme()
+func calendarStats(cal activity.Calendar) {
 	stat := func(title, value, detail string) {
-		ui.Column(c).Gap(space2XS).Width(150).Children(func() {
-			ui.Text(c, title).FontSize(textCaption).TextColor(th.TextMuted)
-			ui.Text(c, value).Bold()
+		ui.Column().Style(style.Gap(space2XS), style.Width(150)).Children(func() {
+			ui.Text(title).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted))
+			ui.Text(value).Style(style.FontWeight(style.Bold))
 			if detail != "" {
-				ui.Text(c, detail).FontSize(textCaption).TextColor(th.TextMuted)
+				ui.Text(detail).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted))
 			}
 		})
 	}
 	day := func(d int32) string { return activity.Date(d).Format("2006-01-02") }
-	ui.Column(c).Gap(spaceXL).Padding(space2XL, 0, 0, 0).Children(func() {
-		ui.Row(c).Gap(spaceXL).AlignItems(ui.Start).Children(func() {
+	ui.Column().Style(style.Gap(spaceXL), style.Padding(space2XL, 0, 0, 0)).Children(func() {
+		ui.Row().Style(style.Gap(spaceXL), style.Align(style.Start)).Children(func() {
 			if cal.Longest > 0 {
 				stat(locales.StatsLongestStreak(), locales.StatsDays(cal.Longest), locales.StatsToDay(day(cal.LongestEnd)))
 			} else {
@@ -352,7 +359,7 @@ func calendarStats(c *ui.Context, cal activity.Calendar) {
 			stat(locales.StatsCurrentStreak(), locales.StatsDays(cal.Current), "")
 		})
 		if cal.BusiestCommits > 0 {
-			ui.Row(c).Gap(spaceXL).AlignItems(ui.Start).Children(func() {
+			ui.Row().Style(style.Gap(spaceXL), style.Align(style.Start)).Children(func() {
 				stat(locales.StatsBusiestDay(), day(cal.Busiest), locales.StatsCommitCount(cal.BusiestCommits))
 				stat(locales.StatsMostActiveMonth(), locales.StatsMonth(cal.Month), locales.StatsCommitCount(cal.MonthCommits))
 			})
@@ -361,7 +368,7 @@ func calendarStats(c *ui.Context, cal activity.Calendar) {
 }
 
 // compareTable is the repositories side by side.
-func (a *App) compareTable(c *ui.Context, sum *libstats.Summary) {
+func (a *App) compareTable(sum *libstats.Summary) {
 	s := &a.libStats
 	rows := slices.Clone(sum.Rows)
 	if s.sort.Column == "" {
@@ -394,11 +401,11 @@ func (a *App) compareTable(c *ui.Context, sum *libstats.Summary) {
 	})
 	cols := []ui.TableColumn{
 		{Title: locales.StatsRepository(), ID: "Repository", Sortable: true},
-		{Title: locales.StatsCommits(), ID: "Commits", Width: 100, Align: ui.End, Sortable: true},
-		{Title: locales.StatsActiveDays(), ID: "Active Days", Width: 100, Align: ui.End, Sortable: true},
-		{Title: locales.StatsPeople(), ID: "People", Width: 80, Align: ui.End, Sortable: true},
-		{Title: locales.StatsAge(), ID: "Age", Width: 100, Align: ui.End, Sortable: true},
-		{Title: locales.StatsSize(), ID: "Size", Width: 90, Align: ui.End, Sortable: true},
+		{Title: locales.StatsCommits(), ID: "Commits", Width: 100, Align: style.End, Sortable: true},
+		{Title: locales.StatsActiveDays(), ID: "Active Days", Width: 100, Align: style.End, Sortable: true},
+		{Title: locales.StatsPeople(), ID: "People", Width: 80, Align: style.End, Sortable: true},
+		{Title: locales.StatsAge(), ID: "Age", Width: 100, Align: style.End, Sortable: true},
+		{Title: locales.StatsSize(), ID: "Size", Width: 90, Align: style.End, Sortable: true},
 	}
 	s.table.Sort = &s.sort
 	s.table.Label = func(i int) string {
@@ -415,45 +422,53 @@ func (a *App) compareTable(c *ui.Context, sum *libstats.Summary) {
 			break
 		}
 	}
-	a.savedTable(c, "libraryStats", &s.table, cols, len(rows), func(i, col int) {
+	a.savedTable("libraryStats", &s.table, cols, len(rows), func(i, col int) {
 		r := rows[i]
-		k := s.table.ink(c, i)
+		k := s.table.ink(i)
 		pending := r.Loading || r.Err != nil
 		switch col {
 		case 0:
-			ui.Column(c).Children(func() {
-				ui.Text(c, r.Name).SingleLine()
+			ui.Column().Children(func() {
+				ui.Text(r.Name).Style(style.SingleLine(true))
+				// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				switch {
 				case r.Err != nil:
-					ui.Text(c, errText(r.Err)).FontSize(textCaption).TextColor(k.Danger).SingleLine().Tooltip(errText(r.Err))
+					// TODO(mygo 1.0): .TextColor(k.Danger) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(errText(r.Err)).Style(style.FontSize(textCaption), style.TextColor(k.Danger), style.SingleLine(true)).Tooltip(errText(r.Err))
 				case r.Loading && r.Total > 0:
-					ui.Text(c, locales.StatsReadingCommitsOf(r.Read, r.Total)).FontSize(textCaption).TextColor(k.Muted).SingleLine()
+					// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.StatsReadingCommitsOf(r.Read, r.Total)).Style(style.FontSize(textCaption), style.TextColor(k.Muted), style.SingleLine(true))
 				}
 			})
 		case 1:
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if !pending {
-				ui.Text(c, strconv.Itoa(r.Totals.Commits))
+				ui.Text(strconv.Itoa(r.Totals.Commits))
 			} else if r.Loading {
-				ui.Spinner(c).Size(12, 12).Label(locales.CommonLoading())
+				ui.Spinner().Size(12, 12).Label(locales.CommonLoading())
 			}
 		case 2:
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if !pending {
-				ui.Text(c, strconv.Itoa(r.Totals.ActiveDays))
+				ui.Text(strconv.Itoa(r.Totals.ActiveDays))
 			}
 		case 3:
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if !pending {
-				ui.Text(c, strconv.Itoa(r.Totals.Contributors))
+				ui.Text(strconv.Itoa(r.Totals.Contributors))
 			}
 		case 4:
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if !pending && r.Born > 0 {
-				ui.Text(c, age(now-r.Born))
+				ui.Text(age(now - r.Born))
 			}
 		case 5:
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if !pending {
-				ui.Text(c, byteSize(r.Size))
+				ui.Text(byteSize(r.Size))
 			}
 		}
-	}).Label(locales.StatsByRepository()).Grow(1).MinHeight(180)
+	}).Label(locales.StatsByRepository()).Style(style.Grow(1), style.MinHeight(180))
 }
 
 // age says a span of seconds in the largest unit that fits.

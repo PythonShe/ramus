@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
@@ -92,10 +93,11 @@ func newSpike(mode, old, new string) (*spike, error) {
 	return s, nil
 }
 
-func (s *spike) view(c *ui.Context) {
-	ui.Column(c).Fill().Children(func() {
-		editor.DiffView(c, s.diff).Grow(1).FillWidth()
-		ui.Box(c).Height(1).Draw(func(p *ui.Painter, r ui.Rect) {
+func (s *spike) view() {
+	c := ui.Current()
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		editor.DiffView(s.diff).Grow(1).FillWidth()
+		ui.Box().Style(style.Height(1)).Draw(func(p *ui.Painter, r ui.Rect) {
 			if !s.painted {
 				s.painted = true
 				fmt.Printf("first paint %v after the window opened\n", time.Since(s.shown).Round(time.Millisecond))
@@ -113,6 +115,7 @@ func (s *spike) view(c *ui.Context) {
 	s.last = now
 	if len(s.frames) < 300 {
 		s.diff.SetScrollY(s.diff.ScrollY() + 400)
+		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 		c.AnimationFrame()
 		return
 	}

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/conflict"
@@ -15,22 +16,23 @@ import (
 
 // ToolView is the window of the app run as git's difftool or mergetool:
 // the comparison or the merge, and nothing else.
-func (a *App) ToolView(c *ui.Context) {
+func (a *App) ToolView() {
 	a.tool = true
-	ui.Column(c).Fill().Background(c.Theme().Background).Children(func() {
-		a.compareView(c)
-		a.mergeToolView(c)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background)).Children(func() {
+		a.compareView()
+		a.mergeToolView()
 	})
 }
 
 // toolFrame holds a comparison or a merge: the whole window in tool mode,
 // else a modal over the repositories.
-func (a *App) toolFrame(c *ui.Context, open *bool, body func(box ui.Element)) {
+func (a *App) toolFrame(open *bool, body func(box ui.Element)) {
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if a.tool {
-		body(ui.Column(c).Fill())
+		body(ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)))
 		return
 	}
-	a.modal(c, open, func() { body(ui.Column(c).Width(1100).Height(760)) })
+	a.modal(open, func() { body(ui.Column().Style(style.Width(1100), style.Height(760))) })
 }
 
 // mergeTool resolves the merge git mergetool hands over: the conflicts of
@@ -133,7 +135,7 @@ func (a *App) saveMergeTool(data []byte, side string) {
 	})
 }
 
-func (a *App) mergeToolView(c *ui.Context) {
+func (a *App) mergeToolView() {
 	mt := &a.toolMerge
 	if !mt.open {
 		if mt.done != nil {
@@ -141,9 +143,9 @@ func (a *App) mergeToolView(c *ui.Context) {
 		}
 		return
 	}
-	th := c.Theme()
+
 	ms := &mt.ms
-	a.toolFrame(c, &mt.open, func(box ui.Element) {
+	a.toolFrame(&mt.open, func(box ui.Element) {
 		box.Gap(spaceL).Padding(dialogPad, 0).Children(func() {
 			n, done := len(ms.choices), 0
 			for _, ch := range ms.choices {
@@ -151,25 +153,27 @@ func (a *App) mergeToolView(c *ui.Context) {
 					done++
 				}
 			}
-			ui.Row(c).Padding(0, dialogPad).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				ui.Column(c).Grow(1).Gap(space2XS).Children(func() {
-					ui.Text(c, locales.MergeToolTitle(redact.Control(filepath.Base(mt.merged)))).Bold().SingleLine()
-					ui.Text(c, redact.Control(mt.merged)).Font("monospace").FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Selectable()
+			ui.Row().Style(style.Padding(0, dialogPad), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+				ui.Column().Style(style.Grow(1), style.Gap(space2XS)).Children(func() {
+					ui.Text(locales.MergeToolTitle(redact.Control(filepath.Base(mt.merged)))).Style(style.FontWeight(style.Bold), style.SingleLine(true))
+					ui.Text(redact.Control(mt.merged)).Style(style.Font("monospace"), style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true)).Selectable()
 				})
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if n > 0 {
-					ui.Text(c, locales.MergeResolvedCount(done, n)).FontSize(textSmall).TextColor(th.TextMuted)
-					if ui.Button(c, locales.MergeAllOurs()).Clicked() {
+					ui.Text(locales.MergeResolvedCount(done, n)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+					ui.Button(locales.MergeAllOurs()).OnClick(func() {
 						fill(ms.choices, conflict.Ours)
-					}
-					if ui.Button(c, locales.MergeAllTheirs()).Clicked() {
+					})
+					ui.Button(locales.MergeAllTheirs()).OnClick(func() {
 						fill(ms.choices, conflict.Theirs)
-					}
+					})
 				}
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					a.endMergeTool(false)
-				}
+				})
 				ready := !mt.loading && !mt.saving && mt.files.Segments != nil && done == n
-				if ui.PrimaryButton(c, locales.CommonSave()).Disabled(!ready).Clicked() {
+				// TODO(mygo 1.0): this handler changes mt.err, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.PrimaryButton(locales.CommonSave()).Disabled(!ready).OnClick(func() {
 					custom := make([][]byte, len(ms.custom))
 					for i, s := range ms.custom {
 						custom[i] = []byte(s)
@@ -180,33 +184,35 @@ func (a *App) mergeToolView(c *ui.Context) {
 					} else {
 						a.saveMergeTool(data, "")
 					}
-				}
+				})
 			})
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if mt.err != "" {
-				ui.Text(c, mt.err).FontSize(textSmall).TextColor(th.Danger).Padding(0, dialogPad).Selectable()
+				ui.Text(mt.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger), style.Padding(0, dialogPad)).Selectable()
 			}
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch {
 			case mt.loading:
-				loading(c, "")
+				loading("")
 			case mt.files.Binary:
-				ui.Column(c).Fill().Center().Gap(spaceL).Children(func() {
-					ui.Text(c, locales.MergeToolBinary()).TextColor(th.TextMuted)
-					ui.Row(c).Gap(spaceM).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Gap(spaceL)).Children(func() {
+					ui.Text(locales.MergeToolBinary()).Style(style.TextColor(style.Palette.TextMuted))
+					ui.Row().Style(style.Gap(spaceM)).Children(func() {
 						for _, side := range []struct {
 							label func() string
 							path  string
 						}{{locales.MergeKeepOurs, mt.local}, {locales.MergeKeepTheirs, mt.remote}} {
-							if ui.Button(c, side.label()).Disabled(mt.saving).Clicked() {
+							ui.Button(side.label()).Disabled(mt.saving).OnClick(func() {
 								a.saveMergeTool(nil, side.path)
-							}
+							})
 						}
 					})
 				})
 			case mt.files.Segments == nil:
 			case n == 0:
-				emptyState(c, locales.MergeToolNoConflicts())
+				emptyState(locales.MergeToolNoConflicts())
 			default:
-				a.conflictList(c, ms)
+				a.conflictList(ms)
 			}
 		})
 	})

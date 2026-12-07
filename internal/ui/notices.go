@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -124,7 +125,8 @@ func failedWrite(t *tab) *session.LogEntry {
 // tab's own and the write that failed, each until dismissed or a write
 // ends well, with what can be done about it where the app knows. It is
 // not there while all is well.
-func (a *App) errorBar(c *ui.Context, t *tab) {
+func (a *App) errorBar(t *tab) {
+	c := ui.Current()
 	notice, failed := a.tabNotice(t), failedWrite(t)
 	var d diagnosis
 	if failed != nil {
@@ -136,18 +138,19 @@ func (a *App) errorBar(c *ui.Context, t *tab) {
 	if notice == "" && failed == nil && len(a.windowNotes) == 0 {
 		return
 	}
-	th := c.Theme()
+
 	for i, n := range a.windowNotes {
+		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 		c.Key(windowKey(i))
-		a.noteRow(c, noteLine{text: oneLine(n), full: n, color: th.Danger, dismiss: func() { a.dropWindowNote(n) }})
+		a.noteRow(noteLine{text: oneLine(n), full: n, color: style.Palette.Danger, dismiss: func() { a.dropWindowNote(n) }})
 	}
 	if notice != "" {
 		c.Key("notice")
-		a.noteRow(c, noteLine{text: oneLine(notice), full: notice, color: th.Danger, dismiss: func() { a.dropTabNotice(t) }})
+		a.noteRow(noteLine{text: oneLine(notice), full: notice, color: style.Palette.Danger, dismiss: func() { a.dropTabNotice(t) }})
 	}
 	if failed != nil {
 		c.Key("failed")
-		a.noteRow(c, noteLine{text: d.text, full: d.full, color: th.Danger, fixes: d.fixes,
+		a.noteRow(noteLine{text: d.text, full: d.full, color: style.Palette.Danger, fixes: d.fixes,
 			log: func() { a.showLogEntry(t, failed) }, dismiss: func() { t.failSeen = failed }})
 	}
 }
@@ -158,7 +161,7 @@ func (a *App) errorBar(c *ui.Context, t *tab) {
 // dismiss it, where there are.
 type noteLine struct {
 	text, full   string
-	color        ui.Color
+	color        style.Color
 	glyph        *ui.SVG
 	fixes        []remedy
 	log, dismiss func()
@@ -166,30 +169,34 @@ type noteLine struct {
 
 // noteRow is a message of the error bar, and of the welcome window: a
 // line, with Details showing the whole of a message cut to it.
-func (a *App) noteRow(c *ui.Context, n noteLine) ui.Element {
-	th := c.Theme()
-	return ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceL).AlignItems(ui.Center).Background(th.Surface).Children(func() {
+func (a *App) noteRow(n noteLine) ui.Element {
+	return ui.Row().Style(style.Padding(bannerPadY, insetX), style.Gap(spaceL), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
 		// A glyph to see it by, as red alone is missed at a glance.
 		g := n.glyph
 		if g == nil {
 			g = glyphs().error
 		}
-		ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Shrink(1).Grow(1).Children(func() {
-			ui.Icon(c, g).FontSize(iconMedium).TextColor(n.color).Shrink(0)
-			ui.Text(c, n.text).FontSize(textSmall).TextColor(n.color).SingleLine().Shrink(1).Grow(1).Tooltip(n.full)
+		ui.Row().Style(style.Gap(spaceS), style.Align(style.Center), style.Shrink(1), style.Grow(1)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(n.color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Icon(g).Style(style.FontSize(iconMedium), style.TextColor(n.color), style.NoShrink(true))
+			// TODO(mygo 1.0): .TextColor(n.color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(n.text).Style(style.FontSize(textSmall), style.TextColor(n.color), style.SingleLine(true), style.Shrink(1), style.Grow(1)).Tooltip(n.full)
 		})
 		for _, f := range n.fixes {
-			if ui.Button(c, f.label).Clicked() {
+			ui.Button(f.label).OnClick(func() {
 				f.run()
-			}
+			})
 		}
 		if full := strings.TrimSpace(n.full); full != "" && full != strings.TrimSpace(n.text) {
-			a.noteDetails(c, full)
+			a.noteDetails(full)
 		}
-		if n.log != nil && ui.Button(c, locales.RepoShowInLog()).Clicked() {
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if n.log != nil && ui.Button(locales.RepoShowInLog()).Clicked() {
 			n.log()
 		}
-		if n.dismiss != nil && closeButton(c, locales.RepoDismiss()).Clicked() {
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+		if n.dismiss != nil && closeButton(locales.RepoDismiss()).Clicked() {
 			n.dismiss()
 		}
 	})
@@ -197,25 +204,28 @@ func (a *App) noteRow(c *ui.Context, n noteLine) ui.Element {
 
 // noteDetails is the button that shows the whole of message full, to
 // read, select and copy, which the line of it in a band cuts short.
-func (a *App) noteDetails(c *ui.Context, full string) {
-	b := ui.Button(c, locales.RepoNoticeDetails())
-	if b.Clicked() {
+func (a *App) noteDetails(full string) {
+	b := ui.Button(locales.RepoNoticeDetails())
+	// TODO(mygo 1.0): this handler changes a.noteShown, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	b.OnClick(func() {
 		if a.noteShown == full {
 			a.noteShown = ""
 		} else {
 			a.noteShown = full
 		}
-	}
+	})
 	open := a.noteShown == full
-	ui.Popover(c, b, &open, func() {
-		ui.Column(c).Gap(spaceM).Padding(spaceS).MaxWidth(dialogMedium).Children(func() {
-			ui.Scroll(c).MaxHeight(320).Children(func() {
-				ui.Text(c, full).FontSize(textSmall).Selectable()
+	// TODO(mygo 1.0): ui.Popover takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+	ui.Popover(b, &open, func() {
+		ui.Column().Style(style.Gap(spaceM), style.Padding(spaceS), style.MaxWidth(dialogMedium)).Children(func() {
+			ui.ScrollView().Style(style.MaxHeight(320)).Children(func() {
+				ui.Text(full).Style(style.FontSize(textSmall)).Selectable()
 			})
-			ui.Row(c).Justify(ui.End).Children(func() {
-				if ui.Button(c, locales.RepoNoticeCopy()).Clicked() {
+			ui.Row().Style(style.Justify(style.End)).Children(func() {
+				// TODO(mygo 1.0): this handler changes a.clip, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.RepoNoticeCopy()).OnClick(func() {
 					a.clip = full
-				}
+				})
 			})
 		})
 	})

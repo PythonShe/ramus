@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -85,50 +86,62 @@ func worktreePath(t *tab, branch string) string {
 	return filepath.Join(filepath.Dir(main), filepath.Base(main)+"-"+name)
 }
 
-func (a *App) worktreeView(c *ui.Context) {
+func (a *App) worktreeView() {
 	d := &a.worktreeUI
 	if !d.open || d.t == nil {
 		return
 	}
-	th := c.Theme()
+
 	short := strings.TrimPrefix(strings.TrimPrefix(d.branch, "refs/heads/"), "refs/remotes/")
 	if d.fresh && d.path == d.autoPath {
 		d.autoPath = worktreePath(d.t, strings.TrimSpace(d.name))
 		d.path = d.autoPath
 	}
 	named := d.remote || d.fresh
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogMedium).Children(func() {
+	a.modal(&d.open, func() {
+		dialogBox().Style(style.Width(dialogMedium)).Children(func() {
 			title := locales.WorktreeNewTitle(redact.Control(short))
 			if d.fresh {
 				title = locales.WorktreeNewBranchTitle()
 			}
-			ui.Text(c, title).Bold()
+			ui.Text(title).Style(style.FontWeight(style.Bold))
 			submitted := false
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if named {
-				submitted = ui.TextInput(c, &d.name).Label(locales.CommonNewBranch()).Placeholder(locales.CommonBranchName()).AutoFocus().FillWidth().Submitted()
+				// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep d.name in a *ui.Signal and pass it
+				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
+				submitted = ui.TextInput(&d.name).Placeholder(locales.CommonBranchName()).Label(locales.CommonNewBranch()).AutoFocus().Style(style.Width(style.Fill)).Submitted()
 			}
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-				p := ui.TextInput(c, &d.path).Label(locales.CommonFolder()).Placeholder(locales.CommonFolder()).Grow(1)
+			ui.Row().Style(style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+				// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep d.path in a *ui.Signal and pass it
+				p := ui.TextInput(&d.path).Placeholder(locales.CommonFolder()).Label(locales.CommonFolder()).Style(style.Grow(1))
 				if !named {
 					p.AutoFocus()
 				}
+				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 				submitted = submitted || p.Submitted()
-				if a.PickFolder != nil && ui.Button(c, locales.CommonChoose()).Clicked() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if a.PickFolder != nil && ui.Button(locales.CommonChoose()).Clicked() {
 					a.pickWorktreeParent(d)
 				}
 			})
-			ui.Checkbox(c, &d.openTab, locales.WorktreeOpenTab())
+			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep d.openTab in a *ui.Signal and pass it
+			ui.Checkbox(&d.openTab, locales.WorktreeOpenTab())
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if d.err != "" {
-				ui.Text(c, d.err).FontSize(textSmall).TextColor(th.Danger).Selectable()
+				ui.Text(d.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger)).Selectable()
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					d.open = false
-				}
+				})
 				ready := strings.TrimSpace(d.path) != "" && (!named || strings.TrimSpace(d.name) != "")
-				if ui.PrimaryButton(c, locales.CommonCreate()).Disabled(!ready).Clicked() || ready && submitted {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if ui.PrimaryButton(locales.CommonCreate()).Disabled(!ready).Clicked() || ready && submitted {
 					a.addWorktree(d)
 				}
 			})
@@ -262,31 +275,35 @@ func (a *App) askPrune(t *tab, w repo.Worktree) {
 		run: func() { a.submit(t, write.PruneWorktrees(t.s.Where()), nil) }}
 }
 
-func (a *App) worktreeRemoveView(c *ui.Context) {
+func (a *App) worktreeRemoveView() {
 	d := &a.worktreeRemoveUI
 	if !d.open || d.t == nil {
 		return
 	}
 	branch := strings.TrimPrefix(d.wt.Branch, "refs/heads/")
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			ui.Text(c, locales.WorktreeRemoveTitle(filepath.Base(d.wt.Path))).Bold()
-			ui.Text(c, locales.WorktreeRemoveFolder(d.wt.Path)).Selectable()
+	a.modal(&d.open, func() {
+		dialogBox().Style(style.Width(dialogNarrow)).Children(func() {
+			ui.Text(locales.WorktreeRemoveTitle(filepath.Base(d.wt.Path))).Style(style.FontWeight(style.Bold))
+			ui.Text(locales.WorktreeRemoveFolder(d.wt.Path)).Selectable()
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if branch != "" {
-				ui.Checkbox(c, &d.withBranch, locales.WorktreeAlsoDeleteBranch(redact.Control(branch)))
+				// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep d.withBranch in a *ui.Signal and pass it
+				ui.Checkbox(&d.withBranch, locales.WorktreeAlsoDeleteBranch(redact.Control(branch)))
 			}
-			ui.Checkbox(c, &d.force, locales.WorktreeRemoveForce())
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
+			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep d.force in a *ui.Signal and pass it
+			ui.Checkbox(&d.force, locales.WorktreeRemoveForce())
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
 				// The destructive choice is never the default one: Enter
 				// must not delete a folder, least of all with force on.
-				if ui.Button(c, locales.CommonRemove()).Clicked() {
+				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonRemove()).OnClick(func() {
 					d.open = false
 					a.removeWorktree(d)
-				}
-				if ui.PrimaryButton(c, locales.CommonCancel()).Clicked() {
+				})
+				ui.PrimaryButton(locales.CommonCancel()).OnClick(func() {
 					d.open = false
-				}
+				})
 			})
 		})
 	})
@@ -313,21 +330,26 @@ func (a *App) removeWorktree(d *worktreeRemoval) {
 	}
 }
 
-func (a *App) worktreeLockView(c *ui.Context) {
+func (a *App) worktreeLockView() {
 	d := &a.worktreeLockUI
 	if !d.open || d.t == nil {
 		return
 	}
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			ui.Text(c, locales.WorktreeLockTitle(filepath.Base(d.path))).Bold()
-			in := ui.TextInput(c, &d.reason).Label(locales.WorktreeReason()).Placeholder(locales.WorktreeReasonPlaceholder()).AutoFocus().FillWidth()
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+	a.modal(&d.open, func() {
+		dialogBox().Style(style.Width(dialogNarrow)).Children(func() {
+			ui.Text(locales.WorktreeLockTitle(filepath.Base(d.path))).Style(style.FontWeight(style.Bold))
+			// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep d.reason in a *ui.Signal and pass it
+			in := ui.TextInput(&d.reason).Placeholder(locales.WorktreeReasonPlaceholder()).Label(locales.WorktreeReason()).AutoFocus().Style(style.Width(style.Fill))
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					d.open = false
-				}
-				if ui.PrimaryButton(c, locales.WorktreeLock()).Clicked() || in.Submitted() {
+				})
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if ui.PrimaryButton(locales.WorktreeLock()).Clicked() || in.Submitted() {
 					d.open = false
 					a.submit(d.t, write.LockWorktree(d.t.s.Where(), d.path, d.reason), nil)
 				}

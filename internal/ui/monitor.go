@@ -3,6 +3,7 @@ package ui
 import (
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -12,31 +13,33 @@ import (
 // monitorOffer offers git's file system monitor and the untracked cache
 // when status was slow, with the exact commands and what keeps running
 // afterwards: the daemon outlives the app, which a user would not expect.
-func (a *App) monitorOffer(c *ui.Context, t *tab) {
+func (a *App) monitorOffer(t *tab) {
 	m := t.s.State.Monitor
 	if m == nil || t.s.Queue == nil {
 		return
 	}
-	th := c.Theme()
+
 	var lines []string
 	for _, cmd := range m.Cmds {
 		lines = append(lines, "git "+strings.Join(cmd.Args, " "))
 	}
-	ui.Column(c).Padding(spaceM).Gap(spaceS).Background(th.Surface).FillWidth().Children(func() {
-		ui.Text(c, m.Reason).FontSize(textSmall)
-		ui.Text(c, redact.Control(strings.Join(lines, "\n"))).Font("monospace").FontSize(textSmall).Selectable()
+	ui.Column().Style(style.Padding(spaceM), style.Gap(spaceS), style.Background(style.Palette.Surface), style.Width(style.Fill)).Children(func() {
+		ui.Text(m.Reason).Style(style.FontSize(textSmall))
+		ui.Text(redact.Control(strings.Join(lines, "\n"))).Style(style.Font("monospace"), style.FontSize(textSmall)).Selectable()
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if m.Daemon != "" {
-			ui.Text(c, m.Daemon).FontSize(textSmall).TextColor(th.TextMuted).Selectable()
+			ui.Text(m.Daemon).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted)).Selectable()
 		}
-		ui.Row(c).Gap(spaceM).Children(func() {
-			if ui.Button(c, locales.MonitorTurnOn()).Clicked() {
+		ui.Row().Style(style.Gap(spaceM)).Children(func() {
+			// TODO(mygo 1.0): this handler changes a.notice, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			ui.Button(locales.MonitorTurnOn()).OnClick(func() {
 				if _, err := t.s.TurnOnMonitor(*m); err != nil {
 					a.notice = errText(err)
 				}
-			}
-			if ui.Button(c, locales.MonitorNotNow()).Clicked() {
+			})
+			ui.Button(locales.MonitorNotNow()).OnClick(func() {
 				t.s.DismissMonitor()
-			}
+			})
 		})
 	})
 }

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -90,6 +91,7 @@ type refDialog struct {
 	err     string
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // cleanupState lists the branches that can go, to delete those picked.
 type cleanupState struct {
 	open bool
@@ -141,22 +143,26 @@ func (a *App) loadRefs(t *tab) {
 	})
 }
 
-func (a *App) refsView(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) refsView(t *tab) {
 	rs := &t.refs
 	a.loadRefs(t)
 	if rs.kind == refsBranches {
 		a.loadPulls(t)
 	}
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			ui.Segmented(c, &rs.kind, locales.RefsBranches(), locales.RefsTags(), locales.RefsRemotes())
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+			// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep rs.kind in a *ui.Signal and pass it
+			ui.Segmented(&rs.kind, locales.RefsBranches(), locales.RefsTags(), locales.RefsRemotes())
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if rs.kind != refsRemotes {
-				ui.SearchField(c, &rs.filter).Placeholder(locales.CommonFilter()).Label(locales.CommonFilter()).Width(fieldMedium).Bind(&a.find.refs)
+				// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep rs.filter in a *ui.Signal and pass it
+				// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+				ui.SearchField(&rs.filter).Placeholder(locales.CommonFilter()).Label(locales.CommonFilter()).Style(style.Width(fieldMedium)).Bind(&a.find.refs)
 			}
-			ui.Spacer(c)
-			a.remoteMenus(c, t)
+			ui.Spacer()
+			a.remoteMenus(t)
 			ro := t.s.Queue == nil
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch rs.kind {
 			case refsBranches:
 				if d := rs.deleted; len(d) > 0 {
@@ -164,46 +170,48 @@ func (a *App) refsView(c *ui.Context, t *tab) {
 					if len(d) == 1 {
 						what = locales.RefsDeletedBranch(redact.Control(strings.TrimPrefix(d[0].Name, "refs/heads/")), d[0].Commit[:min(10, len(d[0].Commit))])
 					}
-					ui.Text(c, what).FontSize(textSmall).TextColor(th.TextMuted).SingleLine()
-					if ui.Button(c, locales.RefsRestore()).Disabled(ro).Clicked() {
+					ui.Text(what).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+					ui.Button(locales.RefsRestore()).Disabled(ro).OnClick(func() {
 						a.restoreBranches(t, d)
-					}
+					})
 				}
-				if ui.Button(c, locales.RefsCleanUp()).Disabled(rs.info == nil).Clicked() {
+				ui.Button(locales.RefsCleanUp()).Disabled(rs.info == nil).OnClick(func() {
 					a.openCleanup(t)
-				}
-				if ui.Button(c, locales.KeysNewBranch()).Disabled(ro || len(t.s.State.Head.OID) == 0).Clicked() {
+				})
+				// TODO(mygo 1.0): this handler changes a.branchUI, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.KeysNewBranch()).Disabled(ro || len(t.s.State.Head.OID) == 0).OnClick(func() {
 					a.branchUI = branchDialog{open: true, t: t, commit: hex.EncodeToString(t.s.State.Head.OID), checkout: true}
-				}
+				})
 			case refsTags:
-				if ui.Button(c, locales.RefsNewTag()).Disabled(ro || len(t.s.State.Head.OID) == 0).Clicked() {
+				ui.Button(locales.RefsNewTag()).Disabled(ro || len(t.s.State.Head.OID) == 0).OnClick(func() {
 					a.tagDialog(t, "HEAD")
-				}
+				})
 			case refsRemotes:
-				if ui.Button(c, locales.RefsAddRemote()).Disabled(ro).Clicked() {
+				// TODO(mygo 1.0): this handler changes rs.dlg, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.RefsAddRemote()).Disabled(ro).OnClick(func() {
 					rs.dlg = refDialog{open: true, title: locales.RefsAddRemoteTitle(), labels: []string{locales.RefsName(), locales.CommonURL()}, values: []string{"", ""}, button: locales.RefsAdd(),
 						run: func(d *refDialog) (write.Op, error) {
 							return write.AddRemote(t.s.Where(), strings.TrimSpace(d.values[0]), strings.TrimSpace(d.values[1]))
 						}}
-				}
+				})
 			}
 		})
 		switch {
 		case rs.info == nil:
-			loading(c, "")
+			loading("")
 			return
 		case rs.info.Err != nil:
-			errorMessage(c, errText(rs.info.Err))
+			errorMessage(errText(rs.info.Err))
 			return
 		}
 		switch rs.kind {
 		case refsBranches, refsTags:
-			a.refList(c, t)
+			a.refList(t)
 		case refsRemotes:
-			a.remoteList(c, t)
+			a.remoteList(t)
 		}
 	})
-	a.cleanupView(c, t)
+	a.cleanupView(t)
 }
 
 // refNames are the branch or tag names shown, without their prefix.
@@ -229,8 +237,7 @@ func closedPrefix(kind int) string {
 	return "b:"
 }
 
-func (a *App) refList(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) refList(t *tab) {
 	rs := &t.refs
 	info := rs.info
 	key := rowsKey{info, rs.kind, rs.filter, rs.closedGen}
@@ -262,7 +269,7 @@ func (a *App) refList(c *ui.Context, t *tab) {
 					if name == rs.chosenName {
 						rs.chosen = i
 						if rs.reveal {
-							rs.list.ScrollTo(i, ui.Center)
+							rs.list.ScrollTo(i, style.Center)
 						}
 					}
 				}
@@ -271,15 +278,16 @@ func (a *App) refList(c *ui.Context, t *tab) {
 		})
 	}
 	if rs.rowsFor.info == nil || rs.rowsFor.kind != rs.kind {
-		loading(c, "")
+		loading("")
 		return
 	}
 	// The rows index the ref details they were grouped from, which stay
 	// shown until the rows of newer ones come.
 	info = rs.rowsFor.info
 	rows := rs.rows
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if len(rows) == 0 {
-		ui.Column(c).Fill().Center().Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 			what := locales.RefsNoBranches()
 			switch {
 			case rs.kind == refsTags && rs.filter != "":
@@ -289,7 +297,7 @@ func (a *App) refList(c *ui.Context, t *tab) {
 			case rs.filter != "":
 				what = locales.RefsNoBranchesMatch()
 			}
-			ui.Text(c, what).TextColor(th.TextMuted)
+			ui.Text(what).Style(style.TextColor(style.Palette.TextMuted))
 		})
 		return
 	}
@@ -341,20 +349,24 @@ func (a *App) refList(c *ui.Context, t *tab) {
 			dateColumn(),
 		}
 	}
-	tbl := a.savedTable(c, table, &rs.list, cols, len(rows), func(i, col int) {
+	tbl := a.savedTable(table, &rs.list, cols, len(rows), func(i, col int) {
 		r := rows[i]
-		k := rs.list.ink(c, i)
+		k := rs.list.ink(i)
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if r.idx < 0 {
 			if col != 0 {
 				return
 			}
-			ui.Row(c).Grow(1).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				ui.Box(c).Width(float32(r.depth) * treeIndent)
+			ui.Row().Style(style.Grow(1), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+				// TODO(mygo 1.0): .Width(float32(r.depth) * treeIndent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Style(style.Width(float32(r.depth) * treeIndent))
 				fk := prefix + r.folder
-				if ui.Icon(c, disclosure(!rs.closed[fk] || rs.filter != "")).FontSize(iconSmall).TextColor(k.Muted).Width(iconMedium).Label(locales.RefsFolderToggle(openState(!rs.closed[fk] || rs.filter != ""))).RowClicked() {
+				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): RowClicked() is gone: use the collection's OnActivate or a row's OnClick
+				if ui.Icon(disclosure(!rs.closed[fk] || rs.filter != "")).Style(style.FontSize(iconSmall), style.TextColor(k.Muted), style.Width(iconMedium)).Label(locales.RefsFolderToggle(openState(!rs.closed[fk] || rs.filter != ""))).RowClicked() {
 					act = func() { rs.closed[fk] = !rs.closed[fk]; rs.closedGen++ }
 				}
-				ui.Text(c, redact.Control(r.label)+"/").SingleLine().Grow(1)
+				ui.Text(redact.Control(r.label)+"/").Style(style.SingleLine(true), style.Grow(1))
 			})
 			return
 		}
@@ -369,50 +381,59 @@ func (a *App) refList(c *ui.Context, t *tab) {
 			} else {
 				full = strings.TrimPrefix(info.Tags[r.idx].Name, "refs/tags/")
 			}
-			ui.Row(c).Grow(1).Gap(spaceM).AlignItems(ui.Center).Children(func() {
+			ui.Row().Style(style.Grow(1), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
 				indent := float32(r.depth) * treeIndent
 				if rs.hasFolders {
 					// Room for the arrow, which the folders' rows have.
 					indent += iconMedium + spaceM
 				}
-				ui.Box(c).Width(indent)
-				name := ui.Text(c, redact.Control(r.label)).SingleLine().TruncateMiddle().Grow(1).Tooltip(redact.Control(full))
+				// TODO(mygo 1.0): .Width(indent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Style(style.Width(indent))
+				name := ui.Text(redact.Control(r.label)).Style(style.SingleLine(true), style.Grow(1)).TruncateMiddle().Tooltip(redact.Control(full))
 				if rs.kind == refsBranches && !head.Detached && b.Name == head.Target {
+					// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
 					name.Bold()
 				}
 				if b.Worktree != "" {
-					ui.Text(c, locales.RefsInWorktree(redact.Control(filepath.Base(b.Worktree)))).FontSize(textSmall).TextColor(k.Muted).SingleLine().Description(locales.RefsCheckedOutIn(redact.Control(b.Worktree)))
+					// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.RefsInWorktree(redact.Control(filepath.Base(b.Worktree)))).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true)).Description(locales.RefsCheckedOutIn(redact.Control(b.Worktree)))
 				}
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if on := stackedOn(info, b.Name); on != "" {
-					ui.Text(c, locales.RefsOnBranch(redact.Control(on))).FontSize(textSmall).TextColor(k.Muted).SingleLine().Description(locales.RefsStackedOn(redact.Control(on)))
+					// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(locales.RefsOnBranch(redact.Control(on))).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true)).Description(locales.RefsStackedOn(redact.Control(on)))
 				}
 				if p, ok := t.pulls.by[b.Name]; ok && a.Settings.PullRequests {
-					pullBadge(c, k, p)
+					pullBadge(k, p)
 				}
 				if rs.kind == refsBranches {
-					a.stackBadge(c, k, t, info, b)
+					a.stackBadge(k, t, info, b)
 				}
 			})
 			return
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if rs.kind == refsBranches {
 			b := info.Branches[r.idx]
 			switch col {
 			case 1:
-				ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Children(func() {
-					tr := ui.Text(c, tracking(b)).FontSize(textSmall).SingleLine().TruncateMiddle().Shrink(1)
+				ui.Row().Style(style.Gap(spaceS), style.Align(style.Center)).Children(func() {
+					tr := ui.Text(tracking(b)).Style(style.FontSize(textSmall), style.SingleLine(true), style.Shrink(1)).TruncateMiddle()
 					if b.Gone {
+						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 						tr.TextColor(k.Warning)
 					} else {
+						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 						tr.TextColor(k.Muted)
 					}
 					// The counts apart from the name.
 					if !b.Gone {
-						aheadBehind(c, k, b.Ahead, b.Behind, strings.TrimPrefix(b.Upstream, "refs/remotes/"))
+						aheadBehind(k, b.Ahead, b.Behind, strings.TrimPrefix(b.Upstream, "refs/remotes/"))
 					}
 				})
 			case 2:
-				ui.Text(c, redact.Control(b.Subject)).FontSize(textSmall).TextColor(k.Muted).SingleLine()
+				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(redact.Control(b.Subject)).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true))
 			case 3:
 				// The branch chosen offers to switch to it where its time
 				// is, so that the row keeps its width and its height;
@@ -423,19 +444,22 @@ func (a *App) refList(c *ui.Context, t *tab) {
 				// Beside it, the button of the row's menu.
 				current := !head.Detached && b.Name == head.Target
 				if rs.chosen != i {
-					ui.Text(c, ago(now, time.Unix(b.Time, 0))).FontSize(textSmall).TextColor(k.Muted).SingleLine()
+					// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(ago(now, time.Unix(b.Time, 0))).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true))
 					return
 				}
-				ui.Row(c).Grow(1).Gap(spaceXS).AlignItems(ui.Center).Children(func() {
+				ui.Row().Style(style.Grow(1), style.Gap(spaceXS), style.Align(style.Center)).Children(func() {
 					if !current && b.Worktree == "" && t.s.Queue != nil {
-						if ui.Button(c, locales.RefsSwitch()).Label(locales.RefsSwitchTo(redact.Control(r.label))).FontSize(textSmall).Padding(0, spaceM).Clicked() {
+						// TODO(mygo 1.0): this handler changes act, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+						ui.Button(locales.RefsSwitch()).Label(locales.RefsSwitchTo(redact.Control(r.label))).Style(style.FontSize(textSmall), style.Padding(0, spaceM)).OnClick(func() {
 							act = func() { a.checkOut(t, b) }
-						}
-						ui.Spacer(c)
+						})
+						ui.Spacer()
 					} else {
-						ui.Text(c, ago(now, time.Unix(b.Time, 0))).FontSize(textSmall).TextColor(k.Muted).SingleLine().Shrink(1).Grow(1)
+						// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(ago(now, time.Unix(b.Time, 0))).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true), style.Shrink(1), style.Grow(1))
 					}
-					rowMenuButton(c, k, locales.RefsActionsFor(redact.Control(r.label)), func(m *ui.Menu) { a.branchMenu(m, t, b, &act) })
+					rowMenuButton(k, locales.RefsActionsFor(redact.Control(r.label)), func(m *ui.Menu) { a.branchMenu(m, t, b, &act) })
 				})
 			}
 			return
@@ -450,33 +474,41 @@ func (a *App) refList(c *ui.Context, t *tab) {
 			case tg.Annotated:
 				kind = locales.RefsTagKindAnnotated()
 			}
-			ui.Text(c, kind).FontSize(textSmall).TextColor(k.Muted).SingleLine()
+			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(kind).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true))
 		case 2:
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if v, ok := rs.sigs[tg.Object]; ok {
-				sigText(c, k, v)
+				sigText(k, v)
 			} else {
-				ui.Text(c, redact.Control(tg.Subject)).FontSize(textSmall).TextColor(k.Muted).SingleLine()
+				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(redact.Control(tg.Subject)).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true))
 			}
 		case 3:
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if rs.chosen != i {
-				ui.Text(c, ago(now, time.Unix(tg.Time, 0))).FontSize(textSmall).TextColor(k.Muted).SingleLine()
+				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(ago(now, time.Unix(tg.Time, 0))).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true))
 				return
 			}
-			ui.Row(c).Grow(1).Gap(spaceXS).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, ago(now, time.Unix(tg.Time, 0))).FontSize(textSmall).TextColor(k.Muted).SingleLine().Shrink(1).Grow(1)
-				rowMenuButton(c, k, locales.RefsActionsFor(redact.Control(r.label)), func(m *ui.Menu) { a.tagMenu(m, t, tg, &act) })
+			ui.Row().Style(style.Grow(1), style.Gap(spaceXS), style.Align(style.Center)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(ago(now, time.Unix(tg.Time, 0))).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true), style.Shrink(1), style.Grow(1))
+				rowMenuButton(k, locales.RefsActionsFor(redact.Control(r.label)), func(m *ui.Menu) { a.tagMenu(m, t, tg, &act) })
 			})
 		}
-	}).Label(locales.RefsListLabel()).Grow(1)
+	}).Label(locales.RefsListLabel()).Style(style.Grow(1))
 	// Right and Left open and close a folder, as a tree's.
 	if rs.chosen >= 0 && rs.chosen < len(rows) && rows[rs.chosen].idx < 0 && rs.filter == "" {
 		k := prefix + rows[rs.chosen].folder
+		// TODO(mygo 1.0): an element's shortcuts are .OnShortcut(mods, key, fn) in 1.0, or .OnKey(func(ev ui.KeyEvent) bool { … }) returning whether it took the key; window-wide, ui.Shortcut(mods, key, fn)
 		if shut := rs.closed[k]; shut && tbl.Shortcut(0, ui.KeyRight) || !shut && tbl.Shortcut(0, ui.KeyLeft) {
 			act = func() { rs.closed[k] = !shut; rs.closedGen++ }
 		}
 	}
 	// A double click or Enter checks a branch out, as its menu's first
 	// item does, and opens or closes a folder.
+	// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 	if tbl.Submitted() && rs.chosen >= 0 && rs.chosen < len(rows) {
 		switch r := rows[rs.chosen]; {
 		case r.idx < 0 && rs.filter == "":
@@ -503,13 +535,18 @@ func (a *App) refList(c *ui.Context, t *tab) {
 // rowMenuButton is the … at the end of a row that opens the menu its
 // right-click does, named label, in the row's ink k: a menu found only by
 // a right-click is one many never find.
-func rowMenuButton(c *ui.Context, k ink, label string, build func(m *ui.Menu)) {
-	b := ui.ButtonBase(c).Label(label).Tooltip(label).Radius(radiusSmall).Padding(0, spaceXS).Shrink(0)
+func rowMenuButton(k ink, label string, build func(m *ui.Menu)) {
+	b := ui.ButtonBase().Label(label).Tooltip(label).Style(style.Radius(radiusSmall), style.Padding(0, spaceXS), style.NoShrink(true))
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if b.Hovered() {
 		// A wash of the ink shows on the row's colour, chosen or not.
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		b.Background(k.Muted.Alpha(0.15))
 	}
-	b.Children(func() { ui.Icon(c, glyphs().more).FontSize(iconMedium).TextColor(k.Muted) })
+	b.Children(func() {
+		// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Icon(glyphs().more).Style(style.FontSize(iconMedium), style.TextColor(k.Muted))
+	})
 	b.Menu(build)
 }
 
@@ -831,7 +868,7 @@ func (a *App) checkOut(t *tab, b session.BranchInfo) {
 	a.submit(t, write.SwitchWith(t.s.Where(), b.Name, write.CarryChanges, t.s.Seen()), nil)
 }
 
-func (a *App) switchAsk(c *ui.Context, t *tab) {
+func (a *App) switchAsk(t *tab) {
 	rs := &t.refs
 	if rs.switching == "" {
 		return
@@ -841,7 +878,9 @@ func (a *App) switchAsk(c *ui.Context, t *tab) {
 	// Counted as a.modal counts its dialogs: the app menu's commands wait
 	// while it is up.
 	a.modals++
-	choice := ui.AlertDialog(c, &open, locales.RefsSwitchTitle(name), locales.RefsSwitchMessage(),
+	// TODO(mygo 1.0): ui.AlertDialog takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+	// TODO(mygo 1.0): ui.AlertDialog returns nothing in 1.0: each button is a ui.AlertButton{Label, Destructive, OnClick} that runs what it does; Escape closes the alert, running none
+	choice := ui.AlertDialog(&open, locales.RefsSwitchTitle(name), locales.RefsSwitchMessage(),
 		locales.RefsCarryThem(), locales.RefsStashThem(), locales.CommonCancel())
 	branch := rs.switching
 	if !open {
@@ -947,43 +986,53 @@ func (a *App) tagDialog(t *tab, commit string) {
 		}}
 }
 
-func (a *App) refDialogView(c *ui.Context, d *refDialog, t *tab) {
+func (a *App) refDialogView(d *refDialog, t *tab) {
 	if !d.open {
 		return
 	}
-	th := c.Theme()
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			ui.Text(c, d.title).Bold()
+
+	a.modal(&d.open, func() {
+		dialogBox().Style(style.Width(dialogNarrow)).Children(func() {
+			ui.Text(d.title).Style(style.FontWeight(style.Bold))
 			submitted := false
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for i, l := range d.labels {
-				in := ui.TextInput(c, &d.values[i]).Placeholder(l).Label(l)
+				// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep d.values[i] in a *ui.Signal and pass it
+				in := ui.TextInput(&d.values[i]).Placeholder(l).Label(l)
 				if i == 0 {
 					in.AutoFocus()
 				}
+				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 				if in.Submitted() && !d.tag {
 					submitted = true
 				}
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if d.tag {
-				ui.Segmented(c, &d.kind, locales.RefsTagLightweight(), locales.RefsTagAnnotated(), locales.RefsTagSigned())
+				// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep d.kind in a *ui.Signal and pass it
+				ui.Segmented(&d.kind, locales.RefsTagLightweight(), locales.RefsTagAnnotated(), locales.RefsTagSigned())
 				if d.kind > 0 {
-					ui.TextArea(c, &d.message).Placeholder(locales.CommonMessage()).Label(locales.CommonMessage()).Height(textAreaH)
+					// TODO(mygo 1.0): ui.TextArea takes a signal in 1.0, not a pointer: keep d.message in a *ui.Signal and pass it
+					ui.TextArea(&d.message).Placeholder(locales.CommonMessage()).Label(locales.CommonMessage()).Style(style.Height(textAreaH))
 				}
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if d.err != "" {
-				ui.Text(c, d.err).FontSize(textSmall).TextColor(th.Danger).Selectable()
+				ui.Text(d.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger)).Selectable()
 			}
 			empty := false
 			for _, v := range d.values {
 				empty = empty || strings.TrimSpace(v) == ""
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					d.open = false
-				}
-				if (ui.PrimaryButton(c, d.button).Disabled(empty).Clicked() || submitted && !empty) && d.run != nil {
+				})
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if (ui.PrimaryButton(d.button).Disabled(empty).Clicked() || submitted && !empty) && d.run != nil {
 					op, err := d.run(d)
 					if err == nil {
 						_, err = t.s.Submit(op)
@@ -1000,7 +1049,7 @@ func (a *App) refDialogView(c *ui.Context, d *refDialog, t *tab) {
 }
 
 // remoteMenus are fetch, pull and push.
-func (a *App) remoteMenus(c *ui.Context, t *tab) {
+func (a *App) remoteMenus(t *tab) {
 	rs := &t.refs
 	ro := t.s.Queue == nil
 	var remotes []session.RemoteInfo
@@ -1016,7 +1065,7 @@ func (a *App) remoteMenus(c *ui.Context, t *tab) {
 	}
 	none := ro || len(remotes) == 0
 	w := t.s.Where()
-	glyphMenuButton(c, glyphs().refresh, locales.RefsFetch(), func(m *ui.Menu) {
+	glyphMenuButton(glyphs().refresh, locales.RefsFetch(), func(m *ui.Menu) {
 		if m.Item(locales.RefsFetchAll()).Disabled(none).Chosen() {
 			op, err := write.Fetch(w, "", rs.prune)
 			a.submit(t, op, err)
@@ -1033,7 +1082,7 @@ func (a *App) remoteMenus(c *ui.Context, t *tab) {
 		}
 	})
 	noUp := none || cur == nil || cur.Upstream == "" || cur.Gone
-	glyphMenuButton(c, glyphs().arrowDown, locales.RefsPull(), func(m *ui.Menu) {
+	glyphMenuButton(glyphs().arrowDown, locales.RefsPull(), func(m *ui.Menu) {
 		for _, mode := range []struct {
 			label string
 			mode  write.PullMode
@@ -1048,7 +1097,7 @@ func (a *App) remoteMenus(c *ui.Context, t *tab) {
 			}
 		}
 	})
-	glyphMenuButton(c, glyphs().arrowUp, locales.RefsPush(), func(m *ui.Menu) {
+	glyphMenuButton(glyphs().arrowUp, locales.RefsPush(), func(m *ui.Menu) {
 		// The branch the menu is for: a push refuses once HEAD is on
 		// another, which git would push in its place.
 		branch := t.s.Seen().Branch
@@ -1070,20 +1119,22 @@ func (a *App) remoteMenus(c *ui.Context, t *tab) {
 	})
 }
 
-func (a *App) remoteList(c *ui.Context, t *tab) {
+func (a *App) remoteList(t *tab) {
+	c := ui.Current()
 	th := c.Theme()
 	rs := &t.refs
 	remotes := rs.info.Remotes
 	if len(remotes) == 0 {
-		emptyState(c, locales.RefsNoRemotes())
+		emptyState(locales.RefsNoRemotes())
 		return
 	}
 	ro := t.s.Queue == nil
 	w := t.s.Where()
 	var act func()
-	ui.Column(c).Grow(1).Children(func() {
+	ui.Column().Style(style.Grow(1)).Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, r := range remotes {
-			row := ui.Row(c.Key(r.Name)).Padding(barPadY, insetX).Gap(spaceL).AlignItems(ui.Center).FillWidth()
+			row := ui.Row().Key(r.Name).Style(style.Padding(barPadY, insetX), style.Gap(spaceL), style.Align(style.Center), style.Width(style.Fill))
 			menu := func(m *ui.Menu) {
 				if m.Item(locales.RefsFetch()).Disabled(ro).Chosen() {
 					act = func() {
@@ -1126,16 +1177,16 @@ func (a *App) remoteList(c *ui.Context, t *tab) {
 				}
 			}
 			row.Children(func() {
-				ui.Text(c, redact.Control(r.Name)).Bold().Width(160).SingleLine()
-				ui.Column(c).Grow(1).Children(func() {
-					ui.Text(c, redact.Shown(r.URL)).FontSize(textSmall).SingleLine().Selectable()
+				ui.Text(redact.Control(r.Name)).Style(style.FontWeight(style.Bold), style.Width(160), style.SingleLine(true))
+				ui.Column().Style(style.Grow(1)).Children(func() {
+					ui.Text(redact.Shown(r.URL)).Style(style.FontSize(textSmall), style.SingleLine(true)).Selectable()
 					if r.PushURL != "" && r.PushURL != r.URL {
-						ui.Text(c, locales.RefsPushURL(redact.Shown(r.PushURL))).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Selectable()
+						ui.Text(locales.RefsPushURL(redact.Shown(r.PushURL))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true)).Selectable()
 					}
 				})
 				// The menu by a button too: the rows are few, and none is
 				// chosen to show it on.
-				rowMenuButton(c, plainInk(th), locales.RefsActionsFor(redact.Control(r.Name)), menu)
+				rowMenuButton(plainInk(th), locales.RefsActionsFor(redact.Control(r.Name)), menu)
 			})
 			row.ContextMenu(menu)
 		}
@@ -1223,7 +1274,7 @@ func whyWords(w session.Why) string {
 	return strings.Join(out, ", ")
 }
 
-func (a *App) cleanupView(c *ui.Context, t *tab) {
+func (a *App) cleanupView(t *tab) {
 	cs := &t.refs.clean
 	if !cs.open {
 		if cs.stop != nil {
@@ -1234,13 +1285,13 @@ func (a *App) cleanupView(c *ui.Context, t *tab) {
 		}
 		return
 	}
-	th := c.Theme()
-	a.modal(c, &cs.open, func() {
-		dialogBox(c).Width(dialogWide).Height(480).Children(func() {
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, locales.RefsCleanupTitle()).Bold().Grow(1)
-				ui.Text(c, locales.RefsCleanupAgainst()).TextColor(th.TextMuted)
-				givesWay(ui.PopoverMenuButton(c, redact.Control(strings.TrimPrefix(cs.base, "refs/heads/")), func(m *ui.Menu) {
+
+	a.modal(&cs.open, func() {
+		dialogBox().Style(style.Width(dialogWide), style.Height(480)).Children(func() {
+			ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+				ui.Text(locales.RefsCleanupTitle()).Style(style.FontWeight(style.Bold), style.Grow(1))
+				ui.Text(locales.RefsCleanupAgainst()).Style(style.TextColor(style.Palette.TextMuted))
+				givesWay(ui.PopoverMenuButton(redact.Control(strings.TrimPrefix(cs.base, "refs/heads/")), func(m *ui.Menu) {
 					if t.refs.info == nil {
 						return
 					}
@@ -1255,28 +1306,31 @@ func (a *App) cleanupView(c *ui.Context, t *tab) {
 					}
 				}))
 			})
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch {
 			case cs.loading:
-				loading(c, "")
+				loading("")
 			case cs.err != "":
-				ui.Text(c, cs.err).TextColor(th.Danger).Selectable().Grow(1)
+				ui.Text(cs.err).Style(style.TextColor(style.Palette.Danger), style.Grow(1)).Selectable()
 			case len(cs.found) == 0:
-				ui.Column(c).Grow(1).Center().Children(func() {
-					ui.Text(c, locales.RefsCleanupNone()).TextColor(th.TextMuted)
+				ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+					ui.Text(locales.RefsCleanupNone()).Style(style.TextColor(style.Palette.TextMuted))
 				})
 			default:
 				found := cs.found
 				cs.list.Label = func(i int) string { return redact.Control(strings.TrimPrefix(found[i].Branch.Name, "refs/heads/")) }
-				ui.List(c, &cs.list, len(found), func(i int) {
+				// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+				ui.List(&cs.list, len(found), func(i int) {
 					f := found[i]
-					ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-						ui.Checkbox(c, &cs.picked[i], redact.Control(strings.TrimPrefix(f.Branch.Name, "refs/heads/"))).Grow(1)
+					ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+						// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep cs.picked[i] in a *ui.Signal and pass it
+						ui.Checkbox(&cs.picked[i], redact.Control(strings.TrimPrefix(f.Branch.Name, "refs/heads/"))).Style(style.Grow(1))
 						if f.Branch.Worktree != "" {
-							ui.Text(c, locales.RefsInWorktree(redact.Control(filepath.Base(f.Branch.Worktree)))).FontSize(textSmall).TextColor(th.TextMuted).SingleLine()
+							ui.Text(locales.RefsInWorktree(redact.Control(filepath.Base(f.Branch.Worktree)))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 						}
-						ui.Text(c, whyWords(f.Why)).FontSize(textSmall).TextColor(th.TextMuted).Width(200).SingleLine()
+						ui.Text(whyWords(f.Why)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Width(200), style.SingleLine(true))
 					})
-				}).Label(locales.RefsCleanupListLabel()).Grow(1)
+				}).Label(locales.RefsCleanupListLabel()).Style(style.Grow(1))
 			}
 			n := 0
 			for _, p := range cs.picked {
@@ -1284,16 +1338,17 @@ func (a *App) cleanupView(c *ui.Context, t *tab) {
 					n++
 				}
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes cs.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					cs.open = false
-				}
+				})
 				label := locales.CommonDelete()
 				if n > 0 {
 					label = locales.RefsCleanupDelete(n)
 				}
-				if dangerButton(c, label, n == 0 || t.s.Queue == nil || cs.loading).Clicked() {
+				dangerButton(label, n == 0 || t.s.Queue == nil || cs.loading).OnClick(func() {
 					var bs []session.BranchInfo
 					for i, f := range cs.found {
 						if cs.picked[i] {
@@ -1302,7 +1357,7 @@ func (a *App) cleanupView(c *ui.Context, t *tab) {
 					}
 					cs.open = false
 					a.deleteBranches(t, bs)
-				}
+				})
 			})
 		})
 	})

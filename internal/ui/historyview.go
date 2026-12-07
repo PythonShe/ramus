@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	mygostyle "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/history"
@@ -38,6 +39,10 @@ const (
 // its top, and how its rows glide to their places as rows go.
 var historySlide = ui.Animation{Duration: 200 * time.Millisecond}
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
+// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
+// TODO(mygo 1.0): a ui.ScrollState is made with ui.NewScrollState() and bound with .TrackScroll(state); read its X(), Y(), MaxX() and MaxY(), and scroll with state.ScrollTo(x, y) (math.MaxFloat32 is the end)
 // historyState is a tab's history list and the commit chosen in it.
 type historyState struct {
 	list   ui.ListState
@@ -188,7 +193,8 @@ func (l refLabel) name() string {
 }
 
 // historyView is the history list beside the chosen commit.
-func (a *App) historyView(c *ui.Context, t *tab) {
+func (a *App) historyView(t *tab) {
+	c := ui.Current()
 	hv := &t.hist
 	a.loadRefPrefs(t)
 	// Set before the list is built, for Choose to work from the first frame.
@@ -207,6 +213,7 @@ func (a *App) historyView(c *ui.Context, t *tab) {
 		hv.scroll.ScrollTo(0, 0, historySlide)
 		hv.slideFrom = 0
 	default:
+		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 		c.AnimationFrame()
 	}
 	a.startAtHead(t, h)
@@ -214,24 +221,24 @@ func (a *App) historyView(c *ui.Context, t *tab) {
 	a.buildLabels(hv, t.s.State, h)
 	chosen := hv.chosenID != nil
 	hv.lastPane, hv.pane = hv.pane, listPane(hv.detailW, &hv.detail, chosen)
-	listBesideCommit(c, &hv.detailW, 640, &hv.detail, chosen, &hv.list, func() {
-		ui.Column(c).Fill().Children(func() {
-			a.bisectBar(c, t)
-			a.historyBar(c, t, h)
+	listBesideCommit(&hv.detailW, 640, &hv.detail, chosen, &hv.list, func() {
+		ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill)).Children(func() {
+			a.bisectBar(t)
+			a.historyBar(t, h)
 			switch {
 			case h.Snap == nil && h.Err == nil:
-				loading(c, "")
+				loading("")
 				return
 			case h.Snap == nil || h.Snap.Len() == 0:
-				a.historyEmpty(c, t, h)
+				a.historyEmpty(t, h)
 				return
 			}
-			a.historyList(c, t, h)
+			a.historyList(t, h)
 			// Under the list: above it, its coming would move the rows
 			// away from the pointer that picked them.
-			a.pickedBar(c, t, h)
+			a.pickedBar(t, h)
 		})
-	}, func() { a.commitDetail(c, t, hv.chosenID, &hv.detail) }).Fill()
+	}, func() { a.commitDetail(t, hv.chosenID, &hv.detail) }).Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill))
 	if hv.chosen >= 0 && h.Snap != nil && hv.chosen < h.Snap.Len() {
 		id := h.OID(h.Snap.Commit(hv.chosen))
 		if string(id) != string(hv.chosenID) {
@@ -249,7 +256,7 @@ func (a *App) historyView(c *ui.Context, t *tab) {
 
 // historyEmpty says why history shows no commits, with the way out where
 // there is one: the filter cleared, or the load tried again.
-func (a *App) historyEmpty(c *ui.Context, t *tab, h session.HistoryState) {
+func (a *App) historyEmpty(t *tab, h session.HistoryState) {
 	msg, action := locales.HistoryNoCommits(), ""
 	var act func()
 	switch {
@@ -258,63 +265,72 @@ func (a *App) historyEmpty(c *ui.Context, t *tab, h session.HistoryState) {
 	case h.Filtered:
 		msg, action, act = locales.HistoryNoMatch(), locales.HistoryFilterClearAll(), func() { a.clearHistoryFilter(t) }
 	}
-	ui.Column(c).Fill().Center().Gap(spaceL).Children(func() {
-		ui.Text(c, msg).TextColor(c.Theme().TextMuted).Selectable()
-		if act != nil && ui.Button(c, action).Clicked() {
+	ui.Column().Style(mygostyle.Width(mygostyle.Fill), mygostyle.Height(mygostyle.Fill), mygostyle.Align(mygostyle.Center), mygostyle.Justify(mygostyle.Center), mygostyle.Gap(spaceL)).Children(func() {
+		ui.Text(msg).Style(mygostyle.TextColor(mygostyle.Palette.TextMuted)).Selectable()
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if act != nil && ui.Button(action).Clicked() {
 			act()
 		}
 	})
 }
 
-func (a *App) historyBar(c *ui.Context, t *tab, h session.HistoryState) {
-	th := c.Theme()
+func (a *App) historyBar(t *tab, h session.HistoryState) {
+	c := ui.Current()
 	hv := &t.hist
-	ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-		in := ui.SearchField(c, &hv.jump).Placeholder(locales.HistoryGoTo()).Label(locales.HistoryGoTo()).
-			Bind(&hv.find).Grow(1).MinWidth(leastFieldW)
+	ui.Row().Style(mygostyle.Padding(barPadY, insetX), mygostyle.MinHeight(barHeight), mygostyle.Gap(spaceM), mygostyle.Align(mygostyle.Center)).Children(func() {
+		// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep hv.jump in a *ui.Signal and pass it
+		// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+		in := ui.SearchField(&hv.jump).Placeholder(locales.HistoryGoTo()).Label(locales.HistoryGoTo()).
+			Bind(&hv.find).Style(mygostyle.Grow(1), mygostyle.MinWidth(leastFieldW))
 		if hv.focusFind {
 			hv.focusFind = false
-			hv.find.SelectAll(c)
+			hv.find.SelectAll()
 		}
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 		if in.Changed() {
 			// What it said was of the text before.
 			hv.jumpErr = ""
 		}
+		// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 		if in.Submitted() && strings.TrimSpace(hv.jump) != "" {
 			a.jumpTo(t, strings.TrimSpace(hv.jump))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if hv.jumpErr != "" {
-			ui.Text(c, hv.jumpErr).FontSize(textSmall).TextColor(th.Danger).SingleLine().Shrink(1).MinWidth(0)
+			ui.Text(hv.jumpErr).Style(mygostyle.FontSize(textSmall), mygostyle.TextColor(mygostyle.Palette.Danger), mygostyle.SingleLine(true), mygostyle.Shrink(1), mygostyle.MinWidth(0))
 		}
 		// The count gives way before the field does: whole while the field
 		// keeps its least width, else the number alone, said whole to the
 		// pointer and to a screen reader, and cut only past that.
 		var count ui.Element
-		ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
+		ui.Row().Style(mygostyle.Gap(spaceS), mygostyle.Align(mygostyle.Center), mygostyle.Shrink(1), mygostyle.MinWidth(0)).Children(func() {
 			status, shown := historyStatus(h), historyStatusShort(h)
-			if w, _ := c.MeasureText(0, ui.Span{Text: status, Size: textSmall}); !hv.countLaid || w <= hv.countRoom {
+			// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+			if w, _ := c.MeasureText(0, ui.Span{Text: status, Style: mygostyle.FontSize(textSmall)}); !hv.countLaid || w <= hv.countRoom {
 				shown = status
 			}
 			if h.Snap != nil && !h.Done {
-				ui.Spinner(c).FontSize(textSmall).Label(status)
+				ui.Spinner().Style(mygostyle.FontSize(textSmall)).Label(status)
 			}
-			count = ui.Text(c, shown).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Shrink(1).MinWidth(0)
+			count = ui.Text(shown).Style(mygostyle.FontSize(textSmall), mygostyle.TextColor(mygostyle.Palette.TextMuted), mygostyle.SingleLine(true), mygostyle.Shrink(1), mygostyle.MinWidth(0))
 			if shown != status {
 				count.Label(status).Tooltip(status)
 			}
 		})
-		a.filterButton(c, t)
+		a.filterButton(t)
 		// The room the count has: its own and what the field has past its
 		// least width, as last laid out. The count takes it in the next
 		// frame.
 		if fw := in.LayoutBounds().W; fw > 0 {
 			if room := max(0, fw-leastFieldW) + count.LayoutBounds().W; !hv.countLaid || room != hv.countRoom {
 				hv.countRoom, hv.countLaid = room, true
+				// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 				c.AnimationFrame()
 			}
 		}
 	})
-	a.filterBar(c, t)
+	a.filterBar(t)
 }
 
 // focusHistoryFind puts the keyboard focus in history's go-to field, its
@@ -360,6 +376,7 @@ func (a *App) followHistory(t *tab, h session.HistoryState) {
 	if hv.scroll.Scrolling() || hv.slideFrom != 0 {
 		// A slide on its way stops: the rows moved under it. The next
 		// starts from where they are.
+		// TODO(mygo 1.0): a ui.ScrollState is made with ui.NewScrollState() and bound with .TrackScroll(state); read its X(), Y(), MaxX() and MaxY(), and scroll with state.ScrollTo(x, y) (math.MaxFloat32 is the end)
 		hv.scroll, hv.slideFrom = ui.ScrollState{}, 0
 	}
 	switch {
@@ -375,7 +392,7 @@ func (a *App) followHistory(t *tab, h session.HistoryState) {
 			// From where the rows shown went, mid-slide or not.
 			hv.slideDown(first+h.Added, first+h.Added, shown)
 		case h.Added > historyFollow && last >= first:
-			hv.list.ScrollTo(first+h.Added, ui.Start)
+			hv.list.ScrollTo(first+h.Added, mygostyle.Start)
 		}
 	case h.Found != nil:
 		row, ok := h.Found[string(hv.chosenID)]
@@ -388,9 +405,9 @@ func (a *App) followHistory(t *tab, h session.HistoryState) {
 		case atTop && k >= 0:
 			hv.slideDown(at-k, at-k, shown)
 		case atTop:
-			hv.list.ScrollTo(0, ui.Start)
+			hv.list.ScrollTo(0, mygostyle.Start)
 		case k >= 0:
-			hv.list.ScrollTo(max(0, at-k), ui.Start)
+			hv.list.ScrollTo(max(0, at-k), mygostyle.Start)
 		}
 	default:
 		hv.list.Choose(-1)
@@ -412,10 +429,10 @@ func (hv *historyState) atTop(first int) bool {
 // (n below 0), and more than it shows, it shows at once.
 func (hv *historyState) slideDown(n, top, shown int) {
 	if n <= 0 || n > shown || top <= 0 {
-		hv.list.ScrollTo(0, ui.Start)
+		hv.list.ScrollTo(0, mygostyle.Start)
 		return
 	}
-	hv.list.ScrollTo(top, ui.Start)
+	hv.list.ScrollTo(top, mygostyle.Start)
 	hv.slideFrom = hv.frame
 }
 
@@ -588,7 +605,7 @@ func (a *App) findWanted(t *tab, h session.HistoryState) {
 		hv.picked.Clear()
 		hv.picked.Add(string(want))
 		if first, _ := hv.list.Visible(); from == 0 || first == from-1 {
-			hv.list.ScrollTo(row, ui.Center)
+			hv.list.ScrollTo(row, mygostyle.Center)
 		}
 	})
 }
@@ -797,7 +814,8 @@ func (hv *historyState) historyMerged(h session.HistoryState, i int) string {
 // rowRefs is how many of the refs at a commit its row shows by name.
 const rowRefs = 3
 
-func (a *App) historyList(c *ui.Context, t *tab, h session.HistoryState) {
+func (a *App) historyList(t *tab, h session.HistoryState) {
+	c := ui.Current()
 	hv := &t.hist
 	snap := h.Snap
 	// Keyed by object id, for the place and the choice to follow their
@@ -842,33 +860,37 @@ func (a *App) historyList(c *ui.Context, t *tab, h session.HistoryState) {
 		}
 		return out
 	}
-	a.historyHeader(c, hv, snap)
-	l := ui.List(c, &hv.list, snap.Len()).Rows(func(r ui.ListRow) { a.historyRowView(c, t, h, r) }).Label(locales.HistoryCommits()).Grow(1)
+	a.historyHeader(hv, snap)
+	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+	// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+	l := ui.List(&hv.list, snap.Len()).Rows(func(r ui.ListRow) { a.historyRowView(t, h, r) }).Label(locales.HistoryCommits()).Style(mygostyle.Grow(1))
 	if hv.scroll.Scrolling() {
 		l.TrackScroll(&hv.scroll)
 	}
 	// Keys for the chosen commit while the list has the focus: Copy
 	// copies its hash, and Option with Up and Down goes to its child and
 	// its parent, as the arrows go to the rows above and below.
-	hv.list.OnShortcut(c, ui.Cmd, ui.KeyC, func() { a.copyChosen(t, h) })
-	hv.list.OnShortcut(c, ui.Alt, ui.KeyDown, func() { a.chooseRelative(t, false) })
-	hv.list.OnShortcut(c, ui.Alt, ui.KeyUp, func() { a.chooseRelative(t, true) })
+	hv.list.OnShortcut(ui.Cmd, ui.KeyC, func() { a.copyChosen(t, h) })
+	hv.list.OnShortcut(ui.Alt, ui.KeyDown, func() { a.chooseRelative(t, false) })
+	hv.list.OnShortcut(ui.Alt, ui.KeyUp, func() { a.chooseRelative(t, true) })
 	// Escape lets go of the commits picked with the chosen one; with
 	// none, it is left to what else takes it, as a patch open beside.
 	if hv.picked.Len() > 1 {
-		hv.list.OnShortcut(c, 0, ui.KeyEscape, func() { hv.unpick() })
+		hv.list.OnShortcut(0, ui.KeyEscape, func() { hv.unpick() })
 	}
-	if hv.focusList && hv.list.Focus(c) {
+	if hv.focusList && hv.list.Focus() {
 		hv.focusList = false
 	}
 	// The list's width is known once it is laid out, after the columns
 	// were: when what sets it changes, a frame more measures it, and one
 	// more lays the columns out for it.
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	ww, _ := c.Size()
 	key := listWidthKey{ww, t.sideW, t.sideOut, a.Settings.NoSidebar, hv.detailW, hv.detail.listW, hv.detail.patchOpen()}
 	w := l.LayoutBounds().W
 	if key != hv.widthKey || w != hv.rowW {
 		hv.widthKey = key
+		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 		c.AnimationFrame()
 	}
 	hv.rowW, hv.rowPane = w, hv.lastPane
@@ -964,7 +986,8 @@ func (a *App) keepInView(t *tab, h session.HistoryState) {
 	t.s.ShowsTop(last < first || hv.atTop(first))
 }
 
-func (a *App) historyRowView(c *ui.Context, t *tab, h session.HistoryState, lr ui.ListRow) {
+func (a *App) historyRowView(t *tab, h session.HistoryState, lr ui.ListRow) {
+	c := ui.Current()
 	th := c.Theme()
 	hv := &t.hist
 	i, k, chosen := lr.Index, rowInk(lr), lr.Emphasized()
@@ -982,7 +1005,8 @@ func (a *App) historyRowView(c *ui.Context, t *tab, h session.HistoryState, lr u
 	hv.buf = buf
 	// No gap: the one after each column opens and closes with it, as the
 	// header's divider; the free room at the end follows.
-	row := ui.Row(c).Height(historyRowHeight).Padding(0, insetX).PaddingEnd(insetX + lay.end).AlignItems(ui.Center).FillWidth()
+	// TODO(mygo 1.0): .PaddingEnd(insetX + lay.end) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PaddingEnd(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	row := ui.Row().Style(mygostyle.Height(historyRowHeight), mygostyle.Padding(0, insetX), mygostyle.PaddingEnd(insetX+lay.end), mygostyle.Align(mygostyle.Center), mygostyle.Width(mygostyle.Fill))
 	// gap stands for the divider after column k, shown or kept as the
 	// column shut.
 	gap := func(k histColumn, e ui.Element) {
@@ -990,14 +1014,18 @@ func (a *App) historyRowView(c *ui.Context, t *tab, h session.HistoryState, lr u
 		case lay.shown[k]:
 			e.MarginEnd(lay.gap(k))
 		case lay.handle[k]:
-			ui.Box(c).Width(lay.gap(k))
+			// TODO(mygo 1.0): .Width(lay.gap(k)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(mygostyle.Width(lay.gap(k)))
 		}
 	}
 	row.Children(func() {
 		var g ui.Element
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if lay.shown[colGraph] {
-			gk := graph.Ink{Dark: th.Dark, Cut: th.TextMuted, Chosen: chosen, Solid: th.AccentText}
-			g = ui.Box(c).Width(gw).Height(historyRowHeight).Clip().Opacity(lay.fade(colGraph)).
+			gk := graph.Ink{Dark: th.Dark, Cut: mygostyle.Palette.TextMuted, Chosen: chosen, Solid: mygostyle.Palette.AccentText}
+			// TODO(mygo 1.0): .Width(gw) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Opacity(lay.fade(colGraph)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			g = ui.Box().Style(mygostyle.Width(gw), mygostyle.Height(historyRowHeight), mygostyle.Overflow(mygostyle.Clip), mygostyle.Opacity(lay.fade(colGraph))).
 				Role(ui.RoleImage).Label(describeRow(r, hv.historyMerged(h, i))).
 				Draw(func(p *ui.Painter, rect ui.Rect) {
 					// Read again here: the edges built above are reused by
@@ -1008,37 +1036,43 @@ func (a *App) historyRowView(c *ui.Context, t *tab, h session.HistoryState, lr u
 				})
 		}
 		gap(colGraph, g)
-		ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Grow(1).Shrink(1).MarginEnd(spaceM).Children(func() {
+		ui.Row().Style(mygostyle.Gap(spaceM), mygostyle.Align(mygostyle.Center), mygostyle.Grow(1), mygostyle.Shrink(1), mygostyle.MarginEnd(spaceM)).Children(func() {
 			labels := hv.labels[string(id)]
 			// The refs give way to the subject, which the row is read by:
 			// as many as leave it its least, the rest counted.
-			n := rowChips(c, labels, lay.messageW(hv.roomW())-historySubjectMin)
+			n := rowChips(labels, lay.messageW(hv.roomW())-historySubjectMin)
 			for _, l := range labels[:n] {
-				rowChip(c, l, chosen).Shrink(1)
+				rowChip(l, chosen).Style(mygostyle.Shrink(1))
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if more := len(labels) - n; more > 0 {
-				plus := ui.Text(c, "+"+strconv.Itoa(more)).FontSize(textCaption).TextColor(k.Muted).SingleLine()
+				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				plus := ui.Text("+"+strconv.Itoa(more)).Style(mygostyle.FontSize(textCaption), mygostyle.TextColor(k.Muted), mygostyle.SingleLine(true))
 				if hovered {
 					plus.Tooltip(hiddenRefs(labels[n:]))
 				}
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if !ok {
-				ui.Text(c, "…").TextColor(k.Muted).Grow(1)
+				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text("…").Style(mygostyle.TextColor(k.Muted), mygostyle.Grow(1))
 				return
 			}
-			hv.wantMessage(c, subject, labels)
-			subj := ui.Text(c, subject).SingleLine().Grow(1).Shrink(1)
+			hv.wantMessage(subject, labels)
+			subj := ui.Text(subject).Style(mygostyle.SingleLine(true), mygostyle.Grow(1), mygostyle.Shrink(1))
 			if hovered {
 				// The column cuts a long subject short.
 				subj.Tooltip(subject)
 			}
 			if ch, j := hv.loaded(h, i); ch != nil && ch.Odd(j) {
+				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 				subj.TextColor(k.Warning).Description(locales.HistoryBadEncoding())
 			}
 		})
 		if !ok {
 			return
 		}
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for col := colAuthor; col < histColumns; col++ {
 			if !lay.shown[col] {
 				gap(col, ui.Element{})
@@ -1050,30 +1084,34 @@ func (a *App) historyRowView(c *ui.Context, t *tab, h session.HistoryState, lr u
 				// A copy: the id may be in the commit-graph's mapping,
 				// which can go before the next frame reads it.
 				hv.shownIDs = append(hv.shownIDs, bytes.Clone(id))
-				e = ui.Row(c).Gap(spaceXS).AlignItems(ui.Center).Clip().Children(func() {
+				e = ui.Row().Style(mygostyle.Gap(spaceXS), mygostyle.Align(mygostyle.Center), mygostyle.Overflow(mygostyle.Clip)).Children(func() {
 					// The name beside it says who it is.
-					a.avatar(c, t, author, email, avatarRow).Role(ui.RoleNone).Label("")
-					ui.Text(c, author).SingleLine().Grow(1).Shrink(1).MinWidth(0)
+					a.avatar(t, author, email, avatarRow).Role(ui.RoleNone).Label("")
+					ui.Text(author).Style(mygostyle.SingleLine(true), mygostyle.Grow(1), mygostyle.Shrink(1), mygostyle.MinWidth(0))
 				})
 			case colDate:
-				e = ui.Text(c, when.Format("2006-01-02 15:04"))
+				e = ui.Text(when.Format("2006-01-02 15:04"))
 				if hovered {
 					e.Tooltip(since(a.Now(), when))
 				}
 			default:
-				e = ui.Text(c, hex.EncodeToString(id)[:8]).Font("monospace").FontSize(textSmall)
+				e = ui.Text(hex.EncodeToString(id)[:8]).Style(mygostyle.Font("monospace"), mygostyle.FontSize(textSmall))
 			}
-			e.SingleLine().Width(lay.w[col]).Opacity(lay.fade(col)).TextColor(k.Muted)
+			e.SingleLine().Width(lay.w[col]).Style(ui.LiveOpacity(lay.fade(col))).TextColor(k.Muted)
 			gap(col, e)
 		}
 	})
 	row.ContextMenu(func(m *ui.Menu) {
 		a.commitMenu(m, t, h, i, r.Merges)
 	})
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if t.s.Queue != nil {
+		// TODO(mygo 1.0): ui.DragOver is gone: use el.OnDragOver(func(v T, over bool) { … })
 		if _, over := ui.DragOver[draggedCommits](row); over {
-			row.Background(th.Accent.Alpha(0.16))
+			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+			row.Background(mygostyle.Palette.Accent.Alpha(0.16))
 		}
+		// TODO(mygo 1.0): ui.Drop is gone: use el.OnDrop(func(v T, at ui.Point) { … })
 		if v, ok := ui.Drop[draggedCommits](row); ok {
 			a.dropOnCommit(t, h, hex.EncodeToString(id), v)
 		}
@@ -1083,18 +1121,21 @@ func (a *App) historyRowView(c *ui.Context, t *tab, h session.HistoryState, lr u
 // wantMessage widens the room the message would like to fit a subject
 // shown with its labels. It measures the text, never the cell, whose
 // width the columns decide: the columns follow it, not it them.
-func (hv *historyState) wantMessage(c *ui.Context, subject string, labels []refLabel) {
+func (hv *historyState) wantMessage(subject string, labels []refLabel) {
+	c := ui.Current()
 	if hv.msgWant >= historyMessageWant {
 		return
 	}
+	// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
 	w, _ := c.MeasureText(0, ui.Span{Text: subject})
 	for _, l := range labels[:min(len(labels), rowRefs)] {
-		w += chipWidth(c, l) + spaceM
+		w += chipWidth(l) + spaceM
 	}
 	// In steps, for a few subjects a point apart not to lay out again.
 	w = min(historyMessageWant, float32(math.Ceil(float64(w)/spaceM))*spaceM)
 	if w > hv.msgWant {
 		hv.msgWant = w
+		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 		c.AnimationFrame()
 	}
 }
@@ -1129,21 +1170,25 @@ const refChipMax = 160
 const historySubjectMin = 120
 
 // chipWidth is how wide refChip draws l.
-func chipWidth(c *ui.Context, l refLabel) float32 {
-	w, _ := c.MeasureText(0, ui.Span{Text: l.name(), Size: textCaption})
+func chipWidth(l refLabel) float32 {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+	w, _ := c.MeasureText(0, ui.Span{Text: l.name(), Style: mygostyle.FontSize(textCaption)})
 	return min(w, refChipMax) + 2*spaceS
 }
 
 // rowChips is how many of labels a row shows by name in room: up to
 // rowRefs, as many as fit beside the count of the rest.
-func rowChips(c *ui.Context, labels []refLabel, room float32) int {
+func rowChips(labels []refLabel, room float32) int {
+	c := ui.Current()
 	for n := min(len(labels), rowRefs); n > 0; n-- {
 		var w float32
 		for _, l := range labels[:n] {
-			w += chipWidth(c, l) + spaceM
+			w += chipWidth(l) + spaceM
 		}
 		if rest := len(labels) - n; rest > 0 {
-			pw, _ := c.MeasureText(0, ui.Span{Text: "+" + strconv.Itoa(rest), Size: textCaption})
+			// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+			pw, _ := c.MeasureText(0, ui.Span{Text: "+" + strconv.Itoa(rest), Style: mygostyle.FontSize(textCaption)})
 			w += pw + spaceM
 		}
 		if w <= room {
@@ -1168,44 +1213,48 @@ func hiddenRefs(labels []refLabel) string {
 	return out
 }
 
-func refChip(c *ui.Context, l refLabel) { rowChip(c, l, false) }
+func refChip(l refLabel) { rowChip(l, false) }
 
 // rowChip is the chip of ref l; on a chosen row, drawn on the accent, in
 // AccentText, as the theme's colours there are lost.
-func rowChip(c *ui.Context, l refLabel, chosen bool) ui.Element {
-	th := c.Theme()
-	col := th.Accent
+func rowChip(l refLabel, chosen bool) ui.Element {
+	col := mygostyle.Palette.Accent
 	switch l.kind {
 	case labelRemote:
-		col = th.TextMuted
+		col = mygostyle.Palette.TextMuted
 	case labelTag:
-		col = th.Warning
+		col = mygostyle.Palette.Warning
 	case labelHead:
-		col = th.Danger
+		col = mygostyle.Palette.Danger
 	case labelStash, labelBisectGood:
-		col = th.Success
+		col = mygostyle.Palette.Success
 	case labelBisectBad:
-		col = th.Danger
+		col = mygostyle.Palette.Danger
 	case labelBisectSkip:
-		col = th.TextMuted
+		col = mygostyle.Palette.TextMuted
 	}
 	fill := col.Alpha(0.16)
 	if chosen {
-		col, fill = th.AccentText.Alpha(0.7), th.AccentText.Alpha(0.2)
+		col, fill = mygostyle.Palette.AccentText.Alpha(0.7), mygostyle.Palette.AccentText.Alpha(0.2)
 	}
-	chip := ui.Text(c, l.name()).FontSize(textCaption).SingleLine().TruncateMiddle().MaxWidth(refChipMax).Padding(1, spaceS).Radius(radiusSmall).
+	chip := ui.Text(l.name()).Style(mygostyle.FontSize(textCaption), mygostyle.SingleLine(true), mygostyle.MaxWidth(refChipMax), mygostyle.Padding(1, spaceS), mygostyle.Radius(radiusSmall)).TruncateMiddle().
 		Description(l.kind.word()).Tooltip(l.name())
 	if chosen {
-		chip.TextColor(th.AccentText)
+		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+		chip.TextColor(mygostyle.Palette.AccentText)
 	}
 	switch l.kind {
 	case labelTag:
 		// Outlined, so a tag is told from a branch of the same name by
 		// more than its colour.
+		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
 		chip.Border(1, col)
 	case labelCurrent:
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
 		chip.Bold().Background(fill)
 	default:
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		chip.Background(fill)
 	}
 	return chip

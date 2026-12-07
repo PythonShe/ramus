@@ -3,12 +3,14 @@ package ui
 import (
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/library"
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type managerState struct {
 	open      bool
 	query     string
@@ -29,40 +31,46 @@ func (a *App) openManager() {
 
 // managerView lists every known repository, searchable, with favourites
 // and groups.
-func (a *App) managerView(c *ui.Context) {
+func (a *App) managerView() {
 	m := &a.manager
 	if !m.open || a.Library == nil {
 		return
 	}
-	th := c.Theme()
+
 	if m.dirty || m.shown != m.query {
 		m.repos, m.shown, m.dirty = a.Library.Search(m.query), m.query, false
+		// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 		m.list = ui.ListState{}
 		m.chosen = -1
 	}
 	repos := m.repos
 	var act func()
-	a.modal(c, &m.open, func() {
-		dialogBox(c).Width(dialogWide).Height(560).Children(func() {
-			ui.Text(c, locales.ManagerTitle()).Bold()
-			ui.SearchField(c, &m.query).Label(locales.ManagerSearchLabel()).Placeholder(locales.ManagerSearchPlaceholder()).AutoFocus()
+	a.modal(&m.open, func() {
+		dialogBox().Style(style.Width(dialogWide), style.Height(560)).Children(func() {
+			ui.Text(locales.ManagerTitle()).Style(style.FontWeight(style.Bold))
+			// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep m.query in a *ui.Signal and pass it
+			ui.SearchField(&m.query).Placeholder(locales.ManagerSearchPlaceholder()).Label(locales.ManagerSearchLabel()).AutoFocus()
 			m.list.Selected = &m.chosen
 			m.list.Key = func(i int) any { return repos[i].Path }
 			m.list.Label = func(i int) string { return repos[i].Name }
-			l := ui.List(c, &m.list, len(repos), func(i int) {
+			// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+			l := ui.List(&m.list, len(repos), func(i int) {
 				r := repos[i]
-				ui.Row(c).Padding(rowTallPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
+				ui.Row().Style(style.Padding(rowTallPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
 					star := glyphs().star
 					if r.Favourite {
 						star = glyphs().starFill
 					}
-					if iconButton(c, star, favLabel(r)).Padding(0, spaceXS).Clicked() {
+					// TODO(mygo 1.0): this handler changes act, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					iconButton(star, favLabel(r)).Style(style.Padding(0, spaceXS)).OnClick(func() {
 						path, on := r.Path, !r.Favourite
 						act = func() { a.libraryWrite(func(l *library.Library) error { return l.SetFavourite(path, on) }) }
-					}
-					if ui.Column(c).Grow(1).Children(func() {
-						ui.Text(c, r.Name).SingleLine()
-						ui.Text(c, r.Path).SingleLine().FontSize(textSmall).TextColor(th.TextMuted)
+					})
+					// TODO(mygo 1.0): RowClicked() is gone: use the collection's OnActivate or a row's OnClick
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+					if ui.Column().Style(style.Grow(1)).Children(func() {
+						ui.Text(r.Name).Style(style.SingleLine(true))
+						ui.Text(r.Path).Style(style.SingleLine(true), style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 					}).ContextMenu(func(menu *ui.Menu) {
 						if menu.Item(locales.ManagerOpen()).Chosen() {
 							p := r.Path
@@ -82,12 +90,13 @@ func (a *App) managerView(c *ui.Context) {
 						act = func() { a.Open(p); m.open = false }
 					}
 				})
-			}).Label(locales.ManagerKnown()).Grow(1)
+			}).Label(locales.ManagerKnown()).Style(style.Grow(1))
+			// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 			if l.Submitted() && m.chosen >= 0 && m.chosen < len(repos) {
 				p := repos[m.chosen].Path
 				act = func() { a.Open(p); m.open = false }
 			}
-			a.groupsPanel(c, &act)
+			a.groupsPanel(&act)
 		})
 	})
 	if act != nil {
@@ -102,16 +111,18 @@ func favLabel(r library.Repo) string {
 	return locales.ManagerMarkFavourite(r.Name)
 }
 
-func (a *App) groupsPanel(c *ui.Context, act *func()) {
+func (a *App) groupsPanel(act *func()) {
 	m := &a.manager
-	th := c.Theme()
+
 	groups := a.Library.Groups()
-	ui.Column(c).Gap(spaceM).Children(func() {
-		ui.Text(c, locales.ManagerGroups()).Bold()
+	ui.Column().Style(style.Gap(spaceM)).Children(func() {
+		ui.Text(locales.ManagerGroups()).Style(style.FontWeight(style.Bold))
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, g := range groups {
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, locales.ManagerGroupCount(g.Name, len(g.Paths))).Grow(1).MinWidth(leastBesideNamedW)
-				if nameButton(c, locales.ManagerOpenGroup(g.Name)).Clicked() {
+			ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+				ui.Text(locales.ManagerGroupCount(g.Name, len(g.Paths))).Style(style.Grow(1), style.MinWidth(leastBesideNamedW))
+				// TODO(mygo 1.0): this handler changes *act, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				nameButton(locales.ManagerOpenGroup(g.Name)).OnClick(func() {
 					paths := g.Paths
 					*act = func() {
 						for _, p := range paths {
@@ -119,22 +130,24 @@ func (a *App) groupsPanel(c *ui.Context, act *func()) {
 						}
 						m.open = false
 					}
-				}
-				if nameButton(c, locales.ManagerDeleteGroup(g.Name)).Clicked() {
+				})
+				nameButton(locales.ManagerDeleteGroup(g.Name)).OnClick(func() {
 					name := g.Name
 					*act = func() { a.libraryWrite(func(l *library.Library) error { return l.SetGroup(name, nil) }) }
-				}
+				})
 			})
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(a.tabs) == 0 {
 			if len(groups) == 0 {
-				ui.Text(c, locales.ManagerNoGroups()).TextColor(th.TextMuted)
+				ui.Text(locales.ManagerNoGroups()).Style(style.TextColor(style.Palette.TextMuted))
 			}
 			return
 		}
-		ui.Row(c).Gap(spaceM).Children(func() {
-			ui.TextInput(c, &m.groupName).Label(locales.ManagerGroupName()).Placeholder(locales.ManagerGroupName()).Grow(1)
-			if ui.Button(c, locales.ManagerSaveGroup()).Disabled(strings.TrimSpace(m.groupName) == "").Clicked() {
+		ui.Row().Style(style.Gap(spaceM)).Children(func() {
+			// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep m.groupName in a *ui.Signal and pass it
+			ui.TextInput(&m.groupName).Placeholder(locales.ManagerGroupName()).Label(locales.ManagerGroupName()).Style(style.Grow(1))
+			ui.Button(locales.ManagerSaveGroup()).Disabled(strings.TrimSpace(m.groupName) == "").OnClick(func() {
 				name := m.groupName
 				var paths []string
 				for _, t := range a.tabs {
@@ -144,7 +157,7 @@ func (a *App) groupsPanel(c *ui.Context, act *func()) {
 					m.groupName = ""
 					a.libraryWrite(func(l *library.Library) error { return l.SetGroup(name, paths) })
 				}
-			}
+			})
 		})
 	})
 }

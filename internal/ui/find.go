@@ -2,6 +2,7 @@ package ui
 
 import "github.com/egoist/mygo/ui"
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 // findFields are the search and filter fields Find focuses, one of each
 // view that has one; a view binds its own as it builds it.
 type findFields struct {
@@ -20,6 +21,7 @@ func (a *App) focusFind() {
 	if t != nil {
 		t.hist.focusFind = false
 	}
+	// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 	var h *ui.Handle
 	switch {
 	case t == nil:

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/history"
@@ -67,7 +68,7 @@ func TestHistoryView(t *testing.T) {
 	x, y := author.X+spaceXS, author.Y-spaceS-cv.subjectH/2
 	h.tt.Move(x, y)
 	h.tt.Frame()
-	if h.tt.Cursor() == ui.CursorPointer {
+	if h.tt.Cursor() == style.CursorPointer {
 		t.Fatal("the subject takes clicks as a button")
 	}
 	h.tt.ClickAt(x, y)
@@ -387,7 +388,7 @@ func TestHistoryTextBudget(t *testing.T) {
 	hv.textBudget = budget
 	peak := 0
 	for row := 0; row <= n; row += 128 {
-		hv.list.ScrollTo(row, ui.Start)
+		hv.list.ScrollTo(row, style.Start)
 		h.until(fmt.Sprintf("row %d", row), func() bool { ch, _ := hv.loaded(tb.s.History, row); return ch != nil })
 		chunks, total := hv.text.kept()
 		peak = max(peak, total)
@@ -1179,7 +1180,7 @@ func TestHistoryStaysAsCommitsLand(t *testing.T) {
 				return hex.EncodeToString(hs.OID(hs.Snap.Commit(row)))
 			}
 			top := func() int { first, _ := hv.list.Visible(); return first }
-			hv.list.ScrollTo(300, ui.Start)
+			hv.list.ScrollTo(300, style.Start)
 			h.until("scrolled", func() bool { return top() == 300 && h.tt.HasText("commit 299") })
 			h.click("commit 297")
 			// Rows are newest first, under the first commit's: commit 297
@@ -1250,12 +1251,12 @@ func TestHistoryStaysAsCommitsLand(t *testing.T) {
 				})
 				h.settle()
 				steady(step.what + ", settled")
-				hv.list.ScrollTo(0, ui.Start)
+				hv.list.ScrollTo(0, style.Start)
 				h.until(step.subject, h.shows(step.subject))
 				if hasExact(h, "commit, loading") {
 					t.Fatalf("%s: rows shown without their text", step.what)
 				}
-				hv.list.ScrollTo(oidRow(tb, topID), ui.Start)
+				hv.list.ScrollTo(oidRow(tb, topID), style.Start)
 				h.until("back", func() bool { return oid(top()) == topID && h.tt.HasText("commit 299") })
 			}
 		})
@@ -1284,8 +1285,8 @@ func TestHistoryColumnsKeepUpWithThePatch(t *testing.T) {
 	}
 	var passes []pass
 	var hv *historyState
-	h.tt = ui.NewTester(func(c *ui.Context) {
-		h.app.View(c)
+	h.tt = ui.NewTester(func() {
+		h.app.View()
 		if hv != nil {
 			passes = append(passes, pass{hv.colRoom, hv.rowW, hv.cols.w, hv.cols.to.w})
 		}
@@ -1440,7 +1441,7 @@ func TestHistoryShowsCommitsLandingOnTop(t *testing.T) {
 	}
 
 	// Scrolled down, commits above the one at the top of the view go.
-	hv.list.ScrollTo(50, ui.Start)
+	hv.list.ScrollTo(50, style.Start)
 	h.until("scrolled", func() bool { return top() == 50 })
 	topID := oid(50)
 	r.Git("reset", "-q", "--hard", "HEAD~5")
@@ -1460,7 +1461,7 @@ func TestHistoryShowsCommitsLandingOnTop(t *testing.T) {
 // rightClickRow waits for the row of role whose name holds text and
 // right-clicks it: the open commit's detail shows the same subject, and
 // may show it before the list's row has loaded.
-func (h *harness) rightClickRow(role ui.Role, text string) {
+func (h *harness) rightClickRow(role ui.AccessRole, text string) {
 	h.t.Helper()
 	var row ui.AccessInfo
 	h.until("the row "+text, func() bool {

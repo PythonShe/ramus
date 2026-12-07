@@ -8,6 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/pathsafe"
@@ -21,40 +22,41 @@ import (
 
 // repoView shows one open repository: the sidebar, the changes, and the
 // detail of what is chosen.
-func (a *App) repoView(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) repoView(t *tab) {
 	st := t.s.State
+	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch {
 	case st.Opening:
-		ui.Column(c).Fill().Center().Gap(spaceL).Children(func() {
-			ui.Spinner(c).Label(locales.RepoOpening(t.s.Path))
-			ui.Text(c, locales.RepoOpening(t.s.Path)).TextColor(th.TextMuted)
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Gap(spaceL)).Children(func() {
+			ui.Spinner().Label(locales.RepoOpening(t.s.Path))
+			ui.Text(locales.RepoOpening(t.s.Path)).Style(style.TextColor(style.Palette.TextMuted))
 		})
 		return
 	case st.Err != nil:
 		var own *repo.OwnershipError
-		ui.Column(c).Fill().Center().Gap(spaceL).Children(func() {
-			ui.Text(c, locales.RepoCannotOpen(t.s.Path)).Bold()
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Gap(spaceL)).Children(func() {
+			ui.Text(locales.RepoCannotOpen(t.s.Path)).Style(style.FontWeight(style.Bold))
 			if errors.As(st.Err, &own) && own.Fix != "" {
-				ui.Text(c, locales.RepoNotOwned()).TextColor(th.TextMuted).MaxWidth(560)
-				ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, own.Fix).Font("monospace").FontSize(textSmall).Selectable().MaxWidth(560)
-					if ui.Button(c, locales.RepoCopyCommand()).Clicked() {
+				ui.Text(locales.RepoNotOwned()).Style(style.TextColor(style.Palette.TextMuted), style.MaxWidth(560))
+				ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+					ui.Text(own.Fix).Style(style.Font("monospace"), style.FontSize(textSmall), style.MaxWidth(560)).Selectable()
+					// TODO(mygo 1.0): this handler changes a.clip, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					ui.Button(locales.RepoCopyCommand()).OnClick(func() {
 						a.clip = own.Fix
-					}
+					})
 				})
 			} else {
-				ui.Text(c, errText(st.Err)).TextColor(th.TextMuted).MaxWidth(560).Selectable()
+				ui.Text(errText(st.Err)).Style(style.TextColor(style.Palette.TextMuted), style.MaxWidth(560)).Selectable()
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
 				// A drive mounted again, a folder put back, a command run
 				// in a terminal: the same repository may open now.
-				if ui.PrimaryButton(c, locales.RepoTryAgain()).Clicked() {
+				ui.PrimaryButton(locales.RepoTryAgain()).OnClick(func() {
 					a.reopen(t)
-				}
-				if ui.Button(c, locales.CommonClose()).Clicked() {
+				})
+				ui.Button(locales.CommonClose()).OnClick(func() {
 					a.Close(a.active)
-				}
+				})
 			})
 		})
 		return
@@ -65,23 +67,23 @@ func (a *App) repoView(c *ui.Context, t *tab) {
 		t.expired = true
 		t.s.ExpireSnapshots(time.Duration(a.Settings.WithDefaults().SnapshotDays) * 24 * time.Hour)
 	}
-	ui.Column(c).Grow(1).Children(func() {
+	ui.Column().Style(style.Grow(1)).Children(func() {
 		if t.s.Panic != nil {
-			a.panicBanner(c, t)
+			a.panicBanner(t)
 		}
 		if st.Restricted {
-			a.trustBanner(c, t)
+			a.trustBanner(t)
 		}
 		if st.Held {
-			a.heldBanner(c, t)
+			a.heldBanner(t)
 		}
-		a.operationBar(c, t)
-		a.forcePushOffer(c, t)
+		a.operationBar(t)
+		a.forcePushOffer(t)
 		main := func() {
 			// After the sidebar, which may have chosen another view.
 			a.syncNav(t)
-			t.nav.router.View(c, func(r *ui.Route) {
-				a.page(c, t)
+			t.nav.router.View(func(r *ui.Route) {
+				a.page(t)
 				r.Title(a.pageTitle(t))
 			})
 		}
@@ -98,122 +100,127 @@ func (a *App) repoView(c *ui.Context, t *tab) {
 		if hidden {
 			size = &t.sideOut
 		}
-		ui.Split(c, size, func() {
+		// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
+		ui.Split(size, func() {
 			if !hidden {
-				a.sidebar(c, t)
+				a.sidebar(t)
 			}
-		}, main).SplitReset(220).Grow(1)
-		a.errorBar(c, t)
-		a.warningBar(c, t)
+		}, main).SplitReset(220).Style(style.Grow(1))
+		a.errorBar(t)
+		a.warningBar(t)
 	})
 }
 
 // page shows the page of tab t that its sidebar item chooses.
-func (a *App) page(c *ui.Context, t *tab) {
+func (a *App) page(t *tab) {
 	a.showView(t)
 	switch t.sel {
 	case "log":
-		a.logView(c, t)
+		a.logView(t)
 		return
 	case "snapshots":
-		a.snapshotsView(c, t)
+		a.snapshotsView(t)
 		return
 	case "history":
-		a.historyView(c, t)
+		a.historyView(t)
 		return
 	case "reflog":
-		a.reflogView(c, t)
+		a.reflogView(t)
 		return
 	case "stats":
-		a.statsView(c, t)
+		a.statsView(t)
 		return
 	case "refs":
-		a.refsView(c, t)
+		a.refsView(t)
 		return
 	case "stashes":
-		a.stashView(c, t)
+		a.stashView(t)
 		return
 	case sideLocks:
-		a.lfsLocksView(c, t)
+		a.lfsLocksView(t)
 		return
 	case sidePulls:
-		a.pullsView(c, t)
+		a.pullsView(t)
 		return
 	case "worktrees":
-		a.worktreeDashboard(c, t)
+		a.worktreeDashboard(t)
 		return
 	case "file":
-		a.fileView(c, t)
+		a.fileView(t)
 		return
 	case "compare":
-		a.commitCompareView(c, t)
+		a.commitCompareView(t)
 		return
 	}
 	if strings.HasPrefix(t.sel, "refs/heads/") || strings.HasPrefix(t.sel, "refs/tags/") {
 		t.refs.showRef(t.sel)
-		a.refsView(c, t)
+		a.refsView(t)
 		return
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if t.cv.mode == modeReview {
 		// The commit box under the review, as under the list: what is kept
 		// is committed without leaving it.
-		ui.Column(c).Fill().Children(func() {
-			ui.Column(c).Grow(1).Children(func() { a.reviewView(c, t) })
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			ui.Column().Style(style.Grow(1)).Children(func() { a.reviewView(t) })
 			// As wide as under the list, not across the window.
-			ui.Column(c).FillWidth().MaxWidth(max(t.listW, leastListW)).Children(func() { a.commitBox(c, t) })
+			// TODO(mygo 1.0): .MaxWidth(max(t.listW, leastListW)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxWidth(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(style.Width(style.Fill), style.MaxWidth(max(t.listW, leastListW))).Children(func() { a.commitBox(t) })
 		})
 		return
 	}
-	keptSplit(c, &t.listW, &t.listRoom, leastListW, leastPatchW, func() { a.changesPane(c, t) }, func() { a.detail(c, t) }).SplitReset(420).Fill()
+	// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
+	keptSplit(&t.listW, &t.listRoom, leastListW, leastPatchW, func() { a.changesPane(t) }, func() { a.detail(t) }).SplitReset(420).Style(style.Width(style.Fill), style.Height(style.Fill))
 }
 
 // bannerLead is a banner's text, which text builds, after g in col: it
 // says at a glance what kind of banner it is. It takes the room the
 // banner's buttons leave.
-func bannerLead(c *ui.Context, g *ui.SVG, col ui.Color, text func()) {
-	ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Grow(1).Shrink(1).Children(func() {
-		ui.Icon(c, g).FontSize(iconMedium).TextColor(col).Shrink(0)
+func bannerLead(g *ui.SVG, col style.Color, text func()) {
+	ui.Row().Style(style.Gap(spaceS), style.Align(style.Center), style.Grow(1), style.Shrink(1)).Children(func() {
+		ui.Icon(g).Style(style.FontSize(iconMedium), style.TextColor(col), style.NoShrink(true))
 		text()
 	})
 }
 
-func (a *App) trustBanner(c *ui.Context, t *tab) {
-	th := c.Theme()
-	ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceL).AlignItems(ui.Center).Background(th.Surface).Children(func() {
-		bannerLead(c, glyphs().warning, th.Warning, func() { ui.Text(c, locales.RepoTrustBanner()).Grow(1) })
-		if ui.Button(c, locales.RepoTrust()).Clicked() {
+func (a *App) trustBanner(t *tab) {
+	ui.Row().Style(style.Padding(bannerPadY, insetX), style.Gap(spaceL), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
+		bannerLead(glyphs().warning, style.Palette.Warning, func() { ui.Text(locales.RepoTrustBanner()).Style(style.Grow(1)) })
+		// TODO(mygo 1.0): this handler changes a.notice, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		ui.Button(locales.RepoTrust()).OnClick(func() {
 			if err := t.s.Trust(); err != nil {
 				a.notice = errText(err)
 			}
-		}
+		})
 	})
 }
 
 // heldBanner says the tab writes nothing while another program works
 // in its worktree, and lets the user take it over.
-func (a *App) heldBanner(c *ui.Context, t *tab) {
-	th := c.Theme()
-	ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceL).AlignItems(ui.Center).Background(th.Surface).Children(func() {
-		bannerLead(c, glyphs().warning, th.Warning, func() { ui.Text(c, locales.RepoHeldBanner()).Grow(1) })
-		if ui.Button(c, locales.RepoTakeOver()).Clicked() {
+func (a *App) heldBanner(t *tab) {
+	ui.Row().Style(style.Padding(bannerPadY, insetX), style.Gap(spaceL), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
+		bannerLead(glyphs().warning, style.Palette.Warning, func() { ui.Text(locales.RepoHeldBanner()).Style(style.Grow(1)) })
+		ui.Button(locales.RepoTakeOver()).OnClick(func() {
 			t.s.TakeOver()
-		}
+		})
 	})
 }
 
 // panicBanner says the repository's work stopped on a bug, and offers to
 // open it again.
-func (a *App) panicBanner(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) panicBanner(t *tab) {
 	p := t.s.Panic
-	ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceL).AlignItems(ui.Center).Background(th.Surface).Children(func() {
-		bannerLead(c, glyphs().error, th.Danger, func() { ui.Text(c, locales.RepoPanic(p.Value)).TextColor(th.Danger).Grow(1).Selectable() })
-		if ui.Button(c, locales.RepoCopyDetails()).Clicked() {
+	ui.Row().Style(style.Padding(bannerPadY, insetX), style.Gap(spaceL), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
+		bannerLead(glyphs().error, style.Palette.Danger, func() {
+			ui.Text(locales.RepoPanic(p.Value)).Style(style.TextColor(style.Palette.Danger), style.Grow(1)).Selectable()
+		})
+		// TODO(mygo 1.0): this handler changes a.clip, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		ui.Button(locales.RepoCopyDetails()).OnClick(func() {
 			a.clip = p.Value + "\n\n" + p.Stack
-		}
-		if ui.Button(c, locales.RepoReopen()).Clicked() {
+		})
+		ui.Button(locales.RepoReopen()).OnClick(func() {
 			a.reopen(t)
-		}
+		})
 	})
 }
 
@@ -242,22 +249,23 @@ func (a *App) reopen(t *tab) {
 // views list them all.
 const sideLimit = 500
 
-func (a *App) sidebar(c *ui.Context, t *tab) {
+func (a *App) sidebar(t *tab) {
 	st := t.s.State
 	a.loadRefPrefs(t)
 	sr := t.sideRefs.build(t)
 	heads, remotes, tags := sr.heads, sr.remotes, sr.tags
-	th := c.Theme()
+
 	// A section with no refs is left out until it has one.
 	section := func(key string, title func(int) string, refs []string, prefix string) {
 		if !a.shown(key) || len(refs) == 0 {
 			return
 		}
 		open := t.open[key]
-		a.hideMenu(ui.SidebarSection(c, title(len(refs)), &open, func() {
+		// TODO(mygo 1.0): ui.SidebarSection takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+		a.hideMenu(ui.SidebarSection(title(len(refs)), &open, func() {
 			for i, r := range refs {
 				if i == sideLimit {
-					ui.Text(c, locales.RepoMore(len(refs)-sideLimit)).Padding(rowPadY, insetX).TextColor(c.Theme().TextMuted)
+					ui.Text(locales.RepoMore(len(refs)-sideLimit)).Style(style.Padding(rowPadY, insetX), style.TextColor(style.Palette.TextMuted))
 					break
 				}
 				label := redact.Control(strings.TrimPrefix(r, prefix))
@@ -273,14 +281,17 @@ func (a *App) sidebar(c *ui.Context, t *tab) {
 				}
 				// The item cuts a long name at its end: the pointer
 				// resting on it shows it whole.
-				it := ui.SidebarItem(c, r, nil, shown).Tooltip(label)
+				it := ui.SidebarItem(r, nil, shown).Tooltip(label)
 				if current {
+					// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
 					it.Bold()
 				}
 				if sr.hidden[r] {
-					it.TextColor(th.TextMuted).Tooltip(locales.RepoHiddenRef(label))
+					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+					it.TextColor(style.Palette.TextMuted).Tooltip(locales.RepoHiddenRef(label))
 				}
 				a.sidebarRefMenu(it, t, r)
+				// TODO(mygo 1.0): DoubleClicked() is gone: use .OnPointer and the event's click count
 				if it.DoubleClicked() {
 					a.sidebarSwitch(t, r)
 				}
@@ -290,7 +301,7 @@ func (a *App) sidebar(c *ui.Context, t *tab) {
 	}
 	item := func(key, label string) {
 		if a.shown(key) {
-			a.hideMenu(ui.SidebarItem(c, key, nil, label), key)
+			a.hideMenu(ui.SidebarItem(key, nil, label), key)
 		}
 	}
 	// The sidebar holds what is used now and then; Changes and History,
@@ -298,56 +309,66 @@ func (a *App) sidebar(c *ui.Context, t *tab) {
 	// the refs to what else the repository holds, then the tools, under a
 	// line between each.
 	was := t.sel
-	side := ui.Sidebar(c, &t.sel, func() {
+	// TODO(mygo 1.0): ui.Sidebar takes a signal in 1.0, not a pointer: keep t.sel in a *ui.Signal and pass it
+	side := ui.Sidebar(&t.sel, func() {
 		item("refs", locales.RepoSectionRefs())
 		if a.hasPulls(t) {
 			item(sidePulls, a.pullsSection(t))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if t.cmp.shown() {
-			ui.SidebarItem(c, sideCompare, nil, locales.RepoSectionComparison())
+			ui.SidebarItem(sideCompare, nil, locales.RepoSectionComparison())
 		}
-		sideDivider(c)
+		sideDivider()
 		section("branches", locales.RepoSectionBranchesCount, heads, "refs/heads/")
 		section("remotes", locales.RepoSectionRemotesCount, remotes, "refs/remotes/")
 		section("tags", locales.RepoSectionTagsCount, tags, "refs/tags/")
 		if st.Status != nil && st.Status.Branch.Stashes > 0 {
 			item("stashes", locales.RepoSectionStashesCount(st.Status.Branch.Stashes))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(st.Worktrees) > 1 && a.shown("worktrees") {
 			open := t.open["worktrees"]
-			a.hideMenu(ui.SidebarSection(c, locales.RepoSectionWorktreesCount(len(st.Worktrees)), &open, func() {
-				ui.SidebarItem(c, sideWorktrees, nil, locales.RepoAllWorktrees())
-				ui.SidebarItem(c, sideNewWorktree, nil, locales.PaletteNewWorktree())
+			// TODO(mygo 1.0): ui.SidebarSection takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+			a.hideMenu(ui.SidebarSection(locales.RepoSectionWorktreesCount(len(st.Worktrees)), &open, func() {
+				ui.SidebarItem(sideWorktrees, nil, locales.RepoAllWorktrees())
+				ui.SidebarItem(sideNewWorktree, nil, locales.PaletteNewWorktree())
 				for i, w := range st.Worktrees {
-					it := ui.SidebarItem(c, sideWorktree+w.Path, nil, redact.Control(worktreeLabel(w)))
+					it := ui.SidebarItem(sideWorktree+w.Path, nil, redact.Control(worktreeLabel(w)))
 					switch {
 					case w.Current:
+						// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
 						it.Bold()
 					case w.Prunable:
-						it.TextColor(th.Warning)
+						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+						it.TextColor(style.Palette.Warning)
 					}
 					a.worktreeMenu(it, t, w, i == 0)
 				}
 			}), "worktrees")
 			t.open["worktrees"] = open
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(st.Submodules) > 0 && a.shown("submodules") {
 			open := t.open["submodules"]
-			a.partMenu(ui.SidebarSection(c, locales.RepoSectionSubmodulesCount(len(st.Submodules)), &open, func() {
+			// TODO(mygo 1.0): ui.SidebarSection takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
+			a.partMenu(ui.SidebarSection(locales.RepoSectionSubmodulesCount(len(st.Submodules)), &open, func() {
 				for _, m := range st.Submodules {
-					it := ui.SidebarItem(c, sideSubmodule+m.Path, nil, redact.Control(submoduleLabel(m)))
+					it := ui.SidebarItem(sideSubmodule+m.Path, nil, redact.Control(submoduleLabel(m)))
 					if !m.Present {
-						it.TextColor(th.TextMuted)
+						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+						it.TextColor(style.Palette.TextMuted)
 					}
 					a.submoduleMenu(it, t, m)
 				}
 			}), "submodules", a.submodulesMenu(t))
 			t.open["submodules"] = open
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if slices.ContainsFunc(sideTools, a.shown) {
-			sideDivider(c)
+			sideDivider()
 			// A few items, always open: nothing to fold away.
-			ui.SidebarSection(c, locales.RepoSectionTools(), nil, func() {
+			ui.SidebarSection(locales.RepoSectionTools(), nil, func() {
 				if st.LFS {
 					item(sideLocks, locales.RepoSectionLocks())
 				}
@@ -358,9 +379,11 @@ func (a *App) sidebar(c *ui.Context, t *tab) {
 			})
 		}
 	}).Label(locales.RepoSections())
+	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 	if side.Changed() {
 		a.chooseSidebar(t, was)
 	}
+	// TODO(mygo 1.0): .FillHeight is an attribute now: put s.FillHeight(…) in the element's Style, given a signal or a function of the state
 	side.FillHeight()
 }
 
@@ -368,8 +391,8 @@ func (a *App) sidebar(c *ui.Context, t *tab) {
 var sideTools = []string{sideLocks, "snapshots", "reflog", "log", "stats"}
 
 // sideDivider is the line between the sidebar's groups.
-func sideDivider(c *ui.Context) {
-	ui.Divider(c).Margin(spaceS, 0)
+func sideDivider() {
+	ui.Divider().Style(style.Margin(spaceS, 0))
 }
 
 // The ids of sidebar items the sidebar makes itself; the others are the
@@ -427,46 +450,50 @@ func changesLabel(st session.State) string {
 // git too old, changes not watched, a refresh that failed, an operation
 // stopped that the operation bar does not cover. It is not there while
 // all is well.
-func (a *App) warningBar(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) warningBar(t *tab) {
 	st := t.s.State
 	op := st.Operation == repo.Bisect
 	fetch := t.s.FetchStopped()
 	if !op && a.gitWarning == "" && st.WatchErr == nil && st.RefreshErr == nil && fetch == nil {
 		return
 	}
-	ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceXL).Background(th.Surface).Children(func() {
+	ui.Row().Style(style.Padding(bannerPadY, insetX), style.Gap(spaceXL), style.Background(style.Palette.Surface)).Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if op {
-			ui.Text(c, locales.RepoOperationInProgress(string(st.Operation))).FontSize(textSmall).TextColor(th.Warning)
+			ui.Text(locales.RepoOperationInProgress(string(st.Operation))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if a.gitWarning != "" {
-			ui.Text(c, a.gitWarning).FontSize(textSmall).TextColor(th.Warning).SingleLine()
+			ui.Text(a.gitWarning).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning), style.SingleLine(true))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if st.WatchErr != nil {
 			what := locales.RepoNotWatching(errText(st.WatchErr))
 			if errors.Is(st.WatchErr, watch.ErrLimit) {
 				what = locales.RepoTooManyFolders()
 			}
-			ui.Text(c, what).FontSize(textSmall).TextColor(th.Warning).SingleLine().MaxWidth(560)
+			ui.Text(what).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning), style.SingleLine(true), style.MaxWidth(560))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if st.RefreshErr != nil {
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Shrink(1).Children(func() {
+			ui.Row().Style(style.Gap(spaceM), style.Align(style.Center), style.Shrink(1)).Children(func() {
 				why := errText(st.RefreshErr)
-				ui.Text(c, locales.RepoRefreshFailed(oneLine(why))).FontSize(textSmall).TextColor(th.Danger).SingleLine().Shrink(1).MaxWidth(480).Tooltip(why)
+				ui.Text(locales.RepoRefreshFailed(oneLine(why))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger), style.SingleLine(true), style.Shrink(1), style.MaxWidth(480)).Tooltip(why)
 				// The folder moved, deleted or unmounted and back: opening
 				// it again reads it whole.
-				if ui.Button(c, locales.RepoReopen()).Clicked() {
+				ui.Button(locales.RepoReopen()).OnClick(func() {
 					a.reopen(t)
-				}
+				})
 			})
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if fetch != nil {
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Shrink(1).Children(func() {
+			ui.Row().Style(style.Gap(spaceM), style.Align(style.Center), style.Shrink(1)).Children(func() {
 				why := failure(fetch)
-				ui.Text(c, locales.RepoFetchStopped(oneLine(why))).FontSize(textSmall).TextColor(th.Warning).SingleLine().Shrink(1).MaxWidth(560).Tooltip(why)
-				if ui.Button(c, locales.RepoResumeFetch()).Clicked() {
+				ui.Text(locales.RepoFetchStopped(oneLine(why))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning), style.SingleLine(true), style.Shrink(1), style.MaxWidth(560)).Tooltip(why)
+				ui.Button(locales.RepoResumeFetch()).OnClick(func() {
 					t.s.ResumeFetch()
-				}
+				})
 			})
 		}
 	})
@@ -474,18 +501,18 @@ func (a *App) warningBar(c *ui.Context, t *tab) {
 
 // activity shows the write running, in the tab bar, with what git
 // printed last and a button that cancels it.
-func (a *App) activity(c *ui.Context, t *tab) {
+func (a *App) activity(t *tab) {
 	e := runningWrite(t.s.Log)
 	if e == nil {
 		return
 	}
-	th := c.Theme()
-	ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Shrink(1).Children(func() {
-		ui.Spinner(c).FontSize(textSmall).Label(e.Name)
-		ui.Text(c, locales.RepoRunning(e.Name, e.Progress)).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().MaxWidth(320).Shrink(1)
-		if closeButton(c, locales.RepoCancelRunning(e.Name)).Clicked() {
+
+	ui.Row().Style(style.Gap(spaceS), style.Align(style.Center), style.Shrink(1)).Children(func() {
+		ui.Spinner().Style(style.FontSize(textSmall)).Label(e.Name)
+		ui.Text(locales.RepoRunning(e.Name, e.Progress)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MaxWidth(320), style.Shrink(1))
+		closeButton(locales.RepoCancelRunning(e.Name)).OnClick(func() {
 			e.Cancel()
-		}
+		})
 	})
 }
 
@@ -505,31 +532,35 @@ func runningWrite(log []*session.LogEntry) *session.LogEntry {
 // does, in its own colors: a decoration, which assistive technology does
 // not read. On a chosen row, k being chosenInk, it is drawn in the row's
 // text colour: its own colours can be the accent's and vanish on it.
-func fileIcon(c *ui.Context, path string, k ink) {
+func fileIcon(path string, k ink) {
+	c := ui.Current()
 	if s := fileicon.For(path); s != nil {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if k == chosenInk(c.Theme()) {
-			ui.Icon(c, s).FontSize(iconLarge).Width(iconLarge).Height(iconLarge).TextColor(k.Muted)
+			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Icon(s).Style(style.FontSize(iconLarge), style.Width(iconLarge), style.Height(iconLarge), style.TextColor(k.Muted))
 			return
 		}
-		ui.Image(c, s).Width(iconLarge).Height(iconLarge).Role(ui.RoleNone)
+		ui.Image(s).Style(style.Width(iconLarge), style.Height(iconLarge)).Role(ui.RoleNone)
 		return
 	}
-	ui.Box(c).Width(iconLarge)
+	ui.Box().Style(style.Width(iconLarge))
 }
 
 // pathLabel shows path shown, from showPath, in a list's row on one line.
 // Cut, it loses its start and keeps its end, the file's name and the
 // folders nearest it, and the pointer resting on it shows it whole. A
 // path flagged comes after a warning glyph.
-func pathLabel(c *ui.Context, shown string) ui.Element {
+func pathLabel(shown string) ui.Element {
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if !flaggedShown(shown) {
-		return ui.Text(c, shown).SingleLine().TruncateStart().Tooltip(shown)
+		return ui.Text(shown).Style(style.SingleLine(true)).TruncateStart().Tooltip(shown)
 	}
 	// A warning before the quoted path, in the colour the caller gives
 	// the text, which the row passes down to both.
-	return ui.Row(c).Gap(spaceXS).AlignItems(ui.Center).Shrink(1).Tooltip(shown).Children(func() {
-		ui.Icon(c, glyphs().warning).FontSize(iconMedium).Shrink(0)
-		ui.Text(c, shown).SingleLine().TruncateStart().Shrink(1)
+	return ui.Row().Style(style.Gap(spaceXS), style.Align(style.Center), style.Shrink(1)).Tooltip(shown).Children(func() {
+		ui.Icon(glyphs().warning).Style(style.FontSize(iconMedium), style.NoShrink(true))
+		ui.Text(shown).Style(style.SingleLine(true), style.Shrink(1)).TruncateStart()
 	})
 }
 

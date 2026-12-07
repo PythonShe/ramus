@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"strconv"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/diff"
@@ -107,16 +108,15 @@ func (a *App) loadLineHistory(t *tab) {
 	})
 }
 
-func (a *App) lineHistoryView(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) lineHistoryView(t *tab) {
 	fs, lh := &t.file, &t.file.lines
 	a.loadLineHistory(t)
 	switch {
 	case lh.err != "":
-		errorMessage(c, lh.err)
+		errorMessage(lh.err)
 		return
 	case lh.log == nil:
-		loading(c, "")
+		loading("")
 		return
 	}
 	l := lh.log
@@ -128,10 +128,13 @@ func (a *App) lineHistoryView(c *ui.Context, t *tab) {
 			a.setPatch(&lh.pv, lh.res)
 		}
 	}
-	ui.Split(c, &lh.detail, func() {
-		ui.Column(c).Fill().Children(func() {
+	// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep lh.detail in a *ui.Signal and pass it
+	// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
+	ui.Split(&lh.detail, func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if l.Limited {
-				ui.Text(c, locales.FileHistoryLatest(session.MaxLineLog)).FontSize(textSmall).TextColor(th.TextMuted).Padding(0, insetX)
+				ui.Text(locales.FileHistoryLatest(session.MaxLineLog)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Padding(0, insetX))
 			}
 			cs := l.Commits
 			now := a.Now()
@@ -154,14 +157,14 @@ func (a *App) lineHistoryView(c *ui.Context, t *tab) {
 				}
 				a.commitItems(m, t, fc.OID, fc.Merges)
 			}
-			a.savedTable(c, "lineHistory", &lh.list, commitColumns(), len(cs), func(i, col int) {
-				fileCommitCell(c, lh.list.ink(c, i), cs[i], fs.path, now, col)
-			}).Label(locales.FileHistoryLineCommits()).Grow(1)
+			a.savedTable("lineHistory", &lh.list, commitColumns(), len(cs), func(i, col int) {
+				fileCommitCell(lh.list.ink(i), cs[i], fs.path, now, col)
+			}).Label(locales.FileHistoryLineCommits()).Style(style.Grow(1))
 		})
 	}, func() {
 		if lh.shown < 0 {
 			return
 		}
-		a.patchBody(c, t, &lh.pv, lh.res, nil)
-	}).SplitReset(560).Fill()
+		a.patchBody(t, &lh.pv, lh.res, nil)
+	}).SplitReset(560).Style(style.Width(style.Fill), style.Height(style.Fill))
 }

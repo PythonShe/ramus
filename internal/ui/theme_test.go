@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -16,7 +17,7 @@ func TestTheme(t *testing.T) {
 	for _, c := range []struct {
 		choice     string
 		systemDark bool
-		want       ui.Color
+		want       style.Color
 	}{
 		{"system", false, ivory},
 		{"system", true, dark},

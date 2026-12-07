@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/diff"
@@ -15,6 +16,7 @@ import (
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // wtPanel is the worktree panel of a tab: the button beside the branch
 // picker, and below it, live, what changed in each worktree against its
 // HEAD, for watching what agents working there do. It only reads.
@@ -167,15 +169,16 @@ func (a *App) keepPanel(t *tab) {
 // worktreeButton opens the worktree panel, beside the branch picker,
 // once the worktrees are read: with one, the panel is where a second is
 // made.
-func (a *App) worktreeButton(c *ui.Context, t *tab) {
+func (a *App) worktreeButton(t *tab) {
+	c := ui.Current()
 	p := &t.wtp
 	if len(t.s.State.Worktrees) == 0 {
 		return
 	}
 	label := locales.WorktreePanel()
 	var b ui.Element
-	ui.Toolbar(c, func() {
-		b = iconButton(c, glyphs().worktrees, label)
+	ui.Toolbar(func() {
+		b = iconButton(glyphs().worktrees, label)
 		if b.Clicked() {
 			p.open = !p.open
 		}
@@ -185,29 +188,33 @@ func (a *App) worktreeButton(c *ui.Context, t *tab) {
 	}
 	p.watch(a, t)
 	var act func()
-	ui.Popover(c, b, &p.open, func() {
-		ui.Column(c).Width(wtPanelWidth).Gap(spaceS).Children(func() {
+	// TODO(mygo 1.0): ui.Popover takes a signal in 1.0, not a pointer: keep p.open in a *ui.Signal and pass it
+	ui.Popover(b, &p.open, func() {
+		ui.Column().Style(style.Width(wtPanelWidth), style.Gap(spaceS)).Children(func() {
 			if p.file != nil {
-				a.wtPatchView(c, p)
+				a.wtPatchView(p)
 				return
 			}
-			act = a.wtList(c, t, p)
-			ui.Divider(c)
+			act = a.wtList(t, p)
+			ui.Divider()
 			// As the branch picker's New Branch: a row of the panel, its
 			// text where the worktrees' names start.
 			th := c.Theme()
-			nw := ui.ButtonBase(c).Padding(rowPadY, spaceS, rowPadY, spaceS+markW+spaceS).Radius(th.Radius).FillWidth().Justify(ui.Start).
+			nw := ui.ButtonBase().Style(style.Padding(rowPadY, spaceS, rowPadY, spaceS+markW+spaceS), style.Radius(th.Radius), style.Width(style.Fill), style.Justify(style.Start)).
 				Disabled(t.s.Queue == nil)
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 			if nw.Hovered() && t.s.Queue != nil {
-				nw.Background(th.SurfaceHover)
+				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+				nw.Background(style.Palette.SurfaceHover)
 			}
-			nw.Children(func() { ui.Text(c, locales.PaletteNewWorktree()) })
-			if nw.Clicked() {
+			nw.Children(func() { ui.Text(locales.PaletteNewWorktree()) })
+			// TODO(mygo 1.0): this handler changes act, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			nw.OnClick(func() {
 				act = func() {
 					p.open = false
 					a.openNewWorktree(t)
 				}
-			}
+			})
 		})
 	})
 	if act != nil {
@@ -218,7 +225,7 @@ func (a *App) worktreeButton(c *ui.Context, t *tab) {
 // wtList is the panel's list: each worktree with what changed there,
 // and the files of those expanded. It returns what was clicked, to run
 // once the panel is built.
-func (a *App) wtList(c *ui.Context, t *tab, p *wtPanel) (act func()) {
+func (a *App) wtList(t *tab, p *wtPanel) (act func()) {
 	wts := t.s.State.Worktrees
 	var rows []wtRow
 	for i, w := range wts {
@@ -237,18 +244,21 @@ func (a *App) wtList(c *ui.Context, t *tab, p *wtPanel) (act func()) {
 	// then perhaps at another index as files came and went above it.
 	p.list.Key = func(i int) any { return rows[i].key }
 	keepTop(&p.list)
-	ui.List(c, &p.list, len(rows), func(i int) {
+	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+	// TODO(mygo 1.0): .Height(float32(min(len(rows), wtPanelRows) * rowHeight)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.List(&p.list, len(rows), func(i int) {
 		r := rows[i]
 		w := wts[r.w]
 		sum, read := p.sums[w.Path]
 		if r.file >= 0 {
 			f := sum.Files[r.file]
-			if wtFileRow(c, f).Clicked() {
+			// TODO(mygo 1.0): this handler changes act, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			wtFileRow(f).OnClick(func() {
 				act = func() { p.show(a, t, w, f) }
-			}
+			})
 			return
 		}
-		row, open := wtWorktreeRow(c, w, sum, read, p.expanded[w.Path], now)
+		row, open := wtWorktreeRow(w, sum, read, p.expanded[w.Path], now)
 		// The sidebar's menu of a worktree, which closes the panel for
 		// what it opens.
 		row.ContextMenu(func(m *ui.Menu) {
@@ -272,25 +282,26 @@ func (a *App) wtList(c *ui.Context, t *tab, p *wtPanel) (act func()) {
 				p.expanded[w.Path] = !p.expanded[w.Path]
 			}
 		}
-	}).Label(locales.WorktreePanelList()).FillWidth().Height(float32(min(len(rows), wtPanelRows) * rowHeight))
+	}).Label(locales.WorktreePanelList()).Style(style.Width(style.Fill), style.Height(float32(min(len(rows), wtPanelRows)*rowHeight)))
 	return act
 }
 
 // wtWorktreeRow is a worktree in the panel: its name and branch, how
 // many files and lines changed there, and when; open reports its Open
 // button clicked.
-func wtWorktreeRow(c *ui.Context, w repo.Worktree, sum session.WorktreeSummary, read, expanded bool, now time.Time) (row ui.Element, open bool) {
+func wtWorktreeRow(w repo.Worktree, sum session.WorktreeSummary, read, expanded bool, now time.Time) (row ui.Element, open bool) {
+	c := ui.Current()
 	th := c.Theme()
 	name := redact.Control(filepath.Base(w.Path))
-	row = ui.Row(c).Height(rowHeight).Padding(0, spaceS).Gap(spaceS).AlignItems(ui.Center).Radius(th.Radius).
-		Role(ui.RoleButton).Cursor(ui.CursorPointer).Label(locales.WorktreePanelShowFiles(name))
+	row = ui.Row().Style(style.Height(rowHeight), style.Padding(0, spaceS), style.Gap(spaceS), style.Align(style.Center), style.Radius(th.Radius), style.Cursor(style.CursorPointer)).Role(ui.RoleButton).Label(locales.WorktreePanelShowFiles(name))
 	if row.Hovered() {
-		row.Background(th.SurfaceHover)
+		row.Background(style.Palette.SurfaceHover)
 	}
 	row.Children(func() {
-		ui.Icon(c, disclosure(expanded)).FontSize(iconSmall).TextColor(th.TextMuted).Width(markW)
-		n := ui.Text(c, name).SingleLine().TruncateMiddle().Shrink(1)
+		ui.Icon(disclosure(expanded)).Style(style.FontSize(iconSmall), style.TextColor(style.Palette.TextMuted), style.Width(markW))
+		n := ui.Text(name).Style(style.SingleLine(true), style.Shrink(1)).TruncateMiddle()
 		if w.Current {
+			// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
 			n.Bold()
 		}
 		branch := ""
@@ -300,32 +311,35 @@ func wtWorktreeRow(c *ui.Context, w repo.Worktree, sum session.WorktreeSummary, 
 		case w.Head != "":
 			branch = locales.WorktreeDetachedAt(w.Head[:min(10, len(w.Head))])
 		}
-		ui.Text(c, branch).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().TruncateMiddle().Shrink(2)
-		ui.Spacer(c)
+		ui.Text(branch).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(2)).TruncateMiddle()
+		ui.Spacer()
 		switch {
 		case w.Prunable:
-			ui.Text(c, locales.WorktreeFolderMissing()).FontSize(textSmall).TextColor(th.Warning)
+			ui.Text(locales.WorktreeFolderMissing()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning))
 		case !read:
-			ui.Spinner(c).Size(12, 12).Label(locales.CommonLoading())
+			ui.Spinner().Size(12, 12).Label(locales.CommonLoading())
 		case sum.Err != nil:
-			ui.Text(c, errText(sum.Err)).FontSize(textSmall).TextColor(th.Danger).SingleLine().MaxWidth(160).Tooltip(errText(sum.Err))
+			ui.Text(errText(sum.Err)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger), style.SingleLine(true), style.MaxWidth(160)).Tooltip(errText(sum.Err))
 		default:
 			if sum.Changes > 0 {
-				ui.Text(c, locales.WorktreePanelFiles(sum.Changes)).FontSize(textSmall).TextColor(th.TextMuted)
-				lineCounts(c, sum.Added, sum.Removed)
+				ui.Text(locales.WorktreePanelFiles(sum.Changes)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+				lineCounts(sum.Added, sum.Removed)
 			}
 			when := ago(now, sum.Active)
-			col := th.TextMuted
+			col := style.Palette.TextMuted
 			if sum.Busy {
-				when, col = locales.WorktreePanelChangingNow(), th.Accent
+				when, col = locales.WorktreePanelChangingNow(), style.Palette.Accent
 			}
-			ui.Text(c, when).FontSize(textSmall).TextColor(col).SingleLine()
+			ui.Text(when).Style(style.FontSize(textSmall), style.TextColor(col), style.SingleLine(true))
 		}
 		if !w.Current && !w.Prunable {
 			// In a toolbar: no face until the pointer is on it.
-			ui.Toolbar(c, func() {
-				b := ui.Button(c, "").Label(locales.WorktreePanelOpenLabel(name)).Tooltip(locales.WorktreePanelOpenInTab()).Padding(0, spaceXS)
-				b.Children(func() { ui.Icon(c, glyphs().external).FontSize(iconMedium).TextColor(th.TextMuted) })
+			ui.Toolbar(func() {
+				b := ui.Button("").Label(locales.WorktreePanelOpenLabel(name)).Tooltip(locales.WorktreePanelOpenInTab()).Style(style.Padding(0, spaceXS))
+				b.Children(func() {
+					ui.Icon(glyphs().external).Style(style.FontSize(iconMedium), style.TextColor(style.Palette.TextMuted))
+				})
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 				open = b.Clicked()
 			}).Label(locales.WorktreePanelOpenLabel(name))
 		}
@@ -334,7 +348,8 @@ func wtWorktreeRow(c *ui.Context, w repo.Worktree, sum session.WorktreeSummary, 
 }
 
 // wtFileRow is a file changed in a worktree, under it in the panel.
-func wtFileRow(c *ui.Context, f session.WorktreeFile) ui.Element {
+func wtFileRow(f session.WorktreeFile) ui.Element {
+	c := ui.Current()
 	th := c.Theme()
 	shown, _ := showPath(f.Path)
 	st := byte('M')
@@ -345,30 +360,33 @@ func wtFileRow(c *ui.Context, f session.WorktreeFile) ui.Element {
 		st = 'D'
 	}
 	lines := diff.Lines{Added: uint32(f.Added), Deleted: uint32(f.Removed), Binary: f.Binary, Known: true}
-	row := ui.Row(c).Height(rowHeight).Padding(0, spaceS, 0, spaceS+markW+spaceS).Gap(spaceS).AlignItems(ui.Center).Radius(th.Radius).
-		Role(ui.RoleButton).Cursor(ui.CursorPointer).Label(fileLabel(fileStatusWord(st), shown, lines))
+	row := ui.Row().Style(style.Height(rowHeight), style.Padding(0, spaceS, 0, spaceS+markW+spaceS), style.Gap(spaceS), style.Align(style.Center), style.Radius(th.Radius), style.Cursor(style.CursorPointer)).Role(ui.RoleButton).Label(fileLabel(fileStatusWord(st), shown, lines))
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if row.Hovered() {
-		row.Background(th.SurfaceHover)
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		row.Background(style.Palette.SurfaceHover)
 	}
 	row.Children(func() {
-		ui.Text(c, string(st)).Font("monospace").FontSize(textSmall).Width(statusLetterSmallW).TextColor(fileStatusColor(plainInk(th), st))
-		pathLabel(c, shown).Shrink(1)
-		ui.Spacer(c)
-		fileLines(c, lines)
+		ui.Text(string(st)).Style(style.Font("monospace"), style.FontSize(textSmall), style.Width(statusLetterSmallW), style.TextColor(fileStatusColor(plainInk(th), st)))
+		pathLabel(shown).Style(style.Shrink(1))
+		ui.Spacer()
+		fileLines(lines)
 	})
 	return row
 }
 
 // wtPatchView shows the patch of the file chosen in the panel, read only,
 // with the way back to the list.
-func (a *App) wtPatchView(c *ui.Context, p *wtPanel) {
-	th := c.Theme()
+func (a *App) wtPatchView(p *wtPanel) {
 	f := p.file
-	ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Children(func() {
+	ui.Row().Style(style.Gap(spaceS), style.Align(style.Center)).Children(func() {
 		back := false
-		ui.Toolbar(c, func() {
-			b := ui.Button(c, "").Label(locales.WorktreePanelBack()).Tooltip(locales.WorktreePanelBack()).Padding(0, spaceXS)
-			b.Children(func() { ui.Icon(c, glyphs().chevronLeft).FontSize(iconMedium).TextColor(th.TextMuted) })
+		ui.Toolbar(func() {
+			b := ui.Button("").Label(locales.WorktreePanelBack()).Tooltip(locales.WorktreePanelBack()).Style(style.Padding(0, spaceXS))
+			b.Children(func() {
+				ui.Icon(glyphs().chevronLeft).Style(style.FontSize(iconMedium), style.TextColor(style.Palette.TextMuted))
+			})
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 			back = b.Clicked()
 		}).Label(locales.WorktreePanelBack())
 		if back {
@@ -380,11 +398,11 @@ func (a *App) wtPatchView(c *ui.Context, p *wtPanel) {
 			p.pv.stale.set()
 		}
 		shown, _ := showPath(f.f.Path)
-		pathLabel(c, shown).Shrink(1)
-		ui.Spacer(c)
-		ui.Text(c, f.name).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().TruncateMiddle().Shrink(2)
+		pathLabel(shown).Style(style.Shrink(1))
+		ui.Spacer()
+		ui.Text(f.name).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(2)).TruncateMiddle()
 	})
-	ui.Column(c).FillWidth().Height(wtPatchHeight).Children(func() {
-		a.patchBody(c, nil, &p.pv, p.patch, nil)
+	ui.Column().Style(style.Width(style.Fill), style.Height(wtPatchHeight)).Children(func() {
+		a.patchBody(nil, &p.pv, p.patch, nil)
 	})
 }

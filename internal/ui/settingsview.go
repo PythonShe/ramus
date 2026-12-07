@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/cli"
@@ -32,6 +33,7 @@ const (
 	paneTools        = "tools"
 )
 
+// TODO(mygo 1.0): ui.Handle is gone: an ui.Element lasts as long as the element; keep it with .Ref(&el)
 type settingsState struct {
 	open bool
 	// pane is the pane shown, kept from one opening to the next.
@@ -146,39 +148,43 @@ const (
 	settingsControlW = 220
 )
 
-func (a *App) settingsView(c *ui.Context) {
+func (a *App) settingsView() {
+	c := ui.Current()
 	s := &a.settingsUI
 	if !s.open {
 		a.saveIdentity()
 		return
 	}
 	th := c.Theme()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	ww, wh := c.Size()
 	// A modal of a look of its own: the panes' names down its side, as
 	// the system's settings have them, and the pane chosen beside them.
-	a.dialogBase(c, &s.open, func(back, panel ui.Element) {
-		back.Background(ui.RGBA(0, 0, 0, 0.4))
-		panel.Width(min(settingsW, ww-2*space2XL)).Height(min(settingsH, wh-2*space2XL)).Radius(radiusPanel).Background(th.Background).Clip().
-			Shadow(0, 10, 30, 0, ui.RGBA(0, 0, 0, 0.3)).Label(locales.SettingsTitle())
-		ui.Row(c).Fill().Children(func() {
-			a.settingsSidebar(c)
-			ui.Box(c).Width(1).FillHeight().Background(hairline(th))
-			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).FillHeight().Children(func() {
-				ui.Row(c).AlignItems(ui.Center).Padding(spaceXL, dialogPad, spaceL, dialogPad).Children(func() {
-					ui.Text(c, settingsPaneName(s.pane)).FontSize(textTitle).Bold().Grow(1).Shrink(1).SingleLine()
-					if dismissButton(c, locales.CommonClose()).Clicked() {
+	a.dialogBase(&s.open, func(back, panel ui.Element) {
+		back.Background(style.RGBA(0, 0, 0, 0.4))
+		panel.Width(min(settingsW, ww-2*space2XL)).Height(min(settingsH, wh-2*space2XL)).Radius(radiusPanel).Background(style.Palette.Background).Clip().
+			Shadow(0, 10, 30, 0, style.RGBA(0, 0, 0, 0.3)).Label(locales.SettingsTitle())
+		ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			a.settingsSidebar()
+			ui.Box().Style(style.Width(1), style.Height(style.Fill), style.Background(hairline(th)))
+			ui.Column().Style(style.Grow(1), style.Shrink(1), style.MinWidth(0), style.Height(style.Fill)).Children(func() {
+				ui.Row().Style(style.Align(style.Center), style.Padding(spaceXL, dialogPad, spaceL, dialogPad)).Children(func() {
+					ui.Text(settingsPaneName(s.pane)).Style(style.FontSize(textTitle), style.FontWeight(style.Bold), style.Grow(1), style.Shrink(1), style.SingleLine(true))
+					// TODO(mygo 1.0): this handler changes s.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					dismissButton(locales.CommonClose()).OnClick(func() {
 						s.open = false
-					}
+					})
 				})
 				// The pane's name and the x stay; a pane scrolls when
 				// the window is too short for it.
-				ui.Scroll(c).Grow(1).Shrink(1).FillWidth().Children(func() {
-					ui.Column(c).Gap(spaceXL).Padding(0, dialogPad, dialogPad, dialogPad).Children(func() {
-						a.settingsPane(c)
+				ui.ScrollView().Style(style.Grow(1), style.Shrink(1), style.Width(style.Fill)).Children(func() {
+					ui.Column().Style(style.Gap(spaceXL), style.Padding(0, dialogPad, dialogPad, dialogPad)).Children(func() {
+						a.settingsPane()
 					})
 				})
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if s.err != "" {
-					ui.Text(c, s.err).FontSize(textSmall).TextColor(th.Danger).Padding(spaceM, dialogPad, spaceL, dialogPad).Selectable()
+					ui.Text(s.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger), style.Padding(spaceM, dialogPad, spaceL, dialogPad)).Selectable()
 				}
 			})
 		})
@@ -186,20 +192,22 @@ func (a *App) settingsView(c *ui.Context) {
 }
 
 // settingsSidebar is the settings' title over the names of its panes.
-func (a *App) settingsSidebar(c *ui.Context) {
+func (a *App) settingsSidebar() {
 	s := &a.settingsUI
-	th := c.Theme()
+
 	g := glyphs()
-	ui.Column(c).Width(settingsSideW).Shrink(0).FillHeight().Background(th.Text.Alpha(0.03)).Children(func() {
+	// TODO(mygo 1.0): .Background(style.Palette.Text.Alpha(0.03)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(settingsSideW), style.NoShrink(true), style.Height(style.Fill), style.Background(style.Palette.Text.Alpha(0.03))).Children(func() {
 		// In line with the items' icons, which the sidebar and each
 		// item pad.
-		ui.Text(c, locales.SettingsTitle()).Bold().TextColor(th.TextMuted).FontSize(textSmall).Padding(spaceXL, spaceXL+space2XS, spaceXS, spaceXL+space2XS)
-		ui.Sidebar(c, &s.pane, func() {
-			ui.SidebarItem(c, paneGeneral, g.gear, locales.SettingsGeneral())
-			ui.SidebarItem(c, paneGit, g.branch, locales.SettingsGit())
-			ui.SidebarItem(c, paneRepositories, g.repo, locales.SettingsRepositories())
-			ui.SidebarItem(c, paneTools, g.terminal, locales.SettingsTools())
-		}).Background(ui.RGBA(0, 0, 0, 0)).FillWidth().Grow(1).Label(locales.SettingsTitle())
+		ui.Text(locales.SettingsTitle()).Style(style.FontWeight(style.Bold), style.TextColor(style.Palette.TextMuted), style.FontSize(textSmall), style.Padding(spaceXL, spaceXL+space2XS, spaceXS, spaceXL+space2XS))
+		// TODO(mygo 1.0): ui.Sidebar takes a signal in 1.0, not a pointer: keep s.pane in a *ui.Signal and pass it
+		ui.Sidebar(&s.pane, func() {
+			ui.SidebarItem(paneGeneral, g.gear, locales.SettingsGeneral())
+			ui.SidebarItem(paneGit, g.branch, locales.SettingsGit())
+			ui.SidebarItem(paneRepositories, g.repo, locales.SettingsRepositories())
+			ui.SidebarItem(paneTools, g.terminal, locales.SettingsTools())
+		}).Style(style.Background(style.RGBA(0, 0, 0, 0)), style.Width(style.Fill), style.Grow(1)).Label(locales.SettingsTitle())
 	})
 }
 
@@ -220,15 +228,16 @@ func settingsPaneName(pane string) string {
 // are: each group a box of rows, a row's name at its start and its
 // control at its end. Every value is chosen, none typed, but git's own
 // and the email addresses.
-func (a *App) settingsPane(c *ui.Context) {
+func (a *App) settingsPane() {
 	s := &a.settingsUI
+	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch s.pane {
 	case paneGit:
-		a.settingsGit(c)
+		a.settingsGit()
 	case paneRepositories:
-		settingsGroup(c, func(row settingsRow) {
+		settingsGroup(func(row settingsRow) {
 			row(locales.SettingsFetch(), func() ui.Element {
-				return quietSelect(c, choice(c, &s.fetchMinutes, fetchChoices, func(n int) string {
+				return quietSelect(choice(&s.fetchMinutes, fetchChoices, func(n int) string {
 					switch {
 					case n == 0:
 						return locales.SettingsFetchNever()
@@ -238,63 +247,79 @@ func (a *App) settingsPane(c *ui.Context) {
 					return locales.SettingsEveryMinutes(n)
 				}))
 			})
-			row(locales.SettingsFocusRefresh(), func() ui.Element { return ui.Switch(c, &s.focusRefresh) })
+			row(locales.SettingsFocusRefresh(), func() ui.Element {
+				// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep s.focusRefresh in a *ui.Signal and pass it
+				// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+				return ui.Switch(&s.focusRefresh)
+			})
 		})
-		settingsGroup(c, func(row settingsRow) {
-			row(locales.SettingsHideDependencies(), func() ui.Element { return ui.Switch(c, &s.hideDeps) })
-			row(locales.SettingsPullRequests(), func() ui.Element { return ui.Switch(c, &s.pulls) })
+		settingsGroup(func(row settingsRow) {
+			row(locales.SettingsHideDependencies(), func() ui.Element {
+				// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep s.hideDeps in a *ui.Signal and pass it
+				// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+				return ui.Switch(&s.hideDeps)
+			})
+			row(locales.SettingsPullRequests(), func() ui.Element {
+				// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep s.pulls in a *ui.Signal and pass it
+				// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+				return ui.Switch(&s.pulls)
+			})
 		})
-		settingsGroup(c, func(row settingsRow) {
+		settingsGroup(func(row settingsRow) {
 			row(locales.SettingsRecentLimit(), func() ui.Element {
-				return quietSelect(c, choice(c, &s.recent, []int{5, 10, 20, 50, 100}, strconv.Itoa))
+				return quietSelect(choice(&s.recent, []int{5, 10, 20, 50, 100}, strconv.Itoa))
 			})
 			row(locales.SettingsSnapshotDays(), func() ui.Element {
-				return quietSelect(c, choice(c, &s.days, []int{7, 14, 30, 90, 365}, locales.SettingsDays))
+				return quietSelect(choice(&s.days, []int{7, 14, 30, 90, 365}, locales.SettingsDays))
 			})
 		})
 	case paneTools:
-		settingsGroup(c, func(row settingsRow) {
-			row(locales.SettingsEditor(), func() ui.Element { return quietSelect(c, a.toolChoice(c, tools.Editor, &s.editor)) })
-			row(locales.SettingsTerminal(), func() ui.Element { return quietSelect(c, a.toolChoice(c, tools.Terminal, &s.terminal)) })
+		settingsGroup(func(row settingsRow) {
+			row(locales.SettingsEditor(), func() ui.Element { return quietSelect(a.toolChoice(tools.Editor, &s.editor)) })
+			row(locales.SettingsTerminal(), func() ui.Element { return quietSelect(a.toolChoice(tools.Terminal, &s.terminal)) })
 		})
 		if a.Program != "" && a.Runner != nil {
-			settingsGroup(c, func(row settingsRow) {
+			settingsGroup(func(row settingsRow) {
 				row(locales.SettingsDiffTool(), func() ui.Element {
-					return ui.Switch(c, &s.difftool).Disabled(!s.difftoolRead)
+					// TODO(mygo 1.0): ui.Switch takes a signal in 1.0, not a pointer: keep s.difftool in a *ui.Signal and pass it
+					// TODO(mygo 1.0): ui.Switch takes a label in 1.0, as Checkbox does: ui.Switch(on, "Label")
+					return ui.Switch(&s.difftool).Disabled(!s.difftoolRead)
 				})
 			})
 		}
 	default:
-		settingsGroup(c, func(row settingsRow) {
+		settingsGroup(func(row settingsRow) {
 			row(locales.SettingsAppearance(), func() ui.Element {
-				return ui.Segmented(c, &s.theme, locales.SettingsThemeSystem(), locales.SettingsThemeLight(), locales.SettingsThemeDark())
+				// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep s.theme in a *ui.Signal and pass it
+				return ui.Segmented(&s.theme, locales.SettingsThemeSystem(), locales.SettingsThemeLight(), locales.SettingsThemeDark())
 			})
 			if a.SetLocale != nil {
 				row(locales.SettingsLanguage(), func() ui.Element {
 					_, names := a.languageChoices()
-					return quietSelect(c, ui.Select(c, &s.lang, names))
+					// TODO(mygo 1.0): ui.Select takes a signal in 1.0, not a pointer: keep s.lang in a *ui.Signal and pass it
+					return quietSelect(ui.Select(&s.lang, names))
 				})
 			}
 		})
-		settingsGroup(c, func(row settingsRow) {
+		settingsGroup(func(row settingsRow) {
 			row(locales.SettingsKeyboardShortcuts(), func() ui.Element {
-				b := ui.Button(c, locales.SettingsCustomize())
-				if b.Clicked() {
+				b := ui.Button(locales.SettingsCustomize())
+				b.OnClick(func() {
 					a.openKeys()
-				}
+				})
 				return b
 			})
 			if a.SettingsPath != "" {
 				row(locales.SettingsFile(), func() ui.Element {
-					b := ui.Button(c, locales.SettingsOpenFile())
-					if b.Clicked() {
+					b := ui.Button(locales.SettingsOpenFile())
+					b.OnClick(func() {
 						p, update := a.SettingsPath, a.Update
 						a.goWork(nil, func() {
 							if err := tools.OpenDefault(p); err != nil {
 								update(func() { s.err = errText(err) })
 							}
 						})
-					}
+					})
 					return b
 				})
 			}
@@ -304,21 +329,21 @@ func (a *App) settingsPane(c *ui.Context) {
 
 // settingsGit is the pane of git's own settings: who commits are by,
 // and the branch a new repository starts on.
-func (a *App) settingsGit(c *ui.Context) {
+func (a *App) settingsGit() {
 	s := &a.settingsUI
 	field := func(v *string, from write.Origin) ui.Element {
-		in := settingsField(c, v).Disabled(!s.identRead)
-		if in.Submitted() {
+		in := settingsField(v).Disabled(!s.identRead)
+		in.OnSubmit(func() {
 			a.saveIdentity()
-		}
+		})
 		return identTooltip(in, from)
 	}
-	settingsGroup(c, func(row settingsRow) {
+	settingsGroup(func(row settingsRow) {
 		if a.Runner != nil {
 			row(locales.SettingsGitName(), func() ui.Element {
 				in := field(&s.ident.Name, s.identFrom[0]).Bind(&s.nameField)
 				if s.focusName && s.identRead {
-					s.nameField.Focus(c)
+					s.nameField.Focus()
 					s.focusName = false
 				}
 				return in
@@ -326,11 +351,11 @@ func (a *App) settingsGit(c *ui.Context) {
 			row(locales.SettingsGitEmail(), func() ui.Element { return field(&s.ident.Email, s.identFrom[1]) })
 		}
 		row(locales.SettingsEmails(), func() ui.Element {
-			return settingsField(c, &s.emails).Placeholder(locales.SettingsEmailsExample())
+			return settingsField(&s.emails).Placeholder(locales.SettingsEmailsExample())
 		})
 	})
 	if a.Runner != nil {
-		settingsGroup(c, func(row settingsRow) {
+		settingsGroup(func(row settingsRow) {
 			row(locales.SettingsDefaultBranch(), func() ui.Element {
 				return field(&s.ident.DefaultBranch, s.identFrom[2]).Placeholder(locales.SettingsDefaultBranchGit())
 			})
@@ -341,21 +366,20 @@ func (a *App) settingsGit(c *ui.Context) {
 // settingsField is a text input at the end of a row of settings: the
 // window's own color in the box's wash, with a line fainter than a
 // control's, which the pointer and the focus still darken and color.
-func settingsField(c *ui.Context, v *string) ui.Element {
-	th := c.Theme()
-	return ui.TextInput(c, v).Width(settingsControlW).Background(th.Background).Border(1, th.Text.Alpha(0.12))
+func settingsField(v *string) ui.Element {
+	// TODO(mygo 1.0): .Border(style.Palette.Text.Alpha(0.12)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.TextInput(v).Style(style.Width(settingsControlW), style.Background(style.Palette.Background), style.BorderWidth(1), style.BorderColor(style.Palette.Text.Alpha(0.12)))
 }
 
 // quietSelect gives a pop-up menu the look it has at the end of a row of
 // settings: its choice and its arrow alone, with a face only under the
 // pointer, so that a pane of them is not a column of boxes. Its arrow
 // lines up with the switches of the rows around it.
-func quietSelect(c *ui.Context, sel ui.Element) ui.Element {
-	th := c.Theme()
-	clear := ui.RGBA(0, 0, 0, 0)
+func quietSelect(sel ui.Element) ui.Element {
+	clear := style.RGBA(0, 0, 0, 0)
 	sel = sel.MinWidth(0).MaxWidth(settingsControlW).Padding(spaceXS, spaceM).MarginEnd(-spaceM).Gap(spaceS).Border(1, clear).Background(clear)
 	if sel.Hovered() || sel.Pressed() {
-		sel = sel.Background(th.Text.Alpha(0.07))
+		sel = sel.Background(style.Palette.Text.Alpha(0.07))
 	}
 	return sel
 }
@@ -366,7 +390,7 @@ var fetchChoices = []int{0, 5, 10, 15, 30, 60, 120}
 
 // choice is a pop-up menu choosing *v among vs, each named by name; a
 // value set in the settings file that is not among them is offered too.
-func choice(c *ui.Context, v *int, vs []int, name func(int) string) ui.Element {
+func choice(v *int, vs []int, name func(int) string) ui.Element {
 	if !slices.Contains(vs, *v) {
 		vs = append(slices.Clone(vs), *v)
 		slices.Sort(vs)
@@ -376,7 +400,8 @@ func choice(c *ui.Context, v *int, vs []int, name func(int) string) ui.Element {
 		names[i] = name(x)
 	}
 	sel := name(*v)
-	e := ui.Select(c, &sel, names)
+	// TODO(mygo 1.0): ui.Select takes a signal in 1.0, not a pointer: keep sel in a *ui.Signal and pass it
+	e := ui.Select(&sel, names)
 	if i := slices.Index(names, sel); i >= 0 {
 		*v = vs[i]
 	}
@@ -387,7 +412,7 @@ func choice(c *ui.Context, v *int, vs []int, name func(int) string) ui.Element {
 // app's own choice, which names the one it takes, each one found, the
 // one chosen before if it is none of those, and one to choose from the
 // disk.
-func (a *App) toolChoice(c *ui.Context, kind tools.Kind, argv *[]string) ui.Element {
+func (a *App) toolChoice(kind tools.Kind, argv *[]string) ui.Element {
 	title := locales.SettingsChooseEditor()
 	if kind == tools.Terminal {
 		title = locales.SettingsChooseTerminal()
@@ -409,7 +434,8 @@ func (a *App) toolChoice(c *ui.Context, kind tools.Kind, argv *[]string) ui.Elem
 	other := locales.SettingsToolOther()
 	names = append(names, other)
 	sel := names[cur]
-	e := ui.Select(c, &sel, names)
+	// TODO(mygo 1.0): ui.Select takes a signal in 1.0, not a pointer: keep sel in a *ui.Signal and pass it
+	e := ui.Select(&sel, names)
 	switch i := slices.Index(names, sel); {
 	case sel == other:
 		a.pickTool(kind, title, argv)
@@ -723,17 +749,19 @@ type settingsRow func(label string, control func() ui.Element)
 // settingsGroup is a group of settings: fn adds its rows, with a line
 // between them. The box is a wash of the text's color, no outline, so
 // that the controls in it are the only edges.
-func settingsGroup(c *ui.Context, fn func(row settingsRow)) {
+func settingsGroup(fn func(row settingsRow)) {
+	c := ui.Current()
 	th := c.Theme()
-	ui.Column(c).FillWidth().Radius(radiusLarge).Background(th.Text.Alpha(0.04)).Children(func() {
+	// TODO(mygo 1.0): .Background(style.Palette.Text.Alpha(0.04)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Radius(radiusLarge), style.Background(style.Palette.Text.Alpha(0.04))).Children(func() {
 		first := true
 		fn(func(label string, control func() ui.Element) {
 			if !first {
-				ui.Box(c).Height(1).Background(hairline(th)).Margin(0, spaceL)
+				ui.Box().Style(style.Height(1), style.Background(hairline(th)), style.Margin(0, spaceL))
 			}
 			first = false
-			ui.Row(c).Gap(spaceL).AlignItems(ui.Center).MinHeight(barHeight).Padding(spaceS, spaceL).Children(func() {
-				name := ui.Text(c, label).Grow(1).Shrink(1)
+			ui.Row().Style(style.Gap(spaceL), style.Align(style.Center), style.MinHeight(barHeight), style.Padding(spaceS, spaceL)).Children(func() {
+				name := ui.Text(label).Style(style.Grow(1), style.Shrink(1))
 				control().LabelledBy(name)
 			})
 		})

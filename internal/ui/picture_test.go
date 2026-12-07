@@ -76,7 +76,7 @@ func (h *harness) openPictureChange(name, old, new string) {
 
 // at is the color the last frame shows at x, y of the box of the
 // element labelled name with role.
-func (h *harness) at(role ui.Role, name string, x, y float32) color.RGBA {
+func (h *harness) at(role ui.AccessRole, name string, x, y float32) color.RGBA {
 	h.t.Helper()
 	a, ok := h.tt.AccessByRole(role, name)
 	if !ok {
@@ -164,7 +164,7 @@ func TestDifferenceTooLargeAllocatesNothing(t *testing.T) {
 		var before, after runtime.MemStats
 		runtime.GC()
 		runtime.ReadMemStats(&before)
-		tt := ui.NewTester(func(c *ui.Context) { h.app.makeDifference(c, pv) }, 200, 200)
+		tt := ui.NewTester(func() { h.app.makeDifference(pv) }, 200, 200)
 		tt.Frame()
 		// The difference's answer, whatever else is posted before it.
 		for deadline := time.After(time.Minute); !pv.pics.tooLarge && pv.pics.diff == nil; {

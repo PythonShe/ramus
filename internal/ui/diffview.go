@@ -4,6 +4,7 @@ import (
 	"encoding/hex"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/cli"
@@ -54,22 +55,22 @@ func (cv *changesState) chosenFile() (changeRow, bool) {
 	return m.rows[cv.chosen], true
 }
 
-func (a *App) detail(c *ui.Context, t *tab) {
+func (a *App) detail(t *tab) {
 	cv := &t.cv
 	r, ok := cv.chosenFile()
 	if !ok {
 		t.merge.stopLoad()
 		if m := cv.model; m != nil && len(m.rows) == 0 && m.filter == "" {
-			a.cleanTree(c, t)
+			a.cleanTree(t)
 			return
 		}
-		emptyPane(c)
+		emptyPane()
 		return
 	}
 	m := cv.model
 	i := int(r.idx)
 	if r.sec == secConflicts {
-		a.mergeEditor(c, t, string(m.st.Path(i)))
+		a.mergeEditor(t, string(m.st.Path(i)))
 		return
 	}
 	// The conflicted file left for another: its read stops.
@@ -78,7 +79,7 @@ func (a *App) detail(c *ui.Context, t *tab) {
 	if strings.HasSuffix(p, "/") {
 		// git diffs no folder: a patch of it would say there is no
 		// difference. Its files are listed under it instead.
-		a.folderPane(c, t, m, r)
+		a.folderPane(t, m, r)
 		return
 	}
 	key := diffKey{path: p, src: diff.Unstaged, st: m.st, ws: diff.Whitespace(a.diffOpts().ws)}
@@ -97,19 +98,19 @@ func (a *App) detail(c *ui.Context, t *tab) {
 	}
 	d := &cv.diff
 	a.readPatch(t, key, sides)
-	ui.Column(c).Fill().Children(func() {
-		a.diffHeader(c, t, m, r)
-		a.pagerNotice(c, &d.pager, d.res, d.loading, locales.PatchShownInPartNoStaging(sizeText(d.pager.max())), d.load)
-		a.whitespaceNotice(c, d)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		a.diffHeader(t, m, r)
+		a.pagerNotice(&d.pager, d.res, d.loading, locales.PatchShownInPartNoStaging(sizeText(d.pager.max())), d.load)
+		a.whitespaceNotice(d)
 		res := d.res
 		if d.loading && res.Parsed == nil {
 			res = session.PatchResult{}
 		}
 		var actions func(c *ui.Context, change int)
 		if d.partialOK() {
-			actions = func(c *ui.Context, change int) { a.changeActions(c, t, r, change) }
+			actions = func(change int) { a.changeActions(t, r, change) }
 		}
-		a.patchBody(c, t, &d.pv, res, actions)
+		a.patchBody(t, &d.pv, res, actions)
 	})
 }
 
@@ -198,25 +199,26 @@ func patchSides(st *status.Status, i int, src diff.Source) session.Sides {
 }
 
 // changeActions are the buttons on a change of the patch shown.
-func (a *App) changeActions(c *ui.Context, t *tab, r changeRow, change int) {
+func (a *App) changeActions(t *tab, r changeRow, change int) {
 	d := &t.cv.diff
 	if !d.partialOK() {
 		return
 	}
 	ro := t.s.Queue == nil
 	lines := d.pv.changeLines(change)
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if r.sec == secStaged {
-		if ui.Button(c, locales.DiffUnstage()).Disabled(ro).Clicked() {
+		ui.Button(locales.DiffUnstage()).Disabled(ro).OnClick(func() {
 			a.applyLines(t, lines, true, true)
-		}
+		})
 		return
 	}
-	if ui.Button(c, locales.DiffDiscardChange()).Disabled(ro).Clicked() {
+	ui.Button(locales.DiffDiscardChange()).Disabled(ro).OnClick(func() {
 		a.askDiscardLines(t, lines)
-	}
-	if ui.Button(c, locales.DiffStage()).Disabled(ro).Clicked() {
+	})
+	ui.Button(locales.DiffStage()).Disabled(ro).OnClick(func() {
 		a.applyLines(t, lines, true, false)
-	}
+	})
 }
 
 // partialOK reports whether lines of this patch can be staged, unstaged
@@ -245,11 +247,10 @@ func linesOK(res session.PatchResult, reverse bool) bool {
 	return res.Parsed.Partial(0, reverse) == nil
 }
 
-func (a *App) diffHeader(c *ui.Context, t *tab, m *changeModel, r changeRow) {
-	th := c.Theme()
+func (a *App) diffHeader(t *tab, m *changeModel, r changeRow) {
 	d := &t.cv.diff
 	ro := t.s.Queue == nil
-	ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
+	ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
 		shown, _ := showPath(m.path(r))
 		if d.key.orig != "" {
 			// A rename names where the file came from, which a patch of no
@@ -257,66 +258,72 @@ func (a *App) diffHeader(c *ui.Context, t *tab, m *changeModel, r changeRow) {
 			from, _ := showPath(d.key.orig)
 			shown = locales.DiffRenamedPath(from, shown)
 		}
-		pathLabel(c, shown).Bold().Grow(1)
-		ui.Text(c, t.cv.rowWords(m, r)).FontSize(textSmall).TextColor(th.TextMuted)
-		fileLines(c, t.cv.rowLines(m, r))
+		pathLabel(shown).Style(style.FontWeight(style.Bold), style.Grow(1))
+		ui.Text(t.cv.rowWords(m, r)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+		fileLines(t.cv.rowLines(m, r))
 		picked, n := d.pv.selectedLines()
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if !d.partialOK() || n == 0 {
 			// The file's own actions, which lines picked take the place of.
-			if r.sec != secStaged && ui.Button(c, locales.DiffDiscardChange()).Label(locales.ChangesDiscardFiles(1)).Disabled(ro).Clicked() {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			if r.sec != secStaged && ui.Button(locales.DiffDiscardChange()).Label(locales.ChangesDiscardFiles(1)).Disabled(ro).Clicked() {
 				a.discardRows(t, m, r.sec, []changeRow{r})
 			}
 			label := locales.ChangesStageFiles(1)
 			if r.sec == secStaged {
 				label = locales.ChangesUnstageFiles(1)
 			}
-			if ui.Button(c, label).Disabled(ro).Clicked() {
+			ui.Button(label).Disabled(ro).OnClick(func() {
 				a.toggleStage(t, m, []changeRow{r})
-			}
+			})
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if d.partialOK() && n > 0 {
 			if r.sec == secStaged {
-				if linesOK(d.res, true) && ui.Button(c, locales.DiffUnstageLines(n)).Disabled(ro).Clicked() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				if linesOK(d.res, true) && ui.Button(locales.DiffUnstageLines(n)).Disabled(ro).Clicked() {
 					a.applyLines(t, picked, true, true)
 				}
 			} else {
-				if linesOK(d.res, true) && ui.Button(c, locales.DiffDiscardLines(n)).Disabled(ro).Clicked() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				if linesOK(d.res, true) && ui.Button(locales.DiffDiscardLines(n)).Disabled(ro).Clicked() {
 					a.askDiscardLines(t, picked)
 				}
-				if linesOK(d.res, false) && ui.Button(c, locales.DiffStageLines(n)).Disabled(ro).Clicked() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				if linesOK(d.res, false) && ui.Button(locales.DiffStageLines(n)).Disabled(ro).Clicked() {
 					a.applyLines(t, picked, true, false)
 				}
 			}
 		}
 	})
-	a.patchBar(c, false, a.showsText(d.res, &d.pv), func() {
-		if ui.Button(c, locales.ActionsOpenInEditor()).Disabled(!a.canOpenInEditor(t)).Clicked() {
+	a.patchBar(false, a.showsText(d.res, &d.pv), func() {
+		ui.Button(locales.ActionsOpenInEditor()).Disabled(!a.canOpenInEditor(t)).OnClick(func() {
 			a.openInEditor(t, d.key.path)
-		}
-		if ui.Button(c, locales.DiffOpenInTool()).Disabled(ro || d.key.src == diff.Untracked).Clicked() {
+		})
+		ui.Button(locales.DiffOpenInTool()).Disabled(ro || d.key.src == diff.Untracked).OnClick(func() {
 			old, new := locales.CompareSideIndex(), locales.CompareSideWorkTree()
 			if d.key.src == diff.Staged {
 				old, new = locales.CompareSideHead(), locales.CompareSideIndex()
 			}
 			t.s.OpenDiffTool(session.DiffToolRequest{Paths: d.key.paths(), Cached: d.key.src == diff.Staged, Own: a.ownDiffTool(old, new)}, a.toolDone)
-		}
+		})
 	})
 }
 
 // whitespaceNotice says why lines cannot be staged while white space is
 // ignored, which the viewer otherwise drops without a word, and offers to
 // show it all.
-func (a *App) whitespaceNotice(c *ui.Context, d *diffState) {
+func (a *App) whitespaceNotice(d *diffState) {
 	all := d.key
 	all.ws = diff.AllWhitespace
 	if d.key.ws == diff.AllWhitespace || !partialOK(d.res, all) {
 		return
 	}
-	ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, locales.DiffWhitespaceNoStaging()).FontSize(textSmall).TextColor(c.Theme().TextMuted).Grow(1)
-		if ui.Button(c, locales.DiffAllWhiteSpace()).Clicked() {
+	ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+		ui.Text(locales.DiffWhitespaceNoStaging()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Grow(1))
+		ui.Button(locales.DiffAllWhiteSpace()).OnClick(func() {
 			a.diffOpts().ws = int(diff.AllWhitespace)
-		}
+		})
 	})
 }
 
@@ -363,8 +370,7 @@ func (a *App) openInEditor(t *tab, rel string) {
 // cleanTree fills the patch's pane when nothing is changed with what
 // there is to do next: send or take the commits the branch is ahead or
 // behind by, or open the repository.
-func (a *App) cleanTree(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) cleanTree(t *tab) {
 	ro := t.s.Queue == nil
 	head := t.s.State.Head
 	// As the sync button read it, for the branch checked out.
@@ -373,29 +379,33 @@ func (a *App) cleanTree(c *ui.Context, t *tab) {
 		tr = t.sync.track
 	}
 	w := t.s.Where()
-	ui.Column(c).Fill().Center().Gap(spaceL).Children(func() {
-		ui.Text(c, locales.ChangesNoLocal()).TextColor(th.TextMuted)
-		ui.Row(c).Gap(spaceM).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Gap(spaceL)).Children(func() {
+		ui.Text(locales.ChangesNoLocal()).Style(style.TextColor(style.Palette.TextMuted))
+		ui.Row().Style(style.Gap(spaceM)).Children(func() {
 			if tr.Upstream != "" && !tr.Gone && !head.Detached {
 				upstream := redact.Control(strings.TrimPrefix(tr.Upstream, "refs/remotes/"))
-				if tr.Behind > 0 && nameButton(c, locales.SyncPullLabel(tr.Behind, upstream)).Disabled(ro || t.s.Fetching()).Clicked() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				if tr.Behind > 0 && nameButton(locales.SyncPullLabel(tr.Behind, upstream)).Disabled(ro || t.s.Fetching()).Clicked() {
 					a.syncPull(t, "")
 				}
-				if pushTo, ahead := pushTarget(tr); ahead > 0 && nameButton(c, locales.SyncPushLabel(ahead, pushTo)).Disabled(ro || t.s.Fetching()).Clicked() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				if pushTo, ahead := pushTarget(tr); ahead > 0 && nameButton(locales.SyncPushLabel(ahead, pushTo)).Disabled(ro || t.s.Fetching()).Clicked() {
 					a.submit(t, write.Push(w, write.PushOptions{Branch: head.Target}), nil)
 				}
 			}
 			dir, update := t.s.Path, a.Update
-			if ed, ok := a.editor(t); ok && ui.Button(c, locales.ActionsOpenInEditor()).Clicked() {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if ed, ok := a.editor(t); ok && ui.Button(locales.ActionsOpenInEditor()).Clicked() {
 				a.goWork(t, func() {
 					if err := ed.Open(dir, 0); err != nil {
 						update(func() { a.tell(t, errText(err)) })
 					}
 				})
 			}
-			if ui.Button(c, locales.ActionsReveal()).Clicked() {
+			ui.Button(locales.ActionsReveal()).OnClick(func() {
 				a.goOpen(t, tools.Reveal, dir)
-			}
+			})
 		})
 	})
 }

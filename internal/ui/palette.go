@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -362,7 +363,8 @@ const (
 )
 
 // paletteView is the command palette: Cmd+Shift+P or Cmd+K, type, Enter.
-func (a *App) paletteView(c *ui.Context) {
+func (a *App) paletteView() {
+	c := ui.Current()
 	p := &a.palette
 	if !p.open {
 		return
@@ -382,11 +384,13 @@ func (a *App) paletteView(c *ui.Context) {
 	}
 	var run func()
 	th := c.Theme()
+	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
 	_, wh := c.Size()
-	a.dialogBase(c, &p.open, func(back, panel ui.Element) {
-		back.Background(ui.RGBA(0, 0, 0, 0.4))
-		panel.Radius(radiusPanel).Background(th.Background).Shadow(0, 10, 30, 0, ui.RGBA(0, 0, 0, 0.3))
-		cb := ui.ComboboxBase(c, &p.query)
+	a.dialogBase(&p.open, func(back, panel ui.Element) {
+		back.Background(style.RGBA(0, 0, 0, 0.4))
+		panel.Radius(radiusPanel).Background(style.Palette.Background).Shadow(0, 10, 30, 0, style.RGBA(0, 0, 0, 0.3))
+		// TODO(mygo 1.0): ui.ComboboxBase takes a signal in 1.0, not a pointer: keep p.query in a *ui.Signal and pass it
+		cb := ui.ComboboxBase(&p.query)
 		// The field is the whole dialog, border and all, so that the
 		// commands open under all of it, edge to edge.
 		cb.Input.AutoFocus().Placeholder(locales.PalettePlaceholder()).Label(locales.PaletteLabel()).Width(paletteW).
@@ -394,33 +398,39 @@ func (a *App) paletteView(c *ui.Context) {
 		cb.Popup(func(list ui.Element) {
 			// ComboboxBase gives its popup no look: without one the
 			// commands are drawn over the window as they are.
-			list.Margin(spaceS, 0, 0, 0).Width(paletteW).Radius(radiusPanel).Background(th.Background).Border(1, hairline(th)).Clip().
-				Shadow(0, 10, 30, 0, ui.RGBA(0, 0, 0, 0.3))
+			list.Margin(spaceS, 0, 0, 0).Width(paletteW).Radius(radiusPanel).Background(style.Palette.Background).Border(1, hairline(th)).Clip().
+				Shadow(0, 10, 30, 0, style.RGBA(0, 0, 0, 0.3))
 			// The dialog is in the middle of the window: the commands
 			// have the half under it.
-			ui.Scroll(c).MaxHeight(max(min(paletteListH, wh/2-paletteListClear), paletteListMin)).Padding(spaceXS).Children(func() {
+			// TODO(mygo 1.0): .MaxHeight(max(min(paletteListH, wh/2-paletteListClear), paletteListMin)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.ScrollView().Style(style.MaxHeight(max(min(paletteListH, wh/2-paletteListClear), paletteListMin)), style.Padding(spaceXS)).Children(func() {
 				km := a.keys()
+				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for i, cmd := range cmds {
 					if cmd.hidden {
 						continue
 					}
 					// Its text under the field's, its corners following
 					// the list's.
+					// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+					// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+					// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
 					item := cb.Item(values[i]).Padding(spaceS, palettePadX-spaceXS).Gap(spaceXL).Radius(radiusPanel - spaceXS - 1)
-					keys := th.TextMuted
+					keys := style.Palette.TextMuted
 					if item.Highlighted() {
-						item.Background(th.Accent).TextColor(th.AccentText)
-						keys = th.AccentText.Alpha(0.8)
+						item.Background(style.Palette.Accent).TextColor(style.Palette.AccentText)
+						keys = style.Palette.AccentText.Alpha(0.8)
 					}
 					item.Children(func() {
-						ui.Text(c, cmd.label).SingleLine().Grow(1).Shrink(1).MinWidth(0)
+						ui.Text(cmd.label).Style(style.SingleLine(true), style.Grow(1), style.Shrink(1), style.MinWidth(0))
 						if ks := km.byID[cmd.id]; cmd.id != "" && len(ks) > 0 {
-							ui.Text(c, ks[0].label()).FontSize(textSmall).TextColor(keys)
+							ui.Text(ks[0].label()).Style(style.FontSize(textSmall), style.TextColor(keys))
 						}
 					})
 				}
 			})
 		})
+		// TODO(mygo 1.0): .Chosen is not in 1.0: see docs/ui/migration.md
 		if value, ok := cb.Chosen(); ok {
 			for i, cmd := range cmds {
 				if values[i] == value && !cmd.hidden {

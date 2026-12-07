@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/conflict"
@@ -17,6 +18,7 @@ import (
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // mergeState is the merge editor of a tab: one conflicted file, and how
 // each of its conflicts is resolved so far.
 type mergeState struct {
@@ -297,20 +299,20 @@ func (a *App) showConflicts(ms *mergeState) {
 
 // mergeEditor resolves a conflicted file: each conflict by a side, both,
 // the base or text of the user's own, or a binary file by a side.
-func (a *App) mergeEditor(c *ui.Context, t *tab, path string) {
-	th := c.Theme()
+func (a *App) mergeEditor(t *tab, path string) {
 	ms := &t.merge
 	a.loadMerge(t, path)
 	cf := ms.cf
 	ro := t.s.Queue == nil
 	w := t.s.Where()
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
 			shown, _ := showPath(path)
-			pathLabel(c, shown).Bold().Grow(1)
+			pathLabel(shown).Style(style.FontWeight(style.Bold), style.Grow(1))
 			if cf.Path != path || ms.loading && cf.Segments == nil {
 				return
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if n := len(ms.choices); n > 0 {
 				done := 0
 				for _, ch := range ms.choices {
@@ -318,43 +320,45 @@ func (a *App) mergeEditor(c *ui.Context, t *tab, path string) {
 						done++
 					}
 				}
-				ui.Text(c, locales.MergeResolvedCount(done, n)).FontSize(textSmall).TextColor(th.TextMuted)
-				if ui.Button(c, locales.MergeAllOurs()).Clicked() {
+				ui.Text(locales.MergeResolvedCount(done, n)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+				ui.Button(locales.MergeAllOurs()).OnClick(func() {
 					fill(ms.choices, conflict.Ours)
-				}
-				if ui.Button(c, locales.MergeAllTheirs()).Clicked() {
+				})
+				ui.Button(locales.MergeAllTheirs()).OnClick(func() {
 					fill(ms.choices, conflict.Theirs)
-				}
-				if ui.PrimaryButton(c, locales.MergeSaveAndMarkResolved()).Disabled(ro || done < n).Clicked() {
+				})
+				ui.PrimaryButton(locales.MergeSaveAndMarkResolved()).Disabled(ro || done < n).OnClick(func() {
 					a.saveMerge(t)
-				}
+				})
 			}
 		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if ms.err != "" {
-			ui.Text(c, ms.err).FontSize(textSmall).TextColor(th.Danger).Padding(0, insetX).Selectable()
+			ui.Text(ms.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger), style.Padding(0, insetX)).Selectable()
 		}
+		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
 		case cf.Path != path:
-			loading(c, "")
+			loading("")
 			return
 		case cf.Err != nil:
 			// Before the sides: a file that failed to load has none.
-			errorMessage(c, errText(cf.Err))
+			errorMessage(errText(cf.Err))
 			return
 		case !cf.Staged:
 			// Resolved outside the app since the status was read, which
 			// a new status read soon says.
-			loading(c, "")
+			loading("")
 			return
 		case !cf.Ours || !cf.Theirs || cf.Binary || cf.Whole:
-			a.sidesOnly(c, t, cf)
+			a.sidesOnly(t, cf)
 			return
 		case len(ms.choices) == 0:
-			ui.Column(c).Fill().Center().Gap(spaceL).Children(func() {
-				ui.Text(c, locales.MergeNoMarkersLeft()).TextColor(th.TextMuted)
-				if ui.Button(c, locales.MergeMarkResolved()).Disabled(ro).Clicked() {
+			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Gap(spaceL)).Children(func() {
+				ui.Text(locales.MergeNoMarkersLeft()).Style(style.TextColor(style.Palette.TextMuted))
+				ui.Button(locales.MergeMarkResolved()).Disabled(ro).OnClick(func() {
 					a.submit(t, write.Stage(w, []string{path}), nil)
-				}
+				})
 			})
 			return
 		}
@@ -363,20 +367,20 @@ func (a *App) mergeEditor(c *ui.Context, t *tab, path string) {
 		if head := t.s.State.Head; !head.Detached && strings.HasPrefix(head.Target, "refs/heads/") {
 			ours = strings.TrimPrefix(head.Target, "refs/heads/")
 		}
-		a.conflictListAs(c, ms, ours)
+		a.conflictListAs(ms, ours)
 	})
 }
 
 // conflictList is the segments of a conflicted file: the text the sides
 // agree on, shortened, and each conflict with its choices.
-func (a *App) conflictList(c *ui.Context, ms *mergeState) { a.conflictListAs(c, ms, "") }
+func (a *App) conflictList(ms *mergeState) { a.conflictListAs(ms, "") }
 
 // conflictListAs is conflictList with head naming the branch checked
 // out, for our side's label HEAD; "" for none.
-func (a *App) conflictListAs(c *ui.Context, ms *mergeState, head string) {
+func (a *App) conflictListAs(ms *mergeState, head string) {
 	segs := ms.cf.Segments
 	if ms.shown == nil {
-		loading(c, "")
+		loading("")
 		return
 	}
 	ms.list.Label = func(i int) string {
@@ -385,24 +389,24 @@ func (a *App) conflictListAs(c *ui.Context, ms *mergeState, head string) {
 		}
 		return locales.MergeUnchangedText()
 	}
-	ui.List(c, &ms.list, len(segs), func(i int) {
+	// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+	ui.List(&ms.list, len(segs), func(i int) {
 		s := segs[i]
 		if s.Conflict == nil {
-			unchanged(c, ms, i, s.Text)
+			unchanged(ms, i, s.Text)
 			return
 		}
-		a.conflictBlock(c, ms, ms.index[i], s.Conflict, ms.shown[i], head)
-	}).Label(locales.MergeConflictsLabel()).Grow(1)
+		a.conflictBlock(ms, ms.index[i], s.Conflict, ms.shown[i], head)
+	}).Label(locales.MergeConflictsLabel()).Style(style.Grow(1))
 }
 
 // unchanged shows segment i, a run of text the sides agree on: whole, or
 // by its first and last lines with what it leaves out between, which a
 // click shows.
-func unchanged(c *ui.Context, ms *mergeState, i int, text []byte) {
-	th := c.Theme()
+func unchanged(ms *mergeState, i int, text []byte) {
 	sh := ms.shown[i]
 	mono := func(s string) ui.Element {
-		return ui.Text(c, s).Font("monospace").FontSize(textSmall).TextColor(th.TextMuted).FillWidth()
+		return ui.Text(s).Style(style.Font("monospace"), style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Width(style.Fill))
 	}
 	whole, opened := ms.opened[i]
 	if sh.hidden == 0 || opened {
@@ -412,14 +416,15 @@ func unchanged(c *ui.Context, ms *mergeState, i int, text []byte) {
 		mono(whole).Padding(rowPadY, insetX)
 		return
 	}
-	ui.Column(c).Padding(rowPadY, insetX).FillWidth().Children(func() {
+	ui.Column().Style(style.Padding(rowPadY, insetX), style.Width(style.Fill)).Children(func() {
 		mono(sh.text)
-		if clickable(mono(locales.MergeUnchangedLines(sh.hidden))).Clicked() {
+		// TODO(mygo 1.0): this handler changes ms.opened, ms.opened[i], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		clickable(mono(locales.MergeUnchangedLines(sh.hidden))).OnClick(func() {
 			if ms.opened == nil {
 				ms.opened = map[int]string{}
 			}
 			ms.opened[i] = openedText(text)
-		}
+		})
 		mono(sh.tail)
 	})
 }
@@ -444,20 +449,20 @@ func fill(cs []conflict.Choice, ch conflict.Choice) {
 	}
 }
 
-func (a *App) conflictBlock(c *ui.Context, ms *mergeState, k int, cc *conflict.Conflict, shown shownSegment, head string) {
-	th := c.Theme()
-	ui.Column(c).Padding(spaceM, insetX).Gap(spaceM).FillWidth().Background(th.Surface).Children(func() {
-		ui.Text(c, locales.MergeConflictNumber(k+1)).Bold()
-		ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Children(func() {
+func (a *App) conflictBlock(ms *mergeState, k int, cc *conflict.Conflict, shown shownSegment, head string) {
+	ui.Column().Style(style.Padding(spaceM, insetX), style.Gap(spaceM), style.Width(style.Fill), style.Background(style.Palette.Surface)).Children(func() {
+		ui.Text(locales.MergeConflictNumber(k + 1)).Style(style.FontWeight(style.Bold))
+		ui.Row().Style(style.Gap(spaceS), style.Align(style.Center)).Children(func() {
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, mc := range mergeChoices {
 				if mc.choice == conflict.Base && !cc.HasBase {
 					continue
 				}
 				var b ui.Element
 				if ms.choices[k] == mc.choice {
-					b = ui.PrimaryButton(c, mc.label())
+					b = ui.PrimaryButton(mc.label())
 				} else {
-					b = ui.Button(c, mc.label())
+					b = ui.Button(mc.label())
 				}
 				if mc.choice == conflict.Custom && shown.lines > maxEditLines {
 					b.Disabled(true).Tooltip(locales.MergeEditTooLong(maxEditLines))
@@ -471,11 +476,12 @@ func (a *App) conflictBlock(c *ui.Context, ms *mergeState, k int, cc *conflict.C
 			}
 		})
 		side := func(title string, text string) {
-			ui.Column(c).Grow(1).Basis(0).Gap(spaceXS).Children(func() {
-				ui.Text(c, title).FontSize(textSmall).TextColor(th.TextMuted).SingleLine()
-				ui.Text(c, text).Font("monospace").FontSize(textSmall).Selectable()
+			ui.Column().Style(style.Grow(1), style.Basis(0), style.Gap(spaceXS)).Children(func() {
+				ui.Text(title).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+				ui.Text(text).Style(style.Font("monospace"), style.FontSize(textSmall)).Selectable()
 			})
 		}
+		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch ms.choices[k] {
 		case conflict.Unresolved:
 			ours := cc.OursLabel
@@ -483,7 +489,7 @@ func (a *App) conflictBlock(c *ui.Context, ms *mergeState, k int, cc *conflict.C
 				ours = head
 			}
 			// From the top: a side of fewer lines starts level with the others.
-			ui.Row(c).Gap(spaceM).FillWidth().AlignItems(ui.Start).Children(func() {
+			ui.Row().Style(style.Gap(spaceM), style.Width(style.Fill), style.Align(style.Start)).Children(func() {
 				side(locales.MergeOursSide(redact.Control(ours)), shown.sides[0])
 				if cc.HasBase {
 					side(locales.MergeBaseSide(redact.Control(cc.BaseLabel)), shown.sides[1])
@@ -491,7 +497,8 @@ func (a *App) conflictBlock(c *ui.Context, ms *mergeState, k int, cc *conflict.C
 				side(locales.MergeTheirsSide(redact.Control(cc.TheirsLabel)), shown.sides[2])
 			})
 		case conflict.Custom:
-			ui.TextArea(c, &ms.custom[k]).Font("monospace").FontSize(textSmall).Label(locales.MergeResultOfConflict(k+1)).Lines(3, 20)
+			// TODO(mygo 1.0): ui.TextArea takes a signal in 1.0, not a pointer: keep ms.custom[k] in a *ui.Signal and pass it
+			ui.TextArea(&ms.custom[k]).Lines(3, 20).Style(style.Font("monospace"), style.FontSize(textSmall)).Label(locales.MergeResultOfConflict(k + 1))
 		default:
 			// Once chosen, the sides give way to what the choice keeps;
 			// the buttons above still change it.
@@ -565,12 +572,11 @@ func (a *App) saveMerge(t *tab) {
 
 // sidesOnly resolves a file that cannot be merged line by line: binary,
 // or deleted on one side.
-func (a *App) sidesOnly(c *ui.Context, t *tab, cf session.ConflictFile) {
-	th := c.Theme()
+func (a *App) sidesOnly(t *tab, cf session.ConflictFile) {
 	ro := t.s.Queue == nil
 	w := t.s.Where()
 	paths := []string{cf.Path}
-	ui.Column(c).Fill().Center().Gap(spaceL).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Gap(spaceL)).Children(func() {
 		var what string
 		switch {
 		case !cf.Ours:
@@ -582,8 +588,8 @@ func (a *App) sidesOnly(c *ui.Context, t *tab, cf session.ConflictFile) {
 		default:
 			what = locales.MergeBinaryBothSides()
 		}
-		ui.Text(c, what).TextColor(th.TextMuted)
-		ui.Row(c).Gap(spaceM).Children(func() {
+		ui.Text(what).Style(style.TextColor(style.Palette.TextMuted))
+		ui.Row().Style(style.Gap(spaceM)).Children(func() {
 			for _, s := range []struct {
 				label  func() string
 				side   write.Side
@@ -593,7 +599,7 @@ func (a *App) sidesOnly(c *ui.Context, t *tab, cf session.ConflictFile) {
 				if !s.exists {
 					label = locales.MergeDeleteIt()
 				}
-				if ui.Button(c, label).Disabled(ro).Clicked() {
+				ui.Button(label).Disabled(ro).OnClick(func() {
 					t.cv.keepChosen()
 					if s.exists {
 						op, err := write.TakeSide(w, paths, s.side)
@@ -602,7 +608,7 @@ func (a *App) sidesOnly(c *ui.Context, t *tab, cf session.ConflictFile) {
 						op, err := write.RemoveConflicted(w, paths)
 						a.submit(t, op, err)
 					}
-				}
+				})
 			}
 		})
 	})
@@ -633,7 +639,7 @@ func (a *App) takeBoth(t *tab, path string) {
 
 // operationBar shows an operation that stopped part way, and what can be
 // done about it.
-func (a *App) operationBar(c *ui.Context, t *tab) {
+func (a *App) operationBar(t *tab) {
 	t.seq.settle(t)
 	if st := t.s.State.Status; st != nil && st.Unmerged() == 0 && t.merge.path != "" && t.cv.model != nil && t.cv.model.st == st {
 		// Nothing left to resolve, as the list, built off the main thread,
@@ -647,7 +653,7 @@ func (a *App) operationBar(c *ui.Context, t *tab) {
 	default:
 		return
 	}
-	th := c.Theme()
+
 	ro := t.s.Queue == nil
 	conflicts := 0
 	if st := t.s.State.Status; st != nil {
@@ -661,23 +667,26 @@ func (a *App) operationBar(c *ui.Context, t *tab) {
 		opKey = "cherryPick"
 	}
 	ro = ro || t.seq.busy()
-	ui.Row(c).Padding(barPadY, insetX).Gap(spaceM).AlignItems(ui.Center).Background(th.Surface).Children(func() {
+	ui.Row().Style(style.Padding(barPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
 		what := locales.MergeStopped(opKey)
 		if conflicts > 0 {
 			what = locales.MergeStoppedConflicts(opKey, conflicts)
 		}
-		ui.Text(c, what).Bold().SingleLine().Grow(1)
-		if ui.Button(c, locales.MergeContinue()).Disabled(ro || conflicts > 0).Clicked() {
+		ui.Text(what).Style(style.FontWeight(style.Bold), style.SingleLine(true), style.Grow(1))
+		ui.Button(locales.MergeContinue()).Disabled(ro || conflicts > 0).OnClick(func() {
 			o, err := write.Sequence(w, name, write.Continue)
 			a.submitSequence(t, o, err, false)
-		}
+		})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if op != repo.Merge {
-			if ui.Button(c, locales.MergeSkip()).Disabled(ro).Clicked() {
+			ui.Button(locales.MergeSkip()).Disabled(ro).OnClick(func() {
 				o, err := write.Sequence(w, name, write.Skip)
 				a.submitSequence(t, o, err, false)
-			}
+			})
 		}
-		if ui.Button(c, locales.MergeAbortEllipsis()).Disabled(ro).Clicked() {
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if ui.Button(locales.MergeAbortEllipsis()).Disabled(ro).Clicked() {
 			o, err := write.Sequence(w, name, write.Abort)
 			if err != nil {
 				a.notice = errText(err)
@@ -754,6 +763,7 @@ func (a *App) submitSequence(t *tab, op write.Op, err error, abort bool) {
 	t.seq = seqState{entry: lastEntry(t), op: t.s.State.Operation, abort: abort}
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // mergeDialog asks how to merge a branch, after showing what it would
 // do.
 type mergeDialog struct {
@@ -789,7 +799,8 @@ var mergeModeNames = []func() string{locales.MergeModeFastForward, locales.Merge
 // scrolls.
 const mergeFileRows = 10
 
-func (a *App) mergeDialogView(c *ui.Context) {
+func (a *App) mergeDialogView() {
+	c := ui.Current()
 	d := &a.mergeUI
 	if !d.open || d.t == nil {
 		return
@@ -801,29 +812,31 @@ func (a *App) mergeDialogView(c *ui.Context) {
 	if !head.Detached {
 		into = strings.TrimPrefix(head.Target, "refs/heads/")
 	}
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogMedium).Children(func() {
-			ui.Text(c, locales.MergeDialogTitle(redact.Control(strings.TrimPrefix(d.what, "refs/heads/")), redact.Control(into))).Bold()
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				name := ui.Text(c, locales.MergeMode())
-				choice(c, &d.mode, []int{0, 1, 2, 3}, func(i int) string { return mergeModeNames[i]() }).LabelledBy(name)
+	a.modal(&d.open, func() {
+		dialogBox().Style(style.Width(dialogMedium)).Children(func() {
+			ui.Text(locales.MergeDialogTitle(redact.Control(strings.TrimPrefix(d.what, "refs/heads/")), redact.Control(into))).Style(style.FontWeight(style.Bold))
+			ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+				name := ui.Text(locales.MergeMode())
+				choice(&d.mode, []int{0, 1, 2, 3}, func(i int) string { return mergeModeNames[i]() }).LabelledBy(name)
 			})
 			p := d.preview
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch {
 			case d.err != "":
-				ui.Text(c, d.err).TextColor(th.Danger).Selectable()
+				ui.Text(d.err).Style(style.TextColor(style.Palette.Danger)).Selectable()
 			case p == nil:
-				ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-					ui.Spinner(c).Label(locales.MergeWorkingOut())
-					ui.Text(c, locales.MergeWorkingOut()).TextColor(th.TextMuted)
+				ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+					ui.Spinner().Label(locales.MergeWorkingOut())
+					ui.Text(locales.MergeWorkingOut()).Style(style.TextColor(style.Palette.TextMuted))
 				})
 			case p.UpToDate:
-				ui.Text(c, locales.MergeUpToDate()).TextColor(th.TextMuted)
+				ui.Text(locales.MergeUpToDate()).Style(style.TextColor(style.Palette.TextMuted))
 			case len(p.Conflicts) == 0:
-				ui.Text(c, locales.MergeCleanly(len(p.BothChanged))).TextColor(th.TextMuted)
+				ui.Text(locales.MergeCleanly(len(p.BothChanged))).Style(style.TextColor(style.Palette.TextMuted))
 			default:
-				ui.Text(c, locales.MergeWillConflict(len(p.Conflicts))).TextColor(th.Warning)
+				ui.Text(locales.MergeWillConflict(len(p.Conflicts))).Style(style.TextColor(style.Palette.Warning))
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if p != nil && len(p.BothChanged) > 0 {
 				conflicts := map[string]bool{}
 				for _, f := range p.Conflicts {
@@ -831,29 +844,32 @@ func (a *App) mergeDialogView(c *ui.Context) {
 				}
 				files := p.BothChanged
 				d.list.Label = func(i int) string { return files[i] }
-				ui.List(c, &d.list, len(files), func(i int) {
-					ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).FillWidth().Children(func() {
-						fileIcon(c, files[i], plainInk(th))
+				// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+				// TODO(mygo 1.0): .Height(float32(min(len(files), mergeFileRows) * rowHeight)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.List(&d.list, len(files), func(i int) {
+					ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceM), style.Width(style.Fill)).Children(func() {
+						fileIcon(files[i], plainInk(th))
 						shown, _ := showPath(files[i])
-						pathLabel(c, shown).Font("monospace").FontSize(textSmall).Grow(1)
+						pathLabel(shown).Style(style.Font("monospace"), style.FontSize(textSmall), style.Grow(1))
 						if conflicts[files[i]] {
-							ui.Text(c, locales.MergeFileConflicts()).FontSize(textSmall).TextColor(th.Warning)
+							ui.Text(locales.MergeFileConflicts()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning))
 						} else {
-							ui.Text(c, locales.MergeFileMerges()).FontSize(textSmall).TextColor(th.TextMuted)
+							ui.Text(locales.MergeFileMerges()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 						}
 					})
-				}).Label(locales.MergeFilesLabel()).FillWidth().Height(float32(min(len(files), mergeFileRows) * rowHeight))
+				}).Label(locales.MergeFilesLabel()).Style(style.Width(style.Fill), style.Height(float32(min(len(files), mergeFileRows)*rowHeight)))
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					d.open = false
-				}
-				if ui.PrimaryButton(c, locales.MergeMerge()).Disabled(t.s.Queue == nil || p != nil && p.UpToDate).Clicked() {
+				})
+				ui.PrimaryButton(locales.MergeMerge()).Disabled(t.s.Queue == nil || p != nil && p.UpToDate).OnClick(func() {
 					op, err := write.Merge(t.s.Where(), d.what, mergeModes[d.mode], t.s.Seen())
 					a.submit(t, op, err)
 					d.open = false
-				}
+				})
 			})
 		})
 	})

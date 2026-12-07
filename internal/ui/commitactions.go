@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -155,14 +156,14 @@ func (a *App) reset(t *tab, commit string, mode write.ResetMode, target string) 
 	}
 }
 
-func (a *App) branchView(c *ui.Context) {
+func (a *App) branchView() {
 	d := &a.branchUI
 	if !d.open || d.t == nil {
 		return
 	}
-	th := c.Theme()
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
+
+	a.modal(&d.open, func() {
+		dialogBox().Style(style.Width(dialogNarrow)).Children(func() {
 			title := locales.CommitCreateBranchAt(d.commit[:10])
 			if h := d.t.s.State.Head; d.from == "" && !h.Detached && h.Target != "" && hex.EncodeToString(h.OID) == d.commit {
 				d.from = h.Target
@@ -170,19 +171,26 @@ func (a *App) branchView(c *ui.Context) {
 			if d.from != "" {
 				title = locales.CommitCreateBranchFrom(redact.Control(strings.TrimPrefix(d.from, "refs/heads/")))
 			}
-			ui.Text(c, title).Bold()
-			in := ui.TextInput(c, &d.name).Placeholder(locales.CommonBranchName()).Label(locales.CommonBranchName()).AutoFocus()
-			ui.Checkbox(c, &d.checkout, locales.CommitSwitchToBranch())
+			ui.Text(title).Style(style.FontWeight(style.Bold))
+			// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep d.name in a *ui.Signal and pass it
+			in := ui.TextInput(&d.name).Placeholder(locales.CommonBranchName()).Label(locales.CommonBranchName()).AutoFocus()
+			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep d.checkout in a *ui.Signal and pass it
+			ui.Checkbox(&d.checkout, locales.CommitSwitchToBranch())
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if d.err != "" {
-				ui.Text(c, d.err).FontSize(textSmall).TextColor(th.Danger)
+				ui.Text(d.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger))
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					d.open = false
-				}
+				})
 				empty := strings.TrimSpace(d.name) == ""
-				if (ui.PrimaryButton(c, locales.CommonCreate()).Disabled(empty).Clicked() || in.Submitted()) && !empty {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if (ui.PrimaryButton(locales.CommonCreate()).Disabled(empty).Clicked() || in.Submitted()) && !empty {
 					t := d.t
 					op, err := write.CreateBranch(t.s.Where(), strings.TrimSpace(d.name), d.commit, d.checkout, t.s.Seen())
 					if err == nil {

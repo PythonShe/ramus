@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -37,7 +38,7 @@ type cloneState struct {
 
 // cloneDialog asks for a URL and a folder, runs the clone with its
 // progress shown, and opens the result.
-func (a *App) cloneDialog(c *ui.Context) {
+func (a *App) cloneDialog() {
 	cs := &a.clone
 	if !cs.open {
 		return
@@ -50,55 +51,67 @@ func (a *App) cloneDialog(c *ui.Context) {
 		cs.auto = cs.dir
 	}
 	ready := strings.TrimSpace(cs.url) != "" && strings.TrimSpace(cs.dir) != ""
-	th := c.Theme()
-	a.modal(c, &cs.open, func() {
-		dialogBox(c).Width(dialogMedium).Children(func() {
-			ui.Text(c, locales.CloneTitle()).Bold()
-			ui.Field(c, locales.CommonURL(), func() {
-				if ui.TextInput(c, &cs.url).Placeholder(locales.CloneURLExample()).AutoFocus().Disabled(busy).Submitted() && ready {
+
+	a.modal(&cs.open, func() {
+		dialogBox().Style(s.Width(dialogMedium)).Children(func() {
+			ui.Text(locales.CloneTitle()).Style(s.FontWeight(s.Bold))
+			ui.Field(locales.CommonURL(), func() {
+				// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep cs.url in a *ui.Signal and pass it
+				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if ui.TextInput(&cs.url).Placeholder(locales.CloneURLExample()).AutoFocus().Disabled(busy).Submitted() && ready {
 					a.startClone()
 				}
 			})
-			ui.Field(c, locales.CommonFolder(), func() {
-				ui.Row(c).Gap(spaceM).Children(func() {
-					if ui.TextInput(c, &cs.dir).Grow(1).Disabled(busy).Submitted() && ready {
+			ui.Field(locales.CommonFolder(), func() {
+				ui.Row().Style(s.Gap(spaceM)).Children(func() {
+					// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep cs.dir in a *ui.Signal and pass it
+					// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+					if ui.TextInput(&cs.dir).Style(s.Grow(1)).Disabled(busy).Submitted() && ready {
 						a.startClone()
 					}
-					if ui.Button(c, locales.CommonChoose()).Disabled(busy).Clicked() {
+					ui.Button(locales.CommonChoose()).Disabled(busy).OnClick(func() {
 						a.pickCloneParent()
-					}
+					})
 				})
 			})
-			ui.Checkbox(c, &cs.submodules, locales.CloneSubmodules()).Disabled(busy)
+			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep cs.submodules in a *ui.Signal and pass it
+			ui.Checkbox(&cs.submodules, locales.CloneSubmodules()).Disabled(busy)
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if busy {
 				// Of unknown length until git tells how far it is.
 				done := -1.0
 				if cs.percent >= 0 {
 					done = float64(cs.percent) / 100
 				}
-				ui.Progress(c, done).Label(locales.CloneProgress())
-				ui.Text(c, cs.progress).SingleLine().FontSize(textSmall).TextColor(th.TextMuted)
+				ui.ProgressBar(done).Label(locales.CloneProgress())
+				ui.Text(cs.progress).Style(s.SingleLine(true), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if cs.err != "" {
-				ui.Text(c, cs.err).TextColor(th.Danger).Selectable()
+				ui.Text(cs.err).Style(s.TextColor(s.Palette.Danger)).Selectable()
 			}
-			ui.Row(c).Gap(spaceM).Justify(ui.End).Children(func() {
+			ui.Row().Style(s.Gap(spaceM), s.Justify(s.End)).Children(func() {
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if busy {
-					if ui.Button(c, locales.CloneStop()).Clicked() {
+					// TODO(mygo 1.0): this handler changes cs.starting, cs.gen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					ui.Button(locales.CloneStop()).OnClick(func() {
 						if cs.job != nil {
 							cs.job.Cancel()
 						}
 						cs.starting = false
 						cs.gen++
-					}
+					})
 					return
 				}
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+				// TODO(mygo 1.0): this handler changes cs.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					cs.open = false
-				}
-				if ui.PrimaryButton(c, locales.CloneClone()).Disabled(!ready).Clicked() {
+				})
+				ui.PrimaryButton(locales.CloneClone()).Disabled(!ready).OnClick(func() {
 					a.startClone()
-				}
+				})
 			})
 		})
 	})

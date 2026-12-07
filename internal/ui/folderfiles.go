@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/diff"
@@ -11,25 +12,25 @@ import (
 // whose files the list shows under it: what is in it, and what can be
 // done with it whole. A repository inside the work tree, which git lists
 // as such a folder, holds nothing listed.
-func (a *App) folderPane(c *ui.Context, t *tab, m *changeModel, r changeRow) {
-	th := c.Theme()
+func (a *App) folderPane(t *tab, m *changeModel, r changeRow) {
 	ro := t.s.Queue == nil
 	shown, _ := showPath(m.path(r))
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			pathLabel(c, shown).Bold().Grow(1)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+			pathLabel(shown).Style(style.FontWeight(style.Bold), style.Grow(1))
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if f, ok := m.listed(r.idx); ok && m.isFolder(r) {
-				ui.Text(c, locales.ChangesFolderFiles(len(f.Paths)+f.More)).FontSize(textSmall).TextColor(th.TextMuted)
-				fileLines(c, t.cv.rowLines(m, r))
+				ui.Text(locales.ChangesFolderFiles(len(f.Paths)+f.More)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+				fileLines(t.cv.rowLines(m, r))
 			}
-			if ui.Button(c, locales.ChangesDiscardFolder()).Disabled(ro).Clicked() {
+			ui.Button(locales.ChangesDiscardFolder()).Disabled(ro).OnClick(func() {
 				a.discardRows(t, m, r.sec, []changeRow{r})
-			}
-			if ui.Button(c, locales.ChangesStageFolder()).Disabled(ro).Clicked() {
+			})
+			ui.Button(locales.ChangesStageFolder()).Disabled(ro).OnClick(func() {
 				a.toggleStage(t, m, []changeRow{r})
-			}
+			})
 		})
-		emptyPane(c)
+		emptyPane()
 	})
 }
 

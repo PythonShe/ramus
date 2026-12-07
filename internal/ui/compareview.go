@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/diff"
@@ -19,6 +20,7 @@ import (
 // changes of a comparison.
 const maxCompareSide = 4 << 20
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // compareState is a comparison of two files or folders outside any
 // repository, as ramus diff asks for.
 type compareState struct {
@@ -230,7 +232,7 @@ func readSide(path string, max int) ([]byte, bool) {
 	return data, true
 }
 
-func (a *App) compareView(c *ui.Context) {
+func (a *App) compareView() {
 	cs := &a.compareUI
 	if !cs.open {
 		if cs.cancel != nil || cs.closed != nil {
@@ -238,55 +240,60 @@ func (a *App) compareView(c *ui.Context) {
 		}
 		return
 	}
-	th := c.Theme()
+
 	a.loadComparePatch(cs)
-	a.toolFrame(c, &cs.open, func(box ui.Element) {
+	a.toolFrame(&cs.open, func(box ui.Element) {
 		box.Gap(spaceL).Padding(dialogPad, 0).Children(func() {
-			ui.Column(c).Padding(0, dialogPad).Gap(space2XS).Children(func() {
+			ui.Column().Style(s.Padding(0, dialogPad), s.Gap(space2XS)).Children(func() {
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if cs.name != "" {
-					ui.Text(c, redact.Control(cs.name)).Bold().SingleLine().Selectable()
+					ui.Text(redact.Control(cs.name)).Style(s.FontWeight(s.Bold), s.SingleLine(true)).Selectable()
 					if cs.labels != nil {
-						ui.Text(c, locales.CompareSides(redact.Control(cs.labels[0]), redact.Control(cs.labels[1]))).FontSize(textSmall).TextColor(th.TextMuted).SingleLine()
+						ui.Text(locales.CompareSides(redact.Control(cs.labels[0]), redact.Control(cs.labels[1]))).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 					}
 					return
 				}
-				ui.Text(c, locales.CompareTitle()).Bold()
+				ui.Text(locales.CompareTitle()).Style(s.FontWeight(s.Bold))
+				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				for _, p := range []string{cs.old, cs.new} {
-					ui.Text(c, redact.Control(p)).Font("monospace").FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Selectable()
+					ui.Text(redact.Control(p)).Style(s.Font("monospace"), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)).Selectable()
 				}
 			})
-			a.diffBar(c, false, func() {
-				if ui.PrimaryButton(c, locales.CommonClose()).Clicked() {
+			a.diffBar(false, func() {
+				// TODO(mygo 1.0): this handler changes cs.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.PrimaryButton(locales.CommonClose()).OnClick(func() {
 					cs.open = false
-				}
+				})
 			})
+			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			switch {
 			case cs.err != "":
-				ui.Text(c, cs.err).TextColor(th.Danger).Padding(spaceL, dialogPad).Selectable()
+				ui.Text(cs.err).Style(s.TextColor(s.Palette.Danger), s.Padding(spaceL, dialogPad)).Selectable()
 			case cs.loading:
-				loading(c, "")
+				loading("")
 			case cs.dir:
-				ui.Split(c, &cs.split, func() { a.comparedList(c, cs) }, func() { a.comparedPatch(c, cs) }).SplitReset(320).Fill()
+				// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep cs.split in a *ui.Signal and pass it
+				// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
+				ui.Split(&cs.split, func() { a.comparedList(cs) }, func() { a.comparedPatch(cs) }).SplitReset(320).Style(s.Width(s.Fill), s.Height(s.Fill))
 			default:
-				a.comparedPatch(c, cs)
+				a.comparedPatch(cs)
 			}
 		})
 	})
 }
 
-func (a *App) comparedList(c *ui.Context, cs *compareState) {
-	th := c.Theme()
+func (a *App) comparedList(cs *compareState) {
 	l := cs.list
-	ui.Column(c).Fill().Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		if l.Len() == 0 {
-			emptyState(c, locales.CompareNoDifferences())
+			emptyState(locales.CompareNoDifferences())
 			return
 		}
 		count := locales.CompareFilesDiffer(l.Len())
 		if l.Truncated {
 			count = locales.CompareFirstFilesDiffer(l.Len())
 		}
-		ui.Text(c, count).FontSize(textSmall).TextColor(th.TextMuted).Padding(rowPadY, insetX)
+		ui.Text(count).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(rowPadY, insetX))
 		name := func(i int) string {
 			switch {
 			case l.Old(i) == "":
@@ -298,32 +305,36 @@ func (a *App) comparedList(c *ui.Context, cs *compareState) {
 		}
 		cs.rows.Selected = &cs.chosen
 		cs.rows.Label = func(i int) string { return locales.CompareFileLabel(fileStatusWord(l.Status(i)), name(i)) }
-		ui.List(c, &cs.rows, l.Len()).Rows(func(r ui.ListRow) {
+		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+		// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+		ui.List(&cs.rows, l.Len()).Rows(func(r ui.ListRow) {
 			i, k := r.Index, rowInk(r)
-			ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-				ui.Text(c, string(l.Status(i))).Font("monospace").FontSize(textSmall).Width(statusLetterSmallW).TextColor(fileStatusColor(k, l.Status(i)))
+			ui.Row().Style(s.Padding(rowPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(fileStatusColor(k, l.Status(i))) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(string(l.Status(i))).Style(s.Font("monospace"), s.FontSize(textSmall), s.Width(statusLetterSmallW), s.TextColor(fileStatusColor(k, l.Status(i))))
 				p := l.New(i)
 				if p == "" {
 					p = l.Old(i)
 				}
-				fileIcon(c, p, k)
+				fileIcon(p, k)
 				shown, why := showPath(name(i))
-				txt := pathLabel(c, shown).Grow(1)
+				txt := pathLabel(shown).Style(s.Grow(1))
 				if why != "" {
+					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 					txt.TextColor(k.Warning).Tooltip(why)
 				}
 			})
-		}).Label(locales.CompareDifferingFiles()).Grow(1)
+		}).Label(locales.CompareDifferingFiles()).Style(s.Grow(1))
 	})
 }
 
-func (a *App) comparedPatch(c *ui.Context, cs *compareState) {
+func (a *App) comparedPatch(cs *compareState) {
 	if _, _, ok := cs.comparedFiles(); !ok {
-		emptyPane(c)
+		emptyPane()
 		return
 	}
-	ui.Column(c).Fill().Children(func() {
-		a.pagerNotice(c, &cs.pager, cs.patch, cs.patchLoading, "", func() { a.readComparePatch(cs, cs.key) })
-		a.patchBody(c, nil, &cs.pv, cs.patch, nil)
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		a.pagerNotice(&cs.pager, cs.patch, cs.patchLoading, "", func() { a.readComparePatch(cs, cs.key) })
+		a.patchBody(nil, &cs.pv, cs.patch, nil)
 	})
 }

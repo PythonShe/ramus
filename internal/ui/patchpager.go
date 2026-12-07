@@ -1,6 +1,7 @@
 package ui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/session"
@@ -75,8 +76,7 @@ func cut(res session.PatchResult) bool {
 // pagerNotice says what of the patch is shown, with the button that reads
 // all of it; whole runs that read. cutNote, when set, says a patch cut
 // short in place of the usual notice.
-func (a *App) pagerNotice(c *ui.Context, p *patchPager, res session.PatchResult, loading bool, cutNote string, whole func()) {
-	th := c.Theme()
+func (a *App) pagerNotice(p *patchPager, res session.PatchResult, loading bool, cutNote string, whole func()) {
 	var msg string
 	offer := false
 	switch {
@@ -94,9 +94,11 @@ func (a *App) pagerNotice(c *ui.Context, p *patchPager, res session.PatchResult,
 	default:
 		return
 	}
-	ui.Row(c).Padding(barPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-		ui.Text(c, msg).FontSize(textSmall).TextColor(th.Warning).Grow(1)
-		if offer && ui.Button(c, locales.PatchLoadWhole()).Disabled(loading).Clicked() {
+	ui.Row().Style(s.Padding(barPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+		ui.Text(msg).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Warning), s.Grow(1))
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if offer && ui.Button(locales.PatchLoadWhole()).Disabled(loading).Clicked() {
 			p.stage = pageWhole
 			whole()
 		}

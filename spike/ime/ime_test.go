@@ -21,12 +21,14 @@ func TestTextInput(t *testing.T) {
 	var value string
 	submits := 0
 	composing := false
-	tt := ui.NewTester(func(c *ui.Context) {
-		in := ui.TextInput(c, &value).AutoFocus()
+	tt := ui.NewTester(func() {
+		// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep value in a *ui.Signal and pass it
+		in := ui.TextInput(&value).AutoFocus()
 		composing = in.Composing()
-		if in.Submitted() {
+		// TODO(mygo 1.0): this handler changes submits, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		in.OnSubmit(func() {
 			submits++
-		}
+		})
 	}, 400, 200)
 	tt.Frame()
 	tt.Compose("にほ", 2)
@@ -49,8 +51,8 @@ func TestTextInput(t *testing.T) {
 
 func TestCodeEditor(t *testing.T) {
 	st := &editor.State{Buffer: editor.NewBuffer("")}
-	tt := ui.NewTester(func(c *ui.Context) {
-		editor.View(c, st).Fill().AutoFocus()
+	tt := ui.NewTester(func() {
+		editor.View(st).Fill().AutoFocus()
 	}, 600, 400)
 	tt.Frame()
 	tt.Compose("한", 1)
@@ -69,8 +71,8 @@ func TestCodeEditor(t *testing.T) {
 
 func TestDiffFind(t *testing.T) {
 	d := &editor.DiffState{Old: editor.NewBuffer("猫 dog\n猫\n"), New: editor.NewBuffer("猫 cat\n猫\n")}
-	tt := ui.NewTester(func(c *ui.Context) {
-		editor.DiffView(c, d).Grow(1).FillWidth()
+	tt := ui.NewTester(func() {
+		editor.DiffView(d).Grow(1).FillWidth()
 	}, 800, 400)
 	tt.Frame()
 	d.Find("")

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/catfile"
@@ -29,6 +30,7 @@ const (
 	textBudget = 8 << 20
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 type model struct {
 	gitDir string
 	update func(func())
@@ -208,47 +210,50 @@ func (m *model) row(i int) (subject, author string, when time.Time, ok bool) {
 	return s, a, w, true
 }
 
-func (m *model) view(c *ui.Context) {
+func (m *model) view() {
 	m.frameNo++
-	th := c.Theme()
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(8, 12).Gap(16).Children(func() {
-			ui.Text(c, m.status()).TextColor(th.TextMuted)
+
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(8, 12), style.Gap(16)).Children(func() {
+			ui.Text(m.status()).Style(style.TextColor(style.Palette.TextMuted))
 		})
 		if m.snap == nil {
 			return
 		}
 		m.list.Label = func(i int) string { s, _, _, _ := m.row(i); return s }
-		ui.List(c, &m.list, m.snap.Len(), func(i int) { m.rowView(c, i) }).Grow(1)
+		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+		ui.List(&m.list, m.snap.Len(), func(i int) { m.rowView(i) }).Style(style.Grow(1))
 	})
-	m.measure(c)
+	m.measure()
 }
 
-func (m *model) rowView(c *ui.Context, i int) {
+func (m *model) rowView(i int) {
+	c := ui.Current()
 	th := c.Theme()
 	subject, author, when, ok := m.row(i)
-	ui.Row(c).Height(rowHeight).Gap(8).Padding(0, 8).Children(func() {
+	ui.Row().Style(style.Height(rowHeight), style.Gap(8), style.Padding(0, 8)).Children(func() {
 		cols := graph.DefaultStyle.Columns(graphWidth)
 		r, buf := m.snap.Row(i, cols, m.buf)
 		m.buf = buf
 		snap := m.snap
-		ui.Box(c).Width(graphWidth).Height(rowHeight).
+		ui.Box().Style(style.Width(graphWidth), style.Height(rowHeight)).
 			Role(ui.RoleImage).Label(describe(r)).
 			Draw(func(p *ui.Painter, rect ui.Rect) {
 				// Read again here: the edges of the row built above are
 				// reused by the next one.
 				var row lanes.Row
 				row, m.buf = snap.Row(i, cols, m.buf)
-				graph.Paint(p, rect, row, graph.DefaultStyle, graph.Ink{Dark: th.Dark, Cut: th.TextMuted}, &m.path)
+				graph.Paint(p, rect, row, graph.DefaultStyle, graph.Ink{Dark: th.Dark, Cut: style.Palette.TextMuted}, &m.path)
 			})
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if !ok {
-			ui.Text(c, "…").TextColor(th.TextMuted).Grow(1)
+			ui.Text("…").Style(style.TextColor(style.Palette.TextMuted), style.Grow(1))
 			return
 		}
-		ui.Text(c, subject).SingleLine().Grow(1)
-		ui.Text(c, author).SingleLine().Width(160).TextColor(th.TextMuted)
-		ui.Text(c, when.Format("2006-01-02 15:04")).Width(120).TextColor(th.TextMuted)
-		ui.Text(c, hex.EncodeToString(m.g.OID(m.snap.Commit(i))[:4])).Font("monospace").Width(70).TextColor(th.TextMuted)
+		ui.Text(subject).Style(style.SingleLine(true), style.Grow(1))
+		ui.Text(author).Style(style.SingleLine(true), style.Width(160), style.TextColor(style.Palette.TextMuted))
+		ui.Text(when.Format("2006-01-02 15:04")).Style(style.Width(120), style.TextColor(style.Palette.TextMuted))
+		ui.Text(hex.EncodeToString(m.g.OID(m.snap.Commit(i))[:4])).Style(style.Font("monospace"), style.Width(70), style.TextColor(style.Palette.TextMuted))
 	})
 }
 
@@ -274,7 +279,8 @@ func (m *model) status() string {
 
 // measure scrolls the list by m.auto rows a frame and records the time
 // between frames.
-func (m *model) measure(c *ui.Context) {
+func (m *model) measure() {
+	c := ui.Current()
 	if m.auto == 0 || !m.done {
 		return
 	}
@@ -292,7 +298,8 @@ func (m *model) measure(c *ui.Context) {
 		return
 	}
 	m.target += m.auto
-	m.list.ScrollTo(m.target, ui.Start)
+	m.list.ScrollTo(m.target, style.Start)
+	// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 	c.AnimationFrame()
 }
 

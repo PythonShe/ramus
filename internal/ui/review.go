@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
@@ -26,6 +27,7 @@ const (
 	reviewStampMax = 50000
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // reviewState is the review of every change not staged yet: one list of
 // the files' patches, each kept (staged) or discarded by the change or
 // whole. A file kept leaves the list.
@@ -102,13 +104,13 @@ func (rv *reviewState) leave() {
 	rv.stamping, rv.building = false, false
 }
 
-func (a *App) reviewView(c *ui.Context, t *tab) {
+func (a *App) reviewView(t *tab) {
 	rv := &t.rev
 	st := t.s.State.Status
 	rv.tick++
 	rv.wanted = rv.wanted[:0]
 	if st == nil {
-		loading(c, "")
+		loading("")
 		return
 	}
 	a.stampReview(t, st)
@@ -116,7 +118,7 @@ func (a *App) reviewView(c *ui.Context, t *tab) {
 	t.cv.countLines(t)
 	cur := st
 	if st = rv.filesOf; st == nil {
-		loading(c, "")
+		loading("")
 		return
 	}
 	files := rv.files
@@ -124,42 +126,45 @@ func (a *App) reviewView(c *ui.Context, t *tab) {
 	rv.list.Key = func(i int) any { return [2]any{string(st.Path(int(files[i/2]))), i % 2} }
 	rv.list.Header = func(i int) bool { return i%2 == 0 }
 	var act func()
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			changesModes(c, &t.cv)
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+			changesModes(&t.cv)
 			what := locales.ReviewToReview(len(files))
 			if rv.onlyNew {
 				what = locales.ReviewChangedSinceSeenCount(len(files))
 			}
-			ui.Text(c, what).Bold().Grow(1)
-			ui.Checkbox(c, &rv.onlyNew, locales.ReviewChangedSinceSeen()).Disabled(rv.seen == nil)
-			if ui.Button(c, locales.ReviewMarkAllSeen()).Disabled(rv.stampedFor != cur || rv.stamps == nil).Clicked() {
+			ui.Text(what).Style(style.FontWeight(style.Bold), style.Grow(1))
+			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep rv.onlyNew in a *ui.Signal and pass it
+			ui.Checkbox(&rv.onlyNew, locales.ReviewChangedSinceSeen()).Disabled(rv.seen == nil)
+			// TODO(mygo 1.0): this handler changes rv.seen, rv.gen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			ui.Button(locales.ReviewMarkAllSeen()).Disabled(rv.stampedFor != cur || rv.stamps == nil).OnClick(func() {
 				rv.seen = rv.stamps
 				rv.gen++
-			}
+			})
 		})
-		a.diffBar(c, true, nil)
+		a.diffBar(true, nil)
 		switch {
 		case rv.onlyNew && rv.stampedFor != cur, rv.builtOnly != rv.onlyNew:
-			loading(c, "")
+			loading("")
 			return
 		case len(files) == 0 && rv.onlyNew:
-			emptyState(c, locales.ReviewNothingSinceSeen())
+			emptyState(locales.ReviewNothingSinceSeen())
 			return
 		case len(files) == 0:
-			emptyState(c, locales.ReviewNothing())
+			emptyState(locales.ReviewNothing())
 			return
 		}
-		ui.List(c, &rv.list, 2*len(files), func(i int) {
+		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+		ui.List(&rv.list, 2*len(files), func(i int) {
 			e := int(files[i/2])
 			if i%2 == 0 {
-				a.reviewHeader(c, t, st, e, ro, &act)
+				a.reviewHeader(t, st, e, ro, &act)
 			} else {
-				a.reviewBody(c, t, st, e, ro)
+				a.reviewBody(t, st, e, ro)
 			}
-		}).Label(locales.ReviewChanges()).Grow(1)
+		}).Label(locales.ReviewChanges()).Style(style.Grow(1))
 	})
-	a.confirmView(c, &rv.confirm)
+	a.confirmView(&rv.confirm)
 	if act != nil {
 		act()
 	}
@@ -265,26 +270,29 @@ func stampFiles(root string, st *status.Status, n int) map[string]fileStamp {
 	return stamps
 }
 
-func (a *App) reviewHeader(c *ui.Context, t *tab, st *status.Status, e int, ro bool, act *func()) {
-	th := c.Theme()
+func (a *App) reviewHeader(t *tab, st *status.Status, e int, ro bool, act *func()) {
 	rv := &t.rev
 	path := string(st.Path(e))
 	it := rv.item(path)
-	ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Background(th.Surface).Children(func() {
+	ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
 		shown, _ := showPath(path)
-		pathLabel(c, shown).Bold().Grow(1)
-		ui.Text(c, entryWords(st, e, secUnstaged)).FontSize(textSmall).TextColor(th.TextMuted)
-		fileLines(c, t.cv.entryLines(st, e, secUnstaged))
+		pathLabel(shown).Style(style.FontWeight(style.Bold), style.Grow(1))
+		ui.Text(entryWords(st, e, secUnstaged)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+		fileLines(t.cv.entryLines(st, e, secUnstaged))
 		lt := lineTarget{p: it.res.Parsed, path: path, pv: &it.pv}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if picked, n := it.pv.selectedLines(); partialOK(it.res, it.key) && n > 0 {
-			if linesOK(it.res, true) && ui.Button(c, locales.ReviewDiscardLines(n)).Disabled(ro).Clicked() {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			if linesOK(it.res, true) && ui.Button(locales.ReviewDiscardLines(n)).Disabled(ro).Clicked() {
 				*act = func() { a.askDiscardLinesOf(t, lt, &rv.confirm, picked) }
 			}
-			if linesOK(it.res, false) && ui.Button(c, locales.ReviewKeepLines(n)).Disabled(ro).Clicked() {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			if linesOK(it.res, false) && ui.Button(locales.ReviewKeepLines(n)).Disabled(ro).Clicked() {
 				*act = func() { a.applyLinesOf(t, lt, picked, true, false) }
 			}
 		}
-		if ui.Button(c, locales.ReviewDiscardFile()).Label(locales.ReviewDiscardPath(shown)).Disabled(ro).Clicked() {
+		// TODO(mygo 1.0): this handler changes *act, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		ui.Button(locales.ReviewDiscardFile()).Label(locales.ReviewDiscardPath(shown)).Disabled(ro).OnClick(func() {
 			*act = func() {
 				switch {
 				case st.Kind(e) == status.Untracked:
@@ -295,20 +303,19 @@ func (a *App) reviewHeader(c *ui.Context, t *tab, st *status.Status, e int, ro b
 					a.askDiscardPaths(t, &rv.confirm, discardSet{tracked: []string{path}})
 				}
 			}
-		}
-		if ui.Button(c, locales.ReviewKeepFile()).Label(locales.ReviewKeepPath(shown)).Disabled(ro).Clicked() {
+		})
+		ui.Button(locales.ReviewKeepFile()).Label(locales.ReviewKeepPath(shown)).Disabled(ro).OnClick(func() {
 			ps := paths(st, []int32{int32(e)})
 			*act = func() {
 				if _, err := t.s.Submit(write.Stage(t.s.Where(), ps)); err != nil {
 					a.notice = errText(err)
 				}
 			}
-		}
+		})
 	})
 }
 
-func (a *App) reviewBody(c *ui.Context, t *tab, st *status.Status, e int, ro bool) {
-	th := c.Theme()
+func (a *App) reviewBody(t *tab, st *status.Status, e int, ro bool) {
 	rv := &t.rev
 	path := string(st.Path(e))
 	it := rv.item(path)
@@ -324,19 +331,23 @@ func (a *App) reviewBody(c *ui.Context, t *tab, st *status.Status, e int, ro boo
 		rv.wanted = append(rv.wanted, reviewWant{it: it, key: key, sides: sides})
 	}
 	res, p, pv := it.res, it.res.Parsed, &it.pv
-	note := func(s string) { ui.Text(c, s).TextColor(th.TextMuted).Padding(spaceL, insetX) }
+	note := func(s string) {
+		ui.Text(s).Style(style.TextColor(style.Palette.TextMuted), style.Padding(spaceL, insetX))
+	}
+	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	switch {
 	case res.Err != nil:
-		errorMessage(c, errText(res.Err))
+		errorMessage(errText(res.Err))
 	case p == nil:
-		ui.Row(c).Padding(spaceL, insetX).Children(func() { ui.Spinner(c).Label(locales.CommonLoading()) })
+		ui.Row().Style(style.Padding(spaceL, insetX)).Children(func() { ui.Spinner().Label(locales.CommonLoading()) })
 	case res.Truncated:
-		ui.Row(c).Padding(spaceM, insetX).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.ReviewTooLarge()).TextColor(th.TextMuted)
-			if ui.Button(c, locales.ReviewShowInChanges()).Label(locales.ReviewShowPathInChanges(path)).Clicked() {
+		ui.Row().Style(style.Padding(spaceM, insetX), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+			ui.Text(locales.ReviewTooLarge()).Style(style.TextColor(style.Palette.TextMuted))
+			// TODO(mygo 1.0): this handler changes t.sel, t.cv.want, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			ui.Button(locales.ReviewShowInChanges()).Label(locales.ReviewShowPathInChanges(path)).OnClick(func() {
 				t.sel, t.cv.want = "changes", path
 				t.cv.findWanted()
-			}
+			})
 		})
 	case len(p.Files) == 0 || len(p.Hunks) == 0 && !p.Files[0].Binary:
 		note(locales.ReviewNoDifferences())
@@ -347,23 +358,23 @@ func (a *App) reviewBody(c *ui.Context, t *tab, st *status.Status, e int, ro boo
 	case pv.failed:
 		note(locales.ReviewCannotShow())
 	case pv.d == nil:
-		ui.Row(c).Padding(spaceL, insetX).Children(func() { ui.Spinner(c).Label(locales.CommonLoading()) })
+		ui.Row().Style(style.Padding(spaceL, insetX)).Children(func() { ui.Spinner().Label(locales.CommonLoading()) })
 	default:
 		if pv.endings != "" {
-			ui.Text(c, locales.ReviewLineEndings(pv.endings)).
-				FontSize(textSmall).TextColor(th.Warning).Padding(rowPadY, insetX)
+			ui.Text(locales.ReviewLineEndings(pv.endings)).
+				Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning), style.Padding(rowPadY, insetX))
 		}
 		var actions func(c *ui.Context, change int)
 		if partialOK(res, it.key) {
 			lt := lineTarget{p: p, path: path, pv: pv}
-			actions = func(c *ui.Context, change int) {
+			actions = func(change int) {
 				lines := pv.changeLines(change)
-				if ui.Button(c, locales.ReviewDiscardChange()).Disabled(ro).Clicked() {
+				ui.Button(locales.ReviewDiscardChange()).Disabled(ro).OnClick(func() {
 					a.askDiscardLinesOf(t, lt, &rv.confirm, lines)
-				}
-				if ui.Button(c, locales.ReviewKeep()).Disabled(ro).Clicked() {
+				})
+				ui.Button(locales.ReviewKeep()).Disabled(ro).OnClick(func() {
 					a.applyLinesOf(t, lt, lines, true, false)
-				}
+				})
 			}
 		}
 		a.setDiffView(pv.d, true, actions)
@@ -371,7 +382,7 @@ func (a *App) reviewBody(c *ui.Context, t *tab, st *status.Status, e int, ro boo
 			pv.d.Layout = editor.DiffUnified
 		}
 		pv.d.FitContent = true
-		editor.DiffView(c, pv.d).FillWidth()
+		editor.DiffView(pv.d).FillWidth()
 	}
 }
 

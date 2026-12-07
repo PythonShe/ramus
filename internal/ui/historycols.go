@@ -5,6 +5,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/lanes"
@@ -193,8 +194,7 @@ type colDrag struct {
 // historyHeader heads the columns and lays them out for the rows. Its
 // dividers take this frame's drag before the widths are settled, so the
 // divider, the titles and the rows keep up with the pointer.
-func (a *App) historyHeader(c *ui.Context, hv *historyState, snap *lanes.Snapshot) {
-	th := c.Theme()
+func (a *App) historyHeader(hv *historyState, snap *lanes.Snapshot) {
 	var titles, dividers [histColumns]ui.Element
 	// Built are the columns shown, opening or still shutting.
 	var built [histColumns]bool
@@ -204,33 +204,34 @@ func (a *App) historyHeader(c *ui.Context, hv *historyState, snap *lanes.Snapsho
 		built[k] = to.w[k] >= 0.5 || hv.cols.shown[k] || handles[k]
 	}
 	// No gap: the dividers stand in the rows' gaps.
-	head := ui.Row(c.Key("columns")).Height(rowHeight).Padding(0, insetX).AlignItems(ui.Center).FillWidth()
+	head := ui.Row().Key("columns").Style(style.Height(rowHeight), style.Padding(0, insetX), style.Align(style.Center), style.Width(style.Fill))
 	head.Children(func() {
 		if built[colGraph] {
-			titles[colGraph] = columnTitle(c, "")
-			dividers[colGraph] = a.columnDivider(c, hv, colGraph)
+			titles[colGraph] = columnTitle("")
+			dividers[colGraph] = a.columnDivider(hv, colGraph)
 		}
-		columnTitle(c, locales.HistoryColumnMessage()).Grow(1).Shrink(1)
-		a.columnDivider(c, hv, colMessage).Width(spaceM)
+		columnTitle(locales.HistoryColumnMessage()).Style(style.Grow(1), style.Shrink(1))
+		a.columnDivider(hv, colMessage).Style(style.Width(spaceM))
 		for k := colAuthor; k < histColumns; k++ {
 			if built[k] {
-				titles[k] = columnTitle(c, histColumnName(k))
+				titles[k] = columnTitle(histColumnName(k))
 				if hasDivider(k, handles) {
-					dividers[k] = a.columnDivider(c, hv, k)
+					dividers[k] = a.columnDivider(hv, k)
 				}
 			}
 		}
 	})
 	// Ruled off from the rows, as a Table's header is.
-	ui.Divider(c)
+	ui.Divider()
 	l := a.historyColumns(head, hv, snap)
 	hv.cols = l
+	// TODO(mygo 1.0): .PaddingEnd is an attribute now: put s.PaddingEnd(…) in the element's Style, given a signal or a function of the state
 	head.PaddingEnd(insetX + l.end)
 	for k := range histColumns {
 		if !built[k] {
 			continue
 		}
-		titles[k].Width(l.w[k]).Opacity(l.fade(k)).Hidden(!l.shown[k])
+		titles[k].Width(l.w[k]).Style(ui.LiveOpacity(l.fade(k))).Hidden(!l.shown[k])
 		if hasDivider(k, handles) {
 			dividers[k].Width(l.gap(k)).Hidden(!l.shown[k] && !l.handle[k])
 		}
@@ -260,7 +261,7 @@ func (a *App) historyHeader(c *ui.Context, hv *historyState, snap *lanes.Snapsho
 			// the dividers, says a click acts on it.
 			titles[k].Draw(func(p *ui.Painter, r ui.Rect) {
 				side := float32(hoverSide)
-				hoverBox(p, ui.Rect{X: r.X - side, Y: r.Y, W: r.W + 2*side, H: r.H}, th.SurfaceHover)
+				hoverBox(p, ui.Rect{X: r.X - side, Y: r.Y, W: r.W + 2*side, H: r.H}, style.Palette.SurfaceHover)
 			})
 		}
 	}
@@ -517,26 +518,27 @@ func histColumnName(k histColumn) string {
 
 // columnTitle heads a column as a Table's headers do, for the history's to
 // look as the other lists'.
-func columnTitle(c *ui.Context, title string) ui.Element {
-	return ui.Text(c, title).FontSize(textSmall).FontWeight(600).TextColor(c.Theme().TextMuted).SingleLine()
+func columnTitle(title string) ui.Element {
+	return ui.Text(title).Style(style.FontSize(textSmall), style.FontWeight(600), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 }
 
 // columnDivider resizes the column on its left, k, when dragged; a thin
 // graph's, clicked, expands it. The author's, double-clicked, puts it back
 // at its own width, and the message's gives the message the room at the
 // end. A column the user shut has instead a thin column in its place.
-func (a *App) columnDivider(c *ui.Context, hv *historyState, k histColumn) ui.Element {
-	th := c.Theme()
+func (a *App) columnDivider(hv *historyState, k histColumn) ui.Element {
 	var p settings.Column
 	if k != colMessage {
 		p = a.Settings.HistoryColumns[histColumnKeys[k]]
 	}
 	if p.Hidden {
-		return a.shutColumn(c, k)
+		return a.shutColumn(k)
 	}
 	d := &hv.colDrag
-	g := ui.Box(c).FillHeight().Cursor(ui.CursorResizeEW).Role(ui.RoleNone)
+	g := ui.Box().Style(style.Height(style.Fill), style.Cursor(style.CursorResizeEW)).Role(ui.RoleNone)
+	// TODO(mygo 1.0): Dragged is gone: .OnPointer gets the moves of a press on the element (Kind ui.PointerMove, X and Y in its box) wherever the pointer goes; .Draggable(offset, ui.DraggableOptions{…}) moves it with a *ui.Signal[ui.Point]
 	dx, _, held := g.Dragged()
+	// TODO(mygo 1.0): PressCanceled is gone: .OnPointer's ui.PointerEvent with Kind ui.PointerCancel
 	switch {
 	case g.PressCanceled() && d.active && d.col == k:
 		// The system took the press: the column goes back as it was.
@@ -558,9 +560,11 @@ func (a *App) columnDivider(c *ui.Context, hv *historyState, k histColumn) ui.El
 		// A click that slips a little is still a click.
 		d.moved = d.moved || abs(d.raw-d.w0) >= dragSlop
 	}
+	// TODO(mygo 1.0): DoubleClicked() is gone: use .OnPointer and the event's click count
 	switch {
 	case k == colGraph && p.Thin:
 		// The click that ends a drag is the drag's.
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 		if g.Clicked() && !(d.active && d.col == k && d.moved) {
 			a.toggleThinGraph()
 		}
@@ -571,12 +575,13 @@ func (a *App) columnDivider(c *ui.Context, hv *historyState, k histColumn) ui.El
 		p.Width = 0
 		a.setHistoryColumn(k, p)
 	}
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	on := g.Hovered() || held
 	g.Draw(func(p *ui.Painter, r ui.Rect) {
-		col := th.Border
+		col := style.Palette.Border
 		switch {
 		case on:
-			col = th.Accent
+			col = style.Palette.Accent
 		case !hv.cols.ruled(k):
 			return
 		}
@@ -616,26 +621,26 @@ const shutWidth = spaceM
 // shutWidth between the divider before it and its own, that a click opens
 // again. Its hover box fills the space between the two lines, as a
 // title's does.
-func (a *App) shutColumn(c *ui.Context, k histColumn) ui.Element {
-	th := c.Theme()
-	g := ui.Box(c).FillHeight().Role(ui.RoleButton).Label(locales.HistoryColumnShow(histColumnName(k)))
-	if g.Clicked() {
+func (a *App) shutColumn(k histColumn) ui.Element {
+	g := ui.Box().Style(style.Height(style.Fill)).Role(ui.RoleButton).Label(locales.HistoryColumnShow(histColumnName(k)))
+	g.OnClick(func() {
 		a.showColumn(k, true)
-	}
+	})
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	on := g.Hovered()
 	g.Draw(func(p *ui.Painter, r ui.Rect) {
 		if on {
 			side := float32(hoverSide)
-			hoverBox(p, ui.Rect{X: r.X - side, Y: r.Y, W: shutWidth + 2*side, H: r.H}, th.SurfaceHover)
+			hoverBox(p, ui.Rect{X: r.X - side, Y: r.Y, W: shutWidth + 2*side, H: r.H}, style.Palette.SurfaceHover)
 		}
-		dividerLine(p, ui.Rect{X: r.X + shutWidth, Y: r.Y, W: spaceM, H: r.H}, th.Border)
+		dividerLine(p, ui.Rect{X: r.X + shutWidth, Y: r.Y, W: spaceM, H: r.H}, style.Palette.Border)
 	})
 	return g
 }
 
 // dividerLine is a divider's line, down the middle of r, on whole
 // pixels so that every divider is as sharp as the others.
-func dividerLine(p *ui.Painter, r ui.Rect, col ui.Color) {
+func dividerLine(p *ui.Painter, r ui.Rect, col style.Color) {
 	p.Fill(snapRect(p, ui.Rect{X: r.X + r.W/2 - 0.5, Y: r.Y + r.H/4, W: 1, H: r.H / 2}), col, 0)
 }
 
@@ -645,7 +650,7 @@ const hoverSide = 2
 
 // hoverBox is the box behind a header's title or thin column as the
 // pointer is over it, centred down r and short of the header's height.
-func hoverBox(p *ui.Painter, r ui.Rect, col ui.Color) {
+func hoverBox(p *ui.Painter, r ui.Rect, col style.Color) {
 	const h = rowHeight - spaceXS
 	p.Fill(snapRect(p, ui.Rect{X: r.X, Y: r.Y + r.H/2 - h/2, W: r.W, H: h}), col, 4)
 }

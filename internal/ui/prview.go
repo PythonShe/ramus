@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
@@ -49,6 +50,7 @@ type prState struct {
 
 func newPRState() prState { return prState{chosen: -1} }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // prReview is one pull request under review: what the host says of it,
 // its commits fetched, and the review being written.
 type prReview struct {
@@ -221,19 +223,21 @@ func kindName(k forge.Kind) string {
 	return "github"
 }
 
-func (a *App) pullsView(c *ui.Context, t *tab) {
+func (a *App) pullsView(t *tab) {
+	c := ui.Current()
 	if !a.hasPulls(t) {
 		// Turned off in the settings, or its remote gone: the page goes as
 		// its sidebar item does, and leaving it stops its reads.
 		t.sel = "changes"
+		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 		c.AnimationFrame()
 		return
 	}
 	if rv := t.pr.rv; rv != nil {
-		a.prReviewView(c, t, rv)
+		a.prReviewView(t, rv)
 		return
 	}
-	a.prListView(c, t)
+	a.prListView(t)
 }
 
 func (a *App) loadPRList(t *tab) {
@@ -308,35 +312,38 @@ func keepDetails(list, was []forge.Listed) {
 	}
 }
 
-func (a *App) prListView(c *ui.Context, t *tab) {
+func (a *App) prListView(t *tab) {
 	ps := &t.pr
 	a.loadPRList(t)
-	th := c.Theme()
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceL).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.PrsSection(kindName(ps.repo.Kind))).Bold()
-			ui.Text(c, ps.repo.Path).TextColor(th.TextMuted).Grow(1).SingleLine()
-			if ui.Button(c, locales.MenuRefresh()).Disabled(ps.listing).Clicked() {
+
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(bannerPadY, insetX), style.Gap(spaceL), style.Align(style.Center)).Children(func() {
+			ui.Text(locales.PrsSection(kindName(ps.repo.Kind))).Style(style.FontWeight(style.Bold))
+			ui.Text(ps.repo.Path).Style(style.TextColor(style.Palette.TextMuted), style.Grow(1), style.SingleLine(true))
+			// TODO(mygo 1.0): this handler changes ps.listAt, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			ui.Button(locales.MenuRefresh()).Disabled(ps.listing).OnClick(func() {
 				ps.listAt = time.Time{}
-			}
+			})
 		})
 		list := ps.list
 		switch {
 		case ps.listErr != "":
-			errorMessage(c, ps.listErr)
+			errorMessage(ps.listErr)
 			return
 		case list == nil && ps.listing:
-			loading(c, "")
+			loading("")
 			return
 		case len(list) == 0:
-			emptyState(c, locales.PrsNone(kindName(ps.repo.Kind)))
+			emptyState(locales.PrsNone(kindName(ps.repo.Kind)))
 			return
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if ps.more {
-			ui.Text(c, locales.PrsMore(kindName(ps.repo.Kind), len(list))).FontSize(textSmall).TextColor(th.TextMuted).Padding(0, insetX, spaceS, insetX)
+			ui.Text(locales.PrsMore(kindName(ps.repo.Kind), len(list))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Padding(0, insetX, spaceS, insetX))
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if ps.detailErr != "" {
-			ui.Text(c, ps.detailErr).FontSize(textSmall).TextColor(th.Danger).Padding(0, insetX, spaceS, insetX).Selectable()
+			ui.Text(ps.detailErr).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger), style.Padding(0, insetX, spaceS, insetX)).Selectable()
 		}
 		ps.table.Selected = &ps.chosen
 		// Newer ones come in at the top: the list stays where it is
@@ -362,32 +369,33 @@ func (a *App) prListView(c *ui.Context, t *tab) {
 			{Title: locales.ColumnUpdated(), ID: "updated", Width: 100, MinWidth: 60},
 		}
 		now := a.Now()
-		a.savedTable(c, "pulls", &ps.table, cols, len(list), func(i, col int) {
+		a.savedTable("pulls", &ps.table, cols, len(list), func(i, col int) {
 			p := list[i]
-			k := ps.table.ink(c, i)
+			k := ps.table.ink(i)
 			switch col {
 			case 0:
-				mutedCell(c, k, p.Ref(ps.repo.Kind))
+				mutedCell(k, p.Ref(ps.repo.Kind))
 			case 1:
-				ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, redact.Control(p.Title)).SingleLine()
+				ui.Row().Style(style.Gap(spaceS), style.Align(style.Center)).Children(func() {
+					ui.Text(redact.Control(p.Title)).Style(style.SingleLine(true))
 					if p.Draft {
-						mutedCell(c, k, locales.PullsDraft())
+						mutedCell(k, locales.PullsDraft())
 					}
 				})
 			case 2:
-				mutedCell(c, k, redact.Control(p.Author))
+				mutedCell(k, redact.Control(p.Author))
 			case 3:
 				// A branch name may hold what reads as another's.
-				mutedCell(c, k, redact.Control(p.Branch))
+				mutedCell(k, redact.Control(p.Branch))
 			case 4:
-				ui.Text(c, prStatus(p.Decision, p.Checks)).FontSize(textSmall).TextColor(decisionColor(k, p.Decision)).SingleLine()
+				// TODO(mygo 1.0): .TextColor(decisionColor(k, p.Decision)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(prStatus(p.Decision, p.Checks)).Style(style.FontSize(textSmall), style.TextColor(decisionColor(k, p.Decision)), style.SingleLine(true))
 			case 5:
-				inkLineCounts(c, k, p.Added, p.Deleted)
+				inkLineCounts(k, p.Added, p.Deleted)
 			case 6:
-				mutedCell(c, k, ago(now, p.Updated))
+				mutedCell(k, ago(now, p.Updated))
 			}
-		}).Label(locales.PrsList(kindName(ps.repo.Kind))).Grow(1)
+		}).Label(locales.PrsList(kindName(ps.repo.Kind))).Style(style.Grow(1))
 		if act != nil {
 			act()
 		}
@@ -427,7 +435,7 @@ func decisionText(d forge.ReviewState) string {
 	return ""
 }
 
-func decisionColor(k ink, d forge.ReviewState) ui.Color {
+func decisionColor(k ink, d forge.ReviewState) style.Color {
 	switch d {
 	case forge.ReviewApproved:
 		return k.Success
@@ -680,7 +688,8 @@ func (rv *prReview) onHead() bool {
 		fmt.Sprintf("%x", rv.rng.Head) == rv.r.HeadOID
 }
 
-func (a *App) prReviewView(c *ui.Context, t *tab, rv *prReview) {
+func (a *App) prReviewView(t *tab, rv *prReview) {
+	c := ui.Current()
 	if i := rv.dropDraft - 1; i >= 0 {
 		if i < len(rv.drafts) {
 			rv.drafts = slices.Delete(rv.drafts, i, i+1)
@@ -693,101 +702,114 @@ func (a *App) prReviewView(c *ui.Context, t *tab, rv *prReview) {
 	// A wide pane has the labels and the people beside the tabs, or
 	// beside the conversation, rather than on a row of their own.
 	wide := rv.paneW >= convAsideMin
-	page := ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(bannerPadY, insetX, 0, insetX).Gap(spaceM).AlignItems(ui.Center).Children(func() {
+	page := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(bannerPadY, insetX, 0, insetX), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
 			// Esc leaves a comment being written to its text area.
-			if ui.Button(c, locales.PrsBackToList(kindName(rv.repo.Kind))).Clicked() || rv.compose == nil && c.Shortcut(0, ui.KeyEscape) {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			// TODO(mygo 1.0): c.Shortcut is gone: use ui.Shortcut(mods, key, func() { … })
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+			if ui.Button(locales.PrsBackToList(kindName(rv.repo.Kind))).Clicked() || rv.compose == nil && c.Shortcut(0, ui.KeyEscape) {
 				a.leaveReview(t, rv)
 			}
 			title := locales.PrsTitle(r.Ref(rv.repo.Kind), redact.Control(r.Title))
-			ui.Text(c, title).Bold().SingleLine().Grow(1).Selectable()
-			if ui.Button(c, locales.MenuRefresh()).Disabled(rv.loading).Clicked() {
+			ui.Text(title).Style(style.FontWeight(style.Bold), style.SingleLine(true), style.Grow(1)).Selectable()
+			ui.Button(locales.MenuRefresh()).Disabled(rv.loading).OnClick(func() {
 				rv.reread()
-			}
-			if ui.Button(c, locales.PrsOpenInBrowser()).Disabled(r.URL == "").Clicked() {
+			})
+			// TODO(mygo 1.0): this handler changes a.openURL, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			ui.Button(locales.PrsOpenInBrowser()).Disabled(r.URL == "").OnClick(func() {
 				a.openURL = r.URL
-			}
-			if ui.PrimaryButton(c, locales.PrsSubmitReview(len(rv.drafts))).Disabled(rv.r.HeadOID == "").Clicked() {
+			})
+			// TODO(mygo 1.0): this handler changes rv.submit, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			ui.PrimaryButton(locales.PrsSubmitReview(len(rv.drafts))).Disabled(rv.r.HeadOID == "").OnClick(func() {
 				rv.submit = prSubmit{open: true}
-			}
+			})
 		})
 		if t.pr.rv != rv {
 			return
 		}
 		// Read again, the pull request stays shown as it was.
 		have := rv.r.Number != 0
+		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
 		case rv.err != "" && !have:
-			errorMessage(c, rv.err)
+			errorMessage(rv.err)
 			return
 		case !have:
-			loading(c, locales.PrsReading(kindName(rv.repo.Kind)))
+			loading(locales.PrsReading(kindName(rv.repo.Kind)))
 			return
 		case rv.err != "":
-			ui.Text(c, rv.err).FontSize(textSmall).TextColor(th.Danger).Padding(0, insetX).Selectable()
+			ui.Text(rv.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger), style.Padding(0, insetX)).Selectable()
 		}
-		ui.Row(c).Padding(spaceXS, insetX).Gap(spaceM).Children(func() {
-			ui.Text(c, locales.PrsMeta(redact.Control(r.Author), redact.Control(r.Branch), redact.Control(r.Base))).FontSize(textSmall).TextColor(th.TextMuted).SingleLine()
+		ui.Row().Style(style.Padding(spaceXS, insetX), style.Gap(spaceM)).Children(func() {
+			ui.Text(locales.PrsMeta(redact.Control(r.Author), redact.Control(r.Branch), redact.Control(r.Base))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if r.Draft {
-				ui.Text(c, locales.PullsDraft()).FontSize(textSmall).TextColor(th.TextMuted)
+				ui.Text(locales.PullsDraft()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if s := prStatus(r.Decision, r.Checks); s != "" {
-				ui.Text(c, s).FontSize(textSmall).TextColor(decisionColor(plainInk(th), r.Decision)).SingleLine()
+				// TODO(mygo 1.0): .TextColor(decisionColor(plainInk(th), r.Decision)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(s).Style(style.FontSize(textSmall), style.TextColor(decisionColor(plainInk(th), r.Decision)), style.SingleLine(true))
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if s, col := mergeText(th, r); s != "" {
-				ui.Text(c, s).FontSize(textSmall).TextColor(col).SingleLine()
+				// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(s).Style(style.FontSize(textSmall), style.TextColor(col), style.SingleLine(true))
 			}
-			lineCounts(c, r.Added, r.Deleted)
+			lineCounts(r.Added, r.Deleted)
 		})
 		if !wide {
-			prPeople(c, r, false)
+			prPeople(r, false)
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if r.More {
-			ui.Text(c, locales.PrsMoreOnHost(kindName(rv.repo.Kind))).FontSize(textSmall).TextColor(th.Warning).Padding(0, insetX)
+			ui.Text(locales.PrsMoreOnHost(kindName(rv.repo.Kind))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning), style.Padding(0, insetX))
 		}
 		nFiles := 0
 		if rv.detail != nil && rv.detail.Files != nil {
 			nFiles = rv.detail.Files.Len()
 		}
-		ui.Row(c).Padding(spaceS, insetX).Gap(spaceL).AlignItems(ui.Center).Children(func() {
-			ui.Segmented(c, &rv.page, locales.PrsFiles(nFiles), locales.PrsConversation(len(rv.timeline())), locales.PrsChecks(len(rv.checks))).Shrink(0)
+		ui.Row().Style(style.Padding(spaceS, insetX), style.Gap(spaceL), style.Align(style.Center)).Children(func() {
+			// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep rv.page in a *ui.Signal and pass it
+			ui.Segmented(&rv.page, locales.PrsFiles(nFiles), locales.PrsConversation(len(rv.timeline())), locales.PrsChecks(len(rv.checks))).Style(style.NoShrink(true))
 			if wide && !(rv.page == 1 && rv.asideW() > 0) {
-				prPeople(c, r, true)
+				prPeople(r, true)
 			}
 		})
 		switch rv.page {
 		case 1:
-			a.prConversation(c, t, rv)
+			a.prConversation(t, rv)
 		case 2:
-			a.prChecks(c, rv)
+			a.prChecks(rv)
 		default:
-			a.prFiles(c, t, rv)
+			a.prFiles(t, rv)
 		}
 	})
 	// The pane's width is known once it is laid out: a frame more lays
 	// the page out for it.
 	if w := page.LayoutBounds().W; w != rv.paneW {
 		rv.paneW = w
+		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 		c.AnimationFrame()
 	}
-	a.prSubmitView(c, t, rv)
+	a.prSubmitView(t, rv)
 }
 
 // prFiles lists the files the pull request changes, beside the patch of
 // the one chosen with the review's threads under its lines.
-func (a *App) prFiles(c *ui.Context, t *tab, rv *prReview) {
-	th := c.Theme()
+func (a *App) prFiles(t *tab, rv *prReview) {
 	switch {
 	case rv.fetchErr != "":
-		errorMessage(c, rv.fetchErr)
+		errorMessage(rv.fetchErr)
 		return
 	case rv.detail == nil || rv.detail.Files == nil:
-		loading(c, locales.PrsFetching(kindName(rv.repo.Kind)))
+		loading(locales.PrsFetching(kindName(rv.repo.Kind)))
 		return
 	}
 	f := rv.detail.Files
 	if f.Len() == 0 {
-		emptyState(c, locales.CommitNoFiles())
+		emptyState(locales.CommitNoFiles())
 		return
 	}
 	var drafts map[string]int
@@ -797,54 +819,65 @@ func (a *App) prFiles(c *ui.Context, t *tab, rv *prReview) {
 			drafts[d.Path]++
 		}
 	}
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if lim := rv.detail.Renames; lim.Skipped {
-		ui.Text(c, locales.PrsRenamesSkipped(lim.Needed)).FontSize(textSmall).TextColor(th.TextMuted).Padding(0, insetX, spaceS, insetX)
+		ui.Text(locales.PrsRenamesSkipped(lim.Needed)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Padding(0, insetX, spaceS, insetX))
 	}
-	ui.Split(c, &rv.listW, func() {
+	// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep rv.listW in a *ui.Signal and pass it
+	// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
+	ui.Split(&rv.listW, func() {
 		rv.files.Selected = &rv.file
 		rv.files.Label = func(i int) string {
 			return fileLabel(fileStatusWord(f.Status(i)), commitFileName(f, i), lineAt(rv.detail.Lines, i))
 		}
-		ui.List(c, &rv.files, f.Len()).Rows(func(r ui.ListRow) {
+		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+		// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+		ui.List(&rv.files, f.Len()).Rows(func(r ui.ListRow) {
 			i, k := r.Index, rowInk(r)
-			ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-				ui.Text(c, string(f.Status(i))).Font("monospace").FontSize(textSmall).Width(statusLetterSmallW).TextColor(fileStatusColor(k, f.Status(i)))
-				fileIcon(c, string(f.Path(i)), k)
+			ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+				// TODO(mygo 1.0): .TextColor(fileStatusColor(k, f.Status(i))) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(string(f.Status(i))).Style(style.Font("monospace"), style.FontSize(textSmall), style.Width(statusLetterSmallW), style.TextColor(fileStatusColor(k, f.Status(i))))
+				fileIcon(string(f.Path(i)), k)
 				shown, _ := showPath(commitFileName(f, i))
-				pathLabel(c, shown).Grow(1)
+				pathLabel(shown).Style(style.Grow(1))
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if n := rv.threadsOn[string(f.Path(i))] + drafts[string(f.Path(i))]; n > 0 {
-					ui.Text(c, fmt.Sprint(n)).FontSize(textSmall).TextColor(k.Accent).Tooltip(locales.PrsCommentCount(n))
+					// TODO(mygo 1.0): .TextColor(k.Accent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(fmt.Sprint(n)).Style(style.FontSize(textSmall), style.TextColor(k.Accent)).Tooltip(locales.PrsCommentCount(n))
 				}
-				inkFileLines(c, k, lineAt(rv.detail.Lines, i))
+				inkFileLines(k, lineAt(rv.detail.Lines, i))
 			})
-		}).Label(locales.CommitFilesLabel()).Fill()
+		}).Label(locales.CommitFilesLabel()).Style(style.Width(style.Fill), style.Height(style.Fill))
 	}, func() {
-		ui.Column(c).Fill().Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			if cp := rv.compose; cp != nil && cp.oid != string(rv.detail.OID) {
-				a.staleCompose(c, t, rv)
+				a.staleCompose(t, rv)
 			}
-			a.prPatch(c, t, rv)
+			a.prPatch(t, rv)
 		})
-	}).SplitReset(300).Fill()
+	}).SplitReset(300).Style(style.Width(style.Fill), style.Height(style.Fill))
 }
 
 // staleCompose is the comment being written on lines of a head the
 // review no longer shows: kept with its text, and sent to those lines.
-func (a *App) staleCompose(c *ui.Context, t *tab, rv *prReview) {
-	ui.Column(c).FillWidth().Padding(spaceXS, insetX).Children(func() {
-		ui.Column(c).FillWidth().Gap(spaceS).Padding(spaceM).Background(c.Theme().Surface).Radius(c.Theme().Radius).Children(func() {
-			ui.Text(c, locales.PrsStaleCompose()).FontSize(textSmall).TextColor(c.Theme().Warning)
-			a.composeNote(c, t, rv)
+func (a *App) staleCompose(t *tab, rv *prReview) {
+	c := ui.Current()
+	ui.Column().Style(style.Width(style.Fill), style.Padding(spaceXS, insetX)).Children(func() {
+		// TODO(mygo 1.0): .Radius(c.Theme().Radius) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(style.Fill), style.Gap(spaceS), style.Padding(spaceM), style.Background(style.Palette.Surface), style.Radius(c.Theme().Radius)).Children(func() {
+			ui.Text(locales.PrsStaleCompose()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning))
+			a.composeNote(t, rv)
 		})
 	})
 }
 
-func (a *App) prPatch(c *ui.Context, t *tab, rv *prReview) {
+func (a *App) prPatch(t *tab, rv *prReview) {
+	c := ui.Current()
 	d := rv.detail
 	f := d.Files
 	if rv.file < 0 || rv.file >= f.Len() {
 		rv.filePath = ""
-		emptyPane(c)
+		emptyPane()
 		return
 	}
 	path := string(f.Path(rv.file))
@@ -886,30 +919,33 @@ func (a *App) prPatch(c *ui.Context, t *tab, rv *prReview) {
 		rv.loadPatch = load
 		load()
 	}
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
 			shown, _ := showPath(commitFileName(f, rv.file))
-			pathLabel(c, shown).Bold().Grow(1)
-			fileLines(c, lineAt(d.Lines, rv.file))
-			if closeButton(c, locales.CommitClosePatch(shown)).Clicked() {
+			pathLabel(shown).Style(style.FontWeight(style.Bold), style.Grow(1))
+			fileLines(lineAt(d.Lines, rv.file))
+			// TODO(mygo 1.0): this handler changes rv.file, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			closeButton(locales.CommitClosePatch(shown)).OnClick(func() {
 				rv.file = -1
-			}
+			})
 		})
-		a.diffBar(c, false, nil)
-		a.pagerNotice(c, &rv.pager, rv.patch, rv.patchLoading, "", rv.loadPatch)
+		a.diffBar(false, nil)
+		a.pagerNotice(&rv.pager, rv.patch, rv.patchLoading, "", rv.loadPatch)
+		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
 		case rv.onHead():
 			if len(rv.unplaced) > 0 && !rv.patchLoading {
-				a.unplacedThreads(c, rv)
+				a.unplacedThreads(rv)
 			}
 		case rv.fetching:
-			ui.Text(c, locales.PrsUpdating()).FontSize(textSmall).TextColor(c.Theme().TextMuted).Padding(0, insetX, spaceS, insetX)
+			ui.Text(locales.PrsUpdating()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Padding(0, insetX, spaceS, insetX))
 		default:
-			ui.Text(c, locales.PrsHeadDiffers(kindName(rv.repo.Kind))).FontSize(textSmall).TextColor(c.Theme().Warning).Padding(0, insetX, spaceS, insetX)
+			ui.Text(locales.PrsHeadDiffers(kindName(rv.repo.Kind))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning), style.Padding(0, insetX, spaceS, insetX))
 		}
-		el := a.patchBodyWith(c, t, &rv.pv, rv.patch, nil, func(dv *editor.DiffState) { a.decorateReview(c, t, rv, paths[0], path, dv) })
+		el := a.patchBodyWith(t, &rv.pv, rv.patch, nil, func(dv *editor.DiffState) { a.decorateReview(t, rv, paths[0], path, dv) })
 		if w := el.Bounds().W; w > 0 && w != rv.diffW {
 			rv.diffW = w
+			// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 			c.AnimationFrame() // the comments, measured anew
 		}
 	})
@@ -940,7 +976,8 @@ func forgeSide(s editor.DiffSide) forge.Side {
 // decorateReview puts the review's threads, its drafts and the comment
 // being written under their lines of path's patch, and the gutter's +
 // to start a comment.
-func (a *App) decorateReview(c *ui.Context, t *tab, rv *prReview, oldPath, path string, d *editor.DiffState) {
+func (a *App) decorateReview(t *tab, rv *prReview, oldPath, path string, d *editor.DiffState) {
+	c := ui.Current()
 	pv := &rv.pv
 	notes := map[any]prNote{}
 	add := func(side editor.DiffSide, line int, key any, n prNote, h float32) {
@@ -961,9 +998,10 @@ func (a *App) decorateReview(c *ui.Context, t *tab, rv *prReview, oldPath, path 
 			unplaced = append(unplaced, th)
 			continue
 		}
-		add(editorSide(th.Side), th.Line, "t:"+th.ID, prNote{thread: th, draft: -1}, rv.threadHeight(c, th, w))
+		add(editorSide(th.Side), th.Line, "t:"+th.ID, prNote{thread: th, draft: -1}, rv.threadHeight(th, w))
 	}
 	if len(unplaced) != len(rv.unplaced) {
+		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
 		c.AnimationFrame() // shown above the patch
 	}
 	rv.unplaced = unplaced
@@ -972,7 +1010,7 @@ func (a *App) decorateReview(c *ui.Context, t *tab, rv *prReview, oldPath, path 
 		if dr.Path != path || stale {
 			continue
 		}
-		add(editorSide(dr.Side), dr.Line, fmt.Sprintf("d:%d", i), prNote{draft: i}, rv.draftHeight(c, dr.Body, w))
+		add(editorSide(dr.Side), dr.Line, fmt.Sprintf("d:%d", i), prNote{draft: i}, rv.draftHeight(dr.Body, w))
 	}
 	if cp := rv.compose; cp != nil && cp.path == path && rv.detail != nil && cp.oid == string(rv.detail.OID) {
 		add(editorSide(cp.side), cp.line, "compose", prNote{draft: -1, compose: true}, composeHeight)
@@ -1000,21 +1038,24 @@ func (a *App) decorateReview(c *ui.Context, t *tab, rv *prReview, oldPath, path 
 		rv.compose = &prCompose{path: path, oldPath: oldPath, side: forgeSide(r.Side), start: start, line: line, across: pv.across(r.Side, line),
 			oid: string(rv.detail.OID), at: rv.revs()}
 	}
-	d.RenderAnnotation = func(c *ui.Context, an editor.DiffAnnotation) {
+	d.RenderAnnotation = func(an editor.DiffAnnotation) {
+		c := ui.Current()
 		n, ok := notes[an.Key]
 		if !ok {
 			return
 		}
-		ui.Column(c).Height(an.Height).FillWidth().Padding(spaceXS, spaceM).Children(func() {
-			box := ui.Column(c).Fill().Gap(spaceS).Padding(spaceM).Background(c.Theme().Surface).Radius(c.Theme().Radius).Clip()
+		// TODO(mygo 1.0): .Height(an.Height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Height(an.Height), style.Width(style.Fill), style.Padding(spaceXS, spaceM)).Children(func() {
+			// TODO(mygo 1.0): .Radius(c.Theme().Radius) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			box := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Gap(spaceS), style.Padding(spaceM), style.Background(style.Palette.Surface), style.Radius(c.Theme().Radius), style.Overflow(style.Clip))
 			box.Children(func() {
 				switch {
 				case n.compose:
-					a.composeNote(c, t, rv)
+					a.composeNote(t, rv)
 				case n.draft >= 0:
-					a.draftNote(c, rv, n.draft)
+					a.draftNote(rv, n.draft)
 				case n.thread != nil:
-					a.threadNote(c, t, rv, n.thread)
+					a.threadNote(t, rv, n.thread)
 				}
 			})
 		})
@@ -1099,28 +1140,30 @@ func (nt *noteTexts) keep(r *forge.Review) {
 }
 
 // height is the height of the comment's text at width w.
-func (n *noteText) height(c *ui.Context, w float32) float32 {
+func (n *noteText) height(w float32) float32 {
+	c := ui.Current()
 	if font := c.Theme().Font; n.w != w || n.font != font {
-		_, h := c.MeasureText(w, ui.Span{Text: n.shown, Size: noteBodySize})
+		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
+		_, h := c.MeasureText(w, ui.Span{Text: n.shown, Style: style.FontSize(noteBodySize)})
 		n.font, n.w, n.h = font, w, max(h, noteHeaderH)
 	}
 	return n.h
 }
 
-func (rv *prReview) threadHeight(c *ui.Context, th *forge.Thread, w float32) float32 {
+func (rv *prReview) threadHeight(th *forge.Thread, w float32) float32 {
 	if th.Resolved && !rv.opened[th.ID] {
 		return resolvedHeight
 	}
 	h := float32(noteFrame)
 	for _, cm := range th.Comments {
-		h += noteHeaderH + spaceXS + rv.notes.text(cm.Body).height(c, w) + spaceS
+		h += noteHeaderH + spaceXS + rv.notes.text(cm.Body).height(w) + spaceS
 	}
 	h += controlHeight + spaceS
 	return min(h+spaceS, noteMaxHeight)
 }
 
-func (rv *prReview) draftHeight(c *ui.Context, body string, w float32) float32 {
-	return min(noteFrame+noteHeaderH+spaceXS+rv.notes.text(body).height(c, w)+spaceS+controlHeight+spaceS, noteMaxHeight)
+func (rv *prReview) draftHeight(body string, w float32) float32 {
+	return min(noteFrame+noteHeaderH+spaceXS+rv.notes.text(body).height(w)+spaceS+controlHeight+spaceS, noteMaxHeight)
 }
 
 // htmlComment is what GitHub's pages hide of a text: the comments of a
@@ -1133,30 +1176,33 @@ func shownBody(s string) string {
 	return strings.TrimSpace(redact.Control(htmlComment.ReplaceAllString(strings.ReplaceAll(s, "\r\n", "\n"), "")))
 }
 
-func commentHead(c *ui.Context, author string, at time.Time, now time.Time) {
-	ui.Row(c).Gap(spaceM).Children(func() {
-		ui.Text(c, redact.Control(author)).Bold().FontSize(textSmall)
-		ui.Text(c, ago(now, at)).FontSize(textSmall).TextColor(c.Theme().TextMuted)
+func commentHead(author string, at time.Time, now time.Time) {
+	ui.Row().Style(style.Gap(spaceM)).Children(func() {
+		ui.Text(redact.Control(author)).Style(style.FontWeight(style.Bold), style.FontSize(textSmall))
+		ui.Text(ago(now, at)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 	})
 }
 
-func (a *App) threadNote(c *ui.Context, t *tab, rv *prReview, th *forge.Thread) {
+func (a *App) threadNote(t *tab, rv *prReview, th *forge.Thread) {
 	now := a.Now()
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if th.Resolved && !rv.opened[th.ID] {
-		ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.PrsResolvedThread(len(th.Comments))).FontSize(textSmall).TextColor(c.Theme().TextMuted).Grow(1)
-			if ui.Button(c, locales.PrsShow()).Clicked() {
+		ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+			ui.Text(locales.PrsResolvedThread(len(th.Comments))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Grow(1))
+			// TODO(mygo 1.0): this handler changes rv.opened[th.ID], which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			ui.Button(locales.PrsShow()).OnClick(func() {
 				rv.opened[th.ID] = true
-			}
+			})
 		})
 		return
 	}
-	ui.Scroll(c).Grow(1).FillWidth().Children(func() {
-		ui.Column(c).FillWidth().Gap(spaceS).Children(func() {
+	ui.ScrollView().Style(style.Grow(1), style.Width(style.Fill)).Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Gap(spaceS)).Children(func() {
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, cm := range th.Comments {
-				ui.Column(c.Key(cm.ID)).FillWidth().Gap(spaceXS).Children(func() {
-					commentHead(c, cm.Author, cm.At, now)
-					ui.Text(c, rv.notes.text(cm.Body).shown).FontSize(noteBodySize).Selectable()
+				ui.Column().Key(cm.ID).Style(style.Width(style.Fill), style.Gap(spaceXS)).Children(func() {
+					commentHead(cm.Author, cm.At, now)
+					ui.Text(rv.notes.text(cm.Body).shown).Style(style.FontSize(noteBodySize)).Selectable()
 				})
 			}
 		})
@@ -1166,63 +1212,73 @@ func (a *App) threadNote(c *ui.Context, t *tab, rv *prReview, th *forge.Thread) 
 		reply = new(string)
 		rv.replies[th.ID] = reply
 	}
-	ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-		in := ui.TextInput(c, reply).Label(locales.PrsReplyPlaceholder()).Placeholder(locales.PrsReplyPlaceholder()).Grow(1).Disabled(!th.CanReply || rv.busy())
+	ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+		in := ui.TextInput(reply).Placeholder(locales.PrsReplyPlaceholder()).Label(locales.PrsReplyPlaceholder()).Style(style.Grow(1)).Disabled(!th.CanReply || rv.busy())
 		body := strings.TrimSpace(*reply)
-		if (ui.Button(c, locales.PrsReply()).Disabled(!th.CanReply || body == "" || rv.busy()).Clicked() || in.Submitted() && body != "") && len(th.Comments) > 0 {
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+		// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if (ui.Button(locales.PrsReply()).Disabled(!th.CanReply || body == "" || rv.busy()).Clicked() || in.Submitted() && body != "") && len(th.Comments) > 0 {
 			thr := *th
 			a.prSend(t, rv, func(ctx context.Context, cl *forge.CLI) error { return cl.Reply(ctx, rv.repo, rv.n, thr, body) }, func() { *reply = "" })
 		}
+		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
 		case th.Resolved && th.CanUnresolve:
-			if ui.Button(c, locales.PrsUnresolve()).Disabled(rv.busy()).Clicked() {
+			ui.Button(locales.PrsUnresolve()).Disabled(rv.busy()).OnClick(func() {
 				thr := *th
 				a.prSend(t, rv, func(ctx context.Context, cl *forge.CLI) error { return cl.Resolve(ctx, rv.repo, rv.n, thr, false) }, nil)
-			}
+			})
 		case !th.Resolved && th.CanResolve:
-			if ui.Button(c, locales.PrsResolve()).Disabled(rv.busy()).Clicked() {
+			ui.Button(locales.PrsResolve()).Disabled(rv.busy()).OnClick(func() {
 				thr := *th
 				a.prSend(t, rv, func(ctx context.Context, cl *forge.CLI) error { return cl.Resolve(ctx, rv.repo, rv.n, thr, true) }, nil)
-			}
+			})
 		}
-		if th.Resolved && ui.Button(c, locales.PrsHide()).Clicked() {
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if th.Resolved && ui.Button(locales.PrsHide()).Clicked() {
 			delete(rv.opened, th.ID)
 		}
 	})
 }
 
-func (a *App) draftNote(c *ui.Context, rv *prReview, i int) {
+func (a *App) draftNote(rv *prReview, i int) {
 	dr := rv.drafts[i]
-	ui.Text(c, locales.PrsPending()).Bold().FontSize(textSmall).TextColor(c.Theme().Warning)
-	ui.Text(c, rv.notes.text(dr.Body).shown).FontSize(noteBodySize).Selectable().Grow(1)
-	ui.Row(c).Children(func() {
-		ui.Spacer(c)
-		if ui.Button(c, locales.CommonDelete()).Disabled(rv.sending).Clicked() {
+	ui.Text(locales.PrsPending()).Style(style.FontWeight(style.Bold), style.FontSize(textSmall), style.TextColor(style.Palette.Warning))
+	ui.Text(rv.notes.text(dr.Body).shown).Style(style.FontSize(noteBodySize), style.Grow(1)).Selectable()
+	ui.Row().Children(func() {
+		ui.Spacer()
+		// TODO(mygo 1.0): this handler changes rv.dropDraft, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		ui.Button(locales.CommonDelete()).Disabled(rv.sending).OnClick(func() {
 			rv.dropDraft = i + 1
-		}
+		})
 	})
 }
 
-func (a *App) composeNote(c *ui.Context, t *tab, rv *prReview) {
+func (a *App) composeNote(t *tab, rv *prReview) {
 	cp := rv.compose
 	label := locales.PrsCommentLine(cp.line)
 	if cp.start > 0 {
 		label = locales.PrsCommentLines(cp.start, cp.line)
 	}
-	ui.Text(c, label).Bold().FontSize(textSmall)
-	ui.TextArea(c, &cp.body).Label(label).Placeholder(locales.PrsCommentPlaceholder()).Lines(3, 5).FillWidth().AutoFocus()
+	ui.Text(label).Style(style.FontWeight(style.Bold), style.FontSize(textSmall))
+	// TODO(mygo 1.0): ui.TextArea takes a signal in 1.0, not a pointer: keep cp.body in a *ui.Signal and pass it
+	ui.TextArea(&cp.body).Placeholder(locales.PrsCommentPlaceholder()).Lines(3, 5).Label(label).Style(style.Width(style.Fill)).AutoFocus()
 	// Drafts go with one review, on one head.
 	apart := len(rv.drafts) > 0 && rv.draftsAt.Head != cp.at.Head
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if apart {
-		ui.Text(c, locales.PrsDraftsStale(len(rv.drafts))).FontSize(textSmall).TextColor(c.Theme().TextMuted)
+		ui.Text(locales.PrsDraftsStale(len(rv.drafts))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 	}
 	body := strings.TrimSpace(cp.body)
-	ui.Row(c).Gap(spaceM).Children(func() {
-		ui.Spacer(c)
-		if ui.Button(c, locales.CommonCancel()).Clicked() {
+	ui.Row().Style(style.Gap(spaceM)).Children(func() {
+		ui.Spacer()
+		// TODO(mygo 1.0): this handler changes rv.compose, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		ui.Button(locales.CommonCancel()).OnClick(func() {
 			rv.compose = nil
-		}
-		if ui.Button(c, locales.PrsCommentNow()).Disabled(body == "" || rv.busy()).Clicked() {
+		})
+		ui.Button(locales.PrsCommentNow()).Disabled(body == "" || rv.busy()).OnClick(func() {
 			dr, at := cp.draft(body), cp.at
 			a.prSend(t, rv, func(ctx context.Context, cl *forge.CLI) error {
 				return cl.CommentNow(ctx, rv.repo, rv.n, at, dr)
@@ -1231,16 +1287,17 @@ func (a *App) composeNote(c *ui.Context, t *tab, rv *prReview) {
 					rv.compose = nil
 				}
 			})
-		}
+		})
 		// A review being sent takes the drafts it was given away when it
 		// is through.
-		if ui.PrimaryButton(c, locales.PrsAddToReview()).Disabled(body == "" || rv.busy() || apart).Clicked() {
+		// TODO(mygo 1.0): this handler changes rv.draftsAt, rv.drafts, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		ui.PrimaryButton(locales.PrsAddToReview()).Disabled(body == "" || rv.busy() || apart).OnClick(func() {
 			if len(rv.drafts) == 0 {
 				rv.draftsAt = cp.at
 			}
 			rv.drafts = append(rv.drafts, cp.draft(body))
 			rv.compose = nil
-		}
+		})
 	})
 }
 
@@ -1406,46 +1463,55 @@ func reviewedText(s forge.ReviewState) string {
 	return locales.PrsReviewed("other")
 }
 
-func (a *App) prSubmitView(c *ui.Context, t *tab, rv *prReview) {
+func (a *App) prSubmitView(t *tab, rv *prReview) {
 	d := &rv.submit
 	if !d.open {
 		return
 	}
-	th := c.Theme()
+
 	own := rv.r.Viewer != "" && strings.EqualFold(rv.r.Viewer, rv.r.Author)
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogMedium).Children(func() {
-			ui.Text(c, locales.PrsSubmitTitle(rv.r.Ref(rv.repo.Kind))).Bold()
-			ui.TextArea(c, &d.body).Label(locales.PrsSummary()).Placeholder(locales.PrsSummary()).Lines(3, 8).FillWidth().AutoFocus()
+	a.modal(&d.open, func() {
+		dialogBox().Style(style.Width(dialogMedium)).Children(func() {
+			ui.Text(locales.PrsSubmitTitle(rv.r.Ref(rv.repo.Kind))).Style(style.FontWeight(style.Bold))
+			// TODO(mygo 1.0): ui.TextArea takes a signal in 1.0, not a pointer: keep d.body in a *ui.Signal and pass it
+			ui.TextArea(&d.body).Placeholder(locales.PrsSummary()).Lines(3, 8).Label(locales.PrsSummary()).Style(style.Width(style.Fill)).AutoFocus()
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if own {
 				// The host takes no verdict from a pull request's author.
 				d.verdict = 0
 			} else {
-				ui.Segmented(c, &d.verdict, locales.PrsVerdictComment(), locales.PrsVerdictApprove(), locales.PrsVerdictRequestChanges())
+				// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep d.verdict in a *ui.Signal and pass it
+				ui.Segmented(&d.verdict, locales.PrsVerdictComment(), locales.PrsVerdictApprove(), locales.PrsVerdictRequestChanges())
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if n := len(rv.drafts); n > 0 {
-				ui.Text(c, locales.PrsPendingCount(n)).FontSize(textSmall).TextColor(th.TextMuted)
+				ui.Text(locales.PrsPendingCount(n)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 				if rv.draftsStale() {
 					// Not shown under the lines of the head shown: listed
 					// here, each with its Delete.
-					ui.Text(c, locales.PrsDraftsStaleSent()).FontSize(textSmall).TextColor(th.TextMuted)
-					a.staleDrafts(c, rv)
-					if ui.Button(c, locales.PrsDiscardDrafts(n)).Disabled(rv.busy()).Clicked() {
+					ui.Text(locales.PrsDraftsStaleSent()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+					a.staleDrafts(rv)
+					// TODO(mygo 1.0): this handler changes rv.drafts, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					ui.Button(locales.PrsDiscardDrafts(n)).Disabled(rv.busy()).OnClick(func() {
 						rv.drafts = nil
-					}
+					})
 				}
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if d.err != "" {
-				ui.Text(c, d.err).FontSize(textSmall).TextColor(th.Danger).Selectable()
+				ui.Text(d.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger)).Selectable()
 			}
 			body := strings.TrimSpace(d.body)
 			empty := body == "" && len(rv.drafts) == 0 && d.verdict != 1
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					d.open = false
-				}
-				if ui.PrimaryButton(c, locales.PullsSubmit()).Disabled(empty || rv.busy()).Clicked() && a.Settings.PullRequests {
+				})
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if ui.PrimaryButton(locales.PullsSubmit()).Disabled(empty || rv.busy()).Clicked() && a.Settings.PullRequests {
 					drafts, at, v := slices.Clone(rv.drafts), rv.revs(), forge.Verdict(d.verdict)
 					if len(drafts) > 0 {
 						at = rv.draftsAt
@@ -1500,21 +1566,23 @@ func (a *App) prSubmitView(c *ui.Context, t *tab, rv *prReview) {
 
 // staleDrafts lists the drafts written on a head the review no longer
 // shows, with their text and a Delete each.
-func (a *App) staleDrafts(c *ui.Context, rv *prReview) {
-	th := c.Theme()
+func (a *App) staleDrafts(rv *prReview) {
 	drop := -1
-	ui.Column(c).FillWidth().Height(min(float32(len(rv.drafts))*(controlHeight+spaceXS), 200)).Children(func() {
-		ui.List(c, &rv.staleList, len(rv.drafts), func(i int) {
+	// TODO(mygo 1.0): .Height(min(float32(len(rv.drafts))*(controlHeight+spaceXS), 200)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Column().Style(style.Width(style.Fill), style.Height(min(float32(len(rv.drafts))*(controlHeight+spaceXS), 200))).Children(func() {
+		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+		ui.List(&rv.staleList, len(rv.drafts), func(i int) {
 			dr := rv.drafts[i]
-			ui.Row(c).FillWidth().Gap(spaceM).AlignItems(ui.Center).Padding(space2XS, 0).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Gap(spaceM), style.Align(style.Center), style.Padding(space2XS, 0)).Children(func() {
 				shown, _ := showPath(dr.Path)
-				ui.Text(c, fmt.Sprintf("%s:%d", shown, dr.Line)).FontSize(textSmall).TextColor(th.TextMuted).SingleLine()
-				ui.Text(c, rv.notes.text(dr.Body).shown).FontSize(textSmall).SingleLine().Grow(1)
-				if ui.Button(c, locales.CommonDelete()).Disabled(rv.busy()).Clicked() {
+				ui.Textf("%s:%d", shown, dr.Line).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+				ui.Text(rv.notes.text(dr.Body).shown).Style(style.FontSize(textSmall), style.SingleLine(true), style.Grow(1))
+				// TODO(mygo 1.0): this handler changes drop, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonDelete()).Disabled(rv.busy()).OnClick(func() {
 					drop = i
-				}
+				})
 			})
-		}).Label(locales.PrsPendingCount(len(rv.drafts))).Fill()
+		}).Label(locales.PrsPendingCount(len(rv.drafts))).Style(style.Width(style.Fill), style.Height(style.Fill))
 	})
 	if drop >= 0 && drop < len(rv.drafts) {
 		rv.drafts = slices.Delete(rv.drafts, drop, drop+1)
@@ -1523,24 +1591,26 @@ func (a *App) staleDrafts(c *ui.Context, rv *prReview) {
 
 // unplacedThreads lists the threads on the file shown that its patch has
 // no line for, as in one too large to show whole.
-func (a *App) unplacedThreads(c *ui.Context, rv *prReview) {
-	th := c.Theme()
+func (a *App) unplacedThreads(rv *prReview) {
 	now := a.Now()
-	ui.Column(c).FillWidth().Padding(0, insetX, spaceS, insetX).Gap(spaceXS).Children(func() {
-		ui.Text(c, locales.PrsUnplaced(len(rv.unplaced))).FontSize(textSmall).TextColor(th.TextMuted)
-		ui.Column(c).FillWidth().Height(min(float32(len(rv.unplaced))*72, 220)).Children(func() {
-			ui.List(c, &rv.unplacedList, len(rv.unplaced), func(i int) {
+	ui.Column().Style(style.Width(style.Fill), style.Padding(0, insetX, spaceS, insetX), style.Gap(spaceXS)).Children(func() {
+		ui.Text(locales.PrsUnplaced(len(rv.unplaced))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+		// TODO(mygo 1.0): .Height(min(float32(len(rv.unplaced))*72, 220)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(style.Width(style.Fill), style.Height(min(float32(len(rv.unplaced))*72, 220))).Children(func() {
+			// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+			ui.List(&rv.unplacedList, len(rv.unplaced), func(i int) {
 				t := rv.unplaced[i]
-				ui.Column(c).FillWidth().Padding(spaceXS, 0).Gap(space2XS).Children(func() {
-					ui.Text(c, locales.PrsCommentLine(t.Line)).Bold().FontSize(textSmall)
+				ui.Column().Style(style.Width(style.Fill), style.Padding(spaceXS, 0), style.Gap(space2XS)).Children(func() {
+					ui.Text(locales.PrsCommentLine(t.Line)).Style(style.FontWeight(style.Bold), style.FontSize(textSmall))
+					// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 					for _, cm := range t.Comments {
-						ui.Column(c.Key(cm.ID)).Padding(0, 0, 0, spaceL).Gap(space2XS).Children(func() {
-							commentHead(c, cm.Author, cm.At, now)
-							ui.Text(c, rv.notes.text(cm.Body).shown).FontSize(noteBodySize).Selectable()
+						ui.Column().Key(cm.ID).Style(style.Padding(0, 0, 0, spaceL), style.Gap(space2XS)).Children(func() {
+							commentHead(cm.Author, cm.At, now)
+							ui.Text(rv.notes.text(cm.Body).shown).Style(style.FontSize(noteBodySize)).Selectable()
 						})
 					}
 				})
-			}).Label(locales.PrsUnplaced(len(rv.unplaced))).Fill()
+			}).Label(locales.PrsUnplaced(len(rv.unplaced))).Style(style.Width(style.Fill), style.Height(style.Fill))
 		})
 	})
 }

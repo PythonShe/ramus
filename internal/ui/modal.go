@@ -9,19 +9,20 @@ import "github.com/egoist/mygo/ui"
 // dialog's text must not commit what is staged behind it.
 
 // modal shows a dialog as ui.Modal does, counting it as open.
-func (a *App) modal(c *ui.Context, open *bool, fn func()) ui.Element {
+func (a *App) modal(open *bool, fn func()) ui.Element {
 	if *open {
 		a.modals++
 	}
-	return ui.Modal(c, open, fn)
+	// TODO(mygo 1.0): ui.Modal is gone: use ui.Dialog(open, func(panel ui.Element) { … })
+	return ui.Modal(open, fn)
 }
 
 // dialogBase shows a dialog as ui.DialogBase does, counting it as open.
-func (a *App) dialogBase(c *ui.Context, open *bool, fn func(back, panel ui.Element)) ui.Element {
+func (a *App) dialogBase(open *bool, fn func(back, panel ui.Element)) ui.Element {
 	if *open {
 		a.modals++
 	}
-	return ui.DialogBase(c, open, fn)
+	return ui.DialogBase(open, fn)
 }
 
 // countDialogs ends a frame's count of the dialogs it showed.

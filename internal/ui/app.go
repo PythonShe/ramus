@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/crashlog"
@@ -245,6 +246,7 @@ type configRead = int
 // configRead is the reading of the config the tab's state shows.
 func (t *tab) configRead() configRead { return t.s.State.ConfigGen }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // tab is one open repository.
 type tab struct {
 	id int
@@ -677,14 +679,15 @@ func (a *App) initAndOpen() {
 }
 
 // View builds the main window.
-func (a *App) View(c *ui.Context) {
+func (a *App) View() {
 	// Before the theme: a setting changed since the last frame is in
 	// force in this one.
+	c := ui.Current()
 	a.applySettings()
-	a.themes.apply(c, a.Settings.Theme)
+	a.themes.apply(a.Settings.Theme)
 	a.claimNotice()
 	a.find.expire()
-	a.shortcuts(c)
+	a.shortcuts()
 	if a.clip != "" {
 		c.WriteClipboard(a.clip)
 		a.clip = ""
@@ -698,14 +701,17 @@ func (a *App) View(c *ui.Context) {
 		c.OpenURL(a.openURL)
 		a.openURL = ""
 	}
-	root := ui.Column(c).Fill().Background(c.Theme().Background)
+	root := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background))
+	// TODO(mygo 1.0): DroppedFiles() is gone: use .OnFileDrop(func(files []string) { … })
 	if files := root.DroppedFiles(); files != nil {
 		for _, f := range files {
 			a.Open(f)
 		}
 	}
+	// TODO(mygo 1.0): FileDragOver() is gone: use .OnFileDragOver(func(over bool) { … })
 	if root.FileDragOver() {
-		root.Border(2, c.Theme().Accent)
+		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
+		root.Border(2, style.Palette.Accent)
 	}
 	for _, t := range a.tabs {
 		a.keepFetching(t)
@@ -713,8 +719,8 @@ func (a *App) View(c *ui.Context) {
 	}
 	root.Children(func() {
 		if len(a.tabs) > 0 {
-			a.tabBar(c)
-			a.tabsStrip(c)
+			a.tabBar()
+			a.tabsStrip()
 		}
 		if t := a.current(); t != a.shownTab {
 			if a.shownTab != nil && slices.Contains(a.tabs, a.shownTab) {
@@ -723,43 +729,43 @@ func (a *App) View(c *ui.Context) {
 			a.shownTab = t
 		}
 		if t := a.current(); t != nil {
-			a.repoView(c, t)
+			a.repoView(t)
 		} else {
-			a.welcomeView(c)
+			a.welcomeView()
 		}
 	})
-	a.cloneDialog(c)
-	a.settingsView(c)
-	a.managerView(c)
-	a.libStatsView(c)
-	a.promptView(c)
-	a.linksView(c)
-	a.branchView(c)
-	a.worktreeView(c)
-	a.worktreeRemoveView(c)
-	a.worktreeLockView(c)
-	a.remoteCheckoutView(c)
-	a.elsewhereView(c)
-	a.askView(c) // last: over any other dialog
-	a.messageView(c)
-	a.historyEditView(c)
+	a.cloneDialog()
+	a.settingsView()
+	a.managerView()
+	a.libStatsView()
+	a.promptView()
+	a.linksView()
+	a.branchView()
+	a.worktreeView()
+	a.worktreeRemoveView()
+	a.worktreeLockView()
+	a.remoteCheckoutView()
+	a.elsewhereView()
+	a.askView() // last: over any other dialog
+	a.messageView()
+	a.historyEditView()
 	if t := a.current(); t != nil {
 		// Opened from the branches view or a commit's menu, and the
 		// questions of a branch's menu, which the branch picker and the
 		// sidebar open over any page.
-		a.refDialogView(c, &t.refs.dlg, t)
-		a.confirmView(c, &t.refs.ask)
-		a.switchAsk(c, t)
+		a.refDialogView(&t.refs.dlg, t)
+		a.confirmView(&t.refs.ask)
+		a.switchAsk(t)
 	}
-	a.stashDialogView(c)
-	a.cleanView(c)
-	a.mergeDialogView(c)
-	a.compareView(c)
-	a.mergeToolView(c)
-	a.confirmView(c, &a.confirm)
-	a.keysView(c)
-	a.diagnosticsView(c)
-	a.paletteView(c)
+	a.stashDialogView()
+	a.cleanView()
+	a.mergeDialogView()
+	a.compareView()
+	a.mergeToolView()
+	a.confirmView(&a.confirm)
+	a.keysView()
+	a.diagnosticsView()
+	a.paletteView()
 	a.noteLayout()
 	a.countDialogs()
 	a.tellRepoCommands()

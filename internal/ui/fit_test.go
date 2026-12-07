@@ -57,7 +57,7 @@ type fitView struct {
 }
 
 // controlRoles are the roles of what a pointer clicks.
-var controlRoles = map[ui.Role]bool{
+var controlRoles = map[ui.AccessRole]bool{
 	ui.RoleButton: true, ui.RoleLink: true, ui.RoleCheckBox: true, ui.RoleRadio: true, ui.RoleSwitch: true,
 	ui.RoleSlider: true, ui.RoleTextField: true, ui.RolePopUpButton: true, ui.RoleTab: true,
 	ui.RoleMenuButton: true, ui.RoleToggleButton: true, ui.RoleComboBox: true, ui.RoleDisclosure: true,

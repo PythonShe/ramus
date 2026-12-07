@@ -1,6 +1,7 @@
 package ui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/diff"
@@ -10,39 +11,44 @@ import (
 
 // lineCounts shows the lines added and deleted, as a diff stat does,
 // leaving out a count of none.
-func lineCounts(c *ui.Context, added, deleted int) {
-	inkLineCounts(c, plainInk(c.Theme()), added, deleted)
+func lineCounts(added, deleted int) {
+	c := ui.Current()
+	inkLineCounts(plainInk(c.Theme()), added, deleted)
 }
 
 // inkLineCounts is lineCounts in k, as on a row chosen.
-func inkLineCounts(c *ui.Context, k ink, added, deleted int) {
+func inkLineCounts(k ink, added, deleted int) {
 	if added <= 0 && deleted <= 0 {
 		return
 	}
-	ui.Row(c).Gap(spaceXS).AlignItems(ui.Center).Description(locales.LinesChanged(added, deleted)).Children(func() {
+	ui.Row().Style(s.Gap(spaceXS), s.Align(s.Center)).Description(locales.LinesChanged(added, deleted)).Children(func() {
 		if added > 0 {
-			ui.Text(c, locales.LinesAdded(added)).FontSize(textSmall).TextColor(k.Success).SingleLine()
+			// TODO(mygo 1.0): .TextColor(k.Success) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.LinesAdded(added)).Style(s.FontSize(textSmall), s.TextColor(k.Success), s.SingleLine(true))
 		}
 		if deleted > 0 {
-			ui.Text(c, locales.LinesDeleted(deleted)).FontSize(textSmall).TextColor(k.Danger).SingleLine()
+			// TODO(mygo 1.0): .TextColor(k.Danger) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.LinesDeleted(deleted)).Style(s.FontSize(textSmall), s.TextColor(k.Danger), s.SingleLine(true))
 		}
 	})
 }
 
 // fileLines shows what git counted of a file's change: its lines, or
 // that it is binary; nothing while it is not counted.
-func fileLines(c *ui.Context, l diff.Lines) {
-	inkFileLines(c, plainInk(c.Theme()), l)
+func fileLines(l diff.Lines) {
+	c := ui.Current()
+	inkFileLines(plainInk(c.Theme()), l)
 }
 
 // inkFileLines is fileLines in k, as on a row chosen.
-func inkFileLines(c *ui.Context, k ink, l diff.Lines) {
+func inkFileLines(k ink, l diff.Lines) {
 	switch {
 	case !l.Known:
 	case l.Binary:
-		ui.Text(c, locales.PatchBinary()).FontSize(textSmall).TextColor(k.Muted).SingleLine()
+		// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(locales.PatchBinary()).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true))
 	default:
-		inkLineCounts(c, k, int(l.Added), int(l.Deleted))
+		inkLineCounts(k, int(l.Added), int(l.Deleted))
 	}
 }
 

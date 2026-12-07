@@ -5,11 +5,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // keysState is the dialog that rebinds shortcuts. A change is kept at
 // once.
 type keysState struct {
@@ -88,13 +90,13 @@ var allMods = func() []ui.Modifiers {
 	return out
 }()
 
-func (a *App) keysView(c *ui.Context) {
+func (a *App) keysView() {
 	ks := &a.keysUI
 	if !ks.open {
 		ks.recording = ""
 		return
 	}
-	th := c.Theme()
+
 	km := a.keys()
 	// The commands the filter matches, under the headings of theirs.
 	var shown []keyCommand
@@ -111,52 +113,60 @@ func (a *App) keysView(c *ui.Context) {
 			shown = slices.Delete(shown, i, i+1)
 		}
 	}
-	a.modal(c, &ks.open, func() {
-		dialogBox(c).Width(dialogWide).Children(func() {
-			ui.Text(c, locales.KeysTitle()).Bold()
-			ui.TextInput(c, &ks.filter).Label(locales.CommonFilter()).Placeholder(locales.CommonFilter()).AutoFocus().FillWidth()
+	a.modal(&ks.open, func() {
+		dialogBox().Style(style.Width(dialogWide)).Children(func() {
+			ui.Text(locales.KeysTitle()).Style(style.FontWeight(style.Bold))
+			// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep ks.filter in a *ui.Signal and pass it
+			ui.TextInput(&ks.filter).Placeholder(locales.CommonFilter()).Label(locales.CommonFilter()).AutoFocus().Style(style.Width(style.Fill))
 			ks.list.Label = func(i int) string {
 				if shown[i].id == "" {
 					return shown[i].heading
 				}
 				return locales.KeysListLabel(shown[i].name, chordsLabel(km.byID[shown[i].id]))
 			}
-			ui.List(c, &ks.list, len(shown), func(i int) {
+			// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+			ui.List(&ks.list, len(shown), func(i int) {
 				k := shown[i]
 				if k.id == "" {
-					ui.Text(c, k.heading).FontSize(textSmall).Bold().TextColor(th.TextMuted).Padding(spaceM, insetX, spaceXS, insetX)
+					ui.Text(k.heading).Style(style.FontSize(textSmall), style.FontWeight(style.Bold), style.TextColor(style.Palette.TextMuted), style.Padding(spaceM, insetX, spaceXS, insetX))
 					return
 				}
-				ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-					ui.Text(c, k.name).SingleLine().Grow(1)
+				ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+					ui.Text(k.name).Style(style.SingleLine(true), style.Grow(1))
 					// Reset only where the user changed the default, and the
 					// x only where there is a shortcut to take away: most rows
 					// have neither.
-					if _, set := a.Settings.Keys[k.id]; set && ui.Button(c, locales.KeysReset()).Clicked() {
+					// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+					if _, set := a.Settings.Keys[k.id]; set && ui.Button(locales.KeysReset()).Clicked() {
 						user := maps.Clone(a.Settings.Keys)
 						delete(user, k.id)
 						a.setKeys(user)
 						ks.note = ""
 					}
-					a.recorder(c, k, km)
-					ui.Row(c).Width(rowHeight).Justify(ui.Center).Children(func() {
-						if len(km.byID[k.id]) > 0 && closeButton(c, locales.KeysClearShortcut(k.name)).Clicked() {
+					a.recorder(k, km)
+					ui.Row().Style(style.Width(rowHeight), style.Justify(style.Center)).Children(func() {
+						// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+						if len(km.byID[k.id]) > 0 && closeButton(locales.KeysClearShortcut(k.name)).Clicked() {
 							a.bind(k.id, nil, km)
 						}
 					})
 				})
-			}).Label(locales.KeysCommands()).Height(420)
+			}).Label(locales.KeysCommands()).Style(style.Height(420))
+			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for _, e := range km.errs {
-				ui.Text(c, e).FontSize(textSmall).TextColor(th.Danger).Selectable()
+				ui.Text(e).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger)).Selectable()
 			}
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if ks.note != "" {
-				ui.Text(c, ks.note).FontSize(textSmall).TextColor(th.TextMuted)
+				ui.Text(ks.note).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 			}
-			ui.Row(c).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonDone()).Clicked() {
+			ui.Row().Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes ks.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonDone()).OnClick(func() {
 					ks.open = false
-				}
+				})
 			})
 		})
 	})
@@ -164,7 +174,7 @@ func (a *App) keysView(c *ui.Context) {
 
 // recorder is the button showing command k's shortcut; pressed, it takes
 // the next chord typed as the new one.
-func (a *App) recorder(c *ui.Context, k keyCommand, km *keymap) {
+func (a *App) recorder(k keyCommand, km *keymap) {
 	ks := &a.keysUI
 	on := ks.recording == k.id
 	label := chordsLabel(km.byID[k.id])
@@ -174,7 +184,8 @@ func (a *App) recorder(c *ui.Context, k keyCommand, km *keymap) {
 	if on {
 		label = locales.KeysTypeShortcut()
 	}
-	b := ui.Button(c, label).Width(150)
+	b := ui.Button(label).Style(style.Width(150))
+	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … }) (left as it is: the if has an init, an else, or leaves the function)
 	if b.Clicked() {
 		if on {
 			ks.recording = ""
@@ -187,6 +198,7 @@ func (a *App) recorder(c *ui.Context, k keyCommand, km *keymap) {
 		return
 	}
 	if ks.focus {
+		// TODO(mygo 1.0): .Focus() gives the focus once and returns nothing in 1.0 (called every frame, it kept it): in a view, .AutoFocus(); from a handler, el.Focus()
 		b.Focus()
 		ks.focus = false
 	} else if !b.Focused() {
@@ -195,6 +207,7 @@ func (a *App) recorder(c *ui.Context, k keyCommand, km *keymap) {
 	}
 	for _, mods := range allMods {
 		for key := range keyNames {
+			// TODO(mygo 1.0): an element's shortcuts are .OnShortcut(mods, key, fn) in 1.0, or .OnKey(func(ev ui.KeyEvent) bool { … }) returning whether it took the key; window-wide, ui.Shortcut(mods, key, fn)
 			if !b.Shortcut(mods, key) {
 				continue
 			}

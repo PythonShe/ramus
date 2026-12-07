@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/history"
@@ -220,29 +221,31 @@ func filtersIn(key string) int {
 // filterButton opens and closes the filter bar. It looks pressed while
 // the bar is open, and in the accent while a filter narrows history,
 // which the count says too.
-func (a *App) filterButton(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) filterButton(t *tab) {
 	hf := &t.hist.filter
 	label := locales.CommonFilter()
 	n := hf.active()
 	if n > 0 {
 		label = locales.HistoryFilterCount(n)
 	}
-	b := ui.Button(c, label)
+	b := ui.Button(label)
 	if hf.open {
-		b.Background(th.SurfacePressed)
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		b.Background(style.Palette.SurfacePressed)
 	}
 	if n > 0 {
-		b.TextColor(th.Accent)
+		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
+		b.TextColor(style.Palette.Accent)
 	}
-	if b.Clicked() {
+	// TODO(mygo 1.0): this handler changes hf.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	b.OnClick(func() {
 		hf.open = !hf.open
 		if !hf.open && hf.pending() {
 			// Closed before typing paused: what was typed applies, as
 			// Escape applies it.
 			a.applyHistoryFilter(t)
 		}
-	}
+	})
 }
 
 // findInMessages shows the commits whose message has text, in the
@@ -263,29 +266,33 @@ func (a *App) clearHistoryFilter(t *tab) {
 // filterBar is the history filter: what is typed in a field applies as
 // typing pauses, or at once on Return; a checkbox or a branch applies at
 // once. Escape closes it.
-func (a *App) filterBar(c *ui.Context, t *tab) {
+func (a *App) filterBar(t *tab) {
+	c := ui.Current()
 	hf := &t.hist.filter
 	if !hf.open {
 		return
 	}
-	th := c.Theme()
+
 	apply := false
 	field := func(v *string, label, placeholder, tip string) ui.Element {
-		in := ui.TextInput(c, v).Placeholder(placeholder).Label(label).Tooltip(tip).MinWidth(leastFieldW)
+		in := ui.TextInput(v).Placeholder(placeholder).Label(label).Tooltip(tip).Style(style.MinWidth(leastFieldW))
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 		if in.Changed() {
 			hf.typed = c.Now()
 		}
-		if in.Submitted() {
+		// TODO(mygo 1.0): this handler changes apply, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		in.OnSubmit(func() {
 			apply = true
-		}
+		})
 		return in
 	}
 	check := func(v *bool, label string) {
-		if ui.Checkbox(c, v, label).Changed() {
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+		if ui.Checkbox(v, label).Changed() {
 			apply = true
 		}
 	}
-	bar := ui.Column(c).Padding(0, insetX, spaceS, insetX).Gap(spaceS).FillWidth()
+	bar := ui.Column().Style(style.Padding(0, insetX, spaceS, insetX), style.Gap(spaceS), style.Width(style.Fill))
 	bar.OnShortcut(0, ui.KeyEscape, func() {
 		hf.open = false
 		t.hist.focusList = true
@@ -296,12 +303,12 @@ func (a *App) filterBar(c *ui.Context, t *tab) {
 		}
 	})
 	bar.Children(func() {
-		ui.Row(c).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
+		ui.Row().Style(style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
 			label := locales.HistoryAllBranches()
 			if hf.only != "" {
 				label = redact.Control(shortRefName(hf.only))
 			}
-			givesWay(ui.PopoverMenuButton(c, label, func(m *ui.Menu) {
+			givesWay(ui.PopoverMenuButton(label, func(m *ui.Menu) {
 				if m.Item(locales.HistoryAllBranches()).Radio(hf.only == "").Chosen() {
 					hf.only, apply = "", true
 				}
@@ -316,9 +323,10 @@ func (a *App) filterBar(c *ui.Context, t *tab) {
 				v     *string
 				label string
 			}{{&hf.author, locales.HistoryFilterAuthor()}, {&hf.message, locales.CommonMessage()}, {&hf.path, locales.HistoryFilterPath()}} {
+				// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 				c.Key(f.label)
 				if f.v == &hf.author && hf.person != "" && hf.author == hf.personAuthor {
-					if a.personChip(c, hf) {
+					if a.personChip(hf) {
 						apply = true
 					}
 					continue
@@ -327,22 +335,24 @@ func (a *App) filterBar(c *ui.Context, t *tab) {
 			}
 		})
 		// The rest on one row, which wraps only where it must.
-		ui.Row(c).GapX(spaceM).GapY(spaceS).Wrap().AlignItems(ui.Center).FillWidth().Children(func() {
+		ui.Row().Style(style.GapX(spaceM), style.GapY(spaceS), style.Wrap(true), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
 			field(&hf.changed, locales.HistoryFilterChanged(), locales.HistoryFilterChanged(), locales.HistoryFilterChangedTip()).Grow(2)
 			check(&hf.regexp, locales.HistoryFilterRegexp())
 			field(&hf.since, locales.HistoryFilterSince(), locales.HistoryFilterSinceDay(), locales.HistoryFilterSince()).Grow(1)
 			field(&hf.until, locales.HistoryFilterUntil(), locales.HistoryFilterUntilDay(), locales.HistoryFilterUntil()).Grow(1)
 			check(&hf.firstParent, locales.HistoryFilterFirstParent())
 			check(&hf.noMerges, locales.HistoryFilterNoMerges())
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if hf.err != "" {
-				ui.Text(c, hf.err).FontSize(textSmall).TextColor(th.Danger)
+				ui.Text(hf.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger))
 			}
-			ui.Spacer(c)
-			if ui.Button(c, locales.HistoryFilterClear()).Disabled(hf.active() == 0 && filtersIn(hf.key()) == 0).Clicked() {
+			ui.Spacer()
+			// TODO(mygo 1.0): this handler changes *hf, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			ui.Button(locales.HistoryFilterClear()).Disabled(hf.active() == 0 && filtersIn(hf.key()) == 0).OnClick(func() {
 				open := hf.open
 				*hf = historyFilter{open: open}
 				apply = true
-			}
+			})
 		})
 	})
 	if !apply && !hf.typed.IsZero() {
@@ -355,6 +365,7 @@ func (a *App) filterBar(c *ui.Context, t *tab) {
 			hf.typed = time.Time{}
 			_, hf.err = hf.filter(a.Now())
 		case wait > 0:
+			// TODO(mygo 1.0): c.After(d) asked for a frame later; c.After(d, fn) runs fn then (returning a cancel func): change state in fn
 			c.After(wait)
 		default:
 			hf.typed = time.Time{}
@@ -369,17 +380,20 @@ func (a *App) filterBar(c *ui.Context, t *tab) {
 // personChip stands in the Author field for the person history is
 // filtered to: their name, their email in its tooltip, and an x that
 // stops filtering by them. It reports whether the x was clicked.
-func (a *App) personChip(c *ui.Context, hf *historyFilter) bool {
+func (a *App) personChip(hf *historyFilter) bool {
+	c := ui.Current()
 	th := c.Theme()
 	removed := false
-	ui.Row(c).Grow(1).MinWidth(leastFieldW).AlignItems(ui.Center).Children(func() {
-		ui.Row(c).Gap(space2XS).AlignItems(ui.Center).Padding(space2XS, space2XS, space2XS, spaceS).Shrink(1).MinWidth(0).
-			Radius(th.Radius).Background(th.Background).Border(1, th.Border).Tooltip(redact.Control(hf.author)).
+	ui.Row().Style(style.Grow(1), style.MinWidth(leastFieldW), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(space2XS), style.Align(style.Center), style.Padding(space2XS, space2XS, space2XS, spaceS), style.Shrink(1), style.MinWidth(0), style.Radius(th.Radius), style.Background(style.Palette.
+			Background), style.BorderWidth(1), style.BorderColor(style.Palette.
+			Border)).Tooltip(redact.Control(hf.author)).
 			Label(locales.HistoryFilterPerson(hf.person)).Children(func() {
-			ui.Text(c, hf.person).FontSize(textSmall).SingleLine().Shrink(1).MinWidth(0)
-			if closeButton(c, locales.HistoryFilterRemovePerson(hf.person)).Clicked() {
+			ui.Text(hf.person).Style(style.FontSize(textSmall), style.SingleLine(true), style.Shrink(1), style.MinWidth(0))
+			// TODO(mygo 1.0): this handler changes removed, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			closeButton(locales.HistoryFilterRemovePerson(hf.person)).OnClick(func() {
 				removed = true
-			}
+			})
 		})
 	})
 	if removed {

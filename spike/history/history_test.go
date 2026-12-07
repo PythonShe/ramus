@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/gittest"
@@ -51,7 +52,7 @@ func TestScrollKernel(t *testing.T) {
 			time.Sleep(20 * time.Millisecond)
 			drain()
 		}
-		m.list.ScrollTo(52000, ui.Start)
+		m.list.ScrollTo(52000, style.Start)
 		for i := 0; i < 50; i++ {
 			tt.Frame()
 			time.Sleep(10 * time.Millisecond)
@@ -70,7 +71,7 @@ func TestScrollKernel(t *testing.T) {
 		for i := 0; i < 300; i++ {
 			drain()
 			m.target += step
-			m.list.ScrollTo(m.target, ui.Start)
+			m.list.ScrollTo(m.target, style.Start)
 			start := time.Now()
 			tt.Frame()
 			frames = append(frames, time.Since(start))
@@ -80,7 +81,7 @@ func TestScrollKernel(t *testing.T) {
 	}
 	// A jump far into old history, as "go to commit" does.
 	m.target = m.snap.Len() - 100
-	m.list.ScrollTo(m.target, ui.Start)
+	m.list.ScrollTo(m.target, style.Start)
 	start := time.Now()
 	tt.Frame()
 	t.Logf("jump to row %d: %v", m.target, time.Since(start))

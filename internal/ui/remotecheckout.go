@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -101,7 +102,7 @@ func (d *remoteCheckout) relation() (text string, ff, behind bool) {
 	return locales.RemoteCheckoutDiverged(name, short, b.Ahead, b.Behind), false, true
 }
 
-func (a *App) remoteCheckoutView(c *ui.Context) {
+func (a *App) remoteCheckoutView() {
 	d := &a.remoteUI
 	if !d.open || d.t == nil {
 		return
@@ -113,7 +114,7 @@ func (a *App) remoteCheckoutView(c *ui.Context) {
 			return
 		}
 	}
-	th := c.Theme()
+
 	name := strings.TrimPrefix(d.local.Name, "refs/heads/")
 	short := strings.TrimPrefix(d.remote, "refs/remotes/")
 	text, ff, behind := d.relation()
@@ -143,51 +144,61 @@ func (a *App) remoteCheckoutView(c *ui.Context) {
 	reset := func() {
 		submit(write.CheckoutRemote(t.s.Where(), d.remote, name, d.local.Commit, true, write.CarryChanges, t.s.Seen()))
 	}
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			ui.Text(c, locales.RemoteCheckoutExists(redact.Control(name))).Bold()
+	a.modal(&d.open, func() {
+		dialogBox().Style(style.Width(dialogNarrow)).Children(func() {
+			ui.Text(locales.RemoteCheckoutExists(redact.Control(name))).Style(style.FontWeight(style.Bold))
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if d.early {
 				texts := []string{redact.Control(text)}
 				if d.local.Worktree != "" {
 					texts = append(texts, locales.RemoteCheckoutElsewhereTitle(redact.Control(name)))
 				}
-				inRoomOf(c, redact.Control(locales.RemoteCheckoutNotTracking(name, short)), texts...)
+				inRoomOf(redact.Control(locales.RemoteCheckoutNotTracking(name, short)), texts...)
 			} else {
-				ui.Text(c, redact.Control(text)).Selectable()
+				ui.Text(redact.Control(text)).Selectable()
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				if !current && nameButton(c, locales.RemoteCheckoutSwitch(redact.Control(name))).Disabled(!canSwitch).Clicked() {
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				if !current && nameButton(locales.RemoteCheckoutSwitch(redact.Control(name))).Disabled(!canSwitch).Clicked() {
 					submit(write.Switch(t.s.Where(), d.local.Name, t.s.Seen()), nil)
 				}
+				// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				switch {
 				case ff:
-					if ui.PrimaryButton(c, locales.RemoteCheckoutFastForward()).Clicked() {
+					ui.PrimaryButton(locales.RemoteCheckoutFastForward()).OnClick(func() {
 						reset()
-					}
+					})
 				case behind:
-					if nameButton(c, locales.RemoteCheckoutReset(redact.Control(short))).Disabled(!canReset).Clicked() {
+					nameButton(locales.RemoteCheckoutReset(redact.Control(short))).Disabled(!canReset).OnClick(func() {
 						reset()
-					}
+					})
 				}
 			})
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if behind && !ff {
-				ui.Text(c, locales.RemoteCheckoutResetNote(redact.Control(name))).FontSize(textSmall).TextColor(th.TextMuted)
+				ui.Text(locales.RemoteCheckoutResetNote(redact.Control(name))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
 			}
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-				in := ui.TextInput(c, &d.other).Label(locales.CommonNewBranch()).Placeholder(locales.CommonNewBranch()).Grow(1)
+			ui.Row().Style(style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+				// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep d.other in a *ui.Signal and pass it
+				in := ui.TextInput(&d.other).Placeholder(locales.CommonNewBranch()).Label(locales.CommonNewBranch()).Style(style.Grow(1))
 				ok := strings.TrimSpace(d.other) != ""
-				if ui.Button(c, locales.RemoteCheckoutAsNew()).Disabled(!ok).Clicked() || ok && in.Submitted() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				if ui.Button(locales.RemoteCheckoutAsNew()).Disabled(!ok).Clicked() || ok && in.Submitted() {
 					submit(write.CheckoutRemote(t.s.Where(), d.remote, strings.TrimSpace(d.other), "", false, write.CarryChanges, t.s.Seen()))
 				}
 			})
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if d.err != "" {
-				ui.Text(c, d.err).FontSize(textSmall).TextColor(th.Danger).Selectable()
+				ui.Text(d.err).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger)).Selectable()
 			}
-			ui.Row(c).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+			ui.Row().Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					d.open = false
-				}
+				})
 			})
 		})
 	})
@@ -196,8 +207,10 @@ func (a *App) remoteCheckoutView(c *ui.Context) {
 // inRoomOf shows the first of texts whose lines fit in the lines room
 // takes in the dialog, or else the last cut to them, in the room room
 // takes: what was laid out stays where it was whatever is said.
-func inRoomOf(c *ui.Context, room string, texts ...string) {
+func inRoomOf(room string, texts ...string) {
+	c := ui.Current()
 	lines := func(s string) int {
+		// TODO(mygo 1.0): c.MeasureText is gone: lay the text out with ui.ShapeText, or its spans with ui.ShapeRichText, and read its Width and Height
 		_, h := c.MeasureText(dialogNarrow, ui.Span{Text: s})
 		_, line := c.MeasureText(0, ui.Span{Text: s})
 		if line <= 0 {
@@ -213,9 +226,10 @@ func inRoomOf(c *ui.Context, room string, texts ...string) {
 			break
 		}
 	}
-	ui.Column(c).Children(func() {
-		ui.Text(c, room).Invisible()
-		ui.Text(c, shown).Selectable().MaxLines(n).Absolute().Top(0).Left(0).Right(0)
+	ui.Column().Children(func() {
+		ui.Text(room).Style(style.Invisible(true))
+		// TODO(mygo 1.0): .MaxLines(n) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MaxLines(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(shown).Selectable().Style(style.MaxLines(n), style.Position(style.Absolute), style.Top(0), style.Left(0), style.Right(0))
 	})
 }
 
@@ -236,25 +250,26 @@ func (a *App) readLocal(d *remoteCheckout) {
 	}
 }
 
-func (a *App) elsewhereView(c *ui.Context) {
+func (a *App) elsewhereView() {
 	d := &a.elsewhereUI
 	if !d.open {
 		return
 	}
 	name := strings.TrimPrefix(d.branch, "refs/heads/")
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			ui.Text(c, locales.RemoteCheckoutElsewhereTitle(redact.Control(name))).Bold()
-			ui.Text(c, locales.RemoteCheckoutElsewhereMessage(d.folder)).Selectable()
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+	a.modal(&d.open, func() {
+		dialogBox().Style(style.Width(dialogNarrow)).Children(func() {
+			ui.Text(locales.RemoteCheckoutElsewhereTitle(redact.Control(name))).Style(style.FontWeight(style.Bold))
+			ui.Text(locales.RemoteCheckoutElsewhereMessage(d.folder)).Selectable()
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonCancel()).OnClick(func() {
 					d.open = false
-				}
-				if primaryNameButton(c, locales.RemoteCheckoutOpen(filepath.Base(d.folder))).Clicked() {
+				})
+				primaryNameButton(locales.RemoteCheckoutOpen(filepath.Base(d.folder))).OnClick(func() {
 					d.open = false
 					a.Open(d.folder)
-				}
+				})
 			})
 		})
 	})

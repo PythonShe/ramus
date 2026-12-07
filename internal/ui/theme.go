@@ -1,6 +1,7 @@
 package ui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
@@ -11,23 +12,23 @@ import (
 // lines by mixing into that background, so they warm with it.
 func ivoryTheme() *ui.Theme {
 	t := ui.LightTheme()
-	t.Background = ui.Hex("#fffcf0")
-	t.Surface = ui.Hex("#f5efdc")
-	t.SurfaceHover = ui.Hex("#ede5cc")
-	t.SurfacePressed = ui.Hex("#e3d9bc")
-	t.Border = ui.Hex("#ddd2b2")
-	t.Text = ui.Hex("#2a2416")
-	t.TextMuted = ui.Hex("#6b6046")
-	t.Accent = ui.Hex("#9a6a00")
-	t.AccentHover = ui.Hex("#855b00")
-	t.AccentPressed = ui.Hex("#704c00")
-	t.AccentText = ui.Hex("#fffcf0")
-	t.Danger = ui.Hex("#b42318")
-	t.Warning = ui.Hex("#a15c07")
-	t.Success = ui.Hex("#3f7d20")
-	t.Selection = ui.RGBA(196, 146, 20, 0.28)
-	t.Focus = ui.RGBA(154, 106, 0, 0.5)
-	t.Scrollbar = ui.RGBA(60, 45, 10, 0.3)
+	t.Background = s.Hex("#fffcf0")
+	t.Surface = s.Hex("#f5efdc")
+	t.SurfaceHover = s.Hex("#ede5cc")
+	t.SurfacePressed = s.Hex("#e3d9bc")
+	t.Border = s.Hex("#ddd2b2")
+	t.Text = s.Hex("#2a2416")
+	t.TextMuted = s.Hex("#6b6046")
+	t.Accent = s.Hex("#9a6a00")
+	t.AccentHover = s.Hex("#855b00")
+	t.AccentPressed = s.Hex("#704c00")
+	t.AccentText = s.Hex("#fffcf0")
+	t.Danger = s.Hex("#b42318")
+	t.Warning = s.Hex("#a15c07")
+	t.Success = s.Hex("#3f7d20")
+	t.Selection = s.RGBA(196, 146, 20, 0.28)
+	t.Focus = s.RGBA(154, 106, 0, 0.5)
+	t.Scrollbar = s.RGBA(60, 45, 10, 0.3)
 	return t
 }
 
@@ -45,7 +46,8 @@ type themes struct {
 // apply gives the window the app's theme for its appearance: dark when
 // choice is "dark", light when it is "light", else the system's, which
 // mygo has resolved into c.Theme by now.
-func (ts *themes) apply(c *ui.Context, choice string) {
+func (ts *themes) apply(choice string) {
+	c := ui.Current()
 	dark := c.Theme().Dark
 	switch choice {
 	case "light":
@@ -54,11 +56,12 @@ func (ts *themes) apply(c *ui.Context, choice string) {
 		dark = true
 	}
 	prefs := c.Preferences()
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if ts.theme == nil || ts.dark != dark || ts.prefs != prefs {
 		t, follow := ivoryTheme(), prefs
 		// Ivory keeps its own accent, which the system's would clash with;
 		// it follows the rest of the desktop's preferences.
-		follow.Accent = ui.Color{}
+		follow.Accent = s.Color{}
 		if dark {
 			t, follow = ui.DarkTheme(), prefs
 		}

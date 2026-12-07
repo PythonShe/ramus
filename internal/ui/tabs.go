@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/locales"
@@ -12,27 +13,26 @@ import (
 // is doing, and the app's button. The repositories open stay open behind
 // the one shown, in tabs that the strip under the bar shows while there
 // are several (tabsStrip).
-func (a *App) tabBar(c *ui.Context) {
-	th := c.Theme()
-	ui.Row(c).Gap(spaceM).Padding(spaceXS, insetX).AlignItems(ui.Center).Background(th.Surface).Children(func() {
+func (a *App) tabBar() {
+	ui.Row().Style(style.Gap(spaceM), style.Padding(spaceXS, insetX), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
 		t := a.current()
 		if t != nil {
-			a.navBar(c, t)
-			a.viewSwitch(c, t)
+			a.navBar(t)
+			a.viewSwitch(t)
 		}
-		a.repoButton(c, t)
+		a.repoButton(t)
 		ready := t != nil && !t.s.State.Opening && t.s.State.Err == nil
 		if ready {
-			a.branchButton(c, t)
+			a.branchButton(t)
 			// The sync button last: it is the one whose width changes.
-			a.worktreeButton(c, t)
-			a.syncButton(c, t)
+			a.worktreeButton(t)
+			a.syncButton(t)
 		}
-		ui.Spacer(c)
+		ui.Spacer()
 		if ready {
-			a.activity(c, t)
+			a.activity(t)
 		}
-		a.appButton(c)
+		a.appButton()
 	})
 }
 
@@ -47,7 +47,7 @@ func (a *App) indexOf(id int) int {
 
 // appButton is the app's own: its settings, its updates and About, at
 // the end of the bar, named by what it opens.
-func (a *App) appButton(c *ui.Context) {
+func (a *App) appButton() {
 	label := locales.TabsApp()
 	km := a.keys()
 	item := func(m *ui.Menu, name, id string) *ui.MenuItem {
@@ -57,9 +57,9 @@ func (a *App) appButton(c *ui.Context) {
 		}
 		return it
 	}
-	ui.Toolbar(c, func() {
-		b := ui.Button(c, "").Label(label).Tooltip(label)
-		b.Children(func() { ui.Icon(c, glyphs().gear).FontSize(iconLarge) })
+	ui.Toolbar(func() {
+		b := ui.Button("").Label(label).Tooltip(label)
+		b.Children(func() { ui.Icon(glyphs().gear).Style(style.FontSize(iconLarge)) })
 		b.Menu(func(m *ui.Menu) {
 			if item(m, locales.KeysSettings(), "settings").Chosen() {
 				a.openSettings()

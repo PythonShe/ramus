@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/locales"
@@ -105,34 +106,39 @@ func repoDiagnostics(t *tab) string {
 	return strings.Join(parts, "; ")
 }
 
-func (a *App) diagnosticsView(c *ui.Context) {
+func (a *App) diagnosticsView() {
 	d := &a.diag
 	if !d.open {
 		return
 	}
 	text := a.diagnostics()
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogWide).Children(func() {
-			ui.Text(c, locales.DiagnosticsTitle()).Bold()
-			ui.Text(c, locales.DiagnosticsNote()).FontSize(textSmall).TextColor(c.Theme().TextMuted)
-			ui.Scroll(c).MaxHeight(380).FillWidth().Background(c.Theme().Surface).Children(func() {
-				ui.Text(c, text).Font("monospace").FontSize(textSmall).Selectable().Padding(spaceM)
+	a.modal(&d.open, func() {
+		dialogBox().Style(style.Width(dialogWide)).Children(func() {
+			ui.Text(locales.DiagnosticsTitle()).Style(style.FontWeight(style.Bold))
+			ui.Text(locales.DiagnosticsNote()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+			ui.ScrollView().Style(style.MaxHeight(380), style.Width(style.Fill), style.Background(style.Palette.Surface)).Children(func() {
+				ui.Text(text).Style(style.Font("monospace"), style.FontSize(textSmall), style.Padding(spaceM)).Selectable()
 			})
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if d.crashName != "" {
-				ui.Checkbox(c, &d.withCrash, locales.DiagnosticsIncludeCrash(d.crashName))
+				// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep d.withCrash in a *ui.Signal and pass it
+				ui.Checkbox(&d.withCrash, locales.DiagnosticsIncludeCrash(d.crashName))
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				if ui.Button(c, locales.DiagnosticsOpenIssue()).Clicked() {
+			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+				// TODO(mygo 1.0): this handler changes a.openURL, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.DiagnosticsOpenIssue()).OnClick(func() {
 					// A web page, for the browser: tools open files.
 					a.openURL = issueURL
-				}
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonClose()).Clicked() {
+				})
+				ui.Spacer()
+				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button(locales.CommonClose()).OnClick(func() {
 					d.open = false
-				}
-				if ui.PrimaryButton(c, locales.DiagnosticsCopy()).Clicked() {
+				})
+				// TODO(mygo 1.0): this handler changes a.clip, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.PrimaryButton(locales.DiagnosticsCopy()).OnClick(func() {
 					a.clip = text
-				}
+				})
 			})
 		})
 	})

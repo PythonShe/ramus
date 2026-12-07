@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/session"
@@ -16,8 +17,7 @@ const viewSwitchW = 108
 // Changes and History, so that the sidebar can stay hidden. Neither half
 // is down while another page shows: one click goes back. They are
 // toggles, not a radio group, as a radio group has always one chosen.
-func (a *App) viewSwitch(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) viewSwitch(t *tab) {
 	st := t.s.State
 	km := a.keys()
 	views := []struct {
@@ -27,28 +27,31 @@ func (a *App) viewSwitch(c *ui.Context, t *tab) {
 		{sideChanges, locales.RepoSectionChanges(), changesLabel(st), locales.KeysShowChanges(), "show-changes", changedFiles(st)},
 		{"history", locales.RepoSectionHistory(), locales.RepoSectionHistory(), locales.KeysShowHistory(), "show-history", 0},
 	}
-	ui.ToggleGroup(c, func() {
+	ui.ToggleGroup(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, v := range views {
 			on := t.sel == v.sel
 			tip := v.action
 			if ks := km.byID[v.id]; len(ks) > 0 {
 				tip = locales.TabsViewTooltip(v.action, ks[0].label())
 			}
-			b := ui.Toggle(c, &on, "").Label(v.label).Tooltip(tip).Width(viewSwitchW).Shrink(0)
+			// TODO(mygo 1.0): ui.Toggle takes a signal in 1.0, not a pointer: keep on in a *ui.Signal and pass it
+			b := ui.Toggle(&on, "").Label(v.label).Tooltip(tip).Style(style.Width(viewSwitchW), style.NoShrink(true))
 			b.Children(func() {
-				ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Shrink(1).Children(func() {
-					ui.Text(c, v.name).SingleLine().Shrink(0)
+				ui.Row().Style(style.Gap(spaceS), style.Align(style.Center), style.Shrink(1)).Children(func() {
+					ui.Text(v.name).Style(style.SingleLine(true), style.NoShrink(true))
 					if v.count > 0 {
-						ui.Text(c, locales.TabsChangesCount(v.count)).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Shrink(1)
+						ui.Text(locales.TabsChangesCount(v.count)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.Shrink(1))
 					}
 				})
 			})
+			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 			if b.Changed() {
 				// A click on the half already down leaves it down.
 				t.sel = v.sel
 			}
 		}
-	}).Label(locales.TabsViews()).Shrink(0)
+	}).Label(locales.TabsViews()).Style(style.NoShrink(true))
 }
 
 // changedFiles is how many files the working tree has changed: the

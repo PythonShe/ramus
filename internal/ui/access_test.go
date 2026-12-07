@@ -13,7 +13,7 @@ import (
 )
 
 // named are the roles a screen reader must have a name for.
-var named = map[ui.Role]bool{
+var named = map[ui.AccessRole]bool{
 	ui.RoleButton: true, ui.RoleLink: true, ui.RoleCheckBox: true, ui.RoleRadio: true, ui.RoleSwitch: true,
 	ui.RoleSlider: true, ui.RoleTextField: true, ui.RolePopUpButton: true, ui.RoleTab: true, ui.RoleMenuButton: true,
 	ui.RoleToggleButton: true, ui.RoleComboBox: true, ui.RoleDisclosure: true, ui.RoleListItem: true, ui.RoleTreeItem: true,

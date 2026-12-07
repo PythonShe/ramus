@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -68,7 +69,7 @@ func newReflogState() reflogState {
 	return reflogState{ref: "HEAD", chosen: -1, lostChosen: -1, detailW: 560, detail: commitView{}}
 }
 
-func (a *App) reflogView(c *ui.Context, t *tab) {
+func (a *App) reflogView(t *tab) {
 	rs := &t.reflog
 	chosen := rs.lostShown == 0 && rs.chosen >= 0 && rs.chosen < len(rs.entries) ||
 		rs.lostShown == 1 && rs.lostChosen >= 0 && rs.lostChosen < len(rs.lost)
@@ -76,18 +77,19 @@ func (a *App) reflogView(c *ui.Context, t *tab) {
 	if rs.lostShown == 1 {
 		ls = &rs.lostList.ListState
 	}
-	listBesideCommit(c, &rs.detailW, 560, &rs.detail, chosen, ls, func() {
-		ui.Column(c).Fill().Children(func() {
-			ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				ui.Segmented(c, &rs.lostShown, locales.RepoSectionReflog(), locales.ReflogLostCommits())
+	listBesideCommit(&rs.detailW, 560, &rs.detail, chosen, ls, func() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+				// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep rs.lostShown in a *ui.Signal and pass it
+				ui.Segmented(&rs.lostShown, locales.RepoSectionReflog(), locales.ReflogLostCommits())
 				if rs.lostShown == 0 {
-					a.reflogRefMenu(c, t)
+					a.reflogRefMenu(t)
 				}
 			})
 			if rs.lostShown == 0 {
-				a.reflogList(c, t)
+				a.reflogList(t)
 			} else {
-				a.lostList(c, t)
+				a.lostList(t)
 			}
 		})
 	}, func() {
@@ -98,15 +100,15 @@ func (a *App) reflogView(c *ui.Context, t *tab) {
 		case rs.lostShown == 1 && rs.lostChosen >= 0 && rs.lostChosen < len(rs.lost):
 			id = rs.lost[rs.lostChosen].OID
 		}
-		a.commitDetail(c, t, id, &rs.detail)
-	}).Fill()
+		a.commitDetail(t, id, &rs.detail)
+	}).Style(style.Width(style.Fill), style.Height(style.Fill))
 }
 
 // reflogRefMenu chooses whose reflog is shown: HEAD or a local branch.
-func (a *App) reflogRefMenu(c *ui.Context, t *tab) {
+func (a *App) reflogRefMenu(t *tab) {
 	rs := &t.reflog
 	label := redact.Control(strings.TrimPrefix(rs.ref, "refs/heads/"))
-	givesWay(ui.PopoverMenuButton(c, label, func(m *ui.Menu) {
+	givesWay(ui.PopoverMenuButton(label, func(m *ui.Menu) {
 		if m.Item("HEAD").Chosen() {
 			rs.ref = "HEAD"
 		}
@@ -130,7 +132,7 @@ func (a *App) reflogRefMenu(c *ui.Context, t *tab) {
 	}))
 }
 
-func (a *App) reflogList(c *ui.Context, t *tab) {
+func (a *App) reflogList(t *tab) {
 	rs := &t.reflog
 	if rs.ref != rs.shownRef && (rs.entries != nil || rs.err != "") {
 		// Another ref's entries are not shown, nor acted on, under this
@@ -164,13 +166,13 @@ func (a *App) reflogList(c *ui.Context, t *tab) {
 	}
 	switch {
 	case rs.err != "":
-		errorMessage(c, rs.err)
+		errorMessage(rs.err)
 		return
 	case rs.entries == nil && rs.loading:
-		loading(c, "")
+		loading("")
 		return
 	case len(rs.entries) == 0:
-		emptyState(c, locales.ReflogNoEntries())
+		emptyState(locales.ReflogNoEntries())
 		return
 	}
 	entries, keys := rs.entries, rs.keys
@@ -189,30 +191,32 @@ func (a *App) reflogList(c *ui.Context, t *tab) {
 		dateColumn(), commitColumn(),
 	}
 	now := a.Now()
-	a.savedTable(c, "reflog", &rs.list, cols, len(entries), func(i, col int) {
+	a.savedTable("reflog", &rs.list, cols, len(entries), func(i, col int) {
 		e := entries[i]
-		k := rs.list.ink(c, i)
+		k := rs.list.ink(i)
 		switch col {
 		case 0:
-			mutedCell(c, k, e.Selector).Font("monospace")
+			mutedCell(k, e.Selector).Style(style.Font("monospace"))
 		case 1:
-			ui.Text(c, redact.Control(e.Message)).SingleLine()
+			ui.Text(redact.Control(e.Message)).Style(style.SingleLine(true))
 		case 2:
-			mutedCell(c, k, ago(now, e.Time))
+			mutedCell(k, ago(now, e.Time))
 		case 3:
-			hashCell(c, k, e.OID)
+			hashCell(k, e.OID)
 		}
-	}).Label(locales.ReflogEntries()).Grow(1)
+	}).Label(locales.ReflogEntries()).Style(style.Grow(1))
 	if rs.chosen >= 0 && rs.chosen < len(entries) {
 		rs.chosenID = entries[rs.chosen].OID
 	}
 }
 
-func (a *App) lostList(c *ui.Context, t *tab) {
+func (a *App) lostList(t *tab) {
 	rs := &t.reflog
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if !rs.lostSearched {
-		ui.Column(c).Fill().Center().Gap(spaceL).Children(func() {
-			if ui.Button(c, locales.ReflogFindLost()).Clicked() {
+		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Gap(spaceL)).Children(func() {
+			// TODO(mygo 1.0): this handler changes rs.lostSearched, rs.lostLoading, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			ui.Button(locales.ReflogFindLost()).OnClick(func() {
 				rs.lostSearched, rs.lostLoading = true, true
 				var search func()
 				search = func() {
@@ -234,19 +238,19 @@ func (a *App) lostList(c *ui.Context, t *tab) {
 					})
 				}
 				search()
-			}
+			})
 		})
 		return
 	}
 	switch {
 	case rs.lostLoading:
-		loading(c, "")
+		loading("")
 		return
 	case rs.lostErr != "":
-		errorMessage(c, rs.lostErr)
+		errorMessage(rs.lostErr)
 		return
 	case len(rs.lost) == 0:
-		emptyState(c, locales.ReflogNoLost())
+		emptyState(locales.ReflogNoLost())
 		return
 	}
 	lost := rs.lost
@@ -256,20 +260,20 @@ func (a *App) lostList(c *ui.Context, t *tab) {
 	rs.lostList.Label = func(i int) string { return locales.ReflogLost(redact.Control(lost[i].Subject), lost[i].Author) }
 	rs.lostList.CellMenu = func(m *ui.Menu, i, _ int) { a.commitItems(m, t, lost[i].OID, lost[i].Merges) }
 	now := a.Now()
-	a.savedTable(c, "lostCommits", &rs.lostList, commitColumns(), len(lost), func(i, col int) {
+	a.savedTable("lostCommits", &rs.lostList, commitColumns(), len(lost), func(i, col int) {
 		l := lost[i]
-		k := rs.lostList.ink(c, i)
+		k := rs.lostList.ink(i)
 		switch col {
 		case 0:
-			ui.Text(c, redact.Control(l.Subject)).SingleLine()
+			ui.Text(redact.Control(l.Subject)).Style(style.SingleLine(true))
 		case 1:
-			mutedCell(c, k, redact.Control(l.Author))
+			mutedCell(k, redact.Control(l.Author))
 		case 2:
-			mutedCell(c, k, ago(now, l.Time))
+			mutedCell(k, ago(now, l.Time))
 		case 3:
-			hashCell(c, k, l.OID)
+			hashCell(k, l.OID)
 		}
-	}).Label(locales.ReflogLostList()).Grow(1)
+	}).Label(locales.ReflogLostList()).Style(style.Grow(1))
 }
 
 // ago says how long before now t was, roughly.

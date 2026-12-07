@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -118,7 +119,7 @@ func TestHistoryStartAtHeadYields(t *testing.T) {
 	})
 	t.Run("scrolled", func(t *testing.T) {
 		h, hv, head := open(t, 80)
-		hv.list.ScrollTo(10, ui.Start)
+		hv.list.ScrollTo(10, style.Start)
 		h.tt.Frame()
 		h.until("HEAD chosen", func() bool { return hex.EncodeToString(hv.chosenID) == head && hv.chosen == 80 })
 		settle(h)

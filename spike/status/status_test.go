@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/gittest"
@@ -28,22 +29,24 @@ func git(t *testing.T, dir string, args ...string) ([]byte, time.Duration) {
 	return out, time.Since(start)
 }
 
+// TODO(mygo 1.0): ui.OutlineState is gone: ui.Tree and ui.OutlineTable take the items, a key and their children; what is open is .Expanded(set), a *ui.Set of keys
 type view struct {
 	tree  *pathtree.Tree
 	state ui.OutlineState[pathtree.Node]
 	row   int
 }
 
-func (v *view) build(c *ui.Context) {
+func (v *view) build() {
 	v.state.List.Selected = &v.row
-	ui.Outline(c, &v.state, v.tree.Children(pathtree.Root), func(n pathtree.Node) []pathtree.Node {
+	// TODO(mygo 1.0): ui.Outline is ui.Tree in 1.0: ui.Tree(roots, key, children, func(it T, r ui.TreeRow) { … }); what is open is .Expanded(set), a *ui.Set of keys
+	ui.Outline(&v.state, v.tree.Children(pathtree.Root), func(n pathtree.Node) []pathtree.Node {
 		if !v.tree.IsDir(n) {
 			return nil
 		}
 		return v.tree.Children(n)
 	}, func(n pathtree.Node) {
-		ui.Text(c, v.tree.Name(n)).SingleLine()
-	}).Grow(1)
+		ui.Text(v.tree.Name(n)).Style(style.SingleLine(true))
+	}).Style(style.Grow(1))
 }
 
 func frames(tt *ui.Tester, v *view, step, n int) measure.Summary {
@@ -51,7 +54,7 @@ func frames(tt *ui.Tester, v *view, step, n int) measure.Summary {
 	target := 0
 	for i := 0; i < n; i++ {
 		target += step
-		v.state.List.ScrollTo(target, ui.Start)
+		v.state.List.ScrollTo(target, style.Start)
 		start := time.Now()
 		tt.Frame()
 		ds = append(ds, time.Since(start))

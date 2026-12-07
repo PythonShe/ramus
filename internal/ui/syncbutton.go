@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/config"
@@ -49,7 +50,8 @@ const (
 // branch with no upstream is published to the remote. It shows that as
 // glyphs and counts, and says it in words to assistive technology and in
 // its tooltip. Its arrow opens every way to fetch, pull and push.
-func (a *App) syncButton(c *ui.Context, t *tab) {
+func (a *App) syncButton(t *tab) {
+	c := ui.Current()
 	s := &t.sync
 	head := t.s.State.Head
 	if head.Detached || head.Unborn || len(head.OID) == 0 {
@@ -145,26 +147,30 @@ func (a *App) syncButton(c *ui.Context, t *tab) {
 		tip += "\n" + locales.SyncLastFetched(ago(time.Now(), at))
 	}
 	still := c.Preferences().ReduceMotion
-	ui.Toolbar(c, func() {
+	ui.Toolbar(func() {
 		// One control of two segments, so that the chevron reads as more
 		// of what the button does and is as easy to hit.
-		sb := ui.SplitButton(c, "")
+		sb := ui.SplitButton("")
 		sb.Group.Disabled(ro)
 		// Not Disabled while busy: dimmed, a turning glyph reads as off.
 		b := sb.Button.Label(label).Tooltip(tip).Description(tip)
 		b.Children(func() {
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
+			ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
 				for i, p := range pairs {
+					// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 					c.Key(i)
-					ui.Row(c).Gap(spaceXS).AlignItems(ui.Center).Children(func() {
-						ui.Icon(c, p.g).FontSize(iconLarge)
-						ui.Text(c, p.text).FontFeatures("tnum")
+					ui.Row().Style(style.Gap(spaceXS), style.Align(style.Center)).Children(func() {
+						ui.Icon(p.g).Style(style.FontSize(iconLarge))
+						ui.Text(p.text).Style(style.FontFeatures("tnum"))
 					})
 				}
+				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				if busy || len(pairs) == 0 {
 					c.Key("refresh")
-					ic := ui.Icon(c, g.refresh).FontSize(iconLarge)
+					ic := ui.Icon(g.refresh).Style(style.FontSize(iconLarge))
 					if busy && !still {
+						// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
+						// TODO(mygo 1.0): animations keyed on an element are gone: ui.Loop(period, ease), made once (see docs/ui/migration.md#animation)
 						ic.Rotate(ic.Loop("sync", time.Second, ui.Linear) * 360)
 					}
 				}

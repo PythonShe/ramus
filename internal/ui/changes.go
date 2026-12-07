@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/conflict"
@@ -20,6 +21,8 @@ import (
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
+// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 // changesState is a tab's changes list.
 type changesState struct {
 	model *changeModel
@@ -379,7 +382,7 @@ func (cv *changesState) findWanted() {
 	for i, r := range m.rows {
 		if fileRow(r) && m.path(r) == cv.want {
 			cv.chosen = i
-			cv.list.ScrollTo(i, ui.Center)
+			cv.list.ScrollTo(i, style.Center)
 			cv.want = ""
 			return
 		}
@@ -401,19 +404,20 @@ func (cv *changesState) findWanted() {
 // status lists as one.
 func fileRow(r changeRow) bool { return r.kind == rowFile || r.kind == rowInner }
 
-func (a *App) changesList(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) changesList(t *tab) {
 	cv := &t.cv
 	a.rebuildChanges(t)
 	cv.countLines(t)
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
 			// The modes lead the bar here as in the review, so they stay
 			// in place as the mode changes.
-			changesModes(c, cv)
-			ui.SearchField(c, &cv.filter).Label(locales.ChangesFilterLabel()).Placeholder(locales.ChangesFilterPlaceholder()).Grow(1).Bind(&a.find.changes)
+			changesModes(cv)
+			// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep cv.filter in a *ui.Signal and pass it
+			// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
+			ui.SearchField(&cv.filter).Placeholder(locales.ChangesFilterPlaceholder()).Label(locales.ChangesFilterLabel()).Style(style.Grow(1)).Bind(&a.find.changes)
 			ro := t.s.Queue == nil
-			iconButton(c, glyphs().more, locales.ChangesMore()).Menu(func(m *ui.Menu) {
+			iconButton(glyphs().more, locales.ChangesMore()).Menu(func(m *ui.Menu) {
 				// What there is to act on, the filter aside.
 				st := t.s.State.Status
 				var staged, unstaged []int32
@@ -447,15 +451,16 @@ func (a *App) changesList(c *ui.Context, t *tab) {
 		})
 		m := cv.model
 		if m == nil {
-			loading(c, "")
+			loading("")
 			return
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(m.rows) == 0 {
 			// A clean tree is said so once, by the patch's pane, beside
 			// what there is to do next.
-			ui.Column(c).Fill().Center().Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 				if m.filter != "" {
-					ui.Text(c, locales.ChangesNoneMatch(m.filter)).TextColor(th.TextMuted)
+					ui.Text(locales.ChangesNoneMatch(m.filter)).Style(style.TextColor(style.Palette.TextMuted))
 				}
 			})
 			return
@@ -475,15 +480,20 @@ func (a *App) changesList(c *ui.Context, t *tab) {
 		cv.list.Header = func(i int) bool { return rows[i].kind == rowHeader }
 		cv.list.Label = func(i int) string { return rowLabel(cv, m, rows[i], t.s.State.Folders) }
 		var act func()
-		l := ui.List(c, &cv.list, len(rows)).Rows(func(r ui.ListRow) { a.changeRow(c, t, m, rows[r.Index], rowInk(r), &act) }).Label(locales.ChangesListLabel()).Grow(1)
+		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
+		// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
+		l := ui.List(&cv.list, len(rows)).Rows(func(r ui.ListRow) { a.changeRow(t, m, rows[r.Index], rowInk(r), &act) }).Label(locales.ChangesListLabel()).Style(style.Grow(1))
 		if cv.chosen >= 0 && cv.chosen < len(rows) {
 			r := rows[cv.chosen]
 			// A folder opens and closes as a tree's does: by Right and
 			// Left, and by Enter or a double click, which stage a file.
 			// Its menu stages it; an untracked folder's pane does too.
+			// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 			if r.kind == rowDir || m.isFolder(r) {
 				key := cv.openKey(m, r)
 				open := !cv.closed[key]
+				// TODO(mygo 1.0): an element's shortcuts are .OnShortcut(mods, key, fn) in 1.0, or .OnKey(func(ev ui.KeyEvent) bool { … }) returning whether it took the key; window-wide, ui.Shortcut(mods, key, fn)
+				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
 				if !open && l.Shortcut(0, ui.KeyRight) || open && l.Shortcut(0, ui.KeyLeft) || l.Submitted() {
 					act = func() { cv.toggleFolder(key) }
 				}
@@ -495,7 +505,7 @@ func (a *App) changesList(c *ui.Context, t *tab) {
 		}
 		// Delete asks to discard what is chosen, as the menu's Discard
 		// does, with its snapshot to undo it.
-		if (cv.list.Shortcut(c, 0, ui.KeyDelete) || cv.list.Shortcut(c, 0, ui.KeyBackspace)) && cv.chosen >= 0 && cv.chosen < len(rows) && t.s.Queue != nil {
+		if (cv.list.Shortcut(0, ui.KeyDelete) || cv.list.Shortcut(0, ui.KeyBackspace)) && cv.chosen >= 0 && cv.chosen < len(rows) && t.s.Queue != nil {
 			if r := rows[cv.chosen]; r.kind != rowHeader && r.kind != rowMore && r.sec != secConflicts {
 				rows := cv.chosenRows(m, r)
 				act = func() { a.discardRows(t, m, r.sec, rows) }
@@ -505,7 +515,7 @@ func (a *App) changesList(c *ui.Context, t *tab) {
 			act()
 		}
 	})
-	a.confirmView(c, &cv.confirm)
+	a.confirmView(&cv.confirm)
 }
 
 // changesPane is the changes list with the commit editor under it.
@@ -521,40 +531,47 @@ const (
 // changesModes chooses among them, at the top of each: as glyphs, which
 // leave the filter beside them room to type in a narrow pane. It draws
 // mygo's Segmented with a glyph in each segment, named by its mode.
-func changesModes(c *ui.Context, cv *changesState) {
+func changesModes(cv *changesState) {
+	c := ui.Current()
 	th := c.Theme()
 	modes := []struct {
 		g    *ui.SVG
 		name string
 	}{{glyphs().list, locales.ChangesList()}, {glyphs().tree, locales.ChangesTree()}, {glyphs().eye, locales.ChangesReview()}}
-	parts := ui.SegmentedBase(c, &cv.mode, len(modes))
-	parts.Track.AlignItems(ui.Stretch).Padding(th.Space(0.5)).Gap(th.Space(0.5)).Radius(th.Radius).Background(th.Surface).Border(1, th.Border).Shrink(0)
+	// TODO(mygo 1.0): ui.SegmentedBase takes a signal in 1.0, not a pointer: keep cv.mode in a *ui.Signal and pass it
+	parts := ui.SegmentedBase(&cv.mode)
+	parts.Track.AlignItems(style.Stretch).Padding(th.Space(0.5)).Gap(th.Space(0.5)).Radius(th.Radius).Background(style.Palette.Surface).Border(1, style.Palette.Border).Shrink(0)
 	parts.Track.Children(func() {
+		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for i, m := range modes {
-			s := parts.Segment(i).Label(m.name).Tooltip(m.name).Padding(th.Space(1), th.Space(2)).Radius(max(th.Radius-th.Space(0.5), 0)).Cursor(ui.CursorPointer)
+			// TODO(mygo 1.0): .Segment() takes no index in 1.0: the first call makes segment 0, the next segment 1, so call it in their order (it was i)
+			// TODO(mygo 1.0): .Cursor is an attribute now: put s.Cursor(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+			// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+			s := parts.Segment().Label(m.name).Tooltip(m.name).Padding(th.Space(1), th.Space(2)).Radius(max(th.Radius-th.Space(0.5), 0)).Cursor(style.CursorPointer)
 			switch {
 			case i == cv.mode:
 				// Raised from the track, as mygo draws the chosen segment.
-				face := th.Background
+				face := style.Palette.Background
 				if th.Dark {
-					face = th.SurfacePressed
+					face = style.Palette.SurfacePressed
 				}
-				s.Background(face).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.12))
+				s.Background(face).Shadow(0, 1, 2, 0, style.RGBA(0, 0, 0, 0.12))
 			case s.Pressed():
-				s.Background(th.SurfacePressed)
+				s.Background(style.Palette.SurfacePressed)
 			case s.Hovered():
-				s.Background(th.SurfaceHover)
+				s.Background(style.Palette.SurfaceHover)
 			}
-			s.Children(func() { ui.Icon(c, m.g).FontSize(iconMedium) })
+			s.Children(func() { ui.Icon(m.g).Style(style.FontSize(iconMedium)) })
 		}
 	})
 }
 
-func (a *App) changesPane(c *ui.Context, t *tab) {
-	ui.Column(c).Fill().Children(func() {
-		a.monitorOffer(c, t)
-		ui.Column(c).Grow(1).Children(func() { a.changesList(c, t) })
-		a.commitBox(c, t)
+func (a *App) changesPane(t *tab) {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		a.monitorOffer(t)
+		ui.Column().Style(style.Grow(1)).Children(func() { a.changesList(t) })
+		a.commitBox(t)
 	})
 }
 
@@ -596,16 +613,16 @@ func (m *changeModel) innerLines(r changeRow) diff.Lines {
 	return diff.Lines{}
 }
 
-func (a *App) changeRow(c *ui.Context, t *tab, m *changeModel, r changeRow, k ink, act *func()) {
-	th := c.Theme()
+func (a *App) changeRow(t *tab, m *changeModel, r changeRow, k ink, act *func()) {
 	cv := &t.cv
 	ro := t.s.Queue == nil
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if r.kind == rowHeader {
-		ui.Row(c).Padding(barPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Background(th.Surface).Children(func() {
+		ui.Row().Style(style.Padding(barPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill), style.Background(style.Palette.Surface)).Children(func() {
 			n := m.fileCount(r.sec, t.s.State.Folders)
-			ui.Text(c, r.sec.header(n)).Bold().Grow(1)
+			ui.Text(r.sec.header(n)).Style(style.FontWeight(style.Bold), style.Grow(1))
 			tot := cv.sectionLines(m, r.sec)
-			lineCounts(c, int(tot.Added), int(tot.Deleted))
+			lineCounts(int(tot.Added), int(tot.Deleted))
 			// With a filter typed, the files hidden are left as they are,
 			// and the button says so.
 			var label string
@@ -619,7 +636,8 @@ func (a *App) changeRow(c *ui.Context, t *tab, m *changeModel, r changeRow, k in
 			case r.sec == secUnstaged:
 				label = locales.ChangesStageAll()
 			}
-			if label != "" && ui.Button(c, label).Disabled(ro).Clicked() {
+			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+			if label != "" && ui.Button(label).Disabled(ro).Clicked() {
 				sec := r.sec
 				*act = func() {
 					es, files := m.sectionTargets(sec)
@@ -630,79 +648,100 @@ func (a *App) changeRow(c *ui.Context, t *tab, m *changeModel, r changeRow, k in
 		return
 	}
 	indent := float32(r.depth) * treeIndent
-	row := ui.Row(c).Padding(rowPadY, insetX).Gap(spaceS).AlignItems(ui.Center).FillWidth().Children(func() {
-		ui.Box(c).Width(indent)
+	row := ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceS), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
+		// TODO(mygo 1.0): .Width(indent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(style.Width(indent))
+		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
 		case r.kind == rowMore:
 			// Under the letters, where the names of the files start.
-			ui.Box(c).Width(statusLetterW)
+			ui.Box().Style(style.Width(statusLetterW))
 			f, _ := m.listed(r.idx)
-			ui.Text(c, locales.ChangesFolderMore(f.More)).FontSize(textSmall).TextColor(k.Muted).SingleLine()
+			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(locales.ChangesFolderMore(f.More)).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true))
 			return
 		case r.kind == rowInner:
 			p := m.innerPath(r)
-			ui.Text(c, "U").Font("monospace").TextColor(k.Success).Width(statusLetterW).Description(locales.ChangesState("untracked"))
+			// TODO(mygo 1.0): .TextColor(k.Success) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("U").Style(style.Font("monospace"), style.TextColor(k.Success), style.Width(statusLetterW)).Description(locales.ChangesState("untracked"))
 			if strings.HasSuffix(p, "/") {
-				ui.Icon(c, glyphs().folder).FontSize(iconLarge).Width(iconLarge).TextColor(k.Muted)
+				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Icon(glyphs().folder).Style(style.FontSize(iconLarge), style.Width(iconLarge), style.TextColor(k.Muted))
 			} else {
-				fileIcon(c, p, k)
+				fileIcon(p, k)
 			}
 			shown, why := showPath(m.name(r))
-			name := pathLabel(c, shown).Grow(1)
+			name := pathLabel(shown).Style(style.Grow(1))
 			if why != "" {
+				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 				name.TextColor(k.Warning).Description(why)
 			}
-			inkFileLines(c, k, m.innerLines(r))
+			inkFileLines(k, m.innerLines(r))
 			return
 		case m.isFolder(r):
 			// As a tree's folder, but new: its files' letters say how.
 			key := m.folderKey(r.sec, r.idx)
-			if ui.Icon(c, disclosure(!cv.closed[key])).FontSize(iconSmall).Width(statusLetterW).TextColor(k.Muted).RowClicked() {
+			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): RowClicked() is gone: use the collection's OnActivate or a row's OnClick
+			if ui.Icon(disclosure(!cv.closed[key])).Style(style.FontSize(iconSmall), style.Width(statusLetterW), style.TextColor(k.Muted)).RowClicked() {
 				*act = func() { cv.toggleFolder(key) }
 			}
-			ui.Icon(c, glyphs().folder).FontSize(iconLarge).Width(iconLarge).TextColor(k.Success).Description(entryWords(m.st, int(r.idx), r.sec))
+			// TODO(mygo 1.0): .TextColor(k.Success) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Icon(glyphs().folder).Style(style.FontSize(iconLarge), style.Width(iconLarge), style.TextColor(k.Success)).Description(entryWords(m.st, int(r.idx), r.sec))
 			shown, why := showPath(m.name(r))
-			name := pathLabel(c, shown).Grow(1)
+			name := pathLabel(shown).Style(style.Grow(1))
 			if why != "" {
+				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 				name.TextColor(k.Warning).Description(why)
 			}
-			inkFileLines(c, k, cv.entryLines(m.st, int(r.idx), r.sec))
+			inkFileLines(k, cv.entryLines(m.st, int(r.idx), r.sec))
 			return
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if r.kind == rowDir {
 			// The chevron takes the status letter's column and the folder
 			// the file icon's, so names line up with the files'.
 			key := openKey{r.sec, m.dir(r.sec, r.idx)}
-			if ui.Icon(c, disclosure(!cv.closed[key])).FontSize(iconSmall).Width(statusLetterW).TextColor(k.Muted).RowClicked() {
+			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): RowClicked() is gone: use the collection's OnActivate or a row's OnClick
+			if ui.Icon(disclosure(!cv.closed[key])).Style(style.FontSize(iconSmall), style.Width(statusLetterW), style.TextColor(k.Muted)).RowClicked() {
 				*act = func() { cv.toggleFolder(key) }
 			}
-			ui.Icon(c, glyphs().folder).FontSize(iconLarge).Width(iconLarge).TextColor(k.Muted)
-			ui.Text(c, m.name(r)).SingleLine().Grow(1)
+			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Icon(glyphs().folder).Style(style.FontSize(iconLarge), style.Width(iconLarge), style.TextColor(k.Muted))
+			ui.Text(m.name(r)).Style(style.SingleLine(true), style.Grow(1))
 			tot := cv.folderLines(m, r.sec, key.path)
-			inkLineCounts(c, k, int(tot.added), int(tot.deleted))
+			inkLineCounts(k, int(tot.added), int(tot.deleted))
 			return
 		}
 		i := int(r.idx)
 		letter := entryLetter(m.st, i, r.sec)
-		ui.Text(c, letter).Font("monospace").TextColor(entryColor(k, m.st, i, letter)).Width(statusLetterW).Description(entryWords(m.st, i, r.sec))
+		// TODO(mygo 1.0): .TextColor(entryColor(k, m.st, i, letter)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(letter).Style(style.Font("monospace"), style.TextColor(entryColor(k, m.st, i, letter)), style.Width(statusLetterW)).Description(entryWords(m.st, i, r.sec))
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if untrackedFolder(m.st, i) {
-			ui.Icon(c, glyphs().folder).FontSize(iconLarge).Width(iconLarge).TextColor(k.Muted)
+			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Icon(glyphs().folder).Style(style.FontSize(iconLarge), style.Width(iconLarge), style.TextColor(k.Muted))
 		} else {
-			fileIcon(c, string(m.st.Path(i)), k)
+			fileIcon(string(m.st.Path(i)), k)
 		}
 		shown, flagged := showPath(m.name(r))
 		if f, why := showPath(string(m.st.Path(i))); why != "" {
 			shown, flagged = f, why
 		}
-		name := pathLabel(c, shown).Grow(1)
+		name := pathLabel(shown).Style(style.Grow(1))
 		if flagged != "" {
+			// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
 			name.TextColor(k.Warning).Description(flagged)
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if note := entryNote(m.st, i, r.sec); note != "" {
-			ui.Text(c, note).FontSize(textSmall).TextColor(k.Muted).SingleLine()
+			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(note).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true))
 		}
-		inkFileLines(c, k, cv.entryLines(m.st, i, r.sec))
+		inkFileLines(k, cv.entryLines(m.st, i, r.sec))
 	})
+	// TODO(mygo 1.0): RowDoubleClicked is gone: the collection's .OnActivate(func(item T) { … }) runs on a double click and on Enter
 	if fileRow(r) && !m.isFolder(r) && row.RowDoubleClicked() {
 		rows := cv.chosenRows(m, r)
 		*act = func() { a.toggleStage(t, m, rows) }
@@ -1342,7 +1381,7 @@ func untrackedFolder(st *status.Status, i int) bool {
 
 // entryColor is the colour of entry i's letter: the commit lists' for
 // git's letters, new for what git does not track, danger for a conflict.
-func entryColor(k ink, st *status.Status, i int, letter string) ui.Color {
+func entryColor(k ink, st *status.Status, i int, letter string) style.Color {
 	switch st.Kind(i) {
 	case status.Untracked:
 		return k.Success

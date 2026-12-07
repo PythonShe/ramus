@@ -5,12 +5,14 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/settings"
 	"ramus/locales"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // tableState is the state of a table whose columns the user moves and
 // resizes, which the settings keep by the table's key.
 type tableState struct {
@@ -30,7 +32,7 @@ func (s *tableState) chosen(row int) bool {
 // a chosen row AccentText, as the muted grey, the warning amber and the
 // success green are all hard to read on the accent.
 type ink struct {
-	Muted, Warning, Success, Danger, Accent ui.Color
+	Muted, Warning, Success, Danger, Accent style.Color
 }
 
 // plainInk is the theme's colours, for a cell outside a chosen row.
@@ -48,8 +50,9 @@ func chosenInk(th *ui.Theme) ink {
 // ink returns the colours for the cells of row: AccentText only while
 // mygo paints the row in the accent, which it does while the table has
 // the focus; without it the row is grey and takes the theme's colours.
-func (s *tableState) ink(c *ui.Context, row int) ink {
-	if !s.chosen(row) || !s.Emphasized(c) {
+func (s *tableState) ink(row int) ink {
+	c := ui.Current()
+	if !s.chosen(row) || !s.Emphasized() {
 		return plainInk(c.Theme())
 	}
 	return chosenInk(c.Theme())
@@ -69,8 +72,9 @@ func rowInk(r ui.ListRow) ink {
 // the user gives them, in the settings under key. Columns are known by
 // their IDs, which must not change with the language. It returns the
 // table, whose Changed and Submitted report as a ui.Table's do.
-func (a *App) savedTable(c *ui.Context, key string, s *tableState, cols []ui.TableColumn, n int, cell func(row, col int)) ui.Element {
+func (a *App) savedTable(key string, s *tableState, cols []ui.TableColumn, n int, cell func(row, col int)) ui.Element {
 	saved := a.Settings.Tables[key]
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if s.key != key || !sameLayout(s.from, saved) {
 		s.key, s.from = key, saved
 		s.Columns = ui.TableLayout(saved)
@@ -88,8 +92,10 @@ func (a *App) savedTable(c *ui.Context, key string, s *tableState, cols []ui.Tab
 			a.keepTable(key, s)
 		}
 	}
-	tbl := ui.Table(c, &s.ListState, cols, n, cell)
+	// TODO(mygo 1.0): ui.Table takes the items and a key in 1.0, not a *ListState: ui.Table(items, key, columns, func(it T, col int) { … }); selection is .Select or .SelectMany
+	tbl := ui.Table(&s.ListState, cols, n, cell)
 	// Changed reports a new choice of row too: only a new layout is kept.
+	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 	if tbl.Changed() && !sameLayout(settings.TableLayout(s.Columns), saved) {
 		a.keepTable(key, s)
 	}
@@ -143,11 +149,12 @@ func commitColumns() []ui.TableColumn {
 
 // mutedCell is the text of a column that says less than the row's
 // first: smaller, muted, on one line.
-func mutedCell(c *ui.Context, k ink, s string) ui.Element {
-	return ui.Text(c, s).FontSize(textSmall).TextColor(k.Muted).SingleLine()
+func mutedCell(k ink, s string) ui.Element {
+	// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Text(s).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true))
 }
 
 // hashCell is a commit's abbreviated hash.
-func hashCell(c *ui.Context, k ink, oid []byte) ui.Element {
-	return mutedCell(c, k, hex.EncodeToString(oid)[:min(8, 2*len(oid))]).Font("monospace")
+func hashCell(k ink, oid []byte) ui.Element {
+	return mutedCell(k, hex.EncodeToString(oid)[:min(8, 2*len(oid))]).Style(style.Font("monospace"))
 }
