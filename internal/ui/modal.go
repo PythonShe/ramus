@@ -1,6 +1,9 @@
 package ui
 
-import "github.com/egoist/mygo/ui"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
 
 // The window's own shortcuts wait while a mygo dialog shows, but the app
 // menu takes its keys before the window and mygo tells no one a dialog is
@@ -15,7 +18,16 @@ import "github.com/egoist/mygo/ui"
 
 // modal shows a dialog as ui.Dialog does while *open, counting it.
 func (a *App) modal(open *bool, fn func(panel ui.Element)) {
-	a.dialogOf(open, func(sig *ui.Signal[bool]) { ui.Dialog(sig, fn) })
+	a.dialogOf(open, func(sig *ui.Signal[bool]) {
+		size := ui.Current().Size()
+		ui.Dialog(sig, func(panel ui.Element) {
+			// The theme's panel is at most 560 wide, under what a
+			// dialog of the app gives its content (dialogWide, a chart):
+			// the window bounds it instead.
+			panel.Style(s.MaxWidth(func() float32 { return size.Get().Width - 2*insetX }))
+			fn(panel)
+		})
+	})
 }
 
 // dialogBase shows a dialog as ui.DialogBase does while *open, counting
@@ -28,8 +40,14 @@ func (a *App) dialogBase(open *bool, fn func(backdrop, panel ui.Element)) {
 // its own that closing it clears, which clears *open.
 func (a *App) dialogOf(open *bool, show func(*ui.Signal[bool])) {
 	ui.Show(a.when(func() bool { return *open }), func() {
+		// The app menu's commands wait while it shows: told as the count
+		// moves, which settle, run before it, does not see.
 		a.modals++
-		ui.OnCleanup(func() { a.modals-- })
+		a.tellRepoCommands()
+		ui.OnCleanup(func() {
+			a.modals--
+			a.tellRepoCommands()
+		})
 		sig := ui.NewSignal(true)
 		ui.Watch(sig.Get, func(v, _ bool) {
 			if !v && *open {

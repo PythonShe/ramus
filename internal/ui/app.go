@@ -198,6 +198,12 @@ type App struct {
 	changing bool
 	rerun    bool
 	keepers  []*keeper
+	// phased is set as a repository's phase moved (settle), for changed
+	// to flush the views first.
+	phased bool
+	// pageShown is whether the page being made is the one shown, which
+	// the keepers made with it follow.
+	pageShown func() bool
 	// ctx is the window's context, once its view is made: for what the
 	// state asks of the window as it changes, as the clipboard.
 	ctx        *ui.Context
@@ -261,6 +267,9 @@ func (t *tab) configRead() configRead { return t.s.State.ConfigGen }
 type tab struct {
 	id int
 	s  *session.Session
+	// phase is whether its repository is open, opening or failed, which
+	// its view follows (repoView), set in settle.
+	phase *ui.Signal[repoPhase]
 	// real is the session's path with symbolic links resolved, "" until
 	// resolveTab has.
 	real string
@@ -328,17 +337,19 @@ func NewApp(d Deps) *App {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
-	if d.Update == nil {
-		d.Update = func(fn func()) { fn() }
-	}
 	a := &App{Deps: d, active: -1, rev: ui.NewSignal[uint64](0), minute: ui.NewSignal[uint64](0)}
-	// What comes back from work off the main thread changes the state.
-	update := d.Update
-	a.Update = func(fn func()) {
-		update(func() {
-			fn()
-			a.changed()
-		})
+	if update := d.Update; update != nil {
+		// What comes back from work off the main thread changes the state.
+		a.Update = func(fn func()) {
+			update(func() {
+				fn()
+				a.changed()
+			})
+		}
+	} else {
+		// No window, as in a test of the state alone: the work lands
+		// where it ends, and no view is told, as there is none.
+		a.Update = func(fn func()) { fn() }
 	}
 	a.findTools()
 	loadZones()
@@ -779,6 +790,17 @@ func (a *App) View() {
 func (a *App) settle() {
 	a.applySettings()
 	a.claimNotice()
+	// The views of a repository that closes to open again go, with their
+	// keepers, before the keepers run (changed): they would read a
+	// repository that is not open.
+	for _, t := range a.tabs {
+		if t.phase != nil {
+			if p := phaseOf(t); p != t.phase.Peek() {
+				t.phase.Set(p)
+				a.phased = true
+			}
+		}
+	}
 	if c := a.ctx; c != nil {
 		if a.clip != "" {
 			c.WriteClipboard(a.clip)

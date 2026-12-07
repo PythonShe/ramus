@@ -48,7 +48,7 @@ const maxBars = 120
 
 func (a *App) statsView(t *tab) {
 	ss := &t.stats
-	a.keep(func() {
+	a.keepShown(t, "stats", func() {
 		if ss.asked == nil && t.s.State.Refs != nil {
 			if ss.again != nil {
 				a.loadStats(t, *ss.again)

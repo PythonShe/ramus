@@ -265,7 +265,8 @@ func (a *App) prChecks(rv *prReview) {
 			// Sorted again as they end: a row keeps its key, and the list
 			// stays on its rows.
 			key := func(r checkRow) checkKey { return r.key }
-			list := ui.List(live(a, rows), key, func(r checkRow, _ ui.ListRow) {
+			items := live(a, rows)
+			list := ui.List(items, key, func(r checkRow, _ ui.ListRow) {
 				ch := r.ch
 				k := plainInk()
 				icon, col, word := checkMark(k, ch.State)
@@ -294,6 +295,8 @@ func (a *App) prChecks(rv *prReview) {
 					ui.Text(func() string { return checkTook(ch, a.clock()) }).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true), s.Width(checkTookW), s.TextAlign(s.End))
 				})
 			}).Label(locales.PrsChecksLabel()).Style(s.Grow(1))
+			// Failed ones sort first: a list showing its top shows them.
+			keepTop(list, items, key)
 			rv.checksShown = rowsShown(list, rows, key)
 		})
 	})

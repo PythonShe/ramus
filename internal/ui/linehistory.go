@@ -128,39 +128,47 @@ func (a *App) showLineChange(lh *lineHistory) {
 func (a *App) lineHistoryView(t *tab) {
 	lh := &t.file.lines
 	a.keep(func() {
-		a.loadLineHistory(t)
+		if fileShown(t) {
+			a.loadLineHistory(t)
+		}
 		a.showLineChange(lh)
 	})
 	// shown is what the view shows: why there is no history, none yet,
 	// or the history read.
+	// A history read again leaves the list as it is.
 	type shown struct {
-		err string
-		log *session.LineLog
+		err  string
+		read bool
 	}
-	ui.DynamicOn(live(a, func() shown { return shown{lh.err, lh.log} }), func(sh shown) {
+	ui.DynamicOn(live(a, func() shown { return shown{lh.err, lh.log != nil} }), func(sh shown) {
 		switch {
 		case sh.err != "":
 			errorMessage(sh.err)
-		case sh.log == nil:
+		case !sh.read:
 			loading("")
 		default:
-			a.lineCommits(t, sh.log)
+			a.lineCommits(t)
 		}
 	})
 }
 
-// lineCommits is the line history l, read: its commits beside the change
-// of the one chosen.
-func (a *App) lineCommits(t *tab, l *session.LineLog) {
+// lineCommits is the line history read: its commits beside the change of
+// the one chosen.
+func (a *App) lineCommits(t *tab) {
 	lh := &t.file.lines
 	a.split(&lh.detail, func() {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-			if l.Limited {
+			ui.Show(a.when(func() bool { return lh.log != nil && lh.log.Limited }), func() {
 				ui.Text(locales.FileHistoryLatest(session.MaxLineLog)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(0, insetX))
-			}
+			})
 			// A menu opened on a commit is built for the commit, at
 			// whatever index the log read again has it.
-			a.fileCommits(t, "lineHistory", &lh.list, &lh.chosen, func() []session.FileCommit { return lh.log.Commits },
+			a.fileCommits(t, "lineHistory", &lh.list, &lh.chosen, func() []session.FileCommit {
+				if lh.log == nil {
+					return nil
+				}
+				return lh.log.Commits
+			},
 				func() []string { return lh.keys }, false).
 				Label(locales.FileHistoryLineCommits()).Style(s.Grow(1))
 		})

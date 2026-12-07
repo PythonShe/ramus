@@ -219,7 +219,7 @@ func showsOf(h session.HistoryState) historyShows {
 // historyView is the history list beside the chosen commit.
 func (a *App) historyView(t *tab) {
 	hv := &t.hist
-	a.keep(func() { a.keepHistory(t) })
+	a.keepShown(t, "history", func() { a.keepHistory(t) })
 	chosen := a.when(func() bool { return hv.chosenID != nil })
 	a.listBesideCommit(&hv.detailW, 640, &hv.detail, chosen, func() {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
@@ -978,7 +978,7 @@ func (hv *historyState) rowOf(h session.HistoryState, k string) int {
 func (a *App) historyChoice(t *tab) *ui.Signal[string] {
 	hv := &t.hist
 	keyAt := func() string { return historyKey(t.s.History, hv.chosen) }
-	sig := ui.NewSignal(keyAt())
+	sig := ui.NewSignal(ui.Untrack(keyAt))
 	ui.Watch(sig.Get, func(k, _ string) {
 		n := hv.rowOf(t.s.History, k)
 		if n != hv.chosen && (n >= 0 || keyAt() != k) {

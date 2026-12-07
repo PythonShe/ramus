@@ -18,6 +18,8 @@ import (
 // the comparison or the merge, and nothing else.
 func (a *App) ToolView() {
 	a.tool = true
+	// For what posts to the window and settles the state, as in View.
+	a.ctx = ui.Current()
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Children(func() {
 		a.compareView()
 		a.mergeToolView()

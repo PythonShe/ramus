@@ -78,7 +78,13 @@ func (a *App) loadLocks(t *tab) {
 // lfsLocksView lists the locks and takes and releases them.
 func (a *App) lfsLocksView(t *tab) {
 	ls := &t.locks
-	a.keep(func() { a.loadLocks(t) })
+	a.keep(func() {
+		// The router keeps a page left in its history: it reads only
+		// while it shows, as leaving it stopped its read.
+		if t.shown == sideLocks {
+			a.loadLocks(t)
+		}
+	})
 	ro := a.when(func() bool { return t.s.Queue == nil })
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Row().Style(s.Padding(bannerPadY, insetX), s.Gap(spaceL), s.Align(s.Center)).Children(func() {

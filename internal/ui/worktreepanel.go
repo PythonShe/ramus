@@ -22,7 +22,7 @@ import (
 type wtPanel struct {
 	// shown is what its list last showed.
 	shown shownRows
-	open bool
+	open  bool
 	// sums are the latest summaries by path of the worktrees watching
 	// lists; stop ends the watch. A new list keeps those it still has,
 	// so nothing blinks out as a worktree is added.

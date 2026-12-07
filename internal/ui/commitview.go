@@ -34,9 +34,12 @@ type commitView struct {
 	d      *session.CommitDetail
 	// names is the mailmap's number d was last read again for.
 	names int
-	// list is the list beside the commit, which its caller keeps here
-	// (.Ref(&cv.list)): it is made anew as a commit is chosen in it, and
-	// keeps the focus it had alone, which wholeFocus says.
+	// view names the view of the tab the detail is in (viewName).
+	view string
+	// list is the list beside the commit, the element that takes the
+	// focus (a table's Rows), which its caller keeps here: it is made anew
+	// as a commit is chosen in it, and keeps the focus it had alone, which
+	// wholeFocus says.
 	list       ui.Element
 	wholeFocus bool
 	// filesEl is the list of the files, made anew as the patch opens or
@@ -139,10 +142,21 @@ const (
 	detailCommit
 )
 
+// inView reports whether the session is told the detail's view shows,
+// which its reads wait for: one started before, or after the view was
+// left and before it goes, would be cancelled, or would outlive it. A
+// commit's parts shown outside commitDetail know no view and always read.
+func (cv *commitView) inView(t *tab) bool { return cv.view == "" || t.shown == cv.view }
+
 // commitDetail shows the commit id gives in cv, reading it as id
 // changes.
 func (a *App) commitDetail(t *tab, id func() []byte, cv *commitView) {
-	a.keep(func() { a.readCommit(t, ui.Untrack(id), cv) })
+	cv.view = viewName(t)
+	a.keep(func() {
+		if cv.inView(t) {
+			a.readCommit(t, ui.Untrack(id), cv)
+		}
+	})
 	ui.DynamicOn(live(a, func() detailKey {
 		id := id()
 		switch d := cv.d; {
@@ -190,7 +204,7 @@ func (a *App) readCommit(t *tab, id []byte, cv *commitView) {
 		cv.pv.stale.set()
 		// The list beside, and whether it had the focus, are the caller's:
 		// they stay as the commit changes.
-		*cv = commitView{id: id, loading: true, file: -1, list: cv.list, wholeFocus: cv.wholeFocus, infoW: cv.infoW, listW: cv.listW, listRoom: cv.listRoom,
+		*cv = commitView{id: id, loading: true, file: -1, view: cv.view, list: cv.list, wholeFocus: cv.wholeFocus, infoW: cv.infoW, listW: cv.listW, listRoom: cv.listRoom,
 			msgH: cv.msgH, msgSized: cv.msgSized, metaW: cv.metaW, want: cv.want, noPull: cv.noPull}
 		cv.cancel = t.s.LoadCommit(id, func(d session.CommitDetail) {
 			switch {
@@ -311,8 +325,9 @@ func (a *App) commitTop(t *tab, cv *commitView) {
 		})
 		sp.Reset(cv.fittedMessage()).Style(s.Width(s.Fill), s.Height(s.Fill))
 		type measured struct{ subject, body float32 }
+		subjectSize, bodySize := subject.Size(), body.Size()
 		ui.Watch(func() measured {
-			return measured{subject.Size().Get().Height, body.Size().Get().Height}
+			return measured{subjectSize.Get().Height, bodySize.Get().Height}
 		}, func(m, _ measured) {
 			if m.subject <= 0 {
 				// Not laid out yet: the height it had stays till it is.
@@ -389,7 +404,8 @@ func commitKeep(cv *commitView) float32 {
 // caller keeps, gets back the focus it had.
 func (a *App) listBesideCommit(w *float32, reset float32, cv *commitView, chosen func() bool, list, detail func()) ui.Element {
 	box := ui.Box()
-	ui.Watch(func() float32 { return box.Size().Get().Width }, func(rw, _ float32) {
+	boxSize := box.Size()
+	ui.Watch(func() float32 { return boxSize.Get().Width }, func(rw, _ float32) {
 		if rw > 0 && rw != cv.listRoom {
 			// What lays itself out by the list's width, as the history's
 			// columns, follows it.
@@ -437,6 +453,12 @@ func (a *App) listBesideCommit(w *float32, reset float32, cv *commitView, chosen
 		}, func() {
 			col := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(list)
 			ui.Watch(col.FocusWithin, func(v, _ bool) { cv.wholeFocus = v })
+			// A row chosen with a click focuses the list and makes it anew
+			// at once, before the watch above hears of the focus: it is
+			// read as the list goes.
+			ui.OnCleanup(func() {
+				cv.wholeFocus = ui.Untrack(func() bool { return col.Valid() && col.FocusWithin() })
+			})
 		})
 	})
 	return box
@@ -582,8 +604,9 @@ func (a *App) commitMeta(t *tab, cv *commitView) {
 	meta := ui.Column().Style(s.Padding(spaceM, insetX, spaceL, insetX), s.Gap(spaceM), s.Width(s.Fill))
 	// Before the rows are laid out, the width they had for the commit
 	// before stands for theirs.
+	metaSize := meta.Size()
 	width := func() float32 {
-		if w := meta.Size().Get().Width; w > 0 {
+		if w := metaSize.Get().Width; w > 0 {
 			return w
 		}
 		return cv.metaW
@@ -1129,7 +1152,11 @@ func fileStatusColor(k ink, st byte) func() s.Color {
 // commitPatch shows the patch of the file chosen of the detail d gives,
 // reading it as another is chosen.
 func (a *App) commitPatch(t *tab, cv *commitView, d func() *session.CommitDetail) {
-	a.keep(func() { a.readCommitPatch(t, cv, ui.Untrack(d)) })
+	a.keep(func() {
+		if cv.inView(t) {
+			a.readCommitPatch(t, cv, ui.Untrack(d))
+		}
+	})
 	chosen := func() (*session.CommitDetail, bool) {
 		dd := d()
 		return dd, dd != nil && dd.Files != nil && cv.file >= 0 && cv.file < dd.Files.Len()

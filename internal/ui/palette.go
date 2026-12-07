@@ -419,6 +419,13 @@ func (a *App) paletteView() {
 		// commands open under all of it, edge to edge.
 		cb.Input.Placeholder(locales.PalettePlaceholder()).AutoFocus().Label(locales.PaletteLabel()).
 			Style(s.Width(paletteW), s.Padding(spaceXL, palettePadX), s.Radius(radiusPanel), s.BorderWidth(1), s.BorderColor(hairline()))
+		// Enter with no command highlighted runs the first that matches:
+		// the combobox chooses only one highlighted.
+		cb.Input.OnSubmit(func() {
+			if rows := found.Peek().rows; len(rows) > 0 {
+				run(rows[0].value)
+			}
+		})
 		cb.Popup(func(list ui.Element) {
 			// ComboboxBase gives its popup no look: without one the
 			// commands are drawn over the window as they are.

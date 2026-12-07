@@ -299,7 +299,7 @@ func (a *App) showConflicts(ms *mergeState) {
 // the base or text of the user's own, or a binary file by a side.
 func (a *App) mergeEditor(t *tab, path string) {
 	ms := &t.merge
-	a.keep(func() { a.loadMerge(t, path) })
+	a.keepShown(t, "changes", func() { a.loadMerge(t, path) })
 	ro := func() bool { return t.s.Queue == nil }
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Row().Style(s.Padding(barPadY, insetX), s.MinHeight(barHeight), s.Gap(spaceM), s.Align(s.Center)).Children(func() {

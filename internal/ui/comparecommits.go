@@ -117,7 +117,7 @@ func shortID(id []byte) string { return hex.EncodeToString(id)[:10] }
 
 func (a *App) commitCompareView(t *tab) {
 	cc := &t.cmp
-	a.keep(func() {
+	a.keepShown(t, "compare", func() {
 		if !cc.shown() {
 			return
 		}

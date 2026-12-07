@@ -332,14 +332,15 @@ func (a *App) comparedList(cs *compareState, l *diff.Compared) {
 			return l.Old(i) + " → " + l.New(i)
 		}
 		// The list is the comparison's, which does not change while it
-		// shows: its rows are its indexes.
-		rows := make([]int, l.Len())
+		// shows: its rows are its indexes, keyed one past them, as a zero
+		// key chooses none.
+		rows, keys := make([]int, l.Len()), make([]int, l.Len())
 		for i := range rows {
-			rows[i] = i
+			rows[i], keys[i] = i, i+1
 		}
-		sel := chosenKey(a, &cs.chosen, func() []int { return rows })
+		sel := chosenKey(a, &cs.chosen, func() []int { return keys })
 		var list ui.Element
-		list = ui.List(rows, func(i int) int { return i }, func(i int, r ui.ListRow) {
+		list = ui.List(rows, func(i int) int { return i + 1 }, func(i int, r ui.ListRow) {
 			k := rowInk(r, &list)
 			ui.Row().Style(s.Padding(rowPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
 				ui.Text(string(l.Status(i))).Style(s.Font("monospace"), s.FontSize(textSmall), s.Width(statusLetterSmallW), s.TextColor(fileStatusColor(k, l.Status(i))))

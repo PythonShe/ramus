@@ -235,8 +235,9 @@ func (a *App) treemapOf(ts *treemapState, d *treemapData, unit func(int64) strin
 		p      placed
 	}
 	box := ui.Box().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(240))
+	boxSize := box.Size()
 	tiles := live(a, func() []laid {
-		size := box.Size().Get()
+		size := boxSize.Get()
 		if size.Width <= 0 || size.Height <= 0 {
 			return nil
 		}

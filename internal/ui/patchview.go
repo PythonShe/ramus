@@ -505,7 +505,8 @@ func (a *App) patchViewer(pv *patchView, k bodyKey, actions func(change int), de
 	if pv.scrollTo >= 0 {
 		// The viewer takes where the one it replaced was scrolled once it
 		// has laid out its lines.
-		ui.Watch(func() bool { return el.Size().Get().Height > 0 }, func(laid, _ bool) {
+		size := el.Size()
+		ui.Watch(func() bool { return size.Get().Height > 0 }, func(laid, _ bool) {
 			if laid && pv.d == d && pv.scrollTo >= 0 {
 				d.SetScrollY(pv.scrollTo)
 				pv.scrollTo = -1

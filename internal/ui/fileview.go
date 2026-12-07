@@ -305,6 +305,12 @@ func (a *App) fileView(t *tab) {
 	})
 }
 
+// fileShown reports whether the session is told the file view shows,
+// which the reads of the view's keepers wait for: one started before,
+// or after the view was left and before it goes, would be cancelled, or
+// would outlive it.
+func fileShown(t *tab) bool { return t.shown == "file" }
+
 // readFileLog reads the history of the file shown again when it is
 // another file, followed otherwise, or the refs moved.
 func (a *App) readFileLog(t *tab) {
@@ -348,7 +354,11 @@ func (a *App) readFileLog(t *tab) {
 
 func (a *App) fileHistory(t *tab) {
 	fs := &t.file
-	a.keep(func() { a.readFileLog(t) })
+	a.keep(func() {
+		if fileShown(t) {
+			a.readFileLog(t)
+		}
+	})
 	chosen := func() bool { return fs.chosen >= 0 && fs.chosen < len(fs.commits) }
 	// listed is what the list's pane shows: why there is no list, or the
 	// list.
@@ -358,7 +368,9 @@ func (a *App) fileHistory(t *tab) {
 	}
 	a.listBesideCommit(&fs.detailW, 560, &fs.detail, a.when(chosen), func() {
 		ui.DynamicOn(live(a, func() listed {
-			return listed{fs.logErr, fs.commits == nil, fs.logLoading}
+			// A read again leaves the list as it is.
+			none := fs.commits == nil
+			return listed{fs.logErr, none, none && fs.logLoading}
 		}), func(l listed) {
 			switch {
 			case l.err != "":
@@ -376,10 +388,11 @@ func (a *App) fileHistory(t *tab) {
 					ui.Show(a.when(func() bool { return fs.limited }), func() {
 						ui.Text(locales.FileHistoryLatest(session.MaxFileLog)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(0, insetX))
 					})
-					a.fileCommits(t, "fileHistory", &fs.list, &fs.chosen, func() []session.FileCommit { return fs.commits },
-						func() []string { return fs.keys }, true).
-						Label(locales.FileHistoryFileCommits()).Style(s.Grow(1))
-					fs.detail.list = fs.list.el
+					tbl := a.fileCommits(t, "fileHistory", &fs.list, &fs.chosen, func() []session.FileCommit { return fs.commits },
+						func() []string { return fs.keys }, true)
+					tbl.Label(locales.FileHistoryFileCommits()).Style(s.Grow(1))
+					// The rows, not the table around them, take the focus.
+					fs.detail.list = tbl.Rows.Element
 				})
 			}
 		})
@@ -465,7 +478,11 @@ func (a *App) loadBlame(t *tab) {
 		return
 	}
 	fs.blameKey, fs.blameFor = key, fs.stampFor
-	fs.bpicked.Clear()
+	// Only when it holds lines: a keeper runs first as its view is made,
+	// where a write is a mistake, and there is nothing to clear then.
+	if fs.bpicked.PeekLen() > 0 {
+		fs.bpicked.Clear()
+	}
 	if fs.cancel != nil {
 		fs.cancel()
 	}
@@ -575,7 +592,11 @@ func fileStat(root, path string) string {
 
 func (a *App) blameView(t *tab) {
 	fs := &t.file
-	a.keep(func() { a.loadBlame(t) })
+	a.keep(func() {
+		if fileShown(t) {
+			a.loadBlame(t)
+		}
+	})
 	// blamed is what the view shows: why there is no blame, none yet, or
 	// the lines of text n.
 	type blamed struct {

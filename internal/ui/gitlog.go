@@ -63,9 +63,26 @@ func (a *App) loadGitLog(t *tab) {
 	})
 }
 
+// gitLogPoll is how often the log looks whether git ran a command: the
+// journal tells no one, and a command run with nothing else changing,
+// as a read the user does not see, would show only with the next change.
+const gitLogPoll = 250 * time.Millisecond
+
 func (a *App) gitLogView(t *tab) {
 	gl := &t.gitLog
 	a.keep(func() { a.loadGitLog(t) })
+	// An atomic read while the log shows; read again once it moved.
+	c := ui.Current()
+	var stop func()
+	var poll func()
+	poll = func() {
+		if !gl.loading && t.s.CommandsVersion() != gl.version {
+			a.changed()
+		}
+		stop = c.After(gitLogPoll, poll)
+	}
+	stop = c.After(gitLogPoll, poll)
+	ui.OnCleanup(func() { stop() })
 	// The records newest first, as the list shows them, made again only
 	// as the journal is read again, not on every change of the app's
 	// state.

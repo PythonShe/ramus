@@ -131,7 +131,7 @@ type reflogRow struct {
 
 func (a *App) reflogList(t *tab) {
 	rs := &t.reflog
-	a.keep(func() {
+	a.keepShown(t, "reflog", func() {
 		if rs.ref != rs.shownRef && (rs.entries != nil || rs.err != "") {
 			// Another ref's entries are not shown, nor acted on, under this
 			// one's name while its own are read.
@@ -240,7 +240,7 @@ func (a *App) reflogTable(t *tab) {
 		Label(locales.ReflogEntries()).Style(s.Grow(1))
 	keepTop(tbl.Rows, items, keyOf)
 	// Given back the focus as a commit is chosen in it or none is.
-	rs.detail.list = tbl.Element
+	rs.detail.list = tbl.Rows.Element
 }
 
 func (a *App) lostList(t *tab) {
@@ -339,7 +339,7 @@ func (a *App) lostTable(t *tab) {
 		CellMenu(func(m *ui.Menu, l session.LostCommit, _ int) { a.commitItems(m, t, l.OID, l.Merges) }).
 		Label(locales.ReflogLostList()).Style(s.Grow(1))
 	keepTop(tbl.Rows, items, keyOf)
-	rs.detail.list = tbl.Element
+	rs.detail.list = tbl.Rows.Element
 }
 
 // ago says how long before now t was, roughly.

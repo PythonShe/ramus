@@ -214,12 +214,35 @@ func (a *App) pickerPanel(t *tab) {
 			}).RowHeight(rowHeight).Label(locales.BranchPickerList()).
 				Style(s.Width(s.Fill), s.Height(func() float32 { return float32(min(len(rows()), pickRows) * rowHeight) }))
 			p.shown = rowsShown(list, func() []pickRow { return p.rows }, func(r pickRow) pickRow { return r })
-			ui.Watch(live(a, func() bool { return p.reveal }), func(reveal, _ bool) {
-				if reveal {
-					p.reveal = false
-					if p.hi >= 0 {
+			// The rows are filtered as the user types and sorted again as
+			// their state comes: the list stays where it is scrolled, by
+			// rows, not with the row at its top, and brings the row Enter
+			// takes into view when a query moved it. Built anew, each set
+			// of rows starts an array of its own.
+			ui.Watch(live(a, func() *pickRow {
+				if len(p.rows) == 0 {
+					return nil
+				}
+				return &p.rows[0]
+			}), func(v, prev *pickRow) {
+				reveal := p.reveal && p.hi >= 0
+				p.reveal = false
+				if prev == nil || v == nil {
+					// Made with these rows, at their top.
+					if reveal {
 						list.ScrollTo(p.hi, 0)
 					}
+					return
+				}
+				// As the last frame showed it, before the rows came.
+				first, last := list.Visible()
+				switch {
+				case reveal && p.hi < first:
+					list.ScrollTo(p.hi, s.Start)
+				case reveal && p.hi >= last:
+					list.ScrollTo(p.hi, s.End)
+				default:
+					list.ScrollTo(max(first, 0), s.Start)
 				}
 			})
 		})

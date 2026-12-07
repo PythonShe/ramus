@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"bytes"
 	"encoding/hex"
 	"strconv"
 	"strings"
@@ -295,7 +296,7 @@ func (a *App) stashTable(t *tab) {
 		RowLabel(func(r stashRow) string {
 			return locales.StashEntryLabel(stashName(r.n), redact.Control(r.e.Message))
 		}).
-		CellMenu(func(m *ui.Menu, r stashRow, _ int) { a.stashMenu(m, t, r.n, r.e) }).
+		CellMenu(func(m *ui.Menu, r stashRow, _ int) { a.stashMenu(m, t, r.e) }).
 		// A double click or Enter pops the stash, as its menu's Pop does,
 		// which keeps it when it does not apply.
 		OnActivate(func(r stashRow) {
@@ -308,7 +309,7 @@ func (a *App) stashTable(t *tab) {
 	keepTop(tbl.Rows, live(a, rows), key)
 	// The table is made anew as a stash is chosen or none is: the detail
 	// gives it back the focus it had.
-	ss.detail.list = ss.list.el
+	ss.detail.list = tbl.Rows.Element
 }
 
 // popStash applies stash entry n, e, and drops it.
@@ -320,21 +321,32 @@ func (a *App) popStash(t *tab, n int, e session.ReflogEntry) {
 // stashName is git's name of the stash entry n.
 func stashName(n int) string { return "stash@{" + strconv.Itoa(n) + "}" }
 
-func (a *App) stashMenu(m *ui.Menu, t *tab, n int, e session.ReflogEntry) {
+func (a *App) stashMenu(m *ui.Menu, t *tab, e session.ReflogEntry) {
 	ss := &t.stash
 	ro := t.s.Queue == nil
-	entry := write.StashEntry{N: n, Commit: hex.EncodeToString(e.OID)}
 	w := t.s.Where()
-	m.Item(locales.StashApply()).Disabled(ro).OnClick(a.on(func() {
+	// at runs fn on e where it is as an item is chosen: a stash pushed
+	// while the menu was open moves it down. One dropped since is left.
+	at := func(fn func(n int, entry write.StashEntry)) func() {
+		return a.on(func() {
+			for n, o := range ss.entries {
+				if bytes.Equal(o.OID, e.OID) {
+					fn(n, write.StashEntry{N: n, Commit: hex.EncodeToString(e.OID)})
+					return
+				}
+			}
+		})
+	}
+	m.Item(locales.StashApply()).Disabled(ro).OnClick(at(func(_ int, entry write.StashEntry) {
 		op, err := write.StashApply(w, entry, false)
 		a.submit(t, op, err)
 	}))
-	m.Item(locales.StashApplyStaged()).Disabled(ro).OnClick(a.on(func() {
+	m.Item(locales.StashApplyStaged()).Disabled(ro).OnClick(at(func(_ int, entry write.StashEntry) {
 		op, err := write.StashApply(w, entry, true)
 		a.submit(t, op, err)
 	}))
-	m.Item(locales.StashPop()).Disabled(ro).OnClick(a.on(func() { a.popStash(t, n, e) }))
-	m.Item(locales.StashCreateBranch()).Disabled(ro).OnClick(a.on(func() {
+	m.Item(locales.StashPop()).Disabled(ro).OnClick(at(func(n int, _ write.StashEntry) { a.popStash(t, n, e) }))
+	m.Item(locales.StashCreateBranch()).Disabled(ro).OnClick(at(func(n int, entry write.StashEntry) {
 		seen := t.s.Seen()
 		ss.branch = refDialog{open: true, title: locales.StashBranchTitle(stashName(n)), labels: []string{locales.CommonBranchName()}, values: []string{""}, button: locales.CommonCreate(),
 			run: func(d *refDialog) (write.Op, error) {
@@ -342,7 +354,7 @@ func (a *App) stashMenu(m *ui.Menu, t *tab, n int, e session.ReflogEntry) {
 			}}
 	}))
 	m.Separator()
-	m.Item(locales.StashDropEllipsis()).Disabled(ro).Danger().OnClick(a.on(func() {
+	m.Item(locales.StashDropEllipsis()).Disabled(ro).Danger().OnClick(at(func(n int, entry write.StashEntry) {
 		ss.ask = confirmState{open: true, title: locales.StashDropTitle(stashName(n), entry.Commit[:10]),
 			message: locales.StashDropMessage(redact.Control(e.Message)), button: locales.StashDrop(),
 			run: func() {
@@ -364,5 +376,5 @@ func (a *App) stashMenu(m *ui.Menu, t *tab, n int, e session.ReflogEntry) {
 				})
 			}}
 	}))
-	m.Item(locales.CommonCopyHash()).OnClick(a.on(func() { a.clip = entry.Commit }))
+	m.Item(locales.CommonCopyHash()).OnClick(a.on(func() { a.clip = hex.EncodeToString(e.OID) }))
 }

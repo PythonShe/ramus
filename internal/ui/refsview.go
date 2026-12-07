@@ -165,6 +165,11 @@ func (a *App) loadRefs(t *tab) {
 func (a *App) refsView(t *tab) {
 	rs := &t.refs
 	a.keep(func() {
+		// The router keeps a page left in its history: it reads only
+		// while it shows, as leaving it stopped its reads.
+		if t.shown != "refs" && !strings.HasPrefix(t.shown, "refs/") {
+			return
+		}
 		a.loadRefs(t)
 		if rs.kind == refsBranches {
 			a.loadPulls(t)
@@ -603,11 +608,28 @@ func (a *App) refTable(t *tab, kind int) {
 		a.changed()
 		return true
 	})
-	// The row the view was opened at, once its rows came.
-	ui.Watch(live(a, func() int { return rs.scrollTo }), func(i, _ int) {
-		if i >= 0 {
+	// The row the view was opened at, once its rows came. Otherwise the
+	// rows are filtered as the user types and regrouped as folders open:
+	// the list stays where it is scrolled, by rows, not with the row at
+	// its top. Grouped anew, each set of rows has an array of its own.
+	type place struct {
+		rows *refItem
+		to   int
+	}
+	ui.Watch(live(a, func() place {
+		if len(rs.items) == 0 {
+			return place{nil, rs.scrollTo}
+		}
+		return place{&rs.items[0], rs.scrollTo}
+	}), func(v, prev place) {
+		switch {
+		case v.to >= 0:
 			rs.scrollTo = -1
-			tbl.Rows.ScrollTo(i, s.Center)
+			tbl.Rows.ScrollTo(v.to, s.Center)
+		case prev.rows != nil && v.rows != nil && v.rows != prev.rows:
+			// As the last frame showed it, before the rows came.
+			first, _ := tbl.Rows.Visible()
+			tbl.Rows.ScrollTo(max(first, 0), s.Start)
 		}
 	})
 }

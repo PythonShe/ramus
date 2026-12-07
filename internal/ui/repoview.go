@@ -28,12 +28,18 @@ type repoPhase struct {
 	err     error
 }
 
+// phaseOf is the phase of tab t's repository as its session has it.
+func phaseOf(t *tab) repoPhase {
+	return repoPhase{opening: t.s.State.Opening, err: t.s.State.Err}
+}
+
 // repoView shows one open repository: the sidebar, the changes, and the
 // detail of what is chosen.
 func (a *App) repoView(t *tab) {
-	ui.DynamicOn(live(a, func() repoPhase {
-		return repoPhase{opening: t.s.State.Opening, err: t.s.State.Err}
-	}), func(p repoPhase) {
+	if t.phase == nil {
+		t.phase = ui.NewSignal(phaseOf(t))
+	}
+	ui.DynamicOn(t.phase.Get, func(p repoPhase) {
 		switch {
 		case p.opening:
 			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(spaceL)).Children(func() {
@@ -87,7 +93,15 @@ func (a *App) openRepoView(t *tab) {
 			t.sideW, t.sideOut = t.sideOut, 0
 			a.setSidebar(true)
 		}
-		// After the sidebar, which may have chosen another view.
+		// Only for the tab shown: a tab left keeps its view until the
+		// change that left it is told, and would mark itself shown.
+		if a.current() != t {
+			return
+		}
+		// After the sidebar, which may have chosen another view, and
+		// before syncNav, whose page starts its reads in it; again after,
+		// as Back and Forward change the view there.
+		a.showView(t)
 		a.syncNav(t)
 		a.showView(t)
 	})
@@ -143,6 +157,12 @@ func (a *App) openRepoView(t *tab) {
 // page makes the page of tab t that route r, its sidebar item, chooses:
 // once, as it first shows. What changes in it follows the state.
 func (a *App) page(t *tab, r *ui.Route) {
+	// The router keeps the pages near the one shown in its history,
+	// hidden: their keepers wait until they show again, as a page left
+	// stops what it reads.
+	path, was := r.Path(), a.pageShown
+	a.pageShown = func() bool { return t.nav.router.Path() == path }
+	defer func() { a.pageShown = was }()
 	sel, err := url.PathUnescape(strings.TrimPrefix(r.Path(), "/"))
 	if err != nil {
 		sel = t.sel

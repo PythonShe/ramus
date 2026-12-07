@@ -71,6 +71,11 @@ type dashRow struct {
 func (a *App) worktreeDashboard(t *tab) {
 	d := &t.dash
 	a.keep(func() {
+		// The router keeps a page left in its history: it reads only
+		// while it shows.
+		if t.shown != sideWorktrees {
+			return
+		}
 		d.read(t)
 		if t.refs.info == nil {
 			a.loadRefs(t)

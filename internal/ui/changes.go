@@ -509,6 +509,17 @@ func (a *App) changesRows(t *tab, model *ui.Memo[*changeModel]) {
 	var el ui.Element
 	l := ui.List(rows, func(r changeRow) rowKey { return shown.key(r) }, func(r changeRow, row ui.ListRow) {
 		a.changeRow(t, shown, r, rowInk(row, &el))
+		// RowLabel names a row as it is placed, for type-ahead too; its
+		// line counts come after, which the row's name follows.
+		// A row of an older model is about to go: it keeps its name
+		// rather than read the new model at its old index.
+		var name string
+		row.Element().Label(a.text(func() string {
+			if m := model.Get(); m != nil && m.gen == r.model {
+				name = rowLabel(cv, m, r, t.s.State.Folders)
+			}
+			return name
+		}))
 	}).Select(a.chosenRow(cv)).SelectMany(cv.picked).
 		Header(func(r changeRow) bool { return r.kind == rowHeader }).
 		RowLabel(func(r changeRow) string { return rowLabel(cv, shown, r, t.s.State.Folders) }).
@@ -577,7 +588,7 @@ func (a *App) chosenRow(cv *changesState) *ui.Signal[rowKey] {
 		}
 		return rowKey{}
 	}
-	sig := ui.NewSignal(keyAt())
+	sig := ui.NewSignal(ui.Untrack(keyAt))
 	ui.Watch(sig.Get, func(k, _ rowKey) {
 		m := cv.model
 		if m == nil {

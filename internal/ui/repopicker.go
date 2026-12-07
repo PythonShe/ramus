@@ -222,6 +222,7 @@ func (a *App) repoPickPanel() {
 			}).Label(locales.RepoPickerList()).Style(s.Width(s.Fill), s.Height(func() float32 {
 				return float32(min(len(rows.Get()), repoPickRows) * rowHeight)
 			}))
+			keepTop(list, rows.Get, func(r repoRow) string { return r.key })
 			p.shown = rowsShown(list, rows.Peek, func(r repoRow) string { return r.key })
 			// The highlight stays on a repository as the rows change, and
 			// the list stays where it is scrolled as a query filters it:

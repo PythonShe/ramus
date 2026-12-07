@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"maps"
 	"regexp"
 	"slices"
@@ -56,8 +57,8 @@ func newPRState() prState { return prState{chosen: -1} }
 type prReview struct {
 	// checksShown is what the list of checks last showed.
 	checksShown shownRows
-	n    int
-	repo forge.Repo
+	n           int
+	repo        forge.Repo
 
 	loading bool
 	read    bool
@@ -397,7 +398,8 @@ func (a *App) prTable(t *tab) {
 		{Title: locales.ColumnUpdated(), ID: "updated", Width: 100, MinWidth: 60},
 	}
 	items := func() []forge.Listed { return ps.list }
-	savedTable(a, "pulls", &ps.table, items, func(p forge.Listed) int { return p.Number }, cols, func(p forge.Listed, col int) {
+	number := func(p forge.Listed) int { return p.Number }
+	tbl := savedTable(a, "pulls", &ps.table, items, number, cols, func(p forge.Listed, col int) {
 		k := ps.table.ink(func() bool { return sel.Get() == p.Number })
 		switch col {
 		case 0:
@@ -429,6 +431,8 @@ func (a *App) prTable(t *tab) {
 			m.Item(locales.PrsOpenInBrowser()).OnClick(a.on(func() { a.openURL = p.URL }))
 		}).
 		Label(a.text(func() string { return locales.PrsList(kind()) })).Style(s.Grow(1))
+	// Newer ones come in at the top: a list showing its top shows them.
+	keepTop(tbl.Rows, live(a, items), number)
 }
 
 // prStatus says what the reviews and checks of a pull request add up to.
@@ -765,7 +769,8 @@ func (a *App) prReviewView(t *tab, rv *prReview) {
 		})
 	})
 	// The pane's width is known once it is laid out.
-	ui.Watch(func() float32 { return page.Size().Get().Width }, func(w, _ float32) {
+	size := page.Size()
+	ui.Watch(func() float32 { return size.Get().Width }, func(w, _ float32) {
 		if w > 0 && w != rv.paneW {
 			rv.paneW = w
 			a.changed()
@@ -954,7 +959,11 @@ func (a *App) staleCompose(t *tab, rv *prReview, cp *prCompose) {
 	ui.Column().Style(s.Width(s.Fill), s.Padding(spaceXS, insetX)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(spaceS), s.Padding(spaceM), s.Background(s.Palette.Surface), s.Radius(radiusControl)).Children(func() {
 			ui.Text(locales.PrsStaleCompose()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Warning))
-			a.composeNote(t, rv, cp)
+			a.composeNote(t, rv, cp, func() {
+				ui.Show(a.when(func() bool { return rv.draftsApart(cp) }), func() {
+					ui.Text(a.text(func() string { return locales.PrsDraftsStale(len(rv.drafts)) })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+				})
+			})
 		})
 	})
 }
@@ -1080,7 +1089,8 @@ func (a *App) prPatchOf(t *tab, rv *prReview) {
 			a.patchBodyWith(t, &rv.pv, func() session.PatchResult { return rv.patch }, nil, decorate)
 		})
 		// The comments under the lines are measured at the viewer's width.
-		ui.Watch(func() float32 { return body.Size().Get().Width }, func(w, _ float32) {
+		size := body.Size()
+		ui.Watch(func() float32 { return size.Get().Width }, func(w, _ float32) {
 			if w > 0 && w != rv.diffW {
 				rv.diffW = w
 				a.changed()
@@ -1136,6 +1146,12 @@ func (a *App) decorateReview(t *tab, rv *prReview, oldPath, path string, d *edit
 		}
 	}
 	w := rv.noteWidth(d)
+	// The theme's font the notes are measured in: this runs for the viewer,
+	// outside the window's handlers, where ui.Current is not.
+	var font string
+	if a.ctx != nil {
+		font = a.ctx.Theme().Font
+	}
 	onHead := rv.onHead()
 	var unplaced []*forge.Thread
 	for i := range rv.r.Threads {
@@ -1147,7 +1163,8 @@ func (a *App) decorateReview(t *tab, rv *prReview, oldPath, path string, d *edit
 			unplaced = append(unplaced, th)
 			continue
 		}
-		add(editorSide(th.Side), th.Line, "t:"+th.ID, prNote{thread: th, draft: -1}, rv.threadHeight(th, w))
+		key := threadKey{id: th.ID, folded: th.Resolved && !rv.opened[th.ID], sum: threadSum(th)}
+		add(editorSide(th.Side), th.Line, key, prNote{thread: th, draft: -1}, rv.threadHeight(th, w, font))
 	}
 	// Shown above the patch.
 	rv.unplaced = unplaced
@@ -1156,10 +1173,14 @@ func (a *App) decorateReview(t *tab, rv *prReview, oldPath, path string, d *edit
 		if dr.Path != path || stale {
 			continue
 		}
-		add(editorSide(dr.Side), dr.Line, fmt.Sprintf("d:%d", i), prNote{draft: i}, rv.draftHeight(dr.Body, w))
+		add(editorSide(dr.Side), dr.Line, draftKey{i, dr}, prNote{draft: i}, rv.draftHeight(dr.Body, w, font))
 	}
 	if cp := rv.compose; cp != nil && cp.path == path && rv.detail != nil && cp.oid == string(rv.detail.OID) {
-		add(editorSide(cp.side), cp.line, "compose", prNote{draft: -1, compose: true}, composeHeight)
+		key := composeKey{cp: cp}
+		if rv.draftsApart(cp) {
+			key.apart = len(rv.drafts)
+		}
+		add(editorSide(cp.side), cp.line, key, prNote{draft: -1, compose: true}, composeHeight)
 	}
 	d.Annotations, rv.notesAt = anns, notes
 	d.LineSelection = true
@@ -1186,47 +1207,65 @@ func (a *App) decorateReview(t *tab, rv *prReview, oldPath, path string, d *edit
 		rv.compose = &prCompose{path: path, oldPath: oldPath, side: forgeSide(r.Side), start: start, line: line, across: pv.across(r.Side, line),
 			oid: string(rv.detail.OID), at: rv.revs()}
 	}
+	// The viewer makes what is under a line once, for its key, and what it
+	// makes there it does not take apart with what it removes: what a
+	// note shows is made whole from its key, with nothing in it that
+	// follows the state, and a key changes as what it shows does, for
+	// the viewer to make it again.
 	d.RenderAnnotation = func(an editor.DiffAnnotation) {
+		n, ok := rv.notesAt[an.Key]
+		if !ok {
+			return
+		}
 		// The viewer places it as high as the annotation asks.
 		ui.Column().Style(s.Height(s.Fill), s.Width(s.Fill), s.Padding(spaceXS, spaceM)).Children(func() {
 			box := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(spaceS), s.Padding(spaceM), s.Background(s.Palette.Surface), s.Radius(radiusControl), s.Overflow(s.Clip))
 			box.Children(func() {
-				// The viewer keeps the room under a line by its key, whose
-				// note is what the review holds there now.
-				ui.DynamicOn(live(a, func() noteShown {
-					n, ok := rv.notesAt[an.Key]
-					if !ok {
-						return noteShown{n: prNote{draft: -1}}
-					}
-					ns := noteShown{n: n}
-					if n.draft >= 0 && n.draft < len(rv.drafts) {
-						ns.d = rv.drafts[n.draft]
-					}
-					if n.compose {
-						ns.cp = rv.compose
-					}
-					return ns
-				}), func(ns noteShown) {
-					switch {
-					case ns.cp != nil:
-						a.composeNote(t, rv, ns.cp)
-					case ns.n.draft >= 0:
-						a.draftNote(rv, ns.n.draft, ns.d)
-					case ns.n.thread != nil:
-						a.threadNote(t, rv, ns.n.thread)
-					}
-				})
+				switch k := an.Key.(type) {
+				case composeKey:
+					a.composeNote(t, rv, k.cp, func() {
+						if k.apart > 0 {
+							ui.Text(locales.PrsDraftsStale(k.apart)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+						}
+					})
+				case draftKey:
+					a.draftNote(rv, k.i, k.d)
+				case threadKey:
+					a.threadNote(t, rv, n.thread, k.folded)
+				}
 			})
 		})
 	}
 }
 
-// noteShown is what a note under a line shows: a thread, a draft as it
-// reads, or the comment being written.
-type noteShown struct {
-	n  prNote
-	d  forge.Draft
-	cp *prCompose
+// The keys of the notes under the lines: what each shows, so that it is
+// made again as that changes. A thread is told by a sum of what it
+// shows, as a read of the review makes all of them anew.
+type (
+	threadKey struct {
+		id     string
+		folded bool
+		sum    uint64
+	}
+	draftKey struct {
+		i int
+		d forge.Draft
+	}
+	composeKey struct {
+		cp *prCompose
+		// apart is the count of drafts on another head, 0 for none.
+		apart int
+	}
+)
+
+// threadSum sums up what a thread under a line shows.
+func threadSum(th *forge.Thread) uint64 {
+	h := fnv.New64a()
+	fmt.Fprint(h, th.Resolved, th.CanReply, th.CanResolve, th.CanUnresolve, len(th.Comments))
+	for _, cm := range th.Comments {
+		fmt.Fprint(h, "\x00", cm.ID, "\x00", cm.Author, "\x00", cm.At.UnixNano(), "\x00", cm.Body)
+	}
+	return h.Sum64()
 }
 
 // Heights of what shows under a line.
@@ -1308,8 +1347,8 @@ func (nt *noteTexts) keep(r *forge.Review) {
 }
 
 // height is the height of the comment's text at width w.
-func (n *noteText) height(w float32) float32 {
-	if font := ui.Current().Theme().Font; n.w != w || n.font != font {
+func (n *noteText) height(w float32, font string) float32 {
+	if n.w != w || n.font != font {
 		st := s.FontSize(noteBodySize)
 		if font != "" {
 			st = s.Of(s.Font(font), st)
@@ -1319,20 +1358,20 @@ func (n *noteText) height(w float32) float32 {
 	return n.h
 }
 
-func (rv *prReview) threadHeight(th *forge.Thread, w float32) float32 {
+func (rv *prReview) threadHeight(th *forge.Thread, w float32, font string) float32 {
 	if th.Resolved && !rv.opened[th.ID] {
 		return resolvedHeight
 	}
 	h := float32(noteFrame)
 	for _, cm := range th.Comments {
-		h += noteHeaderH + spaceXS + rv.notes.text(cm.Body).height(w) + spaceS
+		h += noteHeaderH + spaceXS + rv.notes.text(cm.Body).height(w, font) + spaceS
 	}
 	h += controlHeight + spaceS
 	return min(h+spaceS, noteMaxHeight)
 }
 
-func (rv *prReview) draftHeight(body string, w float32) float32 {
-	return min(noteFrame+noteHeaderH+spaceXS+rv.notes.text(body).height(w)+spaceS+controlHeight+spaceS, noteMaxHeight)
+func (rv *prReview) draftHeight(body string, w float32, font string) float32 {
+	return min(noteFrame+noteHeaderH+spaceXS+rv.notes.text(body).height(w, font)+spaceS+controlHeight+spaceS, noteMaxHeight)
 }
 
 // htmlComment is what GitHub's pages hide of a text: the comments of a
@@ -1352,60 +1391,60 @@ func (a *App) commentHead(author string, at time.Time) {
 	})
 }
 
-func (a *App) threadNote(t *tab, rv *prReview, th *forge.Thread) {
-	ui.Show(a.when(func() bool { return th.Resolved && !rv.opened[th.ID] }), func() {
+func (a *App) threadNote(t *tab, rv *prReview, th *forge.Thread, folded bool) {
+	if folded {
 		ui.Row().Style(s.Gap(spaceM), s.Align(s.Center)).Children(func() {
 			ui.Text(locales.PrsResolvedThread(len(th.Comments))).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Grow(1))
 			ui.Button(locales.PrsShow()).OnClick(a.on(func() {
 				rv.opened[th.ID] = true
 			}))
 		})
-	}, func() {
-		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Gap(spaceS)).Children(func() {
-				for _, cm := range th.Comments {
-					ui.Column().Style(s.Width(s.Fill), s.Gap(spaceXS)).Children(func() {
-						a.commentHead(cm.Author, cm.At)
-						ui.Text(rv.notes.text(cm.Body).shown).Style(s.FontSize(noteBodySize)).Selectable()
-					})
-				}
-			})
+		return
+	}
+	ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(spaceS)).Children(func() {
+			for _, cm := range th.Comments {
+				ui.Column().Style(s.Width(s.Fill), s.Gap(spaceXS)).Children(func() {
+					a.commentHead(cm.Author, cm.At)
+					ui.Text(rv.notes.text(cm.Body).shown).Style(s.FontSize(noteBodySize)).Selectable()
+				})
+			}
 		})
-		reply := rv.replies[th.ID]
-		if reply == nil {
-			reply = new(string)
-			rv.replies[th.ID] = reply
-		}
-		ui.Row().Style(s.Gap(spaceM), s.Align(s.Center)).Children(func() {
-			send := a.on(func() {
-				body := strings.TrimSpace(*reply)
-				if !th.CanReply || body == "" || rv.busy() || len(th.Comments) == 0 {
-					return
-				}
+	})
+	reply := rv.replies[th.ID]
+	if reply == nil {
+		reply = new(string)
+		rv.replies[th.ID] = reply
+	}
+	ui.Row().Style(s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+		send := a.on(func() {
+			body := strings.TrimSpace(*reply)
+			if !th.CanReply || body == "" || rv.busy() || len(th.Comments) == 0 {
+				return
+			}
+			thr := *th
+			a.prSend(t, rv, func(ctx context.Context, cl *forge.CLI) error { return cl.Reply(ctx, rv.repo, rv.n, thr, body) }, func() { *reply = "" })
+		})
+		ui.TextInput(field(a, reply)).Placeholder(locales.PrsReplyPlaceholder()).OnSubmit(send).Label(locales.PrsReplyPlaceholder()).Style(s.Grow(1)).
+			Disabled(a.when(func() bool { return !th.CanReply || rv.busy() }))
+		ui.Button(locales.PrsReply()).Disabled(a.when(func() bool { return !th.CanReply || strings.TrimSpace(*reply) == "" || rv.busy() })).OnClick(send)
+		switch {
+		case th.Resolved && th.CanUnresolve:
+			ui.Button(locales.PrsUnresolve()).Disabled(a.when(rv.busy)).OnClick(a.on(func() {
 				thr := *th
-				a.prSend(t, rv, func(ctx context.Context, cl *forge.CLI) error { return cl.Reply(ctx, rv.repo, rv.n, thr, body) }, func() { *reply = "" })
-			})
-			ui.TextInput(field(a, reply)).Placeholder(locales.PrsReplyPlaceholder()).OnSubmit(send).Label(locales.PrsReplyPlaceholder()).Style(s.Grow(1)).
-				Disabled(a.when(func() bool { return !th.CanReply || rv.busy() }))
-			ui.Button(locales.PrsReply()).Disabled(a.when(func() bool { return !th.CanReply || strings.TrimSpace(*reply) == "" || rv.busy() })).OnClick(send)
-			switch {
-			case th.Resolved && th.CanUnresolve:
-				ui.Button(locales.PrsUnresolve()).Disabled(a.when(rv.busy)).OnClick(a.on(func() {
-					thr := *th
-					a.prSend(t, rv, func(ctx context.Context, cl *forge.CLI) error { return cl.Resolve(ctx, rv.repo, rv.n, thr, false) }, nil)
-				}))
-			case !th.Resolved && th.CanResolve:
-				ui.Button(locales.PrsResolve()).Disabled(a.when(rv.busy)).OnClick(a.on(func() {
-					thr := *th
-					a.prSend(t, rv, func(ctx context.Context, cl *forge.CLI) error { return cl.Resolve(ctx, rv.repo, rv.n, thr, true) }, nil)
-				}))
-			}
-			if th.Resolved {
-				ui.Button(locales.PrsHide()).OnClick(a.on(func() {
-					delete(rv.opened, th.ID)
-				}))
-			}
-		})
+				a.prSend(t, rv, func(ctx context.Context, cl *forge.CLI) error { return cl.Resolve(ctx, rv.repo, rv.n, thr, false) }, nil)
+			}))
+		case !th.Resolved && th.CanResolve:
+			ui.Button(locales.PrsResolve()).Disabled(a.when(rv.busy)).OnClick(a.on(func() {
+				thr := *th
+				a.prSend(t, rv, func(ctx context.Context, cl *forge.CLI) error { return cl.Resolve(ctx, rv.repo, rv.n, thr, true) }, nil)
+			}))
+		}
+		if th.Resolved {
+			ui.Button(locales.PrsHide()).OnClick(a.on(func() {
+				delete(rv.opened, th.ID)
+			}))
+		}
 	})
 }
 
@@ -1423,19 +1462,16 @@ func (a *App) draftNote(rv *prReview, i int, dr forge.Draft) {
 	})
 }
 
-// composeNote is cp, the comment being written on lines of a file.
-func (a *App) composeNote(t *tab, rv *prReview, cp *prCompose) {
+// composeNote is cp, the comment being written on lines of a file;
+// apart shows, under its text, that the drafts are of another head.
+func (a *App) composeNote(t *tab, rv *prReview, cp *prCompose, apart func()) {
 	label := locales.PrsCommentLine(cp.line)
 	if cp.start > 0 {
 		label = locales.PrsCommentLines(cp.start, cp.line)
 	}
 	ui.Text(label).Style(s.FontWeight(s.Bold), s.FontSize(textSmall))
 	ui.TextArea(field(a, &cp.body)).Placeholder(locales.PrsCommentPlaceholder()).Lines(3, 5).Label(label).Style(s.Width(s.Fill)).AutoFocus()
-	// Drafts go with one review, on one head.
-	apart := func() bool { return len(rv.drafts) > 0 && rv.draftsAt.Head != cp.at.Head }
-	ui.Show(a.when(apart), func() {
-		ui.Text(a.text(func() string { return locales.PrsDraftsStale(len(rv.drafts)) })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
-	})
+	apart()
 	empty := func() bool { return strings.TrimSpace(cp.body) == "" }
 	ui.Row().Style(s.Gap(spaceM)).Children(func() {
 		ui.Spacer()
@@ -1458,8 +1494,8 @@ func (a *App) composeNote(t *tab, rv *prReview, cp *prCompose) {
 		}))
 		// A review being sent takes the drafts it was given away when it
 		// is through.
-		ui.PrimaryButton(locales.PrsAddToReview()).Disabled(a.when(func() bool { return empty() || rv.busy() || apart() })).OnClick(a.on(func() {
-			if empty() || rv.busy() || apart() {
+		ui.PrimaryButton(locales.PrsAddToReview()).Disabled(a.when(func() bool { return empty() || rv.busy() || rv.draftsApart(cp) })).OnClick(a.on(func() {
+			if empty() || rv.busy() || rv.draftsApart(cp) {
 				return
 			}
 			if len(rv.drafts) == 0 {
@@ -1469,6 +1505,12 @@ func (a *App) composeNote(t *tab, rv *prReview, cp *prCompose) {
 			rv.compose = nil
 		}))
 	})
+}
+
+// draftsApart reports drafts on another head than cp's: drafts go with
+// one review, on one head.
+func (rv *prReview) draftsApart(cp *prCompose) bool {
+	return len(rv.drafts) > 0 && rv.draftsAt.Head != cp.at.Head
 }
 
 // draftsStale reports drafts written on a head the review no longer
