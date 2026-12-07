@@ -261,41 +261,45 @@ func (a *App) headTitle(t *tab, lay func() histLayout, k histColumn) {
 		}
 		return l.shown[k] && !p.Hidden
 	})
-	var hovered bool
-	title := columnTitle(name).Style(s.Width(func() float32 { return lay().w[k] }), ui.LiveOpacity(func() float32 { return lay().fade(k) })).
-		Hidden(func() bool { return !lay().shown[k] }).Role(ui.RoleButton)
-	if k == colGraph {
-		title.Label(a.text(func() string {
-			if !clickable() {
-				return ""
-			}
-			if a.Settings.HistoryColumns[histColumnKeys[colGraph]].Thin {
-				return locales.HistoryGraphExpand()
-			}
-			return locales.HistoryGraphCollapse()
-		}))
-	}
-	title.OnClick(func() {
-		// Still opening, it takes no click: the second of a double click
-		// on the thin column it opened from lands on it.
-		if l := lay(); clickable() && abs(l.w[k]-l.to.w[k]) < 0.5 {
-			a.collapseColumn(k)
-			a.changed()
-		}
-	})
-	title.OnHover(func(in bool) {
-		hovered = in
-		title.Repaint()
-	})
-	ui.Watch(clickable, func(bool, bool) { title.Repaint() })
-	title.Draw(func(p *ui.Painter, r ui.Rect) {
-		if !hovered || !ui.Untrack(clickable) {
+	// Made anew as a click comes to act on it or stops: only then is it
+	// a button, which a screen reader offers to press.
+	ui.DynamicOn(clickable, func(on bool) {
+		title := columnTitle(name).Style(s.Width(func() float32 { return lay().w[k] }), ui.LiveOpacity(func() float32 { return lay().fade(k) })).
+			Hidden(func() bool { return !lay().shown[k] })
+		if !on {
 			return
 		}
-		// A box behind the title, into the gaps at its sides short of the
-		// dividers, says a click acts on it.
-		side := float32(hoverSide)
-		hoverBox(p, ui.Rect{X: r.X - side, Y: r.Y, W: r.W + 2*side, H: r.H}, s.Palette.SurfaceHover)
+		title.Role(ui.RoleButton)
+		if k == colGraph {
+			title.Label(a.text(func() string {
+				if a.Settings.HistoryColumns[histColumnKeys[colGraph]].Thin {
+					return locales.HistoryGraphExpand()
+				}
+				return locales.HistoryGraphCollapse()
+			}))
+		}
+		title.OnClick(func() {
+			// Still opening, it takes no click: the second of a double
+			// click on the thin column it opened from lands on it.
+			if l := lay(); ui.Untrack(clickable) && abs(l.w[k]-l.to.w[k]) < 0.5 {
+				a.collapseColumn(k)
+				a.changed()
+			}
+		})
+		var hovered bool
+		title.OnHover(func(in bool) {
+			hovered = in
+			title.Repaint()
+		})
+		title.Draw(func(p *ui.Painter, r ui.Rect) {
+			if !hovered {
+				return
+			}
+			// A box behind the title, into the gaps at its sides short of
+			// the dividers, says a click acts on it.
+			side := float32(hoverSide)
+			hoverBox(p, ui.Rect{X: r.X - side, Y: r.Y, W: r.W + 2*side, H: r.H}, s.Palette.SurfaceHover)
+		})
 	})
 }
 

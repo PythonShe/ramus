@@ -3,9 +3,12 @@ package ui
 import (
 	"encoding/binary"
 	"encoding/hex"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/lanes"
 	"ramus/internal/session"
@@ -137,5 +140,43 @@ func TestHistoryRowLabelsFollowTheCheckout(t *testing.T) {
 	h.settle()
 	if row("other") != current || row("main") != branch {
 		t.Fatalf("after the checkout main is a %q and other a %q", row("main"), row("other"))
+	}
+}
+
+// A column's title is a button only while a click acts on it: never an
+// unlabelled one, as the graph's gone thin for want of room, which a
+// click could not widen.
+func TestHistoryColumnTitlesAreButtonsWhenClickable(t *testing.T) {
+	h := newHarness(t)
+	r := h.repoWith()
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.app.Changed()
+	h.until("open", h.shows("No local changes"))
+	h.click("History")
+	tb := h.app.current()
+	h.until("the columns", func() bool { return columnTitled(h, "Author") })
+	h.settle()
+	// buttons are the names of the header's buttons.
+	buttons := func() []string {
+		head, _ := h.tt.Find("Message")
+		var names []string
+		for _, a := range h.tt.AccessAll() {
+			if a.Role == ui.RoleButton && a.Bounds.Y == head.Y {
+				names = append(names, a.Name)
+			}
+		}
+		return names
+	}
+	if b := buttons(); !slices.Contains(b, "Author") || !slices.Contains(b, "Collapse Graph") {
+		t.Fatalf("the header's buttons are %q", b)
+	}
+	h.tt.Resize(700, 800)
+	h.settle()
+	if l := tb.hist.cols; l.to.w[colGraph] > l.least[colGraph] {
+		t.Fatalf("the graph is %v wide, over its thin form's %v", l.to.w[colGraph], l.least[colGraph])
+	}
+	if b := buttons(); slices.Contains(b, "") {
+		t.Fatalf("an unlabelled button in the header: %q", b)
 	}
 }
