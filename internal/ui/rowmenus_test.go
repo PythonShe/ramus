@@ -40,9 +40,11 @@ func TestBranchMenuFollowsItsBranch(t *testing.T) {
 	r.Git("branch", "ff")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("Branches and Tags")
 	h.app.Settings.NoSidebar = true
+	h.app.Changed()
 	h.until("the branches", func() bool { return hasExact(h, "dd") && hasExact(h, "ff") })
 	tb := h.app.current()
 	// A branch made elsewhere comes in above it.
@@ -63,10 +65,12 @@ func TestReflogMenuFollowsItsEntry(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("Reflog")
 	h.app.Settings.NoSidebar = true
+	h.app.Changed()
 	h.until("the reflog", h.shows("HEAD@{1}"))
 	want := strings.TrimSpace(r.Git("rev-parse", "HEAD@{1}"))
 	// Each commit puts an entry on top, moving every other down.
@@ -87,8 +91,10 @@ func TestBranchPickerMenuFollowsItsBranch(t *testing.T) {
 	r.Git("branch", "ff")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.setSidebar(false)
+	h.app.Changed()
 	h.click("Branch main")
 	tb := h.app.current()
 	h.until("the branches and their state", func() bool {
@@ -118,6 +124,7 @@ func TestWorktreePanelMenuFollowsItsWorktree(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the worktrees", func() bool { return len(tb.s.State.Worktrees) == 3 })
 	h.click("Worktree Changes")
@@ -144,6 +151,7 @@ func TestLineHistoryMenuFollowsItsCommit(t *testing.T) {
 	want := r.Commit("shout beta")
 	h.trust.Set(r.GitDir(), true)
 	h.app.ShowFile(filepath.Join(r.Dir, "f.txt"), true)
+	h.app.Changed()
 	h.until("the blame", func() bool { return hasExact(h, "BETA") && !h.tt.HasText("Blaming") })
 	h.menu("BETA", "History of This Line")
 	h.until("the line history", func() bool { return hasExact(h, "shout beta") && hasExact(h, "add f") })
@@ -171,6 +179,7 @@ func TestLockMenuFollowsItsLock(t *testing.T) {
 	r.Git("config", "lfs.url", srv.URL)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.until("the locks in the sidebar", h.shows("LFS Locks"))
 	h.click("LFS Locks")
@@ -181,6 +190,7 @@ func TestLockMenuFollowsItsLock(t *testing.T) {
 	h.rightClickThen("theirs.psd", func() {
 		srv.Add("aaa.psd", "bob")
 		tb.locks.listed = -1
+		h.app.Changed()
 	}, h.shows("aaa.psd"), "Force Unlock…")
 	h.until("the question", h.shows("Force unlock “theirs.psd”?"))
 }
@@ -192,10 +202,12 @@ func TestStashMenuFollowsItsEntry(t *testing.T) {
 	r.Git("stash", "push", "-q", "-m", "first")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.app.Settings.NoSidebar = true
 	tb.sel = "stashes"
+	h.app.Changed()
 	h.until("the stash", h.shows("On main: first"))
 	// A stash pushed elsewhere comes in on top.
 	h.rightClickThen("On main: first", func() {
@@ -217,6 +229,7 @@ func TestFileHistoryMenuFollowsItsCommit(t *testing.T) {
 	r.Commit("change f")
 	h.trust.Set(r.GitDir(), true)
 	h.app.ShowFile(filepath.Join(r.Dir, "f.txt"), false)
+	h.app.Changed()
 	h.until("the history", func() bool { return hasExact(h, "add f") && hasExact(h, "change f") })
 	tb := h.app.current()
 	// A commit of the file comes in on top.
@@ -234,14 +247,17 @@ func TestManagerMenuFollowsItsRepository(t *testing.T) {
 	a, b, c := h.repoWith(), h.repoWith(), h.repoWith()
 	h.lib.Opened(a.Dir, time.Unix(1_700_000_000, 0))
 	h.lib.Opened(b.Dir, time.Unix(1_700_000_100, 0))
+	h.app.Changed()
 	h.tt.Frame()
 	h.app.openManager()
+	h.app.Changed()
 	h.until("the manager", h.shows(b.Dir))
 	// A repository opened since, listed first, comes in as the list is
 	// read again.
 	h.rightClickThen(b.Dir, func() {
 		h.lib.Opened(c.Dir, time.Unix(1_700_000_200, 0))
 		h.app.manager.dirty = true
+		h.app.Changed()
 	}, func() bool { return len(h.app.manager.repos) == 3 }, "Remove from This List")
 	h.until("the library written", func() bool { return len(h.lib.Search("")) == 2 })
 	for _, r := range h.lib.Search("") {

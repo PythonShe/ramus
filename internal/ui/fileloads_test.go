@@ -43,6 +43,7 @@ func TestLeftLineHistoryReadsAgain(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.ShowFile(filepath.Join(r.Dir, "README"), true)
+	h.app.Changed()
 	h.until("the blame", func() bool { return hasExact(h, "hello") && !h.tt.HasText("Blaming") })
 	tb := h.app.current()
 	os.WriteFile(flag, nil, 0o644)
@@ -52,6 +53,7 @@ func TestLeftLineHistoryReadsAgain(t *testing.T) {
 	h.until("the view left", func() bool { return tb.shown != "file" })
 	os.Remove(flag)
 	tb.sel = "file"
+	h.app.Changed()
 	h.until("the line history read again", func() bool { return hasExact(h, "Line 1") && hasExact(h, "one") })
 }
 
@@ -63,6 +65,7 @@ func TestLineHistoryKeepsThroughRefChanges(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.ShowFile(filepath.Join(r.Dir, "README"), true)
+	h.app.Changed()
 	h.until("the blame", func() bool { return hasExact(h, "hello") && !h.tt.HasText("Blaming") })
 	tb := h.app.current()
 	h.until("HEAD read", func() bool { return len(tb.s.State.Head.OID) > 0 })
@@ -99,12 +102,15 @@ func TestFileHistoryOfTheFileShown(t *testing.T) {
 	r.Commit("only two")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	os.WriteFile(flag, nil, 0o644)
 	h.app.ShowFile(filepath.Join(r.Dir, "one.txt"), false)
+	h.app.Changed()
 	h.until("one.txt's history read", func() bool { return tb.file.logLoading })
 	h.app.ShowFile(filepath.Join(r.Dir, "two.txt"), false)
+	h.app.Changed()
 	start := time.Now()
 	h.until("one.txt's history read to its end", func() bool {
 		if tb.file.path == "two.txt" && hasExact(h, "only one") {

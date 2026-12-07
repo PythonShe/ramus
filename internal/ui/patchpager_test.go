@@ -27,6 +27,7 @@ func TestPatchPages(t *testing.T) {
 	r.Commit("files")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("mid.txt", lines("new", 500))
 	r.Write("big.txt", lines("new", 2000))

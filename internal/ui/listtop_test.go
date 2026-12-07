@@ -103,10 +103,12 @@ func reflogWith(h *harness, n int) (*tab, *gittest.Repo) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("Reflog")
 	h.app.Settings.NoSidebar = true
+	h.app.Changed()
 	h.until("the reflog", func() bool { return len(tb.reflog.entries) == n+1 })
 	return tb, r
 }
@@ -136,10 +138,12 @@ func TestStashKeysAreUniqueWithAStashStoredTwice(t *testing.T) {
 	r.Git("stash", "store", "-m", "first again", strings.TrimSpace(r.Git("rev-parse", "stash@{1}")))
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.app.Settings.NoSidebar = true
 	tb.sel = "stashes"
+	h.app.Changed()
 	h.until("the stashes", func() bool { return len(tb.stash.entries) == 3 && hasExact(h, "first again") })
 	uniqueKeys(t, &tb.stash.list.rows, 3)
 }
@@ -156,10 +160,12 @@ func TestStashesShowNewEntriesAtTheirTop(t *testing.T) {
 			}
 			h.trust.Set(r.GitDir(), true)
 			h.app.Open(r.Dir)
+			h.app.Changed()
 			h.until("the repository", h.shows("No local changes"))
 			tb := h.app.current()
 			h.app.Settings.NoSidebar = true
 			tb.sel = "stashes"
+			h.app.Changed()
 			h.until("the stashes", func() bool { return len(tb.stash.entries) == 30 })
 			h.rowsComeAbove(&tb.stash.list.rows, "Stash entries", scroll, func() {
 				r.Write("README", "on top")
@@ -179,6 +185,7 @@ func fileWith(h *harness, n int) *gittest.Repo {
 		r.Commit(fmt.Sprint("change ", i))
 	}
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	return r
 }
 
@@ -189,6 +196,7 @@ func TestFileHistoryShowsNewCommitsAtItsTop(t *testing.T) {
 			h.tt.Resize(1200, 400)
 			r := fileWith(h, 30)
 			h.app.ShowFile(filepath.Join(r.Dir, "f.txt"), false)
+			h.app.Changed()
 			h.until("the history", func() bool { t := h.app.current(); return t != nil && len(t.file.commits) == 30 })
 			tb := h.app.current()
 			h.rowsComeAbove(&tb.file.list.rows, "Commits of the file", scroll, func() {
@@ -207,6 +215,7 @@ func TestLineHistoryShowsNewCommitsAtItsTop(t *testing.T) {
 			h.tt.Resize(1200, 400)
 			r := fileWith(h, 30)
 			h.app.ShowFile(filepath.Join(r.Dir, "f.txt"), true)
+			h.app.Changed()
 			h.until("the blame", func() bool { return hasExact(h, "29") && !h.tt.HasText("Blaming") })
 			h.menu("29", "History of This Line")
 			tb := h.app.current()
@@ -232,14 +241,17 @@ func TestBranchPickerOpensAtItsTop(t *testing.T) {
 	r.CommitAt("newest", 2_000_000_000)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.setSidebar(false)
+	h.app.Changed()
 	tb := h.app.current()
 	// As before the branches' state is read, which the sidebar asked for
 	// as the repository opened and may have by now: once that read is
 	// in, or it would put the state back.
 	h.until("the sidebar's read of the branches", func() bool { return !tb.refs.loading })
 	tb.refs.info, tb.refs.readFor = nil, nil
+	h.app.Changed()
 	h.click("Branch main")
 	if tb.pick.info != nil || len(tb.pick.rows) == 0 || tb.pick.rows[0].ref != "refs/heads/a00" {
 		t.Fatalf("the picker opened with its branches' state read: %v", tb.pick.rows)
@@ -260,8 +272,10 @@ func TestBranchPickerStaysWhereScrolled(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.setSidebar(false)
+	h.app.Changed()
 	tb := h.app.current()
 	h.click("Branch main")
 	h.until("the branches and their state", func() bool { return tb.pick.info != nil && hasExact(h, "b00") })
@@ -284,8 +298,10 @@ func TestBranchPickerShowsTheRowEnterTakes(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.setSidebar(false)
+	h.app.Changed()
 	tb := h.app.current()
 	h.click("Branch main")
 	h.until("the branches and their state", func() bool { return tb.pick.info != nil && hasExact(h, "a00") })
@@ -315,9 +331,11 @@ func TestRefsListStaysWhereScrolled(t *testing.T) {
 			}
 			h.trust.Set(r.GitDir(), true)
 			h.app.Open(r.Dir)
+			h.app.Changed()
 			h.until("the repository", h.shows("No local changes"))
 			h.click("Branches and Tags")
 			h.app.Settings.NoSidebar = true
+			h.app.Changed()
 			h.until("the branches", func() bool { return hasExact(h, "b00") })
 			tb := h.app.current()
 			h.rowsMoveUnder(&tb.refs.list.rows, "Branches, tags and remotes", scroll, func() {
@@ -348,6 +366,7 @@ func TestLocksShowNewLocksAtTheirTop(t *testing.T) {
 			r.Git("config", "lfs.url", srv.URL)
 			h.trust.Set(r.GitDir(), true)
 			h.app.Open(r.Dir)
+			h.app.Changed()
 			h.until("the repository", h.shows("No local changes"))
 			h.until("the locks in the sidebar", h.shows("LFS Locks"))
 			h.click("LFS Locks")
@@ -356,6 +375,7 @@ func TestLocksShowNewLocksAtTheirTop(t *testing.T) {
 			h.rowsComeAbove(&tb.locks.list.rows, "Locked files", scroll, func() {
 				srv.Add("aaa.psd", "bob")
 				tb.locks.listed = -1
+				h.app.Changed()
 			}, func() bool { return len(tb.locks.locks.List) == 31 })
 			uniqueKeys(t, &tb.locks.list.rows, len(tb.locks.locks.List))
 		})
@@ -376,6 +396,7 @@ func TestWorktreePanelKeepsItsPlace(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the worktrees", func() bool { return len(tb.s.State.Worktrees) == 2 })
 	h.click("Worktree Changes")
@@ -403,10 +424,12 @@ func TestWorktreeDashboardKeepsItsPlace(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the worktrees", func() bool { return len(tb.s.State.Worktrees) == 13 })
 	h.app.Settings.NoSidebar = true
 	tb.sel = "worktrees"
+	h.app.Changed()
 	h.until("the dashboard", h.shows("13 worktrees"))
 	// Its first row is always the main worktree: only a scrolled
 	// dashboard can have rows come above its top, as git lists a new

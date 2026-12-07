@@ -14,10 +14,12 @@ func TestCommitDraft(t *testing.T) {
 	h := newHarness(t)
 	store := drafts.New(t.TempDir())
 	h.app.Drafts = store
+	h.app.Changed()
 	r := h.repoWith()
 	r.Write(".tpl", "Subject line\n\n# Explain why\n")
 	r.Git("config", "commit.template", ".tpl")
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	path := library.Clean(r.Dir)
 	stored := func() drafts.Draft {
 		d, err := store.Load(path)
@@ -28,6 +30,7 @@ func TestCommitDraft(t *testing.T) {
 	}
 	open := func() *commitState {
 		h.app.Open(r.Dir)
+		h.app.Changed()
 		h.until("the commit box", h.shows("Commit to main"))
 		cs := &h.app.current().commit
 		h.until("the draft read", func() bool { return cs.draftRead && cs.setup != nil })
@@ -39,12 +42,14 @@ func TestCommitDraft(t *testing.T) {
 		t.Fatalf("template %q, stored %+v", cs.subject, stored())
 	}
 	cs.subject, cs.body, cs.coAuthors = "Half done", "More to say", "A <a@example.invalid>"
+	h.app.Changed()
 	h.tt.Frame()
 	want := drafts.Draft{Subject: "Half done", Body: "More to say", CoAuthors: "A <a@example.invalid>"}
 	h.until("the draft kept", func() bool { return stored() == want })
 
 	h.closeAll()
 	h.app.Close(0)
+	h.app.Changed()
 	cs = open()
 	if got := (drafts.Draft{Subject: cs.subject, Body: cs.body, CoAuthors: cs.coAuthors}); got != want {
 		t.Fatalf("reopened with %+v", got)
@@ -66,8 +71,10 @@ func TestAmendMessageIsNoDraft(t *testing.T) {
 	h := newHarness(t)
 	store := drafts.New(t.TempDir())
 	h.app.Drafts = store
+	h.app.Changed()
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	path := library.Clean(r.Dir)
 	stored := func() drafts.Draft {
 		d, err := store.Load(path)
@@ -77,10 +84,12 @@ func TestAmendMessageIsNoDraft(t *testing.T) {
 		return d
 	}
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the commit box", h.shows("Commit to main"))
 	cs := &h.app.current().commit
 	h.until("the draft read", func() bool { return cs.draftRead && cs.setup != nil })
 	cs.amend = true
+	h.app.Changed()
 	h.until("HEAD's message", func() bool { return cs.subject == "one" })
 	for range 5 {
 		h.tt.Frame()
@@ -89,5 +98,6 @@ func TestAmendMessageIsNoDraft(t *testing.T) {
 		t.Fatalf("HEAD's message kept as a draft: %+v", d)
 	}
 	cs.subject = "one, reworded"
+	h.app.Changed()
 	h.until("the edit kept", func() bool { return stored().Subject == "one, reworded" })
 }

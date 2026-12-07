@@ -24,6 +24,7 @@ func TestEditorPerRepository(t *testing.T) {
 	}
 	h.app.palette.tools = eds
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.until("the prefs", func() bool { return tb.prefs.loaded })
@@ -43,18 +44,22 @@ func TestEditorPerRepository(t *testing.T) {
 		t.Fatalf("chosen %q", n)
 	}
 	h.app.writes.Wait()
+	h.app.Changed()
 	if e := h.lib.Editor(r.Dir); e != "Beta" {
 		t.Fatalf("library %q", e)
 	}
 
 	// A choice no longer installed falls back to the default.
 	h.app.palette.tools = eds[:1]
+	h.app.Changed()
 	if n := name(); n != "Alpha" {
 		t.Fatalf("uninstalled %q", n)
 	}
 	h.app.palette.tools = eds
+	h.app.Changed()
 	h.repoMenu(filepath.Base(r.Dir), "Open Files In", "Default (Alpha)")
 	h.app.writes.Wait()
+	h.app.Changed()
 	if e := h.lib.Editor(r.Dir); e != "" || name() != "Alpha" {
 		t.Fatalf("library %q, editor %q", e, name())
 	}

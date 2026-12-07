@@ -20,6 +20,7 @@ func (h *harness) repoMenu(name string, path ...string) {
 	h.t.Helper()
 	if !h.app.repoPick.open {
 		h.app.openRepoPicker()
+		h.app.Changed()
 	}
 	var row ui.AccessInfo
 	h.until("the picker's row "+name, func() bool {
@@ -101,6 +102,7 @@ func TestStashAndClean(t *testing.T) {
 	r.Commit("ignore")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	r.Write("README", "changed")
@@ -144,6 +146,7 @@ func TestStashAndClean(t *testing.T) {
 	// Clean lists what git would delete; ignored files only when asked.
 	r.Write("x.log", "1")
 	tb.sel = "changes"
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("More")
 	if err := h.tt.ChooseMenuItem("Clean Untracked Files…"); err != nil {
@@ -167,8 +170,10 @@ func TestCommitOps(t *testing.T) {
 	r := h.repoWith()
 	dir := t.TempDir()
 	h.app.SaveFile = func(_, name string) (string, error) { return filepath.Join(dir, name), nil }
+	h.app.Changed()
 	var pick string
 	h.app.PickFile = func(string) (string, error) { return pick, nil }
+	h.app.Changed()
 	r.Git("switch", "-q", "-c", "topic")
 	r.Write("t", "1")
 	r.Commit("topic work")
@@ -179,6 +184,7 @@ func TestCommitOps(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -236,6 +242,7 @@ func TestCommitOps(t *testing.T) {
 	h.idle(tb, "the reset shown")
 	pick = patch
 	tb.sel = "changes"
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("More")
 	if err := h.tt.ChooseMenuItem("Apply Patch File…"); err != nil {
@@ -260,6 +267,7 @@ func TestBisectMarkTwice(t *testing.T) {
 	shown := strings.TrimSpace(r.Git("rev-parse", "HEAD"))
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")

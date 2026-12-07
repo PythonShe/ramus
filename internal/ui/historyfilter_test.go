@@ -29,6 +29,7 @@ func TestHistoryFilter(t *testing.T) {
 	h.trust.Set(r.GitDir(), true)
 	h.lib.Opened(r.Dir, h.app.Now())
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("5 commits"))
@@ -80,6 +81,7 @@ func TestHistoryFilter(t *testing.T) {
 	// Opened again, the branch is still hidden.
 	h.app.Close(0)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("side still hidden", func() bool {
@@ -104,6 +106,7 @@ func TestFilterClosedAndRetyped(t *testing.T) {
 	r.Commit("alpha work")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("2 commits"))
@@ -155,6 +158,7 @@ func TestHideWhileFilterHasError(t *testing.T) {
 	r.Commit("on main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -162,10 +166,12 @@ func TestHideWhileFilterHasError(t *testing.T) {
 	hf := &tb.hist.filter
 	hf.open, hf.since = true, "2026-1"
 	h.app.applyHistoryFilter(tb)
+	h.app.Changed()
 	if hf.err == "" {
 		t.Fatal("no error for a date half typed")
 	}
 	h.app.toggleRef(tb, &tb.prefs.hidden, "refs/heads/side")
+	h.app.Changed()
 	h.until("side hidden", func() bool {
 		hs := tb.s.History
 		return hs.Done && !shownRow(h, "on side") && shownRow(h, "on main")
@@ -192,6 +198,7 @@ func TestPickedHiddenByFilter(t *testing.T) {
 	r.Commit("on main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -205,6 +212,7 @@ func TestPickedHiddenByFilter(t *testing.T) {
 	h.until("the bar", h.shows("3 commits picked"))
 	hv.filter.message = "side"
 	h.app.applyHistoryFilter(tb)
+	h.app.Changed()
 	h.until("filtered", func() bool {
 		hs := tb.s.History
 		return hs.Done && hs.Filtered && !shownRow(h, "other three")

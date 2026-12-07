@@ -27,6 +27,7 @@ func TestCommitMessageSearchedOnce(t *testing.T) {
 	r.Commit("fix the parser (#12)\n\nIt read past the end; see #34.")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -45,6 +46,7 @@ func TestCommitMessageSearchedOnce(t *testing.T) {
 	// Rules read again are another set: the message is searched anew.
 	was := tb.links.set
 	tb.links.For = nil
+	h.app.Changed()
 	h.until("searched with the new rules", func() bool { return tb.links.set != was && tb.hist.detail.shown.links == tb.links.set })
 	if got := searches.Load(); got != n+2 {
 		t.Fatalf("searched %d times with the new rules, want 2", got-n)

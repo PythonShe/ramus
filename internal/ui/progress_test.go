@@ -16,6 +16,7 @@ func TestRunningWriteCancel(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	op := write.Op{Name: "Slow fetch", Cmd: run.Cmd{GitDir: r.GitDir(), WorkTree: r.Dir,

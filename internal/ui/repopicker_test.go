@@ -24,9 +24,11 @@ func TestRepoPickerLeavesOpenToTabs(t *testing.T) {
 	for i, r := range []*gittest.Repo{closed, one, two} {
 		h.trust.Set(r.GitDir(), true)
 		h.lib.Opened(r.Dir, time.Unix(1_700_000_000+int64(i), 0))
+		h.app.Changed()
 	}
 	h.app.Open(one.Dir)
 	h.app.Open(two.Dir)
+	h.app.Changed()
 	h.until("both open", func() bool {
 		return len(h.app.tabs) == 2 && h.app.tabs[0].s.State.Status != nil && h.app.tabs[1].s.State.Status != nil
 	})
@@ -71,8 +73,10 @@ func TestRepoPicker(t *testing.T) {
 	fork.Commit("two")
 	for i, r := range []string{local.Dir, fork.Dir, shown.Dir} {
 		h.lib.Opened(r, time.Unix(1_700_000_000+int64(i), 0))
+		h.app.Changed()
 	}
 	h.app.Open(shown.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 
 	h.click("Repository " + filepath.Base(shown.Dir))
@@ -96,6 +100,7 @@ func TestRepoPicker(t *testing.T) {
 			t.Fatalf("no row %s", name)
 		}
 		rowAt[name] = box
+		h.app.Changed()
 		h.tt.MoveTo(pt(box.X+box.W/2, box.Y+box.H/2)) // draws the frame
 		px := h.tt.Image().RGBAAt(int(box.X)+4, int(box.Y+box.H/2))
 		if !isAccent(px) {
@@ -161,11 +166,14 @@ func TestRepoPickerLeavesOutWorktrees(t *testing.T) {
 	gone := filepath.Join(main.Dir, "agents", "gone-worktree")
 	for i, p := range []string{other.Dir, gone, old, main.Dir} {
 		h.lib.Opened(p, time.Unix(1_700_000_000+int64(i), 0))
+		h.app.Changed()
 	}
 	for _, r := range []*gittest.Repo{main, other} {
 		h.trust.Set(r.GitDir(), true)
+		h.app.Changed()
 	}
 	h.app.Open(main.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	names := func() []string {
 		var names []string
@@ -213,14 +221,17 @@ func TestRepoPickerLeavesOutWorktrees(t *testing.T) {
 	// Opened, a worktree is a tab to switch to, under its owner, and the
 	// library is not told of it.
 	h.app.Open(now)
+	h.app.Changed()
 	h.until("the worktree open", func() bool { return len(h.app.tabs) == 2 && h.app.tabs[1].s.State.Status != nil })
 	h.app.writes.Wait()
+	h.app.Changed()
 	for _, r := range h.lib.Recent(100) {
 		if r.Path == library.Clean(now) {
 			t.Fatal("the library keeps a worktree opened")
 		}
 	}
 	h.app.openRepoPicker()
+	h.app.Changed()
 	h.until("its brief", read(now))
 	h.tt.Frame()
 	if got := names(); !slices.Contains(got, "new-worktree") || slices.Contains(got, "old-worktree") {
@@ -244,8 +255,10 @@ func TestRepoPickerShowsTheRowEnterTakes(t *testing.T) {
 			t.Fatalf("%v: %s", err, out)
 		}
 		h.lib.Opened(dir, time.Unix(1_700_000_000+int64(i), 0))
+		h.app.Changed()
 	}
 	h.app.Open(shown.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("Repository " + filepath.Base(shown.Dir))
 	p := &h.app.repoPick

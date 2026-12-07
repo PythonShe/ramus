@@ -173,9 +173,11 @@ func TestShortcutTypesCharacterInField(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.app.Settings.Keys = map[string][]string{"show-history": {k.String()}}
+	h.app.Changed()
 	h.click("Statistics")
 	h.until("the statistics", h.shows("From"))
 	if err := h.tt.Click("From"); err != nil {
@@ -231,11 +233,14 @@ func TestShortcutsRebound(t *testing.T) {
 	r := h.repoWith("a.txt")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("a.txt"))
 	tb := h.app.current()
 	h.app.Settings.Keys = map[string][]string{"show-history": {"CmdOrCtrl+Shift+H"}, "palette": {}}
 	changed := 0
+	// Told before the change is: the keymap is made again as it is.
 	h.app.KeysChanged = func() { changed++ }
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Key(ui.Cmd|ui.Shift, ui.KeyH)
 	h.until("the history", func() bool { return tb.sel == "history" })
@@ -251,12 +256,14 @@ func TestShortcutsRebound(t *testing.T) {
 	// A write's shortcut: Stage All, from the Changes view's model.
 	h.app.Settings.Keys["stage-all"] = []string{"CmdOrCtrl+Alt+S"}
 	tb.sel = "changes"
+	h.app.Changed()
 	h.until("the model", func() bool { h.tt.Frame(); return tb.cv.model != nil && len(tb.cv.model.files[secUnstaged]) > 0 })
 	h.tt.Key(ui.Cmd|ui.Alt, ui.KeyS)
 	h.until("a.txt staged", func() bool { return r.Git("diff", "--cached", "--name-only") == "a.txt\n" })
 	// The palette lists the shortcut beside its command.
 	h.app.Settings.Keys["palette"] = nil
 	delete(h.app.Settings.Keys, "palette")
+	h.app.Changed()
 	h.tt.Key(ui.Cmd|ui.Shift, ui.KeyP)
 	h.tt.Frame()
 	h.tt.Type("show hist")
@@ -266,6 +273,7 @@ func TestShortcutsRebound(t *testing.T) {
 func TestKeysDialog(t *testing.T) {
 	h := newHarness(t)
 	h.app.openKeys()
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Type("show reflog")
 	h.tt.Frame()
@@ -307,6 +315,7 @@ func TestKeysDialog(t *testing.T) {
 		t.Fatalf("keys %v", h.app.Settings.Keys)
 	}
 	ks.filter = "refresh"
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Reset")
 	h.tt.Frame()
@@ -325,6 +334,7 @@ func TestRoleKeyTakenIsSaid(t *testing.T) {
 		return map[string]string{"CmdOrCtrl+M": "Minimize", "F11": "Toggle Full Screen", "CmdOrCtrl+A": "Select All"}
 	}
 	h.app.openKeys()
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Type("show reflog")
 	h.tt.Frame()
@@ -352,6 +362,7 @@ func TestRoleKeyTakenIsSaid(t *testing.T) {
 	}
 	// Where no item has a role, nothing is said.
 	h.app.RoleKeys = nil
+	h.app.Changed()
 	h.click(label)
 	h.tt.Frame()
 	h.tt.Key(ui.Cmd, ui.KeyM)

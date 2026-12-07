@@ -24,6 +24,7 @@ func TestStackInBranches(t *testing.T) {
 	r.Git("checkout", "-q", "bottom")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("Branches and Tags")
 	h.until("the stack", h.shows("on bottom"))

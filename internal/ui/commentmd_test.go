@@ -182,6 +182,7 @@ func TestCommentsReadOnceOffTheFrame(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the tab", func() bool { return h.app.current() != nil })
 	tb := h.app.current()
 	rv := &prReview{}
@@ -213,6 +214,7 @@ func TestCommentsReadOnceOffTheFrame(t *testing.T) {
 	plain := strings.Repeat("x", 1<<20)
 	for i := range 2 * commentBudget / len(plain) {
 		h.app.comment(tb, rv, plain+strings.Repeat(" ", i))
+		h.app.Changed()
 		if rv.bodies.bytes > commentBudget {
 			t.Fatalf("%d bytes kept", rv.bodies.bytes)
 		}

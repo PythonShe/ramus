@@ -22,6 +22,7 @@ func TestConfirmDefault(t *testing.T) {
 		h := newHarness(t)
 		ran := false
 		h.app.confirm = confirmState{open: true, title: "Delete it?", button: "Delete", safe: tc.safe, run: func() { ran = true }}
+		h.app.Changed()
 		h.tt.Frame()
 		h.tt.Frame()
 		if !h.tt.HasText("Delete it?") {
@@ -41,6 +42,7 @@ func TestConfirmClick(t *testing.T) {
 	h := newHarness(t)
 	ran := false
 	h.app.confirm = confirmState{open: true, title: "Delete it?", button: "Delete", run: func() { ran = true }}
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Delete")
 	h.tt.Frame()

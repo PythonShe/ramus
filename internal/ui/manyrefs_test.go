@@ -31,6 +31,7 @@ func TestManyRefs(t *testing.T) {
 			t.Fatal(err)
 		}
 		h.trust.Set(r.GitDir(), true)
+		h.app.Changed()
 		return r
 	}
 	// frames opens r in a tab of its own and times a frame of its history
@@ -39,6 +40,7 @@ func TestManyRefs(t *testing.T) {
 	frames := func(r *gittest.Repo, refs int, more string, budget func(view int) time.Duration) (tb *tab, history, branches time.Duration) {
 		was := h.app.current()
 		h.app.Open(r.Dir)
+		h.app.Changed()
 		h.until("open", func() bool { return h.app.current() != was && h.tt.HasText("No local changes") })
 		tb = h.app.current()
 		if n := tb.s.State.Refs.Len(); n != refs {

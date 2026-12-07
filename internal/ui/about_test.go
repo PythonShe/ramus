@@ -140,6 +140,7 @@ func TestAppButtonOpensAbout(t *testing.T) {
 	h := newHarness(t)
 	asked := 0
 	h.app.ShowAbout = func() { asked++ }
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.ClickAt(pt(1200-insetX-14, spaceXS+14))
 	h.tt.Frame()

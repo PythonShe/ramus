@@ -45,6 +45,7 @@ func TestMergeAndResolve(t *testing.T) {
 	r := conflictingRepo(h)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	read := func(name string) string { b, _ := os.ReadFile(filepath.Join(r.Dir, name)); return string(b) }
@@ -66,6 +67,7 @@ func TestMergeAndResolve(t *testing.T) {
 	h.until("the stop", h.shows("Merge stopped: 3 conflicted files left"))
 
 	tb.sel = "changes"
+	h.app.Changed()
 	h.tt.Frame()
 	// Each conflict says what kind it is: once the status read after the
 	// merge wrote its index shows, not one read halfway.
@@ -120,6 +122,7 @@ func TestAbortMerge(t *testing.T) {
 	r.Run(nil, "merge", "topic")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the bar", h.shows("Merge stopped"))
 	h.click("Abort…")
 	h.until("the question", h.shows("Abort the merge?"))
@@ -158,6 +161,7 @@ func TestMergeChoicesOutliveOtherWrites(t *testing.T) {
 	r := conflictingRepo(h)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	r.Run(nil, "merge", "topic")
@@ -170,6 +174,7 @@ func TestMergeChoicesOutliveOtherWrites(t *testing.T) {
 	ms := &tb.merge
 	h.click("Edit")
 	ms.custom[0] = "typed by hand\n"
+	h.app.Changed()
 
 	stage := func(path string) {
 		t.Helper()
@@ -204,8 +209,10 @@ func TestMergeRereadsAFileEditedElsewhere(t *testing.T) {
 	h := newHarness(t)
 	r := conflictingRepo(h)
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	r.Run(nil, "merge", "topic")
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the conflicts", func() bool { return hasExact(h, "a.txt") })
 	h.click("a.txt")
@@ -241,8 +248,10 @@ func TestMergeTellsAnEditOfTheSameSize(t *testing.T) {
 	h := newHarness(t)
 	r := conflictingRepo(h)
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	r.Run(nil, "merge", "topic")
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the conflicts", func() bool { return hasExact(h, "a.txt") })
 	h.click("a.txt")
@@ -282,14 +291,17 @@ func TestMergeSaveErrorGoesWithARead(t *testing.T) {
 	h := newHarness(t)
 	r := conflictingRepo(h)
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	r.Run(nil, "merge", "topic")
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the conflicts", func() bool { return hasExact(h, "a.txt") })
 	h.click("a.txt")
 	h.until("the editor", h.shows("Conflict 1"))
 	ms := &tb.merge
 	ms.err = "the save failed"
+	h.app.Changed()
 	r.Write("z.txt", "z\n")
 	w := tb.s.Writes
 	if _, err := tb.s.Submit(write.Stage(tb.s.Where(), []string{"z.txt"})); err != nil {
@@ -329,6 +341,7 @@ func TestConflictMarkersAskBeforeStaging(t *testing.T) {
 	r := conflictingRepo(h)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	r.Run(nil, "merge", "topic")
@@ -352,7 +365,11 @@ func TestConflictMarkersAskBeforeStaging(t *testing.T) {
 	}
 
 	h.click("a.txt")
-	h.click("a.txt")
+	// The second click of a double click: the platform counts the clicks,
+	// and the Tester's Click is always a first.
+	if rc, ok := h.tt.Find("a.txt"); ok {
+		h.tt.ClickCount(rc.Center(), 2)
+	}
 	h.until("the question again", func() bool { return cf.open })
 	h.click("Cancel")
 	h.tt.Frame()
@@ -397,6 +414,7 @@ func TestMergeEditTooLongSaysWhy(t *testing.T) {
 	r.Commit("main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Run(nil, "merge", "topic")
 	h.until("the conflicts", func() bool { return hasExact(h, "a.txt") })
@@ -422,6 +440,7 @@ func TestMergeLoadErrorIsNotADeletion(t *testing.T) {
 	r := conflictingRepo(h)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	r.Run(nil, "merge", "topic")
@@ -429,6 +448,7 @@ func TestMergeLoadErrorIsNotADeletion(t *testing.T) {
 	h.click("a.txt")
 	h.until("the editor", h.shows("Conflict 1"))
 	tb.merge.cf = session.ConflictFile{Path: "a.txt", Err: errors.New("git ls-files failed")}
+	h.app.Changed()
 	h.tt.Frame()
 	if !h.tt.HasText("git ls-files failed") || h.tt.HasText(locales.MergeDeletedHere()) || h.tt.HasText(locales.MergeDeleteIt()) {
 		t.Fatalf("texts %q", h.tt.Texts())
@@ -436,12 +456,14 @@ func TestMergeLoadErrorIsNotADeletion(t *testing.T) {
 	// ls-files found no stage: resolved outside the app, before the
 	// status read says so.
 	tb.merge.cf = session.ConflictFile{Path: "a.txt"}
+	h.app.Changed()
 	h.tt.Frame()
 	if h.tt.HasText(locales.MergeDeletedHere()) || h.tt.HasText(locales.MergeDeleteIt()) {
 		t.Fatalf("no stages: texts %q", h.tt.Texts())
 	}
 	// Deleted on both sides: git keeps the base stage alone.
 	tb.merge.cf = session.ConflictFile{Path: "a.txt", Staged: true}
+	h.app.Changed()
 	h.tt.Frame()
 	if !h.tt.HasText(locales.MergeDeleteIt()) {
 		t.Fatalf("both deleted: texts %q", h.tt.Texts())
@@ -455,6 +477,7 @@ func TestMarkResolvedReadsOnce(t *testing.T) {
 	r := conflictingRepo(h)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	r.Run(nil, "merge", "topic")
@@ -501,6 +524,7 @@ func TestMarkResolvedAfterLeavingTheView(t *testing.T) {
 	r := conflictingRepo(h)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	r.Run(nil, "merge", "topic")
@@ -530,9 +554,11 @@ func TestDroppedMergeStaysEmpty(t *testing.T) {
 	h := newHarness(t)
 	orig, ran := h.app.Update, make(chan struct{})
 	h.app.Update = func(fn func()) { orig(func() { fn(); close(ran) }) }
+	h.app.Changed()
 	ms := &mergeState{cf: session.ConflictFile{Segments: []conflict.Segment{{Text: []byte("kept\n")}}}}
 	h.app.showConflicts(ms)
 	h.app.Update = orig
+	h.app.Changed()
 	ms.drop()
 	h.until("the build", func() bool {
 		select {
@@ -571,6 +597,7 @@ func TestMergeOffersASideForAFileKeptWhole(t *testing.T) {
 			}
 			h.trust.Set(r.GitDir(), true)
 			h.app.Open(r.Dir)
+			h.app.Changed()
 			h.until("the conflicts", func() bool { return hasExact(h, "w.txt") })
 			h.click("w.txt")
 			h.until("the sides", h.shows(locales.MergeWholeBothSides()))

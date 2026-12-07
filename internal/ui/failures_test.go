@@ -36,6 +36,7 @@ func TestPushBehindPullsAndPushes(t *testing.T) {
 
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	if _, err := tb.s.Submit(write.Push(tb.s.Where(), write.PushOptions{})); err != nil {
@@ -64,6 +65,7 @@ func TestStashAndTryAgain(t *testing.T) {
 	r.Git("switch", "-q", "main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("README", "mine")
 	tb := h.app.current()
@@ -86,9 +88,11 @@ func TestRemoveStaleLock(t *testing.T) {
 	r := h.repoWith("a.txt")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("a.txt"))
 	tb := h.app.current()
 	tb.s.Queue.LockWait = 50 * time.Millisecond
+	h.app.Changed()
 	lock := filepath.Join(r.GitDir(), "index.lock")
 	staleLock(t, lock)
 	if _, err := tb.s.Submit(write.Stage(tb.s.Where(), []string{"a.txt"})); err != nil {
@@ -115,6 +119,7 @@ func TestFailedDiscardSaysWhereTheWorkIs(t *testing.T) {
 	r.Git("config", "filter.broken.required", "true")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("a", "work\n")
 	tb := h.app.current()
@@ -131,9 +136,11 @@ func TestWindowNotesStack(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.Notify("settings not read")
 	h.app.Notify("library not read")
+	h.app.Changed()
 	h.until("both", func() bool { return h.tt.HasText("settings not read") && h.tt.HasText("library not read") })
 }
 
@@ -187,9 +194,11 @@ func TestFailureDuringConflicts(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the conflict", func() bool { st := tb.s.State.Status; return st != nil && st.Unmerged() == 1 })
 	tb.s.Queue.LockWait = 50 * time.Millisecond
+	h.app.Changed()
 	staleLock(t, filepath.Join(r.GitDir(), "index.lock"))
 	if _, err := tb.s.Submit(write.Stage(tb.s.Where(), []string{"a.txt"})); err != nil {
 		t.Fatal(err)
@@ -216,9 +225,11 @@ func TestFreshLockInUse(t *testing.T) {
 	r := h.repoWith("a.txt")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("a.txt"))
 	tb := h.app.current()
 	tb.s.Queue.LockWait = 50 * time.Millisecond
+	h.app.Changed()
 	if err := os.WriteFile(filepath.Join(r.GitDir(), "index.lock"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}

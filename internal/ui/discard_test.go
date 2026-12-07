@@ -18,6 +18,7 @@ func TestDiscardIntentToAdd(t *testing.T) {
 	r.Commit("a")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("ita.txt", "my work\n")
 	r.Git("add", "-N", "ita.txt")
@@ -36,6 +37,7 @@ func TestDiscardIntentToAdd(t *testing.T) {
 	h.until("the change", h.shows("ita.txt"))
 	logged := len(tb.s.Log)
 	h.app.askDiscardPaths(tb, &tb.cv.confirm, discardSet{intent: []string{"ita.txt"}})
+	h.app.Changed()
 	h.until("the question", h.shows("Discard 1 file?"))
 	h.click("Discard")
 	h.until("the write", func() bool { return len(tb.s.Log) > logged && !tb.s.Log[len(tb.s.Log)-1].Running })
@@ -60,6 +62,7 @@ func TestDiscardTrackedAndUntracked(t *testing.T) {
 	r.Commit("a")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("a.txt", "changed\n")
 	r.Write("new.txt", "x\n")
@@ -68,6 +71,7 @@ func TestDiscardTrackedAndUntracked(t *testing.T) {
 	logged := len(tb.s.Log)
 
 	h.app.askDiscardPaths(tb, &tb.cv.confirm, discardSet{tracked: []string{"a.txt"}, untracked: []string{"new.txt"}})
+	h.app.Changed()
 	h.until("the question", h.shows("Discard 2 files?"))
 	h.click("Discard")
 	h.until("both writes", func() bool {
@@ -105,6 +109,7 @@ func TestDiscardAllChanges(t *testing.T) {
 	r.Commit("a")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("a.txt", "staged\n")
 	r.Git("add", "a.txt")
@@ -140,6 +145,7 @@ func TestMoreMenuWithNothingChanged(t *testing.T) {
 	r.Commit("a")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	for _, item := range []string{"Stash Changes…", "Discard All Changes…"} {
 		if err := h.tt.Click("More"); err != nil {
@@ -161,6 +167,7 @@ func TestDiscardStagedFile(t *testing.T) {
 	r.Commit("a")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("a.txt", "staged\n")
 	r.Git("add", "a.txt")
@@ -187,6 +194,7 @@ func TestDiscardStagedKeepsTheIndex(t *testing.T) {
 	blob := strings.TrimSpace(r.Git("rev-parse", ":f.txt"))
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("staged", h.shows("Staged (1)"))
 	tb := h.app.current()
 	logged := len(tb.s.Log)
@@ -197,6 +205,7 @@ func TestDiscardStagedKeepsTheIndex(t *testing.T) {
 	h.idle(tb, "the discard done")
 	writes := len(tb.s.Log) - logged
 	h.app.undo(tb, false)
+	h.app.Changed()
 	h.idle(tb, "the undo done")
 	if out, _ := r.Run(nil, "rev-parse", ":f.txt"); strings.TrimSpace(out) != blob {
 		t.Errorf("staged %s, want %s", out, blob)

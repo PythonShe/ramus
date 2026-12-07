@@ -25,6 +25,7 @@ func TestTheme(t *testing.T) {
 		{"dark", false, dark},
 	} {
 		h.app.Settings.Theme = c.choice
+		h.app.Changed()
 		h.tt.SetDark(c.systemDark)
 		h.tt.Frame()
 		if got := h.tt.Image().RGBAAt(600, 400); got.R != c.want.R || got.G != c.want.G || got.B != c.want.B {
@@ -45,8 +46,10 @@ func TestThemeChosen(t *testing.T) {
 	h := newHarness(t)
 	var applied []string
 	h.app.ApplyTheme = func(s string) { applied = append(applied, s) }
+	h.app.Changed()
 	h.tt.SetDark(true)
 	h.app.openSettings()
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Light")
 	h.click("Close")

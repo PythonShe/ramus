@@ -17,6 +17,7 @@ func TestCommitLines(t *testing.T) {
 	r.Commit("second")
 	h.app.Open(r.Dir)
 	h.app.current().sel = "history"
+	h.app.Changed()
 	h.until("the history", h.shows("second"))
 	h.click("second")
 	h.until("the files counted", func() bool {

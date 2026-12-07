@@ -23,6 +23,7 @@ func TestSidebarSwitchReadOnly(t *testing.T) {
 	r.Git("remote", "add", "origin", up.Dir)
 	r.Git("fetch", "-q", "origin")
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the banner", h.shows("Read-only"))
 	tb := h.app.current()
 	h.until("the sidebar's branches", func() bool { return h.tt.HasText("origin/topic") && hasExact(h, "other") })
@@ -31,6 +32,7 @@ func TestSidebarSwitchReadOnly(t *testing.T) {
 	}
 	for _, ref := range []string{"refs/heads/other", "refs/remotes/origin/topic"} {
 		h.app.sidebarSwitch(tb, ref)
+		h.app.Changed()
 		h.tt.Frame()
 		if h.app.notice != "" || len(tb.s.Log) > 0 {
 			t.Fatalf("%s: notice %q, log %d", ref, h.app.notice, len(tb.s.Log))
@@ -52,6 +54,7 @@ func TestRemoteBranchMenu(t *testing.T) {
 	r.Git("fetch", "-q", "origin")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the branches", func() bool { return tb.refs.info != nil && h.tt.HasText("origin/topic") })
 	if err := h.tt.RightClick("origin/topic"); err != nil {
@@ -95,6 +98,7 @@ func TestPaletteBranchCommands(t *testing.T) {
 	r.Git("branch", "feature/alpha")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.until("the refs", func() bool { return tb.s.State.Refs != nil && len(tb.sideRefs.build(tb).heads) == 2 })
@@ -126,10 +130,12 @@ func TestPaletteBranchesReadAlike(t *testing.T) {
 	r.Git("branch", "topic​")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.until("the refs", func() bool { return tb.s.State.Refs != nil && len(tb.sideRefs.build(tb).heads) == 3 })
 	h.app.palette.open = true
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Type("switch to topic")
 	h.tt.Frame()
@@ -161,6 +167,7 @@ func TestBranchPickerCreateRow(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("Branch main")
 	h.tt.Type("zzz")

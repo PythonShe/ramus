@@ -16,11 +16,14 @@ import (
 func TestSettingsSavedInOrder(t *testing.T) {
 	h := newHarness(t)
 	h.app.SettingsPath = filepath.Join(t.TempDir(), "settings.json")
+	h.app.Changed()
 	for i := range 50 {
 		h.app.setSidebar(i%2 == 1)
 		h.app.keepMessage(float32(100+i), 1, 0)
+		h.app.Changed()
 	}
 	h.app.keeper.Wait()
+	h.app.Changed()
 	s, err := settings.Load(h.app.SettingsPath)
 	if err != nil {
 		t.Fatal(err)
@@ -39,10 +42,12 @@ func TestHideSidebarParts(t *testing.T) {
 	r.Git("branch", "topic")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	palette := func(text string) {
 		t.Helper()
 		h.app.palette.open = true
+		h.app.Changed()
 		h.tt.Frame()
 		h.tt.Type(text)
 		h.tt.Frame()
@@ -86,6 +91,7 @@ func TestEmptySectionsLeftOut(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the branches", h.shows("Branches (1)"))
 	if h.tt.HasText("Remotes (0)") || h.tt.HasText("Tags (0)") {
 		t.Fatalf("empty sections shown: %q", h.tt.Texts())
@@ -101,10 +107,13 @@ func TestWarningBar(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	tb.s.State.RefreshErr = errors.New("a test failure")
+	h.app.Changed()
 	h.until("the warning", h.shows("Refresh failed: a test failure"))
 	tb.s.State.RefreshErr = nil
+	h.app.Changed()
 	h.until("no warning", func() bool { return !h.tt.HasText("Refresh failed: a test failure") })
 }

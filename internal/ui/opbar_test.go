@@ -28,6 +28,7 @@ func TestOperationBarWakesAfterTheRead(t *testing.T) {
 	r.Git("-c", "sequence.editor=sed -i.bak s/^pick/edit/", "rebase", "-q", "-i", "HEAD~3")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("Continue offered", func() bool { b, ok := h.tt.AccessNamed("Continue"); return ok && !b.Disabled })
 	logged := len(tb.s.Log)
@@ -92,6 +93,7 @@ func TestOperationBarWaitsForTheReadAfterAFailedStep(t *testing.T) {
 	r.Run(nil, "rebase", "main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("Skip offered", func() bool { b, ok := h.tt.AccessNamed("Skip"); return ok && !b.Disabled })
 	stopped := func() string { return strings.TrimSpace(r.Git("log", "-1", "--format=%s", "REBASE_HEAD")) }
@@ -156,6 +158,7 @@ func TestOperationBarWaitsForAReadBegunAfterTheStep(t *testing.T) {
 	r.Git("-c", "sequence.editor=sed -i.bak s/^pick/edit/", "rebase", "-q", "-i", "HEAD~3")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("Continue offered", func() bool { b, ok := h.tt.AccessNamed("Continue"); return ok && !b.Disabled })
 	exists := func(name string) bool { _, err := os.Stat(filepath.Join(dir, name)); return err == nil }
@@ -218,6 +221,7 @@ func TestAbortAfterTheOperationEnded(t *testing.T) {
 	r.Run(nil, "merge", "topic")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the bar", h.shows("Merge stopped"))
 

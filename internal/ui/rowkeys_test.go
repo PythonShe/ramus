@@ -65,6 +65,7 @@ func TestPullRequestMenuFollowsItsPull(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the pull requests in the sidebar", h.shows("Pull Requests"))
 	h.click("Pull Requests")
 	h.until("the list", h.shows("Add a thing"))
@@ -77,6 +78,7 @@ func TestPullRequestMenuFollowsItsPull(t *testing.T) {
 			t.Fatal(err)
 		}
 		ps.listAt = time.Time{}
+		h.app.Changed()
 	}, func() bool { return len(ps.list) == len(nodes)+1 && ps.list[0].Number == 9 }, "Open in Browser")
 	h.until("a page opened", func() bool { return len(h.tt.OpenedURLs()) > 0 })
 	if got := h.tt.OpenedURLs(); !slices.Equal(got, []string{"https://github.com/o/r/pull/7"}) {
@@ -106,6 +108,7 @@ func TestCheckMenuFollowsItsCheck(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the pull requests in the sidebar", h.shows("Pull Requests"))
 	h.click("Pull Requests")
 	h.until("the list", h.shows("Add a thing"))
@@ -173,11 +176,13 @@ func TestRepoPickerMenuFollowsItsRepository(t *testing.T) {
 	for i, r := range []*gittest.Repo{one, two} {
 		h.trust.Set(r.GitDir(), true)
 		h.lib.Opened(r.Dir, time.Unix(1_700_000_000+int64(i), 0))
+		h.app.Changed()
 	}
 	h.lib.Rename(two.Dir, "Second")
 	h.lib.SetFavourite(two.Dir, true)
 	// A group named as a section is: its rows are keyed apart.
 	h.lib.SetGroup("Other", []string{one.Dir})
+	h.app.Changed()
 	// More than the picker shows, so the list could scroll.
 	var many []string
 	for n := range 16 {
@@ -186,8 +191,10 @@ func TestRepoPickerMenuFollowsItsRepository(t *testing.T) {
 	h.lib.SetGroup("Zeta", many)
 	h.app.Open(one.Dir)
 	h.app.Open(two.Dir)
+	h.app.Changed()
 	h.until("both open", func() bool { return len(h.app.tabs) == 2 })
 	h.app.openRepoPicker()
+	h.app.Changed()
 	h.until("the picker", func() bool { _, ok := h.tt.Find("Second"); return ok })
 	// A repository opened in another window comes in above it, under
 	// Recent.
@@ -196,6 +203,7 @@ func TestRepoPickerMenuFollowsItsRepository(t *testing.T) {
 	}
 	h.tt.Frame()
 	h.lib.Opened(other.Dir, time.Unix(1_700_000_100, 0))
+	h.app.Changed()
 	h.until("the rows moved", func() bool { return h.app.repoRows()[0].heading == "Recent" })
 	atTop(t, h, &h.app.repoPick.shown)
 	rows := h.app.repoRows()

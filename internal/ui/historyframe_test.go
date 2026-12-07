@@ -36,6 +36,7 @@ func longHistory(t *testing.T, h *harness, n int) (*tab, *gittest.Repo) {
 	r.Git("commit-graph", "write", "--reachable")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -64,6 +65,7 @@ func TestHistoryFrameCostsWhatItShows(t *testing.T) {
 	var reads atomic.Int64
 	oid := tb.s.History.OID
 	tb.s.History.OID = func(id uint32) []byte { reads.Add(1); return oid(id) }
+	h.app.Changed()
 	at, ok := h.tt.Find("Commits")
 	if !ok {
 		t.Fatal("no list of commits")
@@ -111,6 +113,7 @@ func TestHistoryTextOfAReopenedRepositoryIsNotTold(t *testing.T) {
 	}
 	hv.asked[0] = true
 	h.app.dropNotice()
+	// Looked at before the rows show again, which ask for it anew.
 	h.app.gotText(tb, hv.text.gen, ids, nil, 0, session.ErrReopened)
 	if h.app.notice != "" || tb.note.text != "" {
 		t.Fatalf("told %q", h.app.notice)
@@ -119,6 +122,7 @@ func TestHistoryTextOfAReopenedRepositoryIsNotTold(t *testing.T) {
 		t.Fatal("the rows whose text was cut off are not asked for again")
 	}
 	h.app.gotText(tb, hv.text.gen, ids, nil, 0, fmt.Errorf("cat-file died"))
+	h.app.Changed()
 	if h.app.notice == "" {
 		t.Fatal("a failed read is not told")
 	}
@@ -138,16 +142,19 @@ func TestRepositorySwitchesReachATabOpenByAnotherPath(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(link)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the path resolved", func() bool { return tb.real != "" && tb.prefs.loaded })
 	if tb.s.Path == tb.real {
 		t.Fatalf("the tab is open on %s, its path resolved", tb.s.Path)
 	}
 	h.app.setFetchOff(library.Clean(link), true)
+	h.app.Changed()
 	if !tb.prefs.fetchOff {
 		t.Fatal("the open tab still fetches after the manager turned it off")
 	}
 	h.app.setEditor(library.Clean(link), "vim")
+	h.app.Changed()
 	if tb.prefs.editor != "vim" {
 		t.Fatalf("the open tab's editor is %q", tb.prefs.editor)
 	}

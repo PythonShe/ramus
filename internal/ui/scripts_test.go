@@ -17,6 +17,7 @@ func TestScripts(t *testing.T) {
 	r.Write(names[0], "こんにちは、世界！\n")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", func() bool { return hasExact(h, names[0]) })
 	h.click(names[0])
 	pv := &h.app.current().cv.diff.pv

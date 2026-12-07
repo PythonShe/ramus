@@ -18,6 +18,7 @@ func TestSidebarNewWorktreeKeepsPage(t *testing.T) {
 	r.Git("worktree", "add", "-q", "-b", "second", filepath.Join(base, "second"))
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -43,6 +44,7 @@ func TestWorktreeActions(t *testing.T) {
 	r.Git("update-ref", "refs/remotes/origin/feature", "HEAD")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	// git worktree list fails when the app removes the last worktree's
@@ -69,6 +71,7 @@ func TestWorktreeActions(t *testing.T) {
 	}
 	topic := filepath.Join(base, "topic")
 	h.app.worktreeUI.path = topic
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Create")
 	h.until("its tab", func() bool { return len(h.app.tabs) == 2 })
@@ -80,6 +83,7 @@ func TestWorktreeActions(t *testing.T) {
 	closed := h.app.tabs[1].s
 	h.app.Close(1)
 	h.app.active = 0
+	h.app.Changed()
 	h.until("the worktree closed", func() bool {
 		select {
 		case <-closed.Done():
@@ -122,6 +126,7 @@ func TestWorktreeActions(t *testing.T) {
 	}
 	feature := filepath.Join(base, "feature")
 	h.app.worktreeUI.path = feature
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Open in a new tab")
 	h.click("Create")
@@ -146,6 +151,7 @@ func TestWorktreeActions(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.app.Reload()
+	h.app.Changed()
 	missing := "feature  feature  folder missing"
 	h.until("the missing folder", h.shows(missing))
 	h.click(missing)

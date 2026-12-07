@@ -47,6 +47,7 @@ func TestFilesTabNotesReadOnce(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the pull requests in the sidebar", h.shows("Pull Requests"))
 	h.click("Pull Requests")
 	h.until("the list", h.shows("Add a thing"))

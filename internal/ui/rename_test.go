@@ -23,6 +23,7 @@ func TestRenamedStagedDiff(t *testing.T) {
 	r.Git("add", "new.txt")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the rename", h.shows("Staged (1)"))
 	h.click("new.txt")
 	tb := h.app.current()

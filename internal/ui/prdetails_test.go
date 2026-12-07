@@ -26,6 +26,7 @@ func TestPullRequestDetails(t *testing.T) {
 
 	h := newHarness(t)
 	h.app.Now = func() time.Time { return time.Date(2026, 11, 12, 9, 0, 0, 0, time.UTC) }
+	h.app.Changed()
 	r := h.repoWith()
 	r.Git("remote", "add", "origin", "https://github.com/o/r")
 	r.Git("config", "url."+host.Dir+".insteadOf", "https://github.com/o/r")
@@ -61,6 +62,7 @@ func TestPullRequestDetails(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the pull requests in the sidebar", h.shows("Pull Requests"))
 	h.click("Pull Requests")
 	h.until("the list", h.shows("Add a thing"))

@@ -29,6 +29,7 @@ func TestCloseTabWhileWriting(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.hang(tb)
@@ -50,6 +51,7 @@ func TestQuitWhileCloningHidesCredentials(t *testing.T) {
 	h := newHarness(t)
 	h.app.clone.url = "https://me:s3cret-token@git.example/r.git"
 	h.app.clone.starting = true
+	h.app.Changed()
 	if !h.app.AskToClose(true, func() {}) {
 		t.Fatal("did not ask")
 	}
@@ -57,6 +59,7 @@ func TestQuitWhileCloningHidesCredentials(t *testing.T) {
 		t.Fatalf("asked %q", m)
 	}
 	h.app.clone.starting = false
+	h.app.Changed()
 }
 
 // Reopening a repository, as the warning bar's Reopen and the panic
@@ -67,18 +70,22 @@ func TestReopenWhileWriting(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	tb.sel = "history"
+	h.app.Changed()
 	h.hang(tb)
 	h.until("running", h.app.Writing)
 	h.app.reopen(tb)
+	h.app.Changed()
 	h.until("the question", h.shows("Slow push is still running in "+h.app.title(tb)))
 	h.click("Cancel")
 	if h.app.current() != tb || busyWrite(tb) == nil {
 		t.Fatal("reopened, or stopped the write, without asking")
 	}
 	h.app.reopen(tb)
+	h.app.Changed()
 	h.until("the question again", h.shows("Stop and Close"))
 	h.click("Stop and Close")
 	h.until("reopened", func() bool { return len(h.app.tabs) == 1 && h.app.current() != tb })
@@ -94,6 +101,7 @@ func TestQuitWhileWriting(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	if h.app.AskToClose(true, func() { t.Fatal("asked with nothing running") }) {
 		t.Fatal("asked with nothing running")
@@ -111,6 +119,7 @@ func TestQuitWhileWriting(t *testing.T) {
 		t.Fatal("not told to quit")
 	}
 	h.app.StopWrites()
+	h.app.Changed()
 	h.until("stopped", func() bool { return !h.app.Writing() })
 	if e := tb.s.Log[len(tb.s.Log)-1]; !errors.Is(e.Err, context.Canceled) {
 		t.Fatalf("the write ended with %v", e.Err)
@@ -121,6 +130,7 @@ func TestQuitWhileWriting(t *testing.T) {
 func TestQuitWhileCloning(t *testing.T) {
 	h := newHarness(t)
 	h.app.clone = cloneState{open: true, url: "https://example.com/o/r.git", starting: true}
+	h.app.Changed()
 	if !h.app.AskToClose(true, func() {}) {
 		t.Fatal("did not ask")
 	}

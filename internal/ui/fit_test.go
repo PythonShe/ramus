@@ -149,6 +149,7 @@ func fitHarness(t *testing.T) (*harness, *tab, []fitView) {
 	t.Cleanup(h.closeAll) // before the folder above goes
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the repository", func() bool { return tb.s.State.Head.Target != "" })
 	head := tb.s.State.Head.Target
@@ -159,78 +160,92 @@ func fitHarness(t *testing.T) (*harness, *tab, []fitView) {
 		{view: "remote checkout, opened before the details", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				h.app.remoteUI = remoteCheckout{open: true, t: tb, remote: "refs/remotes/origin/" + name, local: session.BranchInfo{Name: "refs/heads/" + name}, early: true, other: "origin-x"}
+				h.app.Changed()
 			},
-			close: func(h *harness, _ *tab) { h.app.remoteUI.open = false }},
+			close: func(h *harness, _ *tab) { h.app.remoteUI.open = false; h.app.Changed() }},
 		{view: "remote checkout of a branch behind", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				h.app.remoteUI = remoteCheckout{open: true, t: tb, remote: "refs/remotes/origin/" + name, other: "origin-x",
 					local: session.BranchInfo{Name: "refs/heads/" + name, Upstream: "refs/remotes/origin/" + name, Behind: 1}}
+				h.app.Changed()
 			},
-			close: func(h *harness, _ *tab) { h.app.remoteUI.open = false }},
+			close: func(h *harness, _ *tab) { h.app.remoteUI.open = false; h.app.Changed() }},
 		{view: "remote checkout of a branch diverged", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				h.app.remoteUI = remoteCheckout{open: true, t: tb, remote: "refs/remotes/origin/" + name, other: "origin-x",
 					local: session.BranchInfo{Name: "refs/heads/" + name, Upstream: "refs/remotes/origin/" + name, Ahead: 1, Behind: 1}}
+				h.app.Changed()
 			},
-			close: func(h *harness, _ *tab) { h.app.remoteUI.open = false }},
+			close: func(h *harness, _ *tab) { h.app.remoteUI.open = false; h.app.Changed() }},
 		{view: "remote checkout from a remote of the name", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				remote := strings.ReplaceAll(name, "/", "-")
 				h.app.remoteUI = remoteCheckout{open: true, t: tb, remote: "refs/remotes/" + remote + "/x", local: session.BranchInfo{Name: "refs/heads/x"}, early: true, other: "x-2"}
+				h.app.Changed()
 			},
-			close: func(h *harness, _ *tab) { h.app.remoteUI.open = false }},
+			close: func(h *harness, _ *tab) { h.app.remoteUI.open = false; h.app.Changed() }},
 		{view: "branch checked out elsewhere", dialog: true,
 			open: func(h *harness, _ *tab, name string) {
 				h.app.elsewhereUI = elsewhere{open: true, branch: "refs/heads/" + name, folder: folder(name)}
+				h.app.Changed()
 			},
-			close: func(h *harness, _ *tab) { h.app.elsewhereUI.open = false }},
+			close: func(h *harness, _ *tab) { h.app.elsewhereUI.open = false; h.app.Changed() }},
 		{view: "worktree removal", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				h.app.worktreeRemoveUI = worktreeRemoval{open: true, t: tb, wt: repo.Worktree{Path: folder(name), Branch: "refs/heads/" + name}}
+				h.app.Changed()
 			},
-			close: func(h *harness, _ *tab) { h.app.worktreeRemoveUI.open = false }},
+			close: func(h *harness, _ *tab) { h.app.worktreeRemoveUI.open = false; h.app.Changed() }},
 		{view: "worktree lock", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				h.app.worktreeLockUI = worktreeLock{open: true, t: tb, path: folder(name)}
+				h.app.Changed()
 			},
-			close: func(h *harness, _ *tab) { h.app.worktreeLockUI.open = false }},
+			close: func(h *harness, _ *tab) { h.app.worktreeLockUI.open = false; h.app.Changed() }},
 		{view: "new worktree", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				h.app.worktreeUI = worktreeDialog{open: true, t: tb, branch: "refs/heads/" + name, path: folder(name)}
+				h.app.Changed()
 			},
-			close: func(h *harness, _ *tab) { h.app.worktreeUI.open = false }},
+			close: func(h *harness, _ *tab) { h.app.worktreeUI.open = false; h.app.Changed() }},
 		{view: "new branch from a branch", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				h.app.branchUI = branchDialog{open: true, t: tb, commit: strings.Repeat("0", 40), from: "refs/heads/" + name}
+				h.app.Changed()
 			},
-			close: func(h *harness, _ *tab) { h.app.branchUI.open = false }},
+			close: func(h *harness, _ *tab) { h.app.branchUI.open = false; h.app.Changed() }},
 		{view: "branch delete", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				h.app.deleteBranches(tb, []session.BranchInfo{{Name: "refs/heads/" + name, Commit: strings.Repeat("1", 40), Worktree: folder(name)}})
+				h.app.Changed()
 			},
-			close: func(h *harness, tb *tab) { tb.refs.ask.open = false }},
+			close: func(h *harness, tb *tab) { tb.refs.ask.open = false; h.app.Changed() }},
 		{view: "branch rename", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				tb.refs.dlg = refDialog{open: true, title: "Rename " + name, labels: []string{"New name"}, values: []string{name}, button: "Rename"}
+				h.app.Changed()
 			},
-			close: func(h *harness, tb *tab) { tb.refs.dlg.open = false }},
+			close: func(h *harness, tb *tab) { tb.refs.dlg.open = false; h.app.Changed() }},
 		{view: "switch with changes", dialog: true,
-			open:  func(h *harness, tb *tab, name string) { tb.refs.switching = "refs/heads/" + name },
-			close: func(h *harness, tb *tab) { tb.refs.switching = "" }},
+			open:  func(h *harness, tb *tab, name string) { tb.refs.switching = "refs/heads/" + name; h.app.Changed() },
+			close: func(h *harness, tb *tab) { tb.refs.switching = ""; h.app.Changed() }},
 		{view: "merge", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				h.app.mergeUI = mergeDialog{open: true, t: tb, what: "refs/heads/" + name, preview: &session.MergePreview{UpToDate: true}}
+				h.app.Changed()
 			},
-			close: func(h *harness, _ *tab) { h.app.mergeUI.open = false }},
+			close: func(h *harness, _ *tab) { h.app.mergeUI.open = false; h.app.Changed() }},
 		{view: "repositories with a group", dialog: true,
 			open: func(h *harness, tb *tab, name string) {
 				if err := h.app.Library.SetGroup(name, []string{tb.s.Path}); err != nil {
 					h.t.Fatal(err)
 				}
 				h.app.openManager()
+				h.app.Changed()
 			},
 			close: func(h *harness, tb *tab) {
 				h.app.manager.open = false
+				h.app.Changed()
 				for _, g := range h.app.Library.Groups() {
 					if err := h.app.Library.SetGroup(g.Name, nil); err != nil {
 						h.t.Fatal(err)
@@ -241,37 +256,44 @@ func fitHarness(t *testing.T) (*harness, *tab, []fitView) {
 			open: func(h *harness, tb *tab, name string) {
 				tb.sel = "refs"
 				tb.refs.clean = cleanupState{open: true, base: "refs/heads/" + name}
+				h.app.Changed()
 			},
-			close: func(h *harness, tb *tab) { tb.refs.clean.open = false; tb.sel = "" }},
+			close: func(h *harness, tb *tab) { tb.refs.clean.open = false; tb.sel = ""; h.app.Changed() }},
 		{view: "statistics of the repositories of a group", dialog: true,
 			open: func(h *harness, _ *tab, name string) {
 				s := &h.app.libStats
 				s.open, s.scope = true, name
+				h.app.Changed()
 			},
-			close: func(h *harness, _ *tab) { h.app.libStats.open = false; h.app.libStats.scope = "" }},
+			close: func(h *harness, _ *tab) { h.app.libStats.open = false; h.app.libStats.scope = ""; h.app.Changed() }},
 		{view: "nothing to commit, behind and ahead of the upstream",
 			open: func(h *harness, tb *tab, name string) {
 				tb.sel = ""
+				h.app.Changed()
 				h.until("the upstream read", func() bool { return !tb.sync.loading && tb.sync.trackOf == head })
 				tb.sync.track = session.Track{Branch: head, Upstream: "refs/remotes/origin/" + name, Ahead: 1, Behind: 2}
+				h.app.Changed()
 			},
-			close: func(h *harness, tb *tab) { tb.sync.track = session.Track{Branch: head} }},
+			close: func(h *harness, tb *tab) { tb.sync.track = session.Track{Branch: head}; h.app.Changed() }},
 		{view: "history filtered to a branch", pane: rowOf("Content", "Filter"),
 			own: []string{"Author", "Message", "Path"},
 			open: func(h *harness, tb *tab, name string) {
 				tb.sel = "history"
 				tb.hist.filter = historyFilter{open: true, only: "refs/heads/" + name}
+				h.app.Changed()
 			},
-			close: func(h *harness, tb *tab) { tb.hist.filter = historyFilter{}; tb.sel = "" }},
+			close: func(h *harness, tb *tab) { tb.hist.filter = historyFilter{}; tb.sel = ""; h.app.Changed() }},
 		{view: "reflog of a branch",
 			open: func(h *harness, tb *tab, name string) {
 				tb.sel = "reflog"
 				tb.reflog.ref = "refs/heads/" + name
+				h.app.Changed()
 			},
-			close: func(h *harness, tb *tab) { tb.reflog.ref = "HEAD"; tb.sel = "" }},
+			close: func(h *harness, tb *tab) { tb.reflog.ref = "HEAD"; tb.sel = ""; h.app.Changed() }},
 		{view: "commit box and bar on a branch of the name",
 			open: func(h *harness, tb *tab, name string) {
 				tb.sel = ""
+				h.app.Changed()
 				r.Git("switch", "-q", "-c", name)
 				r.Write("a.txt", name)
 				h.until("the change on "+name, func() bool {
@@ -297,32 +319,38 @@ func fitHarness(t *testing.T) (*harness, *tab, []fitView) {
 				o.Git("init", "-q", "-b", "main")
 				h.trust.Set(o.GitDir(), true)
 				h.app.Open(dir)
+				h.app.Changed()
 				ot := h.app.current()
 				h.until("the second tab", func() bool { return ot.s.State.Head.Target != "" })
 			},
 			close: func(h *harness, tb *tab) {
 				h.note()
 				h.app.Close(h.app.active)
+				h.app.Changed()
 				h.until("one tab", func() bool { return len(h.app.tabs) == 1 && h.app.current() == tb })
 			}},
 		{view: "statistics of a branch",
 			open: func(h *harness, tb *tab, name string) {
 				tb.sel = "stats"
 				tb.stats.branch = "refs/heads/" + name
+				h.app.Changed()
 			},
-			close: func(h *harness, tb *tab) { tb.stats.branch = ""; tb.sel = "" }},
+			close: func(h *harness, tb *tab) { tb.stats.branch = ""; tb.sel = ""; h.app.Changed() }},
 		{view: "settings with an editor chosen", dialog: true,
 			open: func(h *harness, _ *tab, name string) {
 				h.app.openSettings()
 				h.app.settingsUI.pane = paneTools
 				h.app.settingsUI.editor = []string{"/Applications/" + strings.ReplaceAll(name, "/", "-") + ".app"}
+				h.app.Changed()
 			},
 			close: func(h *harness, _ *tab) {
 				// Put in force as it is chosen, the editor would stay for
 				// the views after.
 				h.app.settingsUI.editor = nil
+				h.app.Changed()
 				h.tt.Frame()
 				h.app.settingsUI.open, h.app.notice = false, ""
+				h.app.Changed()
 			}},
 	}
 }

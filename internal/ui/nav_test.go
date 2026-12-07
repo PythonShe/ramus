@@ -2,7 +2,6 @@ package ui
 
 import (
 	"encoding/hex"
-	"slices"
 	"strings"
 	"testing"
 
@@ -18,6 +17,7 @@ func TestBackAndForward(t *testing.T) {
 	r.Commit("edit readme")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	tab := h.app.current()
 	head := strings.TrimSpace(r.Git("rev-parse", "HEAD"))
@@ -56,6 +56,7 @@ func TestSidebarToggle(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("Hide Sidebar")
 	h.until("no sidebar", func() bool { return !h.tt.HasText("Repository sections") })
@@ -68,14 +69,16 @@ func TestSidebarToggle(t *testing.T) {
 	// The panes beside the sidebar stay as it comes and goes: the focus
 	// stays in the field it was in.
 	h.click("History")
-	h.until("the history", h.shows("Go to hash or ref"))
+	// A field's placeholder is not among the texts the window shows.
 	field := "Go to hash or ref"
+	h.until("the history", func() bool { _, ok := h.tt.Find(field); return ok })
 	h.click(field)
 	if !h.tt.Focused(field) {
 		t.Fatal("the field did not take the focus")
 	}
 	for range 2 {
 		h.app.runCommand("toggle-sidebar")
+		h.app.Changed()
 		h.tt.Frame()
 		if !h.tt.Focused(field) {
 			t.Fatalf("the field lost the focus as the sidebar toggled (hidden %v)", h.app.Settings.NoSidebar)
@@ -88,6 +91,7 @@ func TestOpenAnotherRepository(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	// The repository's button sits on the line of the buttons beside it,
 	// as tall as the branch's.
@@ -106,13 +110,14 @@ func TestOpenAnotherRepository(t *testing.T) {
 	if err := h.tt.Click("Add"); err != nil {
 		t.Fatalf("%v: %q", err, h.tt.Texts())
 	}
-	menu := h.tt.Menu()
+	// Its menu is drawn in the window, not the system's.
+	h.tt.Frame()
 	for _, want := range []string{"Open Repository…", "Clone Repository…", "New Repository…", "Repositories…"} {
-		if !slices.Contains(menu, want) {
-			t.Fatalf("menu %q lacks %q", menu, want)
+		if !h.tt.HasExactText(want) {
+			t.Fatalf("menu %q lacks %q", h.tt.Texts(), want)
 		}
 	}
-	if err := h.tt.ChooseMenuItem("Clone Repository…"); err != nil {
+	if err := h.tt.Click("Clone Repository…"); err != nil {
 		t.Fatal(err)
 	}
 	h.tt.Frame()

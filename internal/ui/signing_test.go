@@ -20,6 +20,7 @@ func TestSigning(t *testing.T) {
 	r.Git("tag", "-s", "-m", "release", "v1")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the commit box", h.shows("Sign"))
 	tb := h.app.current()
 	cs := &tb.commit
@@ -32,6 +33,7 @@ func TestSigning(t *testing.T) {
 	h.until("staged", h.shows("Staged (1)"))
 	h.click("Sign")
 	cs.subject = "signed here"
+	h.app.Changed()
 	h.click("Commit to main")
 	h.until("the commit", func() bool { return strings.TrimSpace(r.Git("log", "-1", "--format=%s")) == "signed here" })
 	if out, err := r.Run(nil, "verify-commit", "HEAD"); err != nil {

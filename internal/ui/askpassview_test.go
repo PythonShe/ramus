@@ -21,12 +21,13 @@ func TestAskpassDialog(t *testing.T) {
 	r.Git("remote", "add", "origin", "https://git.example/r.git")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	program, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := askpass.Listen(func(q *askpass.Ask) { h.updates <- func() { h.app.Ask(q) } })
+	s, err := askpass.Listen(func(q *askpass.Ask) { h.updates <- func() { h.app.Ask(q); h.app.Changed() } })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,8 +43,10 @@ func TestAskpassDialog(t *testing.T) {
 	cmd := exec.Command("git", "-c", "credential.helper=", "credential", "fill")
 	cmd.Env, cmd.Dir = env, r.Dir
 	cmd.Stdin = strings.NewReader("url=https://git.example/r.git\n\n")
+	h.app.Changed()
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
+	h.app.Changed()
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -75,6 +78,7 @@ func TestAskpassDialog(t *testing.T) {
 	} {
 		helper := exec.Command(program, tc.prompt)
 		helper.Env, helper.Dir = env, tc.dir
+		h.app.Changed()
 		if err := helper.Start(); err != nil {
 			t.Fatal(err)
 		}
@@ -91,6 +95,7 @@ func TestAskpassDialog(t *testing.T) {
 	// A notice to touch a key goes when ssh ends the helper.
 	helper := exec.Command(program, "Confirm user presence for key ED25519-SK SHA256:x")
 	helper.Env = append(env, "SSH_ASKPASS_PROMPT=none")
+	h.app.Changed()
 	if err := helper.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -111,11 +116,12 @@ func TestAskpassWindowCloses(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	program, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := askpass.Listen(func(q *askpass.Ask) { h.updates <- func() { h.app.Ask(q) } })
+	s, err := askpass.Listen(func(q *askpass.Ask) { h.updates <- func() { h.app.Ask(q); h.app.Changed() } })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,6 +131,7 @@ func TestAskpassWindowCloses(t *testing.T) {
 	for _, dir := range []string{r.Dir, elsewhere} {
 		helper := exec.Command(program, "Password for 'https://git.example': ")
 		helper.Env, helper.Dir = append(gittest.Env(), s.Env(program)...), dir
+		h.app.Changed()
 		if err := helper.Start(); err != nil {
 			t.Fatal(err)
 		}
@@ -132,6 +139,7 @@ func TestAskpassWindowCloses(t *testing.T) {
 		// the loop adds the next.
 		done := make(chan error, 1)
 		ended[dir] = done
+		h.app.Changed()
 		go func() { done <- helper.Wait() }()
 	}
 	h.until("both questions", func() bool { return len(h.app.asking.list) == 2 })
@@ -150,5 +158,6 @@ func TestAskpassWindowCloses(t *testing.T) {
 	waitEnd(r.Dir)
 	h.app.Ask(taken[0])
 	h.app.CloseAll()
+	h.app.Changed()
 	waitEnd(elsewhere)
 }

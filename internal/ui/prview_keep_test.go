@@ -110,6 +110,7 @@ func TestPullRequestReviewKeepsUp(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the pull requests in the sidebar", h.shows("Pull Requests"))
 	h.click("Pull Requests")
 	h.until("the list", h.shows("Add a thing"))
@@ -159,11 +160,13 @@ func TestPullRequestReviewKeepsUp(t *testing.T) {
 	// Asked to read again while a read runs: it reads again after it.
 	before := reads()
 	rv.reread()
+	h.app.Changed()
 	h.tt.Frame()
 	if !rv.loading {
 		t.Fatal("not reading")
 	}
 	rv.reread()
+	h.app.Changed()
 	h.until("read twice", func() bool { return rv.read && !rv.loading && reads() >= before+2 })
 
 	// A reply the host takes too long to answer may have gone: nothing is
@@ -182,6 +185,7 @@ func TestPullRequestReviewKeepsUp(t *testing.T) {
 			// The read begun in a hurry timed out too, on a slow machine:
 			// read again, as Refresh does.
 			rv.reread()
+			h.app.Changed()
 		}
 		return !rv.verify && !rv.busy() && rv.read
 	})
@@ -191,6 +195,7 @@ func TestPullRequestReviewKeepsUp(t *testing.T) {
 
 	// The reply not sent: closing the tab asks first.
 	h.app.closeTab(h.app.active)
+	h.app.Changed()
 	h.until("asked", h.shows("Discard and Close"))
 	if len(h.app.tabs) != 1 {
 		t.Fatalf("closed: %d tabs", len(h.app.tabs))
@@ -199,6 +204,7 @@ func TestPullRequestReviewKeepsUp(t *testing.T) {
 	// Quitting from another tab says what the first loses.
 	other := h.repoWith()
 	h.app.Open(other.Dir)
+	h.app.Changed()
 	h.until("the second tab", func() bool { return len(h.app.tabs) == 2 && h.app.active == 1 })
 	if !h.app.AskToClose(true, func() {}) || h.app.active != 0 || !strings.Contains(h.app.confirm.message, "not sent yet") {
 		t.Fatalf("quitting asked %+v, tab %d", h.app.confirm, h.app.active)

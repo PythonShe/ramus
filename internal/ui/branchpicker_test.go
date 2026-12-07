@@ -20,6 +20,7 @@ func TestBranchPickerByDate(t *testing.T) {
 	r.Git("branch", "alpha", "HEAD~1")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	order := func(want ...string) func() bool {
@@ -35,6 +36,7 @@ func TestBranchPickerByDate(t *testing.T) {
 	h.until("by date", order("refs/heads/main", "refs/heads/newer", "refs/heads/alpha", "refs/heads/old"))
 	h.until("the date", func() bool { return hasExact(h, "2h") })
 	tb.pick.open = false
+	h.app.Changed()
 	h.tt.Frame()
 
 	h.menu("old", "Pin to Top")
@@ -56,6 +58,7 @@ func TestBranchPickerRemoteOfLocalName(t *testing.T) {
 	r.Git("branch", "-q", "--track", "topic", "origin/topic")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("Branch main")
@@ -67,6 +70,7 @@ func TestBranchPickerRemoteOfLocalName(t *testing.T) {
 		t.Fatal("offered to create a branch named as a remote one")
 	}
 	tb.pick.query = ""
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Type("topic")
 	h.until("the local branch and the other remote's", func() bool {
@@ -92,6 +96,7 @@ func TestBranchPicker(t *testing.T) {
 	r.Git("branch", "feature/beta")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	up.Git("branch", "pushed-since")
@@ -150,6 +155,7 @@ func TestBranchPicker(t *testing.T) {
 
 	// The palette opens it too.
 	h.app.palette.open = true
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Type("switch branch")
 	h.tt.Frame()
@@ -168,8 +174,10 @@ func TestBranchPickerAsks(t *testing.T) {
 	r.Git("branch", "other")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.setSidebar(false)
+	h.app.Changed()
 	h.click("Branch main")
 	tb := h.app.current()
 	h.until("the branch and its state", func() bool { _, ok := tb.pick.info["refs/heads/other"]; return ok && hasExact(h, "other") })
@@ -203,8 +211,10 @@ func TestBranchPickerCountsAfterFetch(t *testing.T) {
 	r.Git("reset", "-q", "--hard", "origin/main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.setSidebar(false)
+	h.app.Changed()
 	tb := h.app.current()
 	h.click("Branch main")
 	h.until("main's state", func() bool { _, ok := tb.pick.info["refs/heads/main"]; return ok })

@@ -44,6 +44,7 @@ func TestNothingWritten(t *testing.T) {
 	work, git := list(r.Dir, ".git"), list(gitDir, "")
 	h.trust.Set(gitDir, true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("a.txt"))
 	tb := h.app.current()
 	h.click("a.txt")
@@ -52,6 +53,7 @@ func TestNothingWritten(t *testing.T) {
 		h.settle()
 	}
 	h.app.ShowFile(filepath.Join(r.Dir, "b.txt"), true)
+	h.app.Changed()
 	h.until("the blame", func() bool { return hasExact(h, "b") && !h.tt.HasText("Blaming") })
 
 	// Writes that keep a snapshot and a backup.

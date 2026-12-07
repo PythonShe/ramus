@@ -23,6 +23,7 @@ func TestRefsView(t *testing.T) {
 	r.Git("branch", "merged-one", "HEAD~1")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("Branches and Tags")
 	h.until("the branches", h.shows("ahead of origin"))
@@ -46,6 +47,7 @@ func TestRefsView(t *testing.T) {
 	h.tt.Type("bet")
 	h.until("the filter", func() bool { return hasExact(h, "beta") && !hasExact(h, "alpha") })
 	tb.refs.filter = ""
+	h.app.Changed()
 
 	// Checking out over local changes asks, and stashing takes them.
 	r.Write("README", "changed")
@@ -73,6 +75,7 @@ func TestRefsView(t *testing.T) {
 	}
 	h.until("the dialog", h.shows("Rename feature/beta"))
 	tb.refs.dlg.values[0] = "feature/gamma"
+	h.app.Changed()
 	h.click("Rename")
 	h.until("the rename", func() bool { return rev("refs/heads/feature/gamma") != "" && rev("refs/heads/feature/beta") == "" })
 
@@ -84,6 +87,7 @@ func TestRefsView(t *testing.T) {
 	for i, f := range tb.refs.clean.found {
 		if f.Branch.Name == "refs/heads/feature/gamma" {
 			tb.refs.clean.picked[i] = false
+			h.app.Changed()
 		}
 	}
 	h.until("one picked", h.shows("Delete 1 Branch"))
@@ -104,6 +108,7 @@ func TestRefsView(t *testing.T) {
 	h.until("the tag dialog", h.shows("Lightweight"))
 	tb.refs.dlg.values[0] = "v1"
 	tb.refs.dlg.message = "release"
+	h.app.Changed()
 	h.click("Create")
 	h.until("the tag", func() bool { return rev("refs/tags/v1") != "" })
 	if typ := strings.TrimSpace(r.Git("cat-file", "-t", "v1")); typ != "tag" {
@@ -115,6 +120,7 @@ func TestRefsView(t *testing.T) {
 	h.click("Add Remote…")
 	h.until("the remote dialog", h.shows("Add Remote"))
 	tb.refs.dlg.values = []string{"second", filepath.Join(up.Dir, ".git")}
+	h.app.Changed()
 	h.click("Add")
 	h.until("the remote", func() bool { return strings.Contains(r.Git("remote"), "second") })
 	h.until("the remote shown", h.shows("second"))
@@ -137,10 +143,12 @@ func TestRefsSwitchButton(t *testing.T) {
 	r.Git("branch", "other")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("Branches and Tags")
 	h.app.setSidebar(false)
+	h.app.Changed()
 	h.until("the branches", func() bool { return hasExact(h, "other") })
 	h.click("other")
 	h.click("Switch to other")
@@ -158,9 +166,11 @@ func TestRefsRowMenuButton(t *testing.T) {
 	r.Git("remote", "add", "origin", up.Dir)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("Branches and Tags")
 	h.app.setSidebar(false)
+	h.app.Changed()
 	h.until("the branches", func() bool { return hasExact(h, "other") })
 	if _, ok := h.tt.AccessNamed("Actions for other"); ok {
 		t.Fatal("a button on a row not chosen")
@@ -199,13 +209,16 @@ func TestRefsNewBranch(t *testing.T) {
 	r.Git("branch", "other")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("Branches and Tags")
 	h.app.setSidebar(false)
+	h.app.Changed()
 	h.until("the branches", func() bool { return hasExact(h, "other") })
 	h.click("New Branch…")
 	h.until("the dialog", h.shows("New Branch from main"))
 	h.app.branchUI.open = false
+	h.app.Changed()
 	h.menu("other", "Create Branch Here…")
 	h.until("the dialog from other", h.shows("New Branch from other"))
 }
@@ -220,9 +233,11 @@ func TestSwitchQuestionIsADialog(t *testing.T) {
 	r.Write("README", "changed")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the change", func() bool { st := tb.s.State.Status; return st != nil && st.Len() > 0 })
 	h.app.switchTo(tb, "refs/heads/other")
+	h.app.Changed()
 	h.until("the question", h.shows("Stash Them"))
 	if !h.app.DialogOpen() || h.app.RepoCommandsOn() {
 		t.Fatal("the app menu acts behind the question")

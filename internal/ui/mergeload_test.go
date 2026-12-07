@@ -53,6 +53,7 @@ func TestMergeLeftStopsTheRead(t *testing.T) {
 	r.Run(nil, "merge", "topic")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the conflicts", func() bool { return hasExact(h, "slow.txt") && hasExact(h, "a.txt") && hasExact(h, "b.txt") })
 

@@ -19,9 +19,11 @@ func TestStageAllWithAFilter(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the changes", h.shows("c.txt"))
 	cv := &h.app.current().cv
 	cv.filter = "txt"
+	h.app.Changed()
 	h.until("the filter", h.shows("Stage 2 Shown"))
 	h.click("Stage 2 Shown")
 	h.until("the two shown staged", func() bool { return cv.model != nil && len(cv.model.all(secStaged)) == 2 })
@@ -29,6 +31,7 @@ func TestStageAllWithAFilter(t *testing.T) {
 		t.Fatalf("%d left unstaged", got)
 	}
 	h.app.runCommand("stage-all")
+	h.app.Changed()
 	h.until("all staged", func() bool { return cv.model != nil && len(cv.model.all(secStaged)) == 3 })
 }
 
@@ -41,6 +44,7 @@ func TestPatchHeaderStagesTheFile(t *testing.T) {
 	r.Write("a.txt", "changed\n")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the patch of the first file", h.shows("Stage File"))
 	cv := &h.app.current().cv
 	h.click("Stage File")
@@ -58,6 +62,7 @@ func TestCleanTreePane(t *testing.T) {
 	r.Commit("files")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the clean tree", func() bool { return h.tt.HasText("No local changes") && h.tt.HasText("Reveal in File Manager") })
 	if n := countExact(h, "No local changes"); n != 1 || h.tt.HasText("No changes") {
 		t.Fatalf("the clean tree said %d times: %q", n, h.tt.Texts())
@@ -72,6 +77,7 @@ func TestRenameHeader(t *testing.T) {
 	r.Git("mv", "old.txt", "new.txt")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the rename", h.shows("old.txt → new.txt"))
 }
 
@@ -85,8 +91,10 @@ func TestWhitespaceNotice(t *testing.T) {
 	r.Write("a.txt", "one\n  two\nthree\n")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the patch", h.shows("Stage File"))
 	h.app.diffOpts().ws = 1
+	h.app.Changed()
 	h.until("the notice", h.shows("Lines can be staged only with all whitespace shown"))
 	h.click("Show All Whitespace")
 	h.until("all white space", func() bool {
@@ -103,6 +111,7 @@ func TestBinaryPatch(t *testing.T) {
 	r.Write("blob.bin", "\x00\x01\x02\x03\x04")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the sizes", h.shows("Binary file, 3 bytes to 5 bytes"))
 	if h.tt.HasText("No wrap") || h.tt.HasText("Show All Whitespace") {
 		t.Fatalf("options of text on a binary patch: %q", h.tt.Texts())
@@ -139,6 +148,7 @@ func TestConflictBlock(t *testing.T) {
 	r.Run(nil, "merge", "topic")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the conflict", h.shows("Conflict 1"))
 	if !h.tt.HasText("Ours: main") || h.tt.HasText("Ours: HEAD") {
 		t.Fatalf("our side's label %q", h.tt.Texts())
@@ -158,6 +168,7 @@ func TestReviewLayout(t *testing.T) {
 	r.Write("a.txt", "changed\n")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the patch", h.shows("Stage File"))
 	inList, ok := h.tt.Find("Review")
 	if !ok {
@@ -186,6 +197,7 @@ func TestStagingActsOnEveryFilePicked(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the changes", h.shows("c.txt"))
 	cv := &h.app.current().cv
 	h.click("a.txt")

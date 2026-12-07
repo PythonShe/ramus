@@ -27,6 +27,7 @@ func TestNamesShownWithoutControls(t *testing.T) {
 			h.click("Reflog")
 			h.app.Settings.NoSidebar = true // where the branches are listed too
 			tb.reflog.ref = "refs/heads/ot" + bad + "her"
+			h.app.Changed()
 			h.until("the button", h.shows("other"))
 			h.click("other")
 		}, "other", "evlin"},
@@ -38,9 +39,9 @@ func TestNamesShownWithoutControls(t *testing.T) {
 		{"file menu", func(h *harness, tb *tab) {
 			h.rightClickRow(ui.RoleListItem, "untracked fd.txt")
 		}, "Commit to evlin", "Ignore fd.txt"},
-		{"worktrees", func(h *harness, tb *tab) { tb.sel = "worktrees" }, "wtx", ""},
+		{"worktrees", func(h *harness, tb *tab) { tb.sel = "worktrees"; h.app.Changed() }, "wtx", ""},
 		{"worktree panel", func(h *harness, tb *tab) { h.click("Worktree Changes") }, "wtx", ""},
-		{"branches", func(h *harness, tb *tab) { tb.sel = "refs" }, "in wtx", ""},
+		{"branches", func(h *harness, tb *tab) { tb.sel = "refs"; h.app.Changed() }, "in wtx", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -56,6 +57,7 @@ func TestNamesShownWithoutControls(t *testing.T) {
 			}
 			h.trust.Set(r.GitDir(), true)
 			h.app.Open(r.Dir)
+			h.app.Changed()
 			h.until("open", h.shows("Commit to evlin"))
 			tb := h.app.current()
 			c.show(h, tb)
@@ -71,7 +73,9 @@ func TestNamesShownWithoutControls(t *testing.T) {
 					t.Errorf("shown as is: %q", s)
 				}
 			}
-			if c.item != "" && !slices.Contains(h.tt.Menu(), c.item) {
+			// A menu of the system's, or one drawn in the window, as a
+			// PopoverMenuButton's, whose items are among its texts.
+			if c.item != "" && !slices.Contains(h.tt.Menu(), c.item) && !hasExact(h, c.item) {
 				t.Errorf("the menu has %q, not %q", h.tt.Menu(), c.item)
 			}
 		})

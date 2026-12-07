@@ -26,6 +26,7 @@ func TestRewriteFromHistory(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -49,6 +50,7 @@ func TestRewriteFromHistory(t *testing.T) {
 	h.menu("add b", "Edit Commit", "Reword…")
 	h.until("the dialog", func() bool { return h.app.message.open && h.app.message.message == "add b" })
 	h.app.message.message = "add b, reworded"
+	h.app.Changed()
 	h.click("Reword")
 	h.until("reworded", func() bool { return subject("HEAD~1") == "add b, reworded" })
 	fresh("the reword shown")
@@ -105,12 +107,14 @@ func TestForcePushOffer(t *testing.T) {
 	r.Git("push", "-q", "origin", "main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("History")
 	h.until("history", h.shows("add a"))
 	h.menu("add a", "Edit Commit", "Reword…")
 	h.until("the dialog", func() bool { return h.app.message.open })
 	h.app.message.message = "add a, reworded"
+	h.app.Changed()
 	h.click("Reword")
 	h.until("the offer", h.shows("was rewritten after it was pushed to origin/main"))
 	h.click("Force Push with Lease")
@@ -144,6 +148,7 @@ func TestForcePushOfferBranchChanged(t *testing.T) {
 	r.Git("push", "-q", "origin", "main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -151,6 +156,7 @@ func TestForcePushOfferBranchChanged(t *testing.T) {
 	h.menu("add a", "Edit Commit", "Reword…")
 	h.until("the dialog", func() bool { return h.app.message.open })
 	h.app.message.message = "add a, reworded"
+	h.app.Changed()
 	h.click("Reword")
 	h.until("the offer", h.shows("was rewritten after it was pushed to origin/main"))
 	h.click("Force Push with Lease")
@@ -185,6 +191,7 @@ func TestEditHistoryDialog(t *testing.T) {
 	r.Git("branch", "side", "HEAD~2")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -206,16 +213,18 @@ func TestEditHistoryDialog(t *testing.T) {
 		t.Fatalf("not newest first: %q", texts)
 	}
 	h.click("Pick")
-	if err := h.tt.ChooseMenuItem("Reword"); err != nil {
-		t.Fatalf("%v: %q", err, h.tt.Menu())
-	}
+	// The menu is drawn in the window, not the system's: its item is
+	// clicked as the user does.
+	h.click("Reword")
 	h.until("the message", func() bool { return he.rows[2].message == "add d" })
 	he.rows[2].message = "add d, reworded"
+	h.app.Changed()
 	he.reorder([]int{0}, 2) // d, shown first, dragged below c: before it, in git's order
 	if he.rows[1].Subject != "add d" {
 		t.Fatalf("moved to %q", he.rows[1].Subject)
 	}
 	he.rows[2].action = write.DoFixup
+	h.app.Changed()
 	h.click("Rewrite 3 Commits")
 	h.until("the rewrite", func() bool {
 		if l := tb.s.Log; len(l) > 0 && l[len(l)-1].Err != nil {
@@ -244,6 +253,7 @@ func TestRewriteManyAndDragSquash(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -346,6 +356,7 @@ func TestSquashIntoOnEveryGit(t *testing.T) {
 			r.Git("add", "a.txt")
 			h.trust.Set(r.GitDir(), true)
 			h.app.Open(r.Dir)
+			h.app.Changed()
 			tb := h.app.current()
 			h.until("staged", func() bool { return hasStaged(tb.s.State.Status) })
 			h.click("History")
@@ -353,6 +364,7 @@ func TestSquashIntoOnEveryGit(t *testing.T) {
 			h.menu("add a", "Edit Commit", "Squash Staged Changes into This…")
 			h.until("the dialog", func() bool { return h.app.message.open && h.app.message.message == "add a" })
 			h.app.message.message = "add a, squashed"
+			h.app.Changed()
 			h.click("Squash")
 			h.until("squashed", func() bool {
 				if l := tb.s.Log; len(l) > 0 && l[len(l)-1].Err != nil {

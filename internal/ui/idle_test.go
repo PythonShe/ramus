@@ -54,8 +54,10 @@ func TestIdle(t *testing.T) {
 	h.trust.Set(r.GitDir(), true)
 	h.trust.Set(other.GitDir(), true)
 	h.app.Open(other.Dir)
+	h.app.Changed()
 	h.until("the other repository", h.shows("No local changes"))
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	r.Write("untracked.txt", "x\n")
 	h.until("the repository", h.shows("untracked.txt"))
 	if !strings.Contains(func() string { b, _ := os.ReadFile(logFile); return string(b) }(), "status") {
@@ -105,6 +107,7 @@ func TestIdle(t *testing.T) {
 		quiet(section)
 	}
 	h.app.ShowFile(filepath.Join(r.Dir, "a.txt"), true)
+	h.app.Changed()
 	h.until("the blame", func() bool { return hasExact(h, "a, changed") && !h.tt.HasText("Blaming") })
 	quiet("the blame")
 }

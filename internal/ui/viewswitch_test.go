@@ -19,8 +19,10 @@ func TestViewSwitch(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.setSidebar(false)
+	h.app.Changed()
 	h.until("no sidebar", func() bool { return !hasExact(h, "Reflog") })
 
 	pressed := func(name string) bool {
@@ -52,6 +54,7 @@ func TestViewSwitch(t *testing.T) {
 	h.until("the changes", func() bool { return tb.sel == sideChanges && pressed("Changes (1)") })
 
 	h.app.setSidebar(true)
+	h.app.Changed()
 	h.until("the sidebar", func() bool { return hasExact(h, "Reflog") })
 	h.click("Reflog")
 	h.until("the reflog", func() bool { return tb.sel == "reflog" })
@@ -84,6 +87,7 @@ func TestViewSwitchNarrow(t *testing.T) {
 	t.Cleanup(h.closeAll)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.tt.Resize(narrowest, 600)
 	h.settle()

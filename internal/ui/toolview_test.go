@@ -33,6 +33,7 @@ func TestMergeTool(t *testing.T) {
 	merged := put("f.txt", "a\n<<<<<<< ours\nB1\n=======\nB2\n>>>>>>> theirs\nc\n")
 	var got []bool
 	h.app.MergeTool(base, local, remote, merged, func(ok bool) { got = append(got, ok) })
+	h.app.Changed()
 	h.until("the conflict", func() bool { return hasExact(h, "Conflict 1") && hasExact(h, "0 of 1 resolved") })
 	if !h.tt.HasText("Ours: f_LOCAL_1.txt") || !h.tt.HasText("Base: f_BASE_1.txt") {
 		t.Fatalf("labels: %q", h.tt.Texts())
@@ -48,6 +49,7 @@ func TestMergeTool(t *testing.T) {
 
 	put("f.txt", "unchanged\n")
 	h.app.MergeTool(base, local, remote, merged, func(ok bool) { got = append(got, ok) })
+	h.app.Changed()
 	h.until("the conflict again", h.shows("0 of 1 resolved"))
 	h.click("Cancel")
 	h.until("cancelled", func() bool { return len(got) == 2 })
@@ -59,6 +61,7 @@ func TestMergeTool(t *testing.T) {
 	// A binary file keeps one side whole.
 	bin := put("img_LOCAL.bin", "\x00local")
 	h.app.MergeTool("", bin, remote, merged, func(ok bool) { got = append(got, ok) })
+	h.app.Changed()
 	h.until("the binary choice", h.shows("Keep Theirs"))
 	h.click("Keep Ours")
 	h.until("kept", func() bool { return len(got) == 3 })
@@ -81,12 +84,14 @@ func TestDifftoolSwitch(t *testing.T) {
 	}
 	h := newHarnessWith(t, run.New(g, env, 4))
 	h.app.Program = "/Applications/Ramus.app/Contents/MacOS/ramus"
+	h.app.Changed()
 	// Tall enough for every setting, which scroll in a shorter window.
 	h.tt.Resize(1200, 1400)
 	set := func(on bool) {
 		t.Helper()
 		h.app.openSettings()
 		h.app.settingsUI.pane = paneTools
+		h.app.Changed()
 		h.until("read", func() bool { return h.app.settingsUI.difftoolRead })
 		if h.app.settingsUI.difftool == on {
 			t.Fatalf("already %v", on)

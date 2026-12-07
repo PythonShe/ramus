@@ -34,6 +34,7 @@ func TestHistoryStartsAtHead(t *testing.T) {
 	r.Git("tag", "v1")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	tb := h.app.current()
@@ -96,6 +97,7 @@ func TestHistoryStartAtHeadYields(t *testing.T) {
 		r.Git("switch", "-q", "older")
 		h.trust.Set(r.GitDir(), true)
 		h.app.Open(r.Dir)
+		h.app.Changed()
 		h.until("open", h.shows("No local changes"))
 		h.click("History")
 		hv := &h.app.current().hist
@@ -141,6 +143,7 @@ func TestHistoryGoTo(t *testing.T) {
 	r.Commit("fix the needle")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("3 commits"))
@@ -155,6 +158,7 @@ func TestHistoryGoTo(t *testing.T) {
 	h.until("the error gone", func() bool { return hv.jumpErr == "" })
 
 	hv.jump = ""
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Type("needle")
 	h.tt.Key(0, ui.KeyEnter)
@@ -176,6 +180,7 @@ func TestHistoryGoTo(t *testing.T) {
 	// Nothing matches: the way out is beside the message.
 	hv.filter.message = "nothing like it"
 	h.app.applyHistoryFilter(tb)
+	h.app.Changed()
 	h.until("no match", h.shows("No commits match"))
 	h.click("Clear Filter")
 	h.until("every commit", h.shows("3 commits"))
@@ -203,6 +208,7 @@ func TestHistoryFilterAppliesAsTypingPauses(t *testing.T) {
 	r.Commit("add alpha")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("2 commits"))
@@ -228,6 +234,7 @@ func TestHistoryFilterCountsWhatApplies(t *testing.T) {
 	r.Commit("add alpha")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("2 commits"))
@@ -278,6 +285,7 @@ func TestHistoryCountGivesWay(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	tb := h.app.current()
@@ -297,6 +305,7 @@ func TestHistoryCountGivesWay(t *testing.T) {
 	shows, gone := float32(600), float32(200)
 	for shows-gone > 10 {
 		hv.detailW = (shows + gone) / 2
+		h.app.Changed()
 		h.settle()
 		if h.describes("20,001 commits")() {
 			gone = hv.detailW
@@ -305,6 +314,7 @@ func TestHistoryCountGivesWay(t *testing.T) {
 		}
 	}
 	hv.detailW = gone
+	h.app.Changed()
 	h.settle()
 	box, _ := h.tt.Find("20,001 commits")
 	if !h.describes("20,001 commits")() || box.W >= whole.W {
@@ -319,6 +329,7 @@ func TestHistoryCountGivesWay(t *testing.T) {
 	}
 
 	hv.detailW = 600
+	h.app.Changed()
 	h.settle()
 	if box, _ := h.tt.Find("20,001 commits"); box.W != whole.W || h.describes("20,001 commits")() {
 		t.Fatalf("the words not back: %v wide, whole %v", box.W, whole.W)

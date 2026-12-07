@@ -16,22 +16,28 @@ func TestSubfolderShowsTheOpenRepository(t *testing.T) {
 	h.trust.Set(r.GitDir(), true)
 	h.trust.Set(other.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", func() bool { c := h.app.current(); return c != nil && c.top != "" })
 	root := h.app.current()
 	h.app.Open(other.Dir)
+	h.app.Changed()
 	h.until("the other repository", func() bool { c := h.app.current(); return c != nil && c != root && c.top != "" })
 
 	h.app.Open(filepath.Join(r.Dir, "src"))
+	h.app.Changed()
 	h.until("the repository's tab shown", func() bool { return len(h.app.tabs) == 2 && h.app.current() == root })
 
 	// Opened from inside first, then at its folder.
 	h.app.Close(0)
+	h.app.Changed()
 	h.until("one tab", func() bool { return len(h.app.tabs) == 1 })
 	h.app.Open(filepath.Join(r.Dir, "src"))
+	h.app.Changed()
 	h.until("the folder's repository", func() bool { c := h.app.current(); return len(h.app.tabs) == 2 && c.top != "" })
 	inside := h.app.current()
 	h.app.active = 0
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	if len(h.app.tabs) != 2 || h.app.current() != inside {
 		t.Fatalf("%d tabs, the one shown at %s", len(h.app.tabs), h.app.current().s.Path)
 	}

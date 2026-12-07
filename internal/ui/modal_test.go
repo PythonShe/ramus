@@ -16,23 +16,28 @@ func TestMenuCommandsWaitForDialogs(t *testing.T) {
 	h := newHarness(t)
 	var told []bool
 	h.app.RepoCommandsChanged = func(on bool) { told = append(told, on) }
+	h.app.Changed()
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	r.Write("a.txt", "a")
 	r.Git("add", "a.txt")
 	h.until("staged", h.shows("Staged (1)"))
 	tb := h.app.current()
 	before := strings.TrimSpace(r.Git("rev-parse", "HEAD"))
 	tb.commit.subject = "Add a"
+	h.app.Changed()
 	h.until("ready", func() bool { return commitReady(tb) })
 
 	h.app.RunCommand("new-branch")
+	h.app.Changed()
 	h.until("the dialog", h.app.DialogOpen)
 	if h.app.RepoCommandsOn() || len(told) != 2 || told[1] {
 		t.Fatalf("the Repository items still act: told %v", told)
 	}
 	h.app.RunCommand("commit")
+	h.app.Changed()
 	for range 10 {
 		h.tt.Frame()
 		h.note()
@@ -47,6 +52,7 @@ func TestMenuCommandsWaitForDialogs(t *testing.T) {
 		t.Fatalf("told %v", told)
 	}
 	h.app.RunCommand("commit")
+	h.app.Changed()
 	h.until("the commit", func() bool { return strings.TrimSpace(r.Git("rev-parse", "HEAD")) != before })
 }
 

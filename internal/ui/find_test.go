@@ -13,16 +13,19 @@ func TestFindAndTabKeys(t *testing.T) {
 	h := newHarness(t)
 	var told []bool
 	h.app.RepoCommandsChanged = func(on bool) { told = append(told, on) }
+	h.app.Changed()
 	one, two := h.repoWith("a.txt"), h.repoWith("b.txt")
 	h.trust.Set(one.GitDir(), true)
 	h.trust.Set(two.GitDir(), true)
 	h.app.Open(one.Dir)
+	h.app.Changed()
 	h.until("the first", h.shows("a.txt"))
 	if len(told) != 1 || !told[0] || !h.app.RepoCommandsOn() {
 		t.Fatalf("told %v", told)
 	}
 	tb := h.app.current()
 	tb.sel = "changes"
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Key(ui.Cmd, ui.KeyF)
 	h.tt.Frame()
@@ -31,6 +34,7 @@ func TestFindAndTabKeys(t *testing.T) {
 		t.Fatal("Find did not focus the changes' filter")
 	}
 	h.app.Open(two.Dir)
+	h.app.Changed()
 	h.until("the second", h.shows("b.txt"))
 	h.tt.Key(ui.Ctrl, ui.KeyTab)
 	h.tt.Frame()
@@ -43,6 +47,7 @@ func TestFindAndTabKeys(t *testing.T) {
 		t.Fatalf("previous tab: %d", h.app.active)
 	}
 	h.app.CloseAll()
+	h.app.Changed()
 	h.tt.Frame()
 	if len(told) != 2 || told[1] {
 		t.Fatalf("told %v", told)
@@ -56,16 +61,19 @@ func TestFindWithoutField(t *testing.T) {
 	r := h.repoWith("a.txt")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("a.txt"))
 	tb := h.app.current()
 	tb.sel = "refs"
 	tb.refs.kind = refsRemotes
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Key(ui.Cmd, ui.KeyF)
 	for range 3 {
 		h.tt.Frame()
 	}
 	tb.refs.kind = refsBranches
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Frame()
 	h.tt.Type("zz")
@@ -90,16 +98,19 @@ func TestFindReplacesFindWaiting(t *testing.T) {
 	r := h.repoWith("a.txt")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("a.txt"))
 	tb := h.app.current()
 	tb.sel = "refs"
 	tb.refs.kind = refsRemotes
+	h.app.Changed()
 	h.tt.Frame()
 	// From the menu, between frames, twice before the next.
 	h.app.focusFind()
 	tb.sel = "changes"
 	h.app.focusFind()
 	tb.sel, tb.refs.kind = "refs", refsBranches
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Frame()
 	h.tt.Type("zz")

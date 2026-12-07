@@ -20,6 +20,7 @@ func TestWorktreePanel(t *testing.T) {
 	t.Cleanup(h.closeAll) // before the folder above goes
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the repository", func() bool { return tb.s.State.Status != nil && len(tb.s.State.Worktrees) == 1 })
 	button := func() bool {
@@ -104,6 +105,7 @@ func TestWorktreePanel(t *testing.T) {
 	}
 
 	h.app.active = 0
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Worktree Changes")
 	h.until("the panel", h.shows("Changing now"))

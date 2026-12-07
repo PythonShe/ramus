@@ -35,12 +35,14 @@ func TestCommitHookFails(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	r.Write("a.txt", "a")
 	r.Git("add", "a.txt")
 	h.until("staged", h.shows("Staged (1)"))
 	tb := h.app.current()
 	cs := &tb.commit
 	cs.subject = "Hooked"
+	h.app.Changed()
 	h.until("ready", func() bool { return commitReady(tb) })
 	h.click("Commit to main")
 	h.until("the failure", func() bool { return !cs.busy && cs.err != "" })
@@ -63,6 +65,7 @@ func TestCommitHookFails(t *testing.T) {
 	r.Git("add", "b.txt")
 	h.until("staged", h.shows("Staged (1)"))
 	cs.subject, cs.noVerify = "Skipped", true
+	h.app.Changed()
 	h.until("ready", func() bool { return commitReady(tb) })
 	h.click("Commit to main")
 	h.until("the commit", func() bool { return strings.TrimSpace(r.Git("log", "-1", "--format=%s")) == "Skipped" })
@@ -93,12 +96,14 @@ func TestCommitFailsNotForHooks(t *testing.T) {
 	r.Git("config", "gpg.program", "false")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	r.Write("a.txt", "a")
 	r.Git("add", "a.txt")
 	h.until("staged", h.shows("Staged (1)"))
 	tb := h.app.current()
 	cs := &tb.commit
 	cs.subject = "Signed"
+	h.app.Changed()
 	h.until("ready", func() bool { return commitReady(tb) })
 	h.click("Commit to main")
 	h.until("the failure", func() bool { return !cs.busy && cs.err != "" })
@@ -118,6 +123,7 @@ func TestCommitUndo(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	r.Write("a.txt", "a")
 	r.Git("add", "a.txt")
 	h.until("staged", h.shows("Staged (1)"))
@@ -125,6 +131,7 @@ func TestCommitUndo(t *testing.T) {
 	cs := &tb.commit
 	before := strings.TrimSpace(r.Git("rev-parse", "HEAD"))
 	cs.subject, cs.body = "Add a", "Because."
+	h.app.Changed()
 	h.until("ready", func() bool { return commitReady(tb) })
 	h.click("Commit to main")
 	h.until("the toast", h.shows("Committed “Add a”"))
@@ -147,6 +154,7 @@ func TestCommitUndoOnlyItsOwn(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	cs := &tb.commit
 	for _, f := range []string{"a", "b"} {
@@ -154,6 +162,7 @@ func TestCommitUndoOnlyItsOwn(t *testing.T) {
 		r.Git("add", f+".txt")
 		h.until("staged", h.shows("Staged (1)"))
 		cs.subject = "Add " + f
+		h.app.Changed()
 		h.until("ready", func() bool { return commitReady(tb) })
 		h.click("Commit to main")
 		h.until("the toast", h.shows("Committed “Add "+f+"”"))
@@ -161,6 +170,7 @@ func TestCommitUndoOnlyItsOwn(t *testing.T) {
 	}
 	first := strings.TrimSpace(r.Git("rev-parse", "HEAD~1"))
 	h.app.undo(tb, false)
+	h.app.Changed()
 	h.until("b undone", func() bool { return strings.TrimSpace(r.Git("rev-parse", "HEAD")) == first })
 	h.idle(tb, "the undo done")
 	h.click("Undo")
@@ -188,6 +198,7 @@ func TestCommitMergeNoUndo(t *testing.T) {
 	r.Run(nil, "merge", "-q", "other")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the merge", h.shows("Commit Merge"))
 	tb := h.app.current()
 	cs := &tb.commit
@@ -209,6 +220,7 @@ func TestCommitWhyNotAndRecent(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	cs := &tb.commit
@@ -222,11 +234,12 @@ func TestCommitWhyNotAndRecent(t *testing.T) {
 
 	h.until("recent", func() bool { return cs.setup != nil && len(cs.setup.Recent) > 0 })
 	cs.subject = "Written"
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Recent")
-	if err := h.tt.ChooseMenuItem("one"); err != nil {
-		t.Fatalf("%v: %q", err, h.tt.Menu())
-	}
+	// The menu is drawn in the window, not the system's: its item is
+	// clicked as the user does.
+	h.click("one")
 	h.until("the question", h.shows("Replace the message?"))
 	if cs.subject != "Written" {
 		t.Fatalf("replaced before asking: %q", cs.subject)
@@ -253,14 +266,17 @@ func TestAmendPushed(t *testing.T) {
 	r.Git("push", "-q", "origin", "main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	cs := &tb.commit
 	h.until("set up", func() bool { return cs.setup != nil })
 	cs.amend = true
+	h.app.Changed()
 	h.until("the pushed commit", h.shows("Amend Pushed Commit"))
 	h.until("its message", func() bool { return cs.subject == "add a" })
 	cs.subject = "add a, amended"
+	h.app.Changed()
 	h.click("Amend and Force Push…")
 	h.until("the question", h.shows("Overwrite origin/main?"))
 	h.click("Amend and Force Push")
@@ -277,6 +293,7 @@ func TestAmendPushed(t *testing.T) {
 	r.Commit("add b")
 	h.until("set up again", func() bool { return !cs.busy && cs.setup != nil && !cs.loading })
 	cs.amend = true
+	h.app.Changed()
 	h.until("the commit not pushed", h.shows("Amend and Push"))
 	if h.tt.HasText("Amend Pushed Commit") {
 		t.Fatal("a commit not pushed told as pushed")
@@ -300,11 +317,13 @@ func TestAmendTrackShared(t *testing.T) {
 	r.Git("push", "-q", "origin", "main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	cs := &tb.commit
 	h.until("set up", func() bool { return cs.setup != nil })
 	cs.amend = true
+	h.app.Changed()
 	h.until("the pushed commit", h.shows("Amend Pushed Commit"))
 	r.Write("b.txt", "b\n")
 	r.Commit("add b")
@@ -333,6 +352,7 @@ func TestCommitDuringOperations(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the merge", h.shows("Commit Merge"))
 	tb := h.app.current()
 	cs := &tb.commit
@@ -366,8 +386,10 @@ func TestCommitDuringOperations(t *testing.T) {
 
 	// A rebase stopped to edit a commit: the box amends it.
 	r.Env = []string{"GIT_SEQUENCE_EDITOR=sed -i.bak -e 1s/^pick/edit/"}
+	h.app.Changed()
 	r.Git("rebase", "-q", "-i", "HEAD~1")
 	r.Env = nil
+	h.app.Changed()
 	h.until("the edit stop", func() bool { return tb.s.State.Operation == "rebase" && cs.prepRead })
 	h.until("the box", h.shows("Commit and Push"))
 }
@@ -391,6 +413,7 @@ func TestCommitNextPreparedMessage(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	cs := &tb.commit
 	h.until("the first message", func() bool { return cs.subject == "pick A" })
@@ -401,6 +424,7 @@ func TestCommitNextPreparedMessage(t *testing.T) {
 	h.until("the next message", func() bool { return cs.subject == "pick B" })
 
 	cs.subject = "mine"
+	h.app.Changed()
 	if err := os.WriteFile(filepath.Join(r.GitDir(), "MERGE_MSG"), []byte("pick C\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -425,15 +449,19 @@ func TestAmendOverTemplate(t *testing.T) {
 	r.Commit("the real message")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	cs := &tb.commit
 	h.until("the template", func() bool { return strings.HasPrefix(cs.subject, "Ticket:") })
 	cs.amend = true
+	h.app.Changed()
 	h.until("HEAD's message", func() bool { return cs.subject == "the real message" })
 	cs.amend = false
+	h.app.Changed()
 	h.until("the template back", func() bool { return strings.HasPrefix(cs.subject, "Ticket:") })
 	cs.amend = true
+	h.app.Changed()
 	h.until("ready", func() bool { return cs.subject == "the real message" && commitReady(tb) })
 	h.click("Amend Last Commit")
 	h.until("amended", func() bool { return !cs.busy && cs.subject != "the real message" })

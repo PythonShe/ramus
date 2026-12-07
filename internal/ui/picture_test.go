@@ -47,6 +47,7 @@ func TestPictureDiff(t *testing.T) {
 	r.Commit("logo")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	r.Write("logo.png", pngOf(t, 64, 32, color.RGBA{0, 0, 200, 255}))
 	h.until("the change", h.shows("logo.png"))
@@ -68,6 +69,7 @@ func (h *harness) openPictureChange(name, old, new string) {
 	r.Commit("picture")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	r.Write(name, new)
 	h.until("the change", h.shows(name))
@@ -134,6 +136,7 @@ func TestPictureCompares(t *testing.T) {
 func TestPictureDifferenceOfTheSame(t *testing.T) {
 	h := newHarness(t)
 	h.app.Settings.PictureCompare = pictureDifference
+	h.app.Changed()
 	a := pngOf(t, 4, 4, color.RGBA{0, 200, 0, 255})
 	// The same pixels compressed less: another file.
 	img, _ := png.Decode(strings.NewReader(a))
@@ -161,6 +164,7 @@ func TestDifferenceTooLargeAllocatesNothing(t *testing.T) {
 		pv := &patchView{}
 		pv.pics.images = [2]ui.ImageSource{a, b}
 		pv.pics.sides = sides
+		h.app.Changed()
 		var before, after runtime.MemStats
 		runtime.GC()
 		runtime.ReadMemStats(&before)
@@ -194,13 +198,15 @@ func TestPictureDecodeStopsWhenStale(t *testing.T) {
 	pv := &patchView{}
 	h.app.setPatch(pv, session.PatchResult{})
 	pv.pics.sides = [2][]byte{big, big}
+	h.app.Changed()
 	var before, after runtime.MemStats
 	runtime.GC()
 	runtime.ReadMemStats(&before)
 	goroutines := runtime.NumGoroutine()
 	takePicture(t) // another picture decoding
 	h.app.decodePictures(pv)
-	h.app.setPatch(pv, session.PatchResult{}) // another file chosen
+	h.app.setPatch(pv, session.PatchResult{})
+	h.app.Changed() // another file chosen
 	endPicture()
 	for deadline := time.Now().Add(time.Minute); runtime.NumGoroutine() > goroutines; {
 		if time.Now().After(deadline) {
@@ -262,8 +268,10 @@ func TestPictureWaitEnds(t *testing.T) {
 	h.app.setPatch(pv, session.PatchResult{})
 	pv.pics.sides = [2][]byte{[]byte("old"), []byte("new")}
 	h.app.decodePictures(pv)
+	h.app.Changed()
 	untilWaiting(t, "a file shown", 1)
-	h.app.setPatch(pv, session.PatchResult{}) // another file chosen
+	h.app.setPatch(pv, session.PatchResult{})
+	h.app.Changed() // another file chosen
 	untilWaiting(t, "another file chosen", 0)
 
 	life := make(chan struct{})
@@ -271,6 +279,7 @@ func TestPictureWaitEnds(t *testing.T) {
 	h.app.setPatch(pv, session.PatchResult{})
 	pv.pics.sides = [2][]byte{[]byte("old"), []byte("new")}
 	h.app.decodePictures(pv)
+	h.app.Changed()
 	untilWaiting(t, "a file shown", 1)
 	close(life) // the repository closed
 	untilWaiting(t, "the repository closed", 0)
@@ -349,6 +358,7 @@ func TestPictureWaitersAreBounded(t *testing.T) {
 		h.app.setPatch(pv, session.PatchResult{})
 		pv.pics.sides = [2][]byte{[]byte("old"), []byte("new")}
 		h.app.decodePictures(pv)
+		h.app.Changed()
 		for deadline := time.Now().Add(time.Minute); ; time.Sleep(time.Millisecond) {
 			waiting, away := picturesWaiting()
 			if waiting == min(i+1, maxPictureWaiters) && away-before == max(0, i+1-maxPictureWaiters) {
@@ -364,6 +374,7 @@ func TestPictureWaitersAreBounded(t *testing.T) {
 	frame := func() {
 		for _, pv := range pvs {
 			h.app.decodePictures(pv)
+			h.app.Changed()
 		}
 		for len(h.updates) > 0 {
 			(<-h.updates)()
@@ -397,6 +408,7 @@ func TestPictureWaitersAreBounded(t *testing.T) {
 				order = append(order, i)
 			}
 			h.app.decodePictures(pv)
+			h.app.Changed()
 		}
 	}
 	if order[0] != len(pvs)-1 {
@@ -413,7 +425,8 @@ func TestSetPatchForgetsPickedLines(t *testing.T) {
 	h := newHarness(t)
 	pv := &patchView{p: &diff.Parsed{}, d: &editor.DiffState{}}
 	pv.picked = pickedLines{d: pv.d, chosen: func(int) bool { return true }, n: 3}
-	h.app.setPatch(pv, session.PatchResult{}) // as a binary, empty or submodule patch
+	h.app.setPatch(pv, session.PatchResult{})
+	h.app.Changed() // as a binary, empty or submodule patch
 	if pv.picked.d != nil || pv.picked.chosen != nil {
 		t.Fatal("the lines picked in the viewer replaced are kept")
 	}
@@ -464,6 +477,7 @@ func TestSVGAsPicture(t *testing.T) {
 func TestSVGNotDrawn(t *testing.T) {
 	h := newHarness(t)
 	h.app.Settings.SVGAsPicture = true
+	h.app.Changed()
 	filtered := strings.Replace(svgAfter, `<rect`, `<filter id="f"><feGaussianBlur stdDeviation="2"/></filter><rect filter="url(#f)"`, 1)
 	h.openPictureChange("icon.svg", svgBefore, filtered)
 	h.until("the note", func() bool {
@@ -532,6 +546,7 @@ func TestPictureDiffFromLFS(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	r.Write("logo.png", pngOf(t, 64, 32, color.RGBA{0, 0, 200, 255}))
 	r.Write("gone.png", pngOf(t, 16, 16, color.RGBA{0, 0, 200, 255}))
@@ -572,6 +587,7 @@ func TestSubmoduleDiff(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the change", h.shows("modified lib"))
 	// The row, not the submodule in the sidebar, which opens it.
 	h.click("modified lib")

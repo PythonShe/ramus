@@ -17,12 +17,14 @@ func TestCoAuthorPicker(t *testing.T) {
 	for _, who := range []string{"Ada Lovelace <ada@example.com>", "Alan Turing <alan@example.com>"} {
 		name, email, _ := strings.Cut(strings.TrimSuffix(who, ">"), " <")
 		r.Env = []string{"GIT_AUTHOR_NAME=" + name, "GIT_AUTHOR_EMAIL=" + email}
+		h.app.Changed()
 		r.Write("x", who)
 		r.Commit("by " + name)
 	}
 	r.Env = nil
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	r.Write("a.txt", "a")
 	r.Git("add", "a.txt")
 	h.until("staged", h.shows("Staged (1)"))
@@ -56,6 +58,7 @@ func TestCoAuthorPicker(t *testing.T) {
 	}
 
 	cs.subject = "Together"
+	h.app.Changed()
 	h.until("ready", func() bool { return commitReady(h.app.current()) })
 	h.click("Commit to main")
 	h.until("the commit", func() bool { return strings.Contains(r.Git("log", "-1", "--format=%B"), "Together") })

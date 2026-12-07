@@ -19,6 +19,7 @@ func TestCommitViewDropsItsPatch(t *testing.T) {
 	r.Commit("edit readme")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -44,6 +45,7 @@ func TestWorktreePanelDropsItsPatch(t *testing.T) {
 	r := h.repoWith("a.txt")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", func() bool { c := h.app.current(); return c != nil && c.s.Repo != nil })
 	tb := h.app.current()
 	p := &tb.wtp
@@ -53,6 +55,7 @@ func TestWorktreePanelDropsItsPatch(t *testing.T) {
 	} {
 		stale := newStaleness()
 		p.pv.stale = stale
+		h.app.Changed()
 		drop()
 		if !stale.Load() {
 			t.Fatal("the patch dropped is not stale")

@@ -26,6 +26,7 @@ func TestRevertMergeAndUndo(t *testing.T) {
 	merge := strings.TrimSpace(r.Git("rev-parse", "HEAD"))
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -58,6 +59,7 @@ func TestReflogMergeParents(t *testing.T) {
 	r.Git("merge", "-q", "--no-ff", "-m", "merge side", "side")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("Reflog")
@@ -86,10 +88,12 @@ func TestUndoToastOnlyItsOwn(t *testing.T) {
 	two := r.Commit("two")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	op, err := write.Revert(tb.s.Where(), []string{one}, tb.s.Seen())
 	h.app.submitUndoable(tb, op, err, "Reverted one", false)
+	h.app.Changed()
 	h.until("the toast", h.shows("Reverted one"))
 	h.idle(tb, "the revert done")
 	op, err = write.Revert(tb.s.Where(), []string{two}, tb.s.Seen())
@@ -117,6 +121,7 @@ func TestCommitFileMenu(t *testing.T) {
 	r.Commit("add alpha")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -141,6 +146,7 @@ func TestCopyPickedHashes(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -171,6 +177,7 @@ func TestEscapeUnpicks(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -208,6 +215,7 @@ func TestPickedWithMergeNotPicked(t *testing.T) {
 	r.Commit("after")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -236,6 +244,7 @@ func TestCommitDetailNarrow(t *testing.T) {
 	r.Commit("add alpha")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -253,8 +262,10 @@ func TestCommitDetailNarrow(t *testing.T) {
 		t.Fatal("the parent under its label in a wide pane")
 	}
 	tb.hist.detail.file = 0
+	h.app.Changed()
 	h.until("the patch", func() bool { return tb.hist.detail.patchOpen() })
 	tb.hist.detail.infoW = leastInfoW
+	h.app.Changed()
 	if beside() {
 		t.Fatalf("the parent beside its label at %v wide", tb.hist.detail.metaW)
 	}

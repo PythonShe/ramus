@@ -47,6 +47,7 @@ func TestToolInstalledLater(t *testing.T) {
 	h.app.Now = func() time.Time { return now }
 	h.app.forgeFind = tools.find
 	h.app.findStackTool()
+	h.app.Changed()
 	h.until("gh stack looked for", func() bool { return !h.app.ghStack.asking })
 
 	script := "#!/bin/sh\necho 'gh stack version 0.1.0'\n"
@@ -57,11 +58,13 @@ func TestToolInstalledLater(t *testing.T) {
 		t.Fatalf("gh installed: %v", err)
 	}
 	h.app.findStackTool()
+	h.app.Changed()
 	if h.app.ghStack.asking {
 		t.Fatal("looked for again at once")
 	}
 	now = now.Add(pullsMaxAge)
 	h.app.findStackTool()
+	h.app.Changed()
 	h.until("gh stack found", func() bool { return h.app.ghStack.ok })
 }
 
@@ -83,6 +86,7 @@ func TestPullRequests(t *testing.T) {
 	h.app.forgeFind = tools.find
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("Branches and Tags"))
 	h.click("Branches and Tags")
 	h.until("the branches", h.shows("feature"))
@@ -92,6 +96,7 @@ func TestPullRequests(t *testing.T) {
 	}
 
 	h.app.Settings.PullRequests = true
+	h.app.Changed()
 	h.tt.Frame()
 	h.until("the pull request", h.shows("#7"))
 	if _, ok := h.tt.AccessNamed("checks failed"); !ok {
@@ -117,9 +122,11 @@ func TestPullRequests(t *testing.T) {
 	tools = &forgeTools{env: fakeGH(t, "To get started with GitHub CLI, please run:  gh auth login", 4)}
 	h.app.forgeFind = tools.find
 	h.app.Reload()
+	h.app.Changed()
 	h.until("the notice", func() bool { return strings.Contains(h.app.notice, "gh auth login") })
 	h.app.notice = ""
 	tb.pulls.key = ""
+	h.app.Changed()
 	h.tt.Frame()
 	h.until("asked again", func() bool { return !tb.pulls.loading && tb.pulls.key != "" })
 	if h.app.notice != "" {
@@ -166,6 +173,7 @@ esac
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("Branches and Tags"))
 	h.click("Branches and Tags")
 	h.until("gh stack found", func() bool { return h.app.ghStack.ok })
@@ -239,6 +247,7 @@ esac
 	h.app.forgeFind = tools.find
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("History"))
 
 	// With the setting off, a commit's detail asks nothing.
@@ -255,6 +264,7 @@ esac
 	}
 
 	h.app.Settings.PullRequests = true
+	h.app.Changed()
 	h.tt.Frame()
 	h.until("the commit's pull request", h.shows("Pull request"))
 	if p := cv.pull.Pull; p.Number != 9 || p.State != forge.PullMerged || p.URL != "https://github.com/up/r/pull/9" {

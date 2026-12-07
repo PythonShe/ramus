@@ -12,9 +12,11 @@ func TestGitCommandLog(t *testing.T) {
 	r := h.repoWith("a.txt")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("a.txt"))
 	tb := h.app.current()
 	h.app.ShowFile(r.Dir+"/README", true)
+	h.app.Changed()
 	h.until("the blame", func() bool { return hasExact(h, "hello") && !h.tt.HasText("Blaming") })
 	h.click("Command Log")
 	h.click("Git Commands")
@@ -68,15 +70,18 @@ func TestGitCommandLogAfterReopen(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the banner", h.shows("Read-only"))
 	tb := h.app.current()
 	gl := &tb.gitLog
 	tb.sel, gl.mode = "log", 1
+	h.app.Changed()
 	h.until("the commands", func() bool { return gl.recs != nil })
 	before := tb.s.Repo
 	h.click("Trust Repository")
 	h.until("reopened", func() bool { return tb.s.Repo != nil && tb.s.Repo != before })
 	// The read asked of the repository closed, which never answers.
 	gl.loading, gl.from, gl.recs = true, before, nil
+	h.app.Changed()
 	h.until("the commands read again", func() bool { return gl.recs != nil && !gl.loading })
 }
