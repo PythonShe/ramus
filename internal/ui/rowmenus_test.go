@@ -247,7 +247,7 @@ func TestManagerMenuFollowsItsRepository(t *testing.T) {
 	a, b, c := h.repoWith(), h.repoWith(), h.repoWith()
 	h.lib.Opened(a.Dir, time.Unix(1_700_000_000, 0))
 	h.lib.Opened(b.Dir, time.Unix(1_700_000_100, 0))
-	h.app.Changed()
+	h.app.LibraryChanged()
 	h.tt.Frame()
 	h.app.openManager()
 	h.app.Changed()

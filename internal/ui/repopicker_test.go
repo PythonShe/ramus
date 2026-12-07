@@ -24,7 +24,7 @@ func TestRepoPickerLeavesOpenToTabs(t *testing.T) {
 	for i, r := range []*gittest.Repo{closed, one, two} {
 		h.trust.Set(r.GitDir(), true)
 		h.lib.Opened(r.Dir, time.Unix(1_700_000_000+int64(i), 0))
-		h.app.Changed()
+		h.app.LibraryChanged()
 	}
 	h.app.Open(one.Dir)
 	h.app.Open(two.Dir)
@@ -73,7 +73,7 @@ func TestRepoPicker(t *testing.T) {
 	fork.Commit("two")
 	for i, r := range []string{local.Dir, fork.Dir, shown.Dir} {
 		h.lib.Opened(r, time.Unix(1_700_000_000+int64(i), 0))
-		h.app.Changed()
+		h.app.LibraryChanged()
 	}
 	h.app.Open(shown.Dir)
 	h.app.Changed()
@@ -166,7 +166,7 @@ func TestRepoPickerLeavesOutWorktrees(t *testing.T) {
 	gone := filepath.Join(main.Dir, "agents", "gone-worktree")
 	for i, p := range []string{other.Dir, gone, old, main.Dir} {
 		h.lib.Opened(p, time.Unix(1_700_000_000+int64(i), 0))
-		h.app.Changed()
+		h.app.LibraryChanged()
 	}
 	for _, r := range []*gittest.Repo{main, other} {
 		h.trust.Set(r.GitDir(), true)
@@ -255,7 +255,7 @@ func TestRepoPickerShowsTheRowEnterTakes(t *testing.T) {
 			t.Fatalf("%v: %s", err, out)
 		}
 		h.lib.Opened(dir, time.Unix(1_700_000_000+int64(i), 0))
-		h.app.Changed()
+		h.app.LibraryChanged()
 	}
 	h.app.Open(shown.Dir)
 	h.app.Changed()

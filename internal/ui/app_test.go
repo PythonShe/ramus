@@ -529,7 +529,7 @@ func TestManagerAndGroups(t *testing.T) {
 	a, b := h.repoWith(), h.repoWith()
 	h.lib.Opened(a.Dir, time.Unix(1_700_000_000, 0))
 	h.lib.Opened(b.Dir, time.Unix(1_700_000_100, 0))
-	h.app.Changed()
+	h.app.LibraryChanged()
 	h.tt.Frame()
 	h.tt.Key(ui.Cmd|ui.Shift, ui.KeyO)
 	h.until("the manager", h.shows("Repositories"))

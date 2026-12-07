@@ -83,7 +83,7 @@ func TestLibraryStatsStopWithTheWindow(t *testing.T) {
 	h := newHarness(t)
 	for range 3 {
 		h.lib.Opened(h.repoWith().Dir, time.Now())
-		h.app.Changed()
+		h.app.LibraryChanged()
 	}
 	h.app.openLibStats()
 	h.app.Changed()

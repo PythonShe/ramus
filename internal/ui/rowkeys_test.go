@@ -176,7 +176,7 @@ func TestRepoPickerMenuFollowsItsRepository(t *testing.T) {
 	for i, r := range []*gittest.Repo{one, two} {
 		h.trust.Set(r.GitDir(), true)
 		h.lib.Opened(r.Dir, time.Unix(1_700_000_000+int64(i), 0))
-		h.app.Changed()
+		h.app.LibraryChanged()
 	}
 	h.lib.Rename(two.Dir, "Second")
 	h.lib.SetFavourite(two.Dir, true)
@@ -203,7 +203,7 @@ func TestRepoPickerMenuFollowsItsRepository(t *testing.T) {
 	}
 	h.tt.Frame()
 	h.lib.Opened(other.Dir, time.Unix(1_700_000_100, 0))
-	h.app.Changed()
+	h.app.LibraryChanged()
 	h.until("the rows moved", func() bool { return h.app.repoRows()[0].heading == "Recent" })
 	atTop(t, h, &h.app.repoPick.shown)
 	rows := h.app.repoRows()
