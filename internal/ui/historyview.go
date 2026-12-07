@@ -70,9 +70,10 @@ type historyState struct {
 	inflight int
 	frame    uint64
 
-	// labels are built for the refs and the history (its stashes and
-	// tags) they were built from.
+	// labels are built for the refs, the history (its stashes and tags)
+	// and HEAD they were built from.
 	labelsFor, labelsHist *refs.List
+	labelsHead            headOf
 	labels                map[string][]refLabel
 
 	// want is a commit to choose once it is found in the list: the one
@@ -719,21 +720,31 @@ func (a *App) findWanted(t *tab, h session.HistoryState) {
 	})
 }
 
+// headOf is what the labels show of HEAD: the branch checked out, or
+// the commit it is detached at.
+type headOf struct {
+	target, oid string
+	detached    bool
+}
+
+func headKey(h refs.Head) headOf { return headOf{h.Target, string(h.OID), h.Detached} }
+
 // buildLabels maps commits to the refs that point at them, when the refs
-// change.
+// or HEAD change: a checkout of a branch moves no ref.
 //
 // They are built off the main thread: tens of thousands of refs take
 // milliseconds. The labels shown stay until the new ones come.
 func (a *App) buildLabels(hv *historyState, st session.State, h session.HistoryState) {
-	if st.Refs == hv.labelsFor && h.For == hv.labelsHist {
+	head := headKey(st.Head)
+	if st.Refs == hv.labelsFor && h.For == hv.labelsHist && head == hv.labelsHead {
 		return
 	}
-	hv.labelsFor, hv.labelsHist = st.Refs, h.For
+	hv.labelsFor, hv.labelsHist, hv.labelsHead = st.Refs, h.For, head
 	refs, hist, update := st.Refs, h.For, a.Update
 	a.goWork(nil, func() {
 		labels := labelMap(st, h)
 		update(func() {
-			if hv.labelsFor == refs && hv.labelsHist == hist {
+			if hv.labelsFor == refs && hv.labelsHist == hist && hv.labelsHead == head {
 				hv.labels = labels
 				// The subjects are measured again with their labels.
 				hv.measured = nil
