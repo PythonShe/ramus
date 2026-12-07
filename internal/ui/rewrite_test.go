@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"ramus/internal/git/gitexe"
 	"ramus/internal/git/gittest"
@@ -311,6 +312,8 @@ func TestRewriteManyAndDragSquash(t *testing.T) {
 	// Drag "one" onto "add b": "one" is the oldest, so the edit starts
 	// there, and it is folded into "add b".
 	h.until("history again", func() bool { return hasExact(h, "add b") && hasExact(h, "one") })
+	// The rows kept glide up to their places as the rows dropped go.
+	h.tt.Advance(time.Second)
 	tb.hist.picked.Clear()
 	from, ok1 := h.tt.Find("one")
 	to, ok2 := h.tt.Find("add b")

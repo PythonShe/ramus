@@ -42,12 +42,20 @@ var historySlide = ui.Animation{Duration: 200 * time.Millisecond}
 // historyState is a tab's history list and the commit chosen in it.
 type historyState struct {
 	// list is the history list while it shows, nil otherwise. Its items
-	// are rows, the indexes of the snapshot's rows, each its own, kept
-	// from one snapshot to the next: a list of millions costs an int32 a
-	// row, and its rows read what they show from the snapshot.
-	list   *ui.ListElement[int32, string]
-	rows   []int32
-	chosen int
+	// are its rows' commits, by their numbers in the snapshot (itemsOf):
+	// a list of millions costs a uint32 a row, and its rows read what
+	// they show from the snapshot.
+	list *ui.ListElement[uint32, string]
+	// items are the list's items, of itemsSnap, of the load itemsLoad,
+	// whose commits itemsOID names.
+	items     []uint32
+	itemsSnap *lanes.Snapshot
+	itemsLoad histLoad
+	itemsOID  func(uint32) []byte
+	// rowsMade counts the rows the list made, a row a commit while it
+	// stays in view: a test tells by it a row kept from one made anew.
+	rowsMade int
+	chosen   int
 	// loadFor is the load of history shown, snapFor its snapshot.
 	loadFor histLoad
 	snapFor *lanes.Snapshot
@@ -926,16 +934,41 @@ func historyKey(h session.HistoryState, i int) string {
 	return string(h.OID(h.Snap.Commit(i)))
 }
 
-// rowsOf are the list's items for snap: its rows' indexes.
-func (hv *historyState) rowsOf(snap *lanes.Snapshot) []int32 {
-	n := 0
-	if snap != nil {
-		n = snap.Len()
+// itemsOf are the list's items for h: its rows' commits, by their
+// numbers in its snapshot. A commit keeps its item as rows come above it
+// or go, for the list to keep its row, and glide it to its new place,
+// rather than make it anew. The items are one slice, written over from
+// one snapshot to the next, which the list is given at once.
+func (hv *historyState) itemsOf(h session.HistoryState) []uint32 {
+	sn := h.Snap
+	if sn == nil {
+		hv.items, hv.itemsSnap, hv.itemsOID = hv.items[:0], nil, nil
+		return nil
 	}
-	for len(hv.rows) < n {
-		hv.rows = append(hv.rows, int32(len(hv.rows)))
+	if sn == hv.itemsSnap {
+		return hv.items
 	}
-	return hv.rows[:n:n]
+	n, had := sn.Len(), len(hv.items)
+	from := 0
+	switch {
+	case hv.itemsSnap != nil && h.Base == hv.itemsSnap && h.Added+had == n:
+		// Commits on top of the rows before, which move down under them.
+		hv.items = slices.Grow(hv.items, h.Added)[:n]
+		copy(hv.items[h.Added:], hv.items[:had])
+		for i := range h.Added {
+			hv.items[i] = sn.Commit(i)
+		}
+		from = n
+	case hv.itemsSnap != nil && loadOf(h) == hv.itemsLoad && n >= had && (had == 0 || sn.Commit(had-1) == hv.items[had-1]):
+		// More rows of the same load, under those before.
+		from = had
+	}
+	hv.items = hv.items[:from]
+	for i := from; i < n; i++ {
+		hv.items = append(hv.items, sn.Commit(i))
+	}
+	hv.itemsSnap, hv.itemsLoad, hv.itemsOID = sn, loadOf(h), h.OID
+	return hv.items
 }
 
 // rowOf is the row of the commit of key k in h, -1 for none: looked for
@@ -997,8 +1030,8 @@ func (a *App) historyList(t *tab) {
 	var el ui.Element
 	// Keyed by object id, for the place and the choice to follow their
 	// commits from one load to the next.
-	l := ui.List(func() []int32 { return hv.rowsOf(snap.Get()) }, func(i int32) string { return historyKey(t.s.History, int(i)) },
-		func(i int32, r ui.ListRow) { a.historyRowView(t, int(i), r, &el, lay) }).
+	l := ui.List(func() []uint32 { snap.Get(); return hv.itemsOf(t.s.History) }, func(c uint32) string { return string(hv.itemsOID(c)) },
+		func(_ uint32, r ui.ListRow) { a.historyRowView(t, r, &el, lay) }).
 		RowHeight(historyRowHeight).
 		// Rows glide to their places as commits come or go, as a reset or a
 		// forced update takes them, rather than jump there.
@@ -1221,6 +1254,27 @@ func (hv *historyState) laneRow(h session.HistoryState, i int, l histLayout) lan
 	return r
 }
 
+// steady is fn's value while it is ok, else the one it last had: what
+// a history row shows of its commit while the list has yet to give it
+// its new index.
+func steady[T any](fn func() (T, bool)) func() T {
+	var last T
+	return func() T {
+		if v, ok := fn(); ok {
+			last = v
+		}
+		return last
+	}
+}
+
+// rowAt is the history and a history row's index in it, ok while that
+// is the row of the row's commit.
+type rowAt struct {
+	h  session.HistoryState
+	i  int
+	ok bool
+}
+
 // chipsShown is which chips a row shows: those of the labels starting at
 // first, len of them, n by name.
 type chipsShown struct {
@@ -1231,35 +1285,37 @@ type chipsShown struct {
 // graphPaint is what a row's graph is painted from.
 type graphPaint struct {
 	snap   *lanes.Snapshot
+	row    int
 	w      float32
 	lanes  int
 	chosen bool
 }
 
-func (a *App) historyRowView(t *tab, i int, lr ui.ListRow, list *ui.Element, lay func() histLayout) {
+func (a *App) historyRowView(t *tab, lr ui.ListRow, list *ui.Element, lay func() histLayout) {
 	hv := &t.hist
 	k := rowInk(lr, list)
-	h0 := t.s.History
-	if h0.Snap == nil || i >= h0.Snap.Len() {
+	h0, i0 := t.s.History, ui.Untrack(lr.Index)
+	if h0.Snap == nil || i0 >= h0.Snap.Len() {
 		return
 	}
+	hv.rowsMade++
 	// A copy: the id may be in the commit-graph's mapping, which can go
 	// before the row does.
-	id := string(h0.OID(h0.Snap.Commit(i)))
-	// cur is the history while row i is still this row's commit in it:
-	// the list makes the row anew once it lays out the history that
-	// moved it.
-	cur := func() (session.HistoryState, bool) {
-		h := t.s.History
-		return h, historyKey(h, i) == id
+	id := string(h0.OID(h0.Snap.Commit(i0)))
+	// cur is the history and the row's index in it, ok while that is
+	// its commit's row: the list keeps the row as rows come above it or
+	// go, and gives it its new index once it lays out the history that
+	// moved it. Until then what the row shows stays (steady).
+	cur := func() rowAt {
+		h, i := t.s.History, lr.Index()
+		return rowAt{h, i, historyKey(h, i) == id}
 	}
-	txt := ui.NewMemo(live(a, func() rowText {
-		h, ok := cur()
-		if !ok {
-			return rowText{}
+	txt := ui.NewMemo(live(a, steady(func() (rowText, bool) {
+		if c := cur(); c.ok {
+			return a.historyRowText(t, c.h, c.i), true
 		}
-		return a.historyRowText(t, h, i)
-	}))
+		return rowText{}, false
+	})))
 	ok := func() bool { return txt.Get().ok }
 	labels := ui.NewMemoFunc(live(a, func() []refLabel { return hv.labels[id] }), slices.Equal)
 	widths := ui.NewMemoFunc(func() []float32 {
@@ -1270,13 +1326,12 @@ func (a *App) historyRowView(t *tab, i int, lr ui.ListRow, list *ui.Element, lay
 		}
 		return w
 	}, slices.Equal)
-	lr.Element().Label(live(a, func() string {
-		h, ok := cur()
-		if !ok {
-			return ""
+	lr.Element().Label(live(a, steady(func() (string, bool) {
+		if c := cur(); c.ok {
+			return a.historyRowLabel(t, c.h, c.i), true
 		}
-		return a.historyRowLabel(t, h, i)
-	}))
+		return "", false
+	})))
 	// No gap: the one after each column opens and closes with it, as the
 	// header's divider; the free room at the end follows.
 	row := ui.Row().Style(s.Height(historyRowHeight), s.Padding(0, insetX), s.PaddingEnd(func() float32 { return insetX + lay().end }),
@@ -1296,26 +1351,25 @@ func (a *App) historyRowView(t *tab, i int, lr ui.ListRow, list *ui.Element, lay
 		g := ui.Box().Style(s.Width(func() float32 { return lay().w[colGraph] }), s.Height(historyRowHeight), s.Overflow(s.Clip),
 			ui.LiveOpacity(func() float32 { return lay().fade(colGraph) })).
 			Hidden(func() bool { return !lay().shown[colGraph] }).
-			Role(ui.RoleImage).Label(live(a, func() string {
-			h, ok := cur()
-			if !ok {
-				return ""
+			Role(ui.RoleImage).Label(live(a, steady(func() (string, bool) {
+			if c := cur(); c.ok {
+				return describeRow(hv.laneRow(c.h, c.i, lay()), txt.Get().merged), true
 			}
-			return describeRow(hv.laneRow(h, i, lay()), txt.Get().merged)
-		}))
+			return "", false
+		})))
 		g.Draw(func(p *ui.Painter, rect ui.Rect) {
-			h, ok := cur()
-			if !ok {
+			c := ui.Untrack(cur)
+			if !c.ok {
 				return
 			}
 			// Read again here: the edges are in a buffer every row reuses.
 			l := hv.cols
 			gk := graph.Ink{Dark: p.Theme().Dark, Cut: s.Palette.TextMuted, Chosen: ui.Untrack(k.accented), Solid: s.Palette.AccentText}
-			graph.Paint(p, rect, hv.laneRow(h, i, l), l.graphStyle(), gk, &hv.path)
+			graph.Paint(p, rect, hv.laneRow(c.h, c.i, l), l.graphStyle(), gk, &hv.path)
 		})
 		ui.Watch(live(a, func() graphPaint {
 			l := lay()
-			return graphPaint{t.s.History.Snap, l.w[colGraph], l.lanes, k.accented()}
+			return graphPaint{t.s.History.Snap, lr.Index(), l.w[colGraph], l.lanes, k.accented()}
 		}), func(graphPaint, graphPaint) { g.Repaint() })
 		gap(colGraph)
 		ui.Row().Style(s.Gap(spaceM), s.Align(s.Center), s.Grow(1), s.Shrink(1), s.MarginEnd(spaceM)).Children(func() {
@@ -1382,8 +1436,8 @@ func (a *App) historyRowView(t *tab, i int, lr ui.ListRow, list *ui.Element, lay
 		}
 	})
 	row.ContextMenu(func(m *ui.Menu) {
-		if h, ok := cur(); ok {
-			a.commitMenu(m, t, h, i, hv.laneRow(h, i, hv.cols).Merges)
+		if c := ui.Untrack(cur); c.ok {
+			a.commitMenu(m, t, c.h, c.i, hv.laneRow(c.h, c.i, hv.cols).Merges)
 		}
 	})
 	over := ui.NewSignal(false)
@@ -1395,8 +1449,8 @@ func (a *App) historyRowView(t *tab, i int, lr ui.ListRow, list *ui.Element, lay
 	}))
 	row.OnDragOver(func(_ draggedCommits, in bool) { over.Set(in && t.s.Queue != nil) })
 	row.OnDrop(func(v draggedCommits, _ ui.Point) {
-		if h, ok := cur(); ok && t.s.Queue != nil {
-			a.dropOnCommit(t, h, hex.EncodeToString([]byte(id)), v)
+		if c := ui.Untrack(cur); c.ok && t.s.Queue != nil {
+			a.dropOnCommit(t, c.h, hex.EncodeToString([]byte(id)), v)
 			a.changed()
 		}
 	})
