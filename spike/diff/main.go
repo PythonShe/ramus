@@ -94,9 +94,8 @@ func newSpike(mode, old, new string) (*spike, error) {
 }
 
 func (s *spike) view() {
-	c := ui.Current()
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		editor.DiffView(s.diff).Grow(1).FillWidth()
+		editor.DiffView(s.diff).Style(style.Grow(1), style.Width(style.Fill))
 		ui.Box().Style(style.Height(1)).Draw(func(p *ui.Painter, r ui.Rect) {
 			if !s.painted {
 				s.painted = true
@@ -104,25 +103,26 @@ func (s *spike) view() {
 			}
 		})
 	})
-	if !s.painted {
-		return
-	}
-	// Scroll a screen's worth of lines a frame, then report.
-	now := time.Now()
-	if !s.last.IsZero() {
-		s.frames = append(s.frames, now.Sub(s.last))
-	}
-	s.last = now
-	if len(s.frames) < 300 {
-		s.diff.SetScrollY(s.diff.ScrollY() + 400)
-		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
-		c.AnimationFrame()
-		return
-	}
-	if s.quit != nil {
-		measure.Summarize(s.frames).Print(os.Stdout, "scroll frame interval")
-		fmt.Printf("peak RSS %d MB\n", peakRSS()>>20)
-		s.quit()
-		s.quit = nil
-	}
+	// Once painted, scroll a screen's worth of lines a frame, then report.
+	ui.OnFrame(func(ui.Frame) bool {
+		if !s.painted {
+			return true
+		}
+		now := time.Now()
+		if !s.last.IsZero() {
+			s.frames = append(s.frames, now.Sub(s.last))
+		}
+		s.last = now
+		if len(s.frames) < 300 {
+			s.diff.SetScrollY(s.diff.ScrollY() + 400)
+			return true
+		}
+		if s.quit != nil {
+			measure.Summarize(s.frames).Print(os.Stdout, "scroll frame interval")
+			fmt.Printf("peak RSS %d MB\n", peakRSS()>>20)
+			s.quit()
+			s.quit = nil
+		}
+		return false
+	})
 }

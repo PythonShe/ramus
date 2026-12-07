@@ -29,24 +29,30 @@ func git(t *testing.T, dir string, args ...string) ([]byte, time.Duration) {
 	return out, time.Since(start)
 }
 
-// TODO(mygo 1.0): ui.OutlineState is gone: ui.Tree and ui.OutlineTable take the items, a key and their children; what is open is .Expanded(set), a *ui.Set of keys
 type view struct {
-	tree  *pathtree.Tree
-	state ui.OutlineState[pathtree.Node]
-	row   int
+	// tree is the tree shown, which a refresh replaces.
+	tree *ui.Signal[*pathtree.Tree]
+	open *ui.Set[pathtree.Node]
+	row  *ui.Signal[pathtree.Node]
+	el   *ui.TreeElement[pathtree.Node, pathtree.Node]
+}
+
+func newView(tree *pathtree.Tree) *view {
+	return &view{tree: ui.NewSignal(tree), open: ui.NewSet[pathtree.Node](), row: ui.NewSignal(pathtree.Node(0))}
 }
 
 func (v *view) build() {
-	v.state.List.Selected = &v.row
-	// TODO(mygo 1.0): ui.Outline is ui.Tree in 1.0: ui.Tree(roots, key, children, func(it T, r ui.TreeRow) { … }); what is open is .Expanded(set), a *ui.Set of keys
-	ui.Outline(&v.state, v.tree.Children(pathtree.Root), func(n pathtree.Node) []pathtree.Node {
-		if !v.tree.IsDir(n) {
-			return nil
-		}
-		return v.tree.Children(n)
-	}, func(n pathtree.Node) {
-		ui.Text(v.tree.Name(n)).Style(style.SingleLine(true))
-	}).Style(style.Grow(1))
+	v.el = ui.Tree(func() []pathtree.Node { return v.tree.Get().Children(pathtree.Root) },
+		func(n pathtree.Node) pathtree.Node { return n },
+		func(n pathtree.Node) []pathtree.Node {
+			tree := v.tree.Peek()
+			if !tree.IsDir(n) {
+				return nil
+			}
+			return tree.Children(n)
+		}, func(n pathtree.Node, _ ui.TreeRow) {
+			ui.Text(v.tree.Peek().Name(n)).Style(style.SingleLine(true))
+		}).Expanded(v.open).Select(v.row).Style(style.Grow(1))
 }
 
 func frames(tt *ui.Tester, v *view, step, n int) measure.Summary {
@@ -54,7 +60,7 @@ func frames(tt *ui.Tester, v *view, step, n int) measure.Summary {
 	target := 0
 	for i := 0; i < n; i++ {
 		target += step
-		v.state.List.ScrollTo(target, style.Start)
+		v.el.ScrollTo(target, style.Start)
 		start := time.Now()
 		tt.Frame()
 		ds = append(ds, time.Since(start))
@@ -82,7 +88,7 @@ func TestMonorepo(t *testing.T) {
 	t.Logf("tree of %d files, %d nodes: built in %v, %.1f MB", tree.Files(), tree.Len(),
 		time.Since(start).Round(time.Millisecond), float64(tree.Bytes())/(1<<20))
 
-	v := &view{tree: tree}
+	v := newView(tree)
 	tt := ui.NewTester(v.build, 1000, 900)
 	start = time.Now()
 	tt.Frame()
@@ -94,7 +100,7 @@ func TestMonorepo(t *testing.T) {
 	dirs := 0
 	for n := pathtree.Node(1); int(n) < tree.Len(); n++ {
 		if tree.IsDir(n) {
-			v.state.Open.Add(n)
+			v.open.Add(n)
 			dirs++
 		}
 	}
@@ -108,7 +114,7 @@ func TestMonorepo(t *testing.T) {
 	}
 	// A refresh: the same status arrives again as a new tree.
 	start = time.Now()
-	v.tree = pathtree.Build(paths, 0)
+	v.tree.Set(pathtree.Build(paths, 0))
 	tt.Frame()
 	t.Logf("refresh (rebuild tree + frame), every folder open: %v", time.Since(start).Round(time.Millisecond))
 	// 30,000 changed files, every folder open: the size of change a coding
@@ -122,18 +128,18 @@ func TestMonorepo(t *testing.T) {
 		}
 		rest = rest[i+1:]
 	}
-	v = &view{tree: pathtree.Build(sub, 0)}
-	for n := pathtree.Node(1); int(n) < v.tree.Len(); n++ {
-		if v.tree.IsDir(n) {
-			v.state.Open.Add(n)
+	v = newView(pathtree.Build(sub, 0))
+	for n := pathtree.Node(1); int(n) < v.tree.Peek().Len(); n++ {
+		if v.tree.Peek().IsDir(n) {
+			v.open.Add(n)
 		}
 	}
 	tt = ui.NewTester(v.build, 1000, 900)
 	start = time.Now()
 	tt.Frame()
-	t.Logf("%d changed files, %d rows open: first frame %v", v.tree.Files(), v.tree.Len()-1, time.Since(start).Round(10*time.Microsecond))
+	t.Logf("%d changed files, %d rows open: first frame %v", v.tree.Peek().Files(), v.tree.Peek().Len()-1, time.Since(start).Round(10*time.Microsecond))
 	s = frames(tt, v, 3, 100)
-	t.Logf("%d changed files, every folder open, scrolling: p50=%v p95=%v max=%v", v.tree.Files(), s.P50, s.P95, s.Max)
+	t.Logf("%d changed files, every folder open, scrolling: p50=%v p95=%v max=%v", v.tree.Peek().Files(), s.P50, s.P95, s.Max)
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
 	t.Logf("heap in use %.0f MB", float64(ms.HeapInuse)/(1<<20))

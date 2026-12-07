@@ -17,12 +17,13 @@ import (
 
 func TestHistoryRows(t *testing.T) {
 	const n = 100_000
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	var list ui.ListState
+	rows := make([]int, n)
+	for i := range rows {
+		rows[i] = i
+	}
+	var list *ui.ListElement[int, int]
 	tt := ui.NewTester(func() {
-		list.Label = func(i int) string { return fmt.Sprintf("Commit %d", i) }
-		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-		ui.List(&list, n, func(i int) {
+		list = ui.List(rows, func(i int) int { return i }, func(i int, _ ui.ListRow) {
 			ui.Row().Style(s.Height(24)).Children(func() {
 				desc := "commit on the main line"
 				if i%10 == 0 {
@@ -32,7 +33,7 @@ func TestHistoryRows(t *testing.T) {
 					Draw(func(p *ui.Painter, r ui.Rect) { p.Fill(r, s.Hex("#888888"), 0) })
 				ui.Textf("Commit %d", i)
 			})
-		}).Style(s.Grow(1))
+		}).RowLabel(func(i int) string { return fmt.Sprintf("Commit %d", i) }).RowHeight(24).Style(s.Grow(1))
 	}, 800, 600)
 	tt.Frame()
 	list.ScrollTo(50_000, s.Start)
@@ -74,7 +75,7 @@ func TestDiffRows(t *testing.T) {
 	}
 	d := &editor.DiffState{Old: editor.NewBuffer(old.String()), New: editor.NewBuffer(new.String()), Layout: editor.DiffSplit}
 	tt := ui.NewTester(func() {
-		editor.DiffView(d).Grow(1).FillWidth()
+		editor.DiffView(d).Style(s.Grow(1), s.Width(s.Fill))
 	}, 1000, 600)
 	tt.Frame()
 	roles := map[string]int{}

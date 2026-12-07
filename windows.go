@@ -327,7 +327,7 @@ func (ws *windows) checkSettings() {
 				if w := ws.focused; w != nil {
 					w.app.Notify(ui.LoadNotice(err))
 					if w.win != nil {
-						w.win.Invalidate()
+						w.win.Update(w.app.Changed)
 					}
 				}
 			})
@@ -350,7 +350,7 @@ func (ws *windows) settingsFromFile(f settings.FromFile) {
 	for _, w := range ws.list {
 		w.app.UseSettings(s)
 		if w.win != nil {
-			w.win.Invalidate()
+			w.win.Update(w.app.Changed)
 		}
 	}
 	if !maps.EqualFunc(s.Keys, old.Keys, slices.Equal) && ws.ready {
@@ -400,7 +400,7 @@ func (ws *windows) add() *window {
 			if o != w {
 				o.app.UseSettings(s)
 				if o.win != nil {
-					o.win.Invalidate()
+					o.win.Update(o.app.Changed)
 				}
 			}
 		}
@@ -484,7 +484,7 @@ func (ws *windows) show(w *window) {
 			})
 		}) {
 			e.PreventDefault()
-			w.win.Invalidate()
+			w.win.Update(w.app.Changed)
 		}
 	})
 	w.win.OnClosed(func() {
@@ -623,7 +623,7 @@ func (ws *windows) ask(q *askpass.Ask) {
 	}
 	w.app.Ask(q)
 	if w.win != nil {
-		w.win.Invalidate()
+		w.win.Update(w.app.Changed)
 	}
 }
 
@@ -642,7 +642,7 @@ func (ws *windows) target() *window {
 
 func (ws *windows) raise(w *window) {
 	if w.win != nil {
-		w.win.Invalidate()
+		w.win.Update(w.app.Changed)
 		w.win.Restore()
 		w.win.Focus()
 	}

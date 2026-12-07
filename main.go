@@ -245,7 +245,7 @@ func findGit(ws *windows, crash *crashlog.Log) {
 				if w.win == nil {
 					w.app.SetRunner(r, err)
 				} else {
-					w.win.Update(func() { w.app.SetRunner(r, err) })
+					w.win.Update(func() { w.app.SetRunner(r, err); w.app.Changed() })
 				}
 			}
 		})
@@ -338,7 +338,7 @@ func runTool(req cli.Request) {
 		win.OnClosed(func() { mygo.App.Exit(code) })
 		go func() {
 			r, _, _, err := lookGit()
-			win.Update(func() { app.SetRunner(r, err) })
+			win.Update(func() { app.SetRunner(r, err); app.Changed() })
 		}()
 	})
 	if err := mygo.App.Run(); err != nil {
@@ -414,7 +414,7 @@ func menu(ws *windows) *mygo.Menu {
 			}
 			fn(w.app)
 			if w.win != nil {
-				w.win.Invalidate()
+				w.win.Update(w.app.Changed)
 			}
 		}
 	}
@@ -498,7 +498,7 @@ func menu(ws *windows) *mygo.Menu {
 					w.win.Close()
 				}
 				if w.win != nil {
-					w.win.Invalidate()
+					w.win.Update(w.app.Changed)
 				}
 			}},
 			{Label: locales.MenuCloseWindow(), Accelerator: "CmdOrCtrl+Shift+W", Click: func(_ *mygo.MenuItem, win *mygo.Window) {

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
@@ -70,7 +71,7 @@ func TestLargePatch(t *testing.T) {
 	t.Logf("viewer built off the main thread in %v", time.Since(start))
 	for _, layout := range []editor.DiffLayout{editor.DiffUnified, editor.DiffSplit} {
 		d.Layout = layout
-		tt := ui.NewTester(func() { editor.DiffView(d).Fill() }, 1200, 800)
+		tt := ui.NewTester(func() { editor.DiffView(d).Style(style.Width(style.Fill), style.Height(style.Fill)) }, 1200, 800)
 		start = time.Now()
 		tt.Frame()
 		first := time.Since(start)

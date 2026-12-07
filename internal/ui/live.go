@@ -113,12 +113,12 @@ func field[T comparable](a *App, p *T) *ui.Signal[T] {
 	return sig
 }
 
-// choice is a signal of the key of the row chosen in a list or a table
+// chosenKey is a signal of the key of the row chosen in a list or a table
 // whose rows' keys are keys(), for its Select, kept in step with *i, the
 // index of that row in the app's state, -1 for none: a row chosen sets
 // *i, as a change of the state, and the signal follows *i as the state
 // changes it.
-func choice[K comparable](a *App, i *int, keys func() []K) *ui.Signal[K] {
+func chosenKey[K comparable](a *App, i *int, keys func() []K) *ui.Signal[K] {
 	keyAt := func() K {
 		var none K
 		if ks := keys(); *i >= 0 && *i < len(ks) {
@@ -164,3 +164,8 @@ func (a *App) tickMinutes(c *ui.Context) {
 	}
 	c.After(time.Minute, tick)
 }
+
+// Changed tells the app that its state changed outside its window's
+// handlers, as through the app menu or another window: call it on the
+// main thread, in the window's Update.
+func (a *App) Changed() { a.changed() }
