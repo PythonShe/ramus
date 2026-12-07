@@ -301,14 +301,17 @@ func scrollKernel(m *meter) error {
 	// What moves as history came, the columns settling, comes to rest.
 	x.live(time.Second)
 	// Fling: 600 large wheel steps down the history, as a fast trackpad
-	// swipe, each timed with the frames it takes.
+	// swipe, each timed with the frames it takes. A step is 2400 DIP, as
+	// a touchpad's, the step of the builds before mygo 1.0: their
+	// figures compare.
 	var fs frames
 	before := strings.Join(x.tt.Texts(), "\n")
+	cpu0 := cpuTime()
 	for range 600 {
-		// The wheel builds a frame, the refresh one more: a step costs
+		// The scroll builds a frame, the refresh one more: a step costs
 		// both.
 		t0 := time.Now()
-		x.tt.Wheel(mygoui.Point{X: at.X + at.W/2, Y: at.Y + 200}, 0, 2400, false, 0)
+		x.tt.Scroll(mygoui.Point{X: at.X + at.W/2, Y: at.Y + 200}, 0, 2400)
 		x.live(refresh)
 		fs = append(fs, time.Since(t0))
 	}
@@ -316,6 +319,16 @@ func scrollKernel(m *meter) error {
 		return fmt.Errorf("the list did not scroll")
 	}
 	fs.record(m, "scroll: ")
+	// Rows whose commits are read off the frame fill in after it: the
+	// fling ends once they show, and its CPU, the work the steps' timing
+	// misses on other goroutines included, counts until then.
+	t2 := time.Now()
+	loading := regexp.MustCompile("^" + regexp.QuoteMeta(locales.HistoryRowLoading()) + "$")
+	if err := x.untilLive("the rows filled", time.Minute, func() bool { return !x.shows(loading) }); err != nil {
+		return err
+	}
+	m.time("scroll: rows filled after the last step", time.Since(t2))
+	m.time("scroll: CPU over the fling", cpuTime()-cpu0)
 	x.live(time.Second)
 	// The kernel's first commit, 2.6.12-rc2.
 	const root = "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2"
