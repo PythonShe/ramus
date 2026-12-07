@@ -201,9 +201,6 @@ type App struct {
 	// phased is set as a repository's phase moved (settle), for changed
 	// to flush the views first.
 	phased bool
-	// pageShown is whether the page being made is the one shown, which
-	// the keepers made with it follow.
-	pageShown func() bool
 	// ctx is the window's context, once its view is made: for what the
 	// state asks of the window as it changes, as the clipboard.
 	ctx        *ui.Context

@@ -61,39 +61,61 @@ func (a *App) changed() {
 	// a frame and the next did.
 	for range 4 {
 		a.rerun = false
+		at := a.scene()
 		a.settle()
-		if a.phased {
-			a.phased = false
+		// A tab or a page left goes before the keepers run, theirs with
+		// it: they would start reads for what no longer shows.
+		if now := a.scene(); a.phased || now != at {
+			a.phased, at = false, now
 			ui.Flush()
 		}
 		for _, k := range a.keepers {
-			if k.fn != nil && (k.shown == nil || k.shown()) {
-				k.fn()
+			if k.fn == nil {
+				continue
+			}
+			k.fn()
+			if now := a.scene(); now != at {
+				at = now
+				ui.Flush()
 			}
 		}
 		if !a.rerun {
 			break
 		}
 	}
+	if a.rerun && a.ctx != nil {
+		// Keepers still feeding each other: the rest in the next turn,
+		// rather than lost.
+		a.ctx.Post(a.changed)
+	}
 	a.rev.Update(func(n uint64) uint64 { return n + 1 })
 }
 
-// keeper is what a view keeps in step with the state while it shows;
-// shown, when set, is whether the page it was made in is the one shown.
-type keeper struct {
-	fn    func()
-	shown func() bool
+// scene is what shows: the tab, and the page of its router.
+type scene struct {
+	t    *tab
+	page string
 }
 
+func (a *App) scene() scene {
+	t := a.current()
+	if t == nil || t.nav.router == nil {
+		return scene{t: t}
+	}
+	return scene{t, ui.Untrack(t.nav.router.Path)}
+}
+
+// keeper is what a view keeps in step with the state while it shows.
+type keeper struct{ fn func() }
+
 // keep runs fn now, and after every change of the state for as long as
-// the view, Show branch or row making it shows, while its page is the
-// one shown (pageShown): the reads a view starts
+// the view, Show branch or row making it shows: the reads a view starts
 // as the state moves under it, as a list read again for a new HEAD.
 // fn changes plain state and starts work; it makes no element. What it
 // reads is not followed, and a change it makes is told once the view is
 // made: a signal written while a view is made is a mistake.
 func (a *App) keep(fn func()) {
-	k := &keeper{fn: fn, shown: a.pageShown}
+	k := &keeper{fn: fn}
 	a.keepers = append(a.keepers, k)
 	ui.OnCleanup(func() {
 		k.fn = nil

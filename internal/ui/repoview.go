@@ -105,11 +105,12 @@ func (a *App) openRepoView(t *tab) {
 		a.syncNav(t)
 		a.showView(t)
 	})
-	// Back and Forward move the router, which the tab then follows.
+	// Back and Forward move the router, which the tab then follows: once
+	// the flush that moved it is done, the page left gone with it.
 	moved := false
 	ui.Watch(t.nav.router.Location, func(string, string) {
 		if moved {
-			a.changed()
+			a.ctx.Post(a.changed)
 		}
 		moved = true
 	})
@@ -145,7 +146,12 @@ func (a *App) openRepoView(t *tab) {
 			ui.Show(func() bool { return !hidden() }, func() { a.sidebar(t) })
 		}, func() {
 			t.nav.router.View(func(r *ui.Route) {
-				a.page(t, r)
+				// The router keeps the pages near the one shown, hidden;
+				// what is in one goes as it hides, its reads, dialogs and
+				// timers with it, and is made again as it shows, as each
+				// frame made only the page shown before.
+				path := r.Path()
+				ui.Show(func() bool { return t.nav.router.Path() == path }, func() { a.page(t, path) })
 				r.Title(a.text(func() string { return a.pageTitle(t) }))
 			})
 		}).Reset(220).Style(s.Grow(1))
@@ -154,16 +160,10 @@ func (a *App) openRepoView(t *tab) {
 	})
 }
 
-// page makes the page of tab t that route r, its sidebar item, chooses:
-// once, as it first shows. What changes in it follows the state.
-func (a *App) page(t *tab, r *ui.Route) {
-	// The router keeps the pages near the one shown in its history,
-	// hidden: their keepers wait until they show again, as a page left
-	// stops what it reads.
-	path, was := r.Path(), a.pageShown
-	a.pageShown = func() bool { return t.nav.router.Path() == path }
-	defer func() { a.pageShown = was }()
-	sel, err := url.PathUnescape(strings.TrimPrefix(r.Path(), "/"))
+// page makes the page of tab t at path, its sidebar item: as it shows.
+// What changes in it follows the state.
+func (a *App) page(t *tab, path string) {
+	sel, err := url.PathUnescape(strings.TrimPrefix(path, "/"))
 	if err != nil {
 		sel = t.sel
 	}
@@ -315,7 +315,8 @@ func (a *App) sidebar(t *tab) {
 		}
 		if head := t.s.State.Head; !head.Detached {
 			heads := t.sideRefs.build(t).heads
-			if i := slices.Index(heads, head.Target); i >= 0 && i < sideLimit {
+			// Only the rows listed count: the search stops there.
+			if slices.Contains(heads[:min(len(heads), sideLimit)], head.Target) {
 				a.refIndex(t)
 			}
 		}
