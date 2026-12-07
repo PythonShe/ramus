@@ -54,10 +54,15 @@ type snapState struct {
 	name string
 	// ask confirms deleting a snapshot.
 	ask confirmState
+	// scroll and filesScroll are where the list of snapshots and the
+	// files of the one shown were scrolled: the page is made anew each
+	// time it shows, the files as one is chosen among them.
+	scroll      *ui.ScrollState
+	filesScroll keptScroll[string]
 }
 
 func newSnapState() snapState {
-	return snapState{listed: -1, fileAt: -1, infoW: commitInfoW, picked: ui.NewSet[string]()}
+	return snapState{listed: -1, fileAt: -1, infoW: commitInfoW, picked: ui.NewSet[string](), scroll: ui.NewScrollState()}
 }
 
 // snapshotsView lists the snapshots kept in the repository and restores
@@ -117,6 +122,7 @@ func (a *App) snapshotsView(t *tab) {
 				}).Select(sel).RowLabel(func(sn snapshot.Snapshot) string { return sn.Reason }).
 					Label(locales.SnapshotsSaved()).Style(s.Width(s.Fill), s.Height(s.Fill))
 				list = l.Element
+				l.TrackScroll(ss.scroll)
 			}, func() {
 				// The files of the snapshot chosen, made anew for another.
 				ui.DynamicOn(live(a, func() string {
@@ -290,7 +296,7 @@ func (a *App) snapshotFileList(t *tab, sn snapshot.Snapshot, paths func() []stri
 			}
 		})
 	}).SelectMany(picked).Select(chosen).RowLabel(func(f snapshot.File) string { return f.Path }).
-		Label(locales.SnapshotsFiles()).Style(s.Grow(1))
+		Label(locales.SnapshotsFiles()).Style(s.Grow(1)).TrackScroll(ss.filesScroll.at(sn.Ref))
 	ui.Row().Style(s.Gap(spaceM), s.Justify(s.End)).Children(func() {
 		// Restore Selected is there once something is selected: until
 		// then it would be a button that cannot be pressed beside the

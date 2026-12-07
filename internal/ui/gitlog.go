@@ -24,6 +24,11 @@ type gitLogState struct {
 	// since, as on Trust, never answers it.
 	from   *repo.Repository
 	chosen int // newest first; -1 none
+	// scroll and outScroll are where the list of commands and the output
+	// of the one shown were scrolled: the log is made anew as its page
+	// or its mode shows again, the output for each command shown.
+	scroll    *ui.ScrollState
+	outScroll keptScroll[recKey]
 }
 
 // recKey names a record in the list: a command is known by when it
@@ -83,6 +88,9 @@ func (a *App) gitLogView(t *tab) {
 	}
 	stop = c.After(gitLogPoll, poll)
 	ui.OnCleanup(func() { stop() })
+	if gl.scroll == nil {
+		gl.scroll = ui.NewScrollState()
+	}
 	// The records newest first, as the list shows them, made again only
 	// as the journal is read again, not on every change of the app's
 	// state.
@@ -118,6 +126,7 @@ func (a *App) gitLogView(t *tab) {
 		}).Select(sel).RowLabel(func(r run.Record) string { return locales.GitLogRowLabel(r.Short, recordStatus(&r)) }).
 			Label(locales.GitLogCommandsRun()).Style(s.Width(s.Fill), s.Height(s.Fill))
 		list = l.Element
+		l.TrackScroll(gl.scroll)
 		keepTop(l, items, keyOfRecord)
 	}, func() {
 		ui.DynamicOn(live(a, func() run.Record {
@@ -149,7 +158,7 @@ func (a *App) gitLogView(t *tab) {
 				}
 				ui.List(lines, func(i int) int { return i }, func(i int, _ ui.ListRow) {
 					ui.Text(text[i]).Style(s.Font("monospace"), s.FontSize(textSmall)).Selectable()
-				}).Label(locales.GitLogOutput()).Style(s.Grow(1))
+				}).Label(locales.GitLogOutput()).Style(s.Grow(1)).TrackScroll(gl.outScroll.at(keyOfRecord(r)))
 				if more := r.StdoutLen - len(r.Stdout); r.StdoutLen > 0 && more > 0 {
 					ui.Text(locales.GitLogBytesDropped(more)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 				}

@@ -53,6 +53,10 @@ type fileState struct {
 	blameN  int
 	bpicked *ui.Set[int] // blame rows chosen together
 	cancel  func()
+	// blameScroll is where the blame of the file was scrolled: its list
+	// is made anew for each text blamed, as the mode comes back to it
+	// and as the page shows again.
+	blameScroll keptScroll[string]
 
 	// stamp is the blame's key as of stampFor, once read off the main
 	// thread: the file, HEAD and the file's stat (blameStamp). blameFor
@@ -74,6 +78,8 @@ func (a *App) showFile(t *tab, path string, blame bool) {
 	fs := &t.file
 	if fs.path != path {
 		fs.path, fs.chosen, fs.commits, fs.keys = path, -1, nil, nil
+		// Another file's history starts at its top.
+		fs.list.scrolls = nil
 		fs.detail.want = path
 		fs.lines = lineHistory{}
 		fs.bpicked.Clear()
@@ -690,7 +696,8 @@ func (a *App) blameLines(t *tab) {
 			}
 			return locales.FileHistoryBlameLine(i+1, who, line(i))
 		}).
-		Label(locales.FileHistoryBlameLines()).Style(s.Grow(1))
+		Label(locales.FileHistoryBlameLines()).Style(s.Grow(1)).
+		TrackScroll(fs.blameScroll.at(fs.path))
 }
 
 // blameWho is the short line naming a blamed commit.

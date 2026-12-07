@@ -19,6 +19,39 @@ type tableState struct {
 	el ui.Element
 	// rows is what its rows last showed.
 	rows shownRows
+	// scrolls are where its tables, by their keys, were scrolled: a page
+	// is made anew each time it shows, its tables with it, which come
+	// back where they were left.
+	scrolls map[string]*ui.ScrollState
+}
+
+// scroll is where table key of ts was scrolled.
+func (ts *tableState) scroll(key string) *ui.ScrollState {
+	if ts.scrolls == nil {
+		ts.scrolls = map[string]*ui.ScrollState{}
+	}
+	sc := ts.scrolls[key]
+	if sc == nil {
+		sc = ui.NewScrollState()
+		ts.scrolls[key] = sc
+	}
+	return sc
+}
+
+// keptScroll is where a list made anew for each of what it shows, of,
+// was scrolled: the list made again for the same, as its page shows
+// again, comes back there; one of another starts at its top.
+type keptScroll[K comparable] struct {
+	of K
+	sc *ui.ScrollState
+}
+
+// at is where the list of of was scrolled.
+func (k *keptScroll[K]) at(of K) *ui.ScrollState {
+	if k.sc == nil || k.of != of {
+		k.of, k.sc = of, ui.NewScrollState()
+	}
+	return k.sc
 }
 
 // ink is the colors a table cell or a list row takes for its text: the
@@ -102,6 +135,7 @@ func savedTable[T any, K comparable](a *App, key string, ts *tableState, items f
 			m.Item(locales.ColumnsReset()).Disabled(len(l.Order) == 0 && len(l.Widths) == 0).
 				OnClick(func() { layout.Set(ui.TableLayout{}) })
 		})
+	tbl.Rows.TrackScroll(ts.scroll(key))
 	el := tbl.Element
 	ts.el, ts.rows = el, rowsShown(tbl.Rows, items, keyOf)
 	ui.OnCleanup(func() {
