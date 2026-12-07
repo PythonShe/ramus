@@ -134,6 +134,9 @@ jobs:
           test -x squashfs-root/usr/lib/ramus/ramus
       - name: The deb installs, and the app starts as far as its command line
         run: |
+          # The runner's package index can name versions its mirrors
+          # dropped since: the deb's dependencies come from a fresh one.
+          sudo apt-get update
           sudo apt-get install -y "$RUNNER_TEMP/dist/linux-amd64/"ramus_*_amd64.deb
           set +e
           ramus --no-such-flag 2>err.txt
