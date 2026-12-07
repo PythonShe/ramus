@@ -1078,7 +1078,7 @@ func (a *App) historyList(t *tab) {
 	el = l.Element
 	hv.list = l
 	// Given back the focus as a commit is chosen in it or none is.
-	hv.detail.list = l.Element
+	pointWhileMade(&hv.detail.list, l.Element)
 	var tries int
 	hv.slider = ui.OnFrame(func(ui.Frame) bool {
 		if !hv.slideStop {
