@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/ui"
+
 	"ramus/internal/git/run"
 )
 
@@ -108,5 +110,32 @@ func TestGitLogLeftStopsPolling(t *testing.T) {
 	}
 	if now := h.app.rev.Peek(); now != was {
 		t.Fatalf("the state changed %d times as a command ran with the log left", now-was)
+	}
+}
+
+// What a page points the tab or the app at, its filter, its table, its
+// list, goes with it: nothing points into a page gone.
+func TestPageLeftLetsGoOfItsElements(t *testing.T) {
+	h := newHarness(t)
+	r := h.repoWith()
+	r.Write("README", "changed")
+	r.Git("stash", "push", "-q", "-m", "my work")
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.app.Changed()
+	h.until("the repository", h.shows("No local changes"))
+	tb := h.app.current()
+
+	h.click("Branches and Tags")
+	h.until("the branches", func() bool { return h.app.find.refs != nil && tb.refs.list.el.Valid() })
+	h.click("Stashes (1)")
+	h.until("the stashes", func() bool { return tb.stash.detail.list.Valid() })
+	if h.app.find.refs != nil || tb.refs.list.el != (ui.Element{}) {
+		t.Fatal("the branches' filter or table kept after their page went")
+	}
+	h.click("Changes")
+	h.until("the changes", func() bool { return tb.sel == sideChanges })
+	if tb.stash.detail.list != (ui.Element{}) || tb.stash.list.el != (ui.Element{}) {
+		t.Fatal("the stashes' table kept after their page went")
 	}
 }

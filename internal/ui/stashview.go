@@ -309,7 +309,7 @@ func (a *App) stashTable(t *tab) {
 	keepTop(tbl.Rows, live(a, rows), key)
 	// The table is made anew as a stash is chosen or none is: the detail
 	// gives it back the focus it had.
-	ss.detail.list = tbl.Rows.Element
+	pointWhileMade(&ss.detail.list, tbl.Rows.Element)
 }
 
 // popStash applies stash entry n, e, and drops it.

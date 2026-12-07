@@ -392,7 +392,7 @@ func (a *App) fileHistory(t *tab) {
 						func() []string { return fs.keys }, true)
 					tbl.Label(locales.FileHistoryFileCommits()).Style(s.Grow(1))
 					// The rows, not the table around them, take the focus.
-					fs.detail.list = tbl.Rows.Element
+					pointWhileMade(&fs.detail.list, tbl.Rows.Element)
 				})
 			}
 		})

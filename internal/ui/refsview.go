@@ -182,7 +182,7 @@ func (a *App) refsView(t *tab) {
 			ui.Segmented(field(a, &rs.kind), locales.RefsBranches(), locales.RefsTags(), locales.RefsRemotes())
 			ui.Show(a.when(func() bool { return rs.kind != refsRemotes }), func() {
 				f := ui.SearchField(field(a, &rs.filter)).Placeholder(locales.CommonFilter())
-				a.find.refs = f
+				pointWhileMade(&a.find.refs, f)
 				f.Label(locales.CommonFilter()).Style(s.Width(fieldMedium))
 			})
 			ui.Spacer()

@@ -102,9 +102,28 @@ func savedTable[T any, K comparable](a *App, key string, ts *tableState, items f
 			m.Item(locales.ColumnsReset()).Disabled(len(l.Order) == 0 && len(l.Widths) == 0).
 				OnClick(func() { layout.Set(ui.TableLayout{}) })
 		})
-	ts.el = tbl.Element
-	ts.rows = rowsShown(tbl.Rows, items, keyOf)
+	el := tbl.Element
+	ts.el, ts.rows = el, rowsShown(tbl.Rows, items, keyOf)
+	ui.OnCleanup(func() {
+		// Gone with its page, unless another table took its place.
+		if ts.el == el {
+			ts.el, ts.rows = ui.Element{}, shownRows{}
+		}
+	})
 	return tbl
+}
+
+// pointWhileMade sets *p, which outlives the view, to v, made in it, and
+// back to nothing as the view goes, unless another took its place by
+// then: nothing points into a page gone.
+func pointWhileMade[T comparable](p *T, v T) {
+	*p = v
+	ui.OnCleanup(func() {
+		if *p == v {
+			var none T
+			*p = none
+		}
+	})
 }
 
 // keepTable saves l as the layout of table key's columns.
