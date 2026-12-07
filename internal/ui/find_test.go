@@ -119,3 +119,25 @@ func TestFindReplacesFindWaiting(t *testing.T) {
 		t.Fatal("the branches' filter took the focus of a Find another replaced")
 	}
 }
+
+// A branch chosen in the sidebar shows the branches at it: Find puts the
+// focus in their filter there too.
+func TestFindOnARefsPage(t *testing.T) {
+	h := newHarness(t)
+	r := h.repoWith("a.txt")
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.app.Changed()
+	h.until("the repository", h.shows("a.txt"))
+	tb := h.app.current()
+	tb.sel = "refs/heads/main"
+	h.app.Changed()
+	h.until("the branches", func() bool { return tb.refs.kind == refsBranches && h.app.find.refs != nil })
+	h.tt.Key(ui.Cmd, ui.KeyF)
+	h.tt.Frame()
+	h.tt.Type("zz")
+	h.tt.Frame()
+	if tb.refs.filter != "zz" {
+		t.Fatalf("Find did not focus the branches' filter: %q", tb.refs.filter)
+	}
+}

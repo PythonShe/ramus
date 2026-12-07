@@ -2,6 +2,7 @@ package ui
 
 import (
 	"math"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -34,7 +35,8 @@ func (a *App) focusFind() {
 		f = &a.find.changes
 	case t.sel == "history":
 		a.focusHistoryFind(t)
-	case t.sel == "refs":
+	case t.sel == "refs" || strings.HasPrefix(t.sel, "refs/"):
+		// A ref chosen in the sidebar shows the same page, at it.
 		f = &a.find.refs
 	}
 	if f == nil {
