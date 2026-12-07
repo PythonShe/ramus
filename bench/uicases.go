@@ -92,8 +92,15 @@ func (x *app) until(what string, d time.Duration, ok func() bool) error {
 	return nil
 }
 
+// do changes the app's state from outside its window, as the app menu
+// does, and tells it so.
+func (x *app) do(fn func()) {
+	fn()
+	x.a.Changed()
+}
+
 func (x *app) close() {
-	x.a.CloseAll()
+	x.do(x.a.CloseAll)
 	x.frame()
 	os.RemoveAll(x.state)
 }
@@ -146,7 +153,7 @@ func save5000(m *meter) error {
 		return err
 	}
 	defer x.close()
-	x.a.Open(work)
+	x.do(func() { x.a.Open(work) })
 	clean := regexp.MustCompile("^" + regexp.QuoteMeta(locales.ChangesNoLocal()) + "$")
 	if err := x.until("the repository", time.Minute, func() bool { return x.shows(clean) }); err != nil {
 		return err
@@ -217,7 +224,7 @@ func idle10(m *meter) error {
 	}
 	defer x.close()
 	for _, d := range dirs {
-		x.a.Open(d)
+		x.do(func() { x.a.Open(d) })
 	}
 	clean := regexp.MustCompile("^" + regexp.QuoteMeta(locales.ChangesNoLocal()) + "$")
 	if err := x.until("the repositories", 2*time.Minute, func() bool { return x.shows(clean) }); err != nil {
@@ -235,7 +242,7 @@ func idle10(m *meter) error {
 	end := time.Now().Add(window)
 	for time.Now().Before(end) {
 		// A window shows a frame only when asked for one.
-		if x.tt.FramePending() {
+		if x.tt.FrameRequested() {
 			x.tt.Frame()
 			built++
 		}
@@ -271,7 +278,7 @@ func scrollKernel(m *meter) error {
 		return err
 	}
 	defer x.close()
-	x.a.Open(dir)
+	x.do(func() { x.a.Open(dir) })
 	if err := x.until("the repository", time.Minute, func() bool { return x.tt.HasText("History") }); err != nil {
 		return err
 	}
@@ -303,7 +310,7 @@ func scrollKernel(m *meter) error {
 	var fs frames
 	before := strings.Join(x.tt.Texts(), "\n")
 	for range 600 {
-		x.tt.Wheel(at.X+at.W/2, at.Y+200, 0, 2400)
+		x.tt.Wheel(mygoui.Point{X: at.X + at.W/2, Y: at.Y + 200}, 0, 2400, false, 0)
 		fs = append(fs, x.live(refresh))
 	}
 	if strings.Join(x.tt.Texts(), "\n") == before {
