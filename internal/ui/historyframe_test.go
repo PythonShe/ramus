@@ -74,15 +74,15 @@ func TestHistoryFrameCostsWhatItShows(t *testing.T) {
 	var most int64
 	for range 40 {
 		reads.Store(0)
-		b0 := hv.frame
+		f0 := h.tt.Stats().Frames
 		h.tt.Wheel(pt(at.X+at.W/2, at.Y+at.H/2), 0, 2400, false, 0)
 		h.tt.Advance(time.Second / 60)
 		for len(h.updates) > 0 {
 			(<-h.updates)()
 		}
-		// Frames that only moved the rows count as one.
-		built := max(1, hv.frame-b0)
-		most = max(most, reads.Load()/int64(built))
+		// What the step read, over the frames it laid out and painted.
+		frames := max(1, h.tt.Stats().Frames-f0)
+		most = max(most, reads.Load()/int64(frames))
 	}
 	if now, _ := hv.list.Visible(); now <= first {
 		t.Fatalf("the list did not scroll: it shows row %d, from %d", now, first)
