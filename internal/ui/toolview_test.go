@@ -82,7 +82,7 @@ func TestDifftoolSwitch(t *testing.T) {
 	h := newHarnessWith(t, run.New(g, env, 4))
 	h.app.Program = "/Applications/Ramus.app/Contents/MacOS/ramus"
 	// Tall enough for every setting, which scroll in a shorter window.
-	h.tt.SetSize(1200, 1400)
+	h.tt.Resize(1200, 1400)
 	set := func(on bool) {
 		t.Helper()
 		h.app.openSettings()

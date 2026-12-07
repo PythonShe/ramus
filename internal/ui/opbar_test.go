@@ -29,11 +29,11 @@ func TestOperationBarWakesAfterTheRead(t *testing.T) {
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
 	tb := h.app.current()
-	h.until("Continue offered", func() bool { b, ok := h.tt.Access("Continue"); return ok && !b.Disabled })
+	h.until("Continue offered", func() bool { b, ok := h.tt.AccessNamed("Continue"); return ok && !b.Disabled })
 	logged := len(tb.s.Log)
 	h.click("Continue")
 	h.tt.Frame()
-	if b, ok := h.tt.Access("Continue"); !ok || !b.Disabled {
+	if b, ok := h.tt.AccessNamed("Continue"); !ok || !b.Disabled {
 		t.Fatal("Continue offered again while the first runs")
 	}
 
@@ -50,7 +50,7 @@ func TestOperationBarWakesAfterTheRead(t *testing.T) {
 		case <-time.After(20 * time.Millisecond):
 		}
 		h.tt.Frame()
-		b, ok := h.tt.Access("Continue")
+		b, ok := h.tt.AccessNamed("Continue")
 		if read() {
 			if !ok || b.Disabled {
 				t.Fatal("Continue stays off once the state read after the continue shows")
@@ -93,7 +93,7 @@ func TestOperationBarWaitsForTheReadAfterAFailedStep(t *testing.T) {
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
 	tb := h.app.current()
-	h.until("Skip offered", func() bool { b, ok := h.tt.Access("Skip"); return ok && !b.Disabled })
+	h.until("Skip offered", func() bool { b, ok := h.tt.AccessNamed("Skip"); return ok && !b.Disabled })
 	stopped := func() string { return strings.TrimSpace(r.Git("log", "-1", "--format=%s", "REBASE_HEAD")) }
 	if got := stopped(); got != "commit A" {
 		t.Fatalf("stopped at %q", got)
@@ -110,7 +110,7 @@ func TestOperationBarWaitsForTheReadAfterAFailedStep(t *testing.T) {
 		case <-time.After(20 * time.Millisecond):
 		}
 		h.tt.Frame()
-		b, ok := h.tt.Access("Skip")
+		b, ok := h.tt.AccessNamed("Skip")
 		if !e.Running && !tb.s.State.Refreshed.Before(e.Ended) {
 			if !ok || b.Disabled {
 				t.Fatal("Skip stays off once the state read after the skip shows")
@@ -157,7 +157,7 @@ func TestOperationBarWaitsForAReadBegunAfterTheStep(t *testing.T) {
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
 	tb := h.app.current()
-	h.until("Continue offered", func() bool { b, ok := h.tt.Access("Continue"); return ok && !b.Disabled })
+	h.until("Continue offered", func() bool { b, ok := h.tt.AccessNamed("Continue"); return ok && !b.Disabled })
 	exists := func(name string) bool { _, err := os.Stat(filepath.Join(dir, name)); return err == nil }
 	flag := func(name string) {
 		if err := os.WriteFile(filepath.Join(dir, name), nil, 0o644); err != nil {
@@ -196,7 +196,7 @@ func TestOperationBarWaitsForAReadBegunAfterTheStep(t *testing.T) {
 		case <-time.After(20 * time.Millisecond):
 		}
 		h.tt.Frame()
-		if b, ok := h.tt.Access("Continue"); ok && !b.Disabled {
+		if b, ok := h.tt.AccessNamed("Continue"); ok && !b.Disabled {
 			if shown := fmt.Sprintf("%x", tb.s.State.Head.OID); shown != after {
 				t.Fatalf("Continue offered on the state read before the continue ended: HEAD shown %.8s, HEAD now %.8s, before the continue %.8s",
 					shown, after, before)

@@ -409,7 +409,7 @@ func TestMergeEditTooLongSaysWhy(t *testing.T) {
 		t.Fatalf("Edit at %v, Base at %v, Ours at %v", edit, base, ours)
 	}
 	why := locales.MergeEditTooLong(maxEditLines)
-	h.tt.Move(edit.X+edit.W/2, edit.Y+edit.H/2)
+	h.tt.MoveTo(pt(edit.X+edit.W/2, edit.Y+edit.H/2))
 	h.tt.Frame()
 	h.tt.Advance(2 * time.Second)
 	h.until("the tooltip", h.shows(why))

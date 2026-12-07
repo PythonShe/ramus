@@ -59,7 +59,7 @@ func TestHistoryShowsWhatLandsAboveItsTop(t *testing.T) {
 					if !ok {
 						t.Fatal("no list of commits")
 					}
-					h.tt.Wheel(at.X+at.W/2, at.Y+at.H/2, 0, 300)
+					h.tt.Wheel(pt(at.X+at.W/2, at.Y+at.H/2), 0, 300, false, 0)
 					// The wheel's scroll eases on the clock.
 					h.tt.Advance(time.Second)
 					if top() == 0 {

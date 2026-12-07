@@ -141,7 +141,7 @@ func TestAppButtonOpensAbout(t *testing.T) {
 	asked := 0
 	h.app.ShowAbout = func() { asked++ }
 	h.tt.Frame()
-	h.tt.ClickAt(1200-insetX-14, spaceXS+14)
+	h.tt.ClickAt(pt(1200-insetX-14, spaceXS+14))
 	h.tt.Frame()
 	if items := h.tt.Menu(); slices.ContainsFunc(items, func(s string) bool { return strings.Contains(s, "Update") }) {
 		t.Fatalf("menu %q", items)

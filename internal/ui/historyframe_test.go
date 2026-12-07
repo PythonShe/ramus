@@ -56,7 +56,7 @@ func TestHistoryFrameCostsWhatItShows(t *testing.T) {
 	h := newHarness(t)
 	tb, _ := longHistory(t, h, n)
 	hv := &tb.hist
-	if h.tt.FramePending() {
+	if h.tt.FrameRequested() {
 		t.Fatal("history at rest still asks for frames")
 	}
 	// Every commit a frame reads goes through OID; it is called on the
@@ -73,7 +73,7 @@ func TestHistoryFrameCostsWhatItShows(t *testing.T) {
 	for range 40 {
 		reads.Store(0)
 		b0 := hv.frame
-		h.tt.Wheel(at.X+at.W/2, at.Y+at.H/2, 0, 2400)
+		h.tt.Wheel(pt(at.X+at.W/2, at.Y+at.H/2), 0, 2400, false, 0)
 		h.tt.Advance(time.Second / 60)
 		for len(h.updates) > 0 {
 			(<-h.updates)()
@@ -85,7 +85,7 @@ func TestHistoryFrameCostsWhatItShows(t *testing.T) {
 	if now, _ := hv.list.Visible(); now <= first {
 		t.Fatalf("the list did not scroll: it shows row %d, from %d", now, first)
 	}
-	shown := func() int { f, l := hv.list.Visible(); return l - f + 1 }()
+	shown := func() int { f, l := hv.list.Visible(); return l - f }()
 	t.Logf("%d rows shown; at most %d commits read a frame, of %d", shown, most, n+1)
 	// The rows shown, each read a few times, and the list looking a
 	// little around its place; nothing near the history's length.
@@ -93,7 +93,7 @@ func TestHistoryFrameCostsWhatItShows(t *testing.T) {
 		t.Fatalf("a frame read %d commits of a history of %d (rows shown %d), over %d: it does work for every commit", most, n+1, shown, limit)
 	}
 	h.tt.Advance(time.Second)
-	if h.tt.FramePending() {
+	if h.tt.FrameRequested() {
 		t.Fatal("the list at rest after scrolling still asks for frames")
 	}
 }

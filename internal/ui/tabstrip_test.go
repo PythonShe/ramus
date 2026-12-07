@@ -74,7 +74,7 @@ func TestTabStripFollowsTheTabShown(t *testing.T) {
 		t.Fatalf("tabs %+v", tabs)
 	}
 	a := h.stripTab(h.app.title(first))
-	h.tt.ClickAt(a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+a.Bounds.H/2)
+	h.tt.ClickAt(pt(a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+a.Bounds.H/2))
 	h.until("the first tab chosen", selected(first))
 	if h.app.current() != first {
 		t.Fatal("the click did not show the first repository")
@@ -150,12 +150,12 @@ func TestTabStripMiddleClickCloses(t *testing.T) {
 	first, _ := h.openTwo()
 	a := h.stripTab(h.app.title(first))
 	x, y := a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+a.Bounds.H/2
-	h.tt.PressButton(2, x, y)
+	h.tt.PressButton(pt(x, y), 2, 1)
 	h.tt.Frame()
 	if len(h.app.tabs) != 2 {
 		t.Fatal("closed on the press, before the button let go")
 	}
-	h.tt.ReleaseButton(2, x, y)
+	h.tt.ReleaseButton(pt(x, y), 2)
 	h.until("closed", func() bool { return len(h.app.tabs) == 1 })
 	if h.app.tabs[0] == first {
 		t.Fatal("closed the other tab")
@@ -170,15 +170,15 @@ func TestTabStripDragReorders(t *testing.T) {
 	from := h.stripTab(h.app.title(first)).Bounds
 	to := h.stripTab(h.app.title(second)).Bounds
 	y := from.Y + from.H/2
-	h.tt.Press(from.X+from.W/2, y)
+	h.tt.Press(pt(from.X+from.W/2, y), 0)
 	h.tt.Frame()
 	for x := from.X + from.W/2; x < to.X+to.W/2; x += 20 {
-		h.tt.Move(x, y)
+		h.tt.MoveTo(pt(x, y))
 		h.tt.Frame()
 	}
-	h.tt.Move(to.X+to.W/2, y)
+	h.tt.MoveTo(pt(to.X+to.W/2, y))
 	h.tt.Frame()
-	h.tt.Release(to.X+to.W/2, y)
+	h.tt.Release(pt(to.X+to.W/2, y))
 	h.until("the tabs swapped", func() bool { return len(h.app.tabs) == 2 && h.app.tabs[0] == second })
 	if h.app.current() != second {
 		t.Fatal("the drag changed the tab shown")
@@ -193,7 +193,7 @@ func TestTabStripDragReorders(t *testing.T) {
 // view as it changes.
 func TestTabStripScrollsToTheTabShown(t *testing.T) {
 	h := newHarness(t)
-	h.tt.SetSize(500, 800)
+	h.tt.Resize(500, 800)
 	for range 6 {
 		r := h.repoWith()
 		h.app.Open(r.Dir)

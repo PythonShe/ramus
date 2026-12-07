@@ -122,20 +122,6 @@ func TestChosenListRowTextIsReadable(t *testing.T) {
 	inkOnAccent(h, "A")
 }
 
-// A cell asks its table whether its row is chosen for the colours to use.
-func TestInkOnChosenRow(t *testing.T) {
-	th := ui.LightTheme()
-	sel := 1
-	s := &tableState{}
-	s.Selected = &sel
-	if s.chosen(0) || !s.chosen(1) {
-		t.Fatal("chosen does not follow Selected")
-	}
-	if plainInk(th).Muted != th.TextMuted {
-		t.Fatal("a row not chosen changed its colours")
-	}
-}
-
 // A chosen row of a table without the focus is grey, and its text takes
 // the theme's colours again: AccentText there is near white on light grey.
 func TestChosenRowWithoutFocusTakesThemeInk(t *testing.T) {

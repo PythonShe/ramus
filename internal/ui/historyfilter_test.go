@@ -126,7 +126,7 @@ func TestFilterClosedAndRetyped(t *testing.T) {
 	if !ok {
 		t.Fatal("no Since field")
 	}
-	h.tt.ClickAt(since.Bounds.X+since.Bounds.W/2, since.Bounds.Y+since.Bounds.H/2)
+	h.tt.ClickAt(pt(since.Bounds.X+since.Bounds.W/2, since.Bounds.Y+since.Bounds.H/2))
 	h.tt.Frame()
 	h.tt.Type("202")
 	h.tt.Advance(time.Second)

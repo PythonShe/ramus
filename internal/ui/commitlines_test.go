@@ -20,11 +20,11 @@ func TestCommitLines(t *testing.T) {
 	h.until("the history", h.shows("second"))
 	h.click("second")
 	h.until("the files counted", func() bool {
-		_, ok := h.tt.Access("modified a.txt, 2 lines added, 1 deleted")
+		_, ok := h.tt.AccessNamed("modified a.txt, 2 lines added, 1 deleted")
 		return ok
 	})
 	for _, name := range []string{"added c.txt, 1 line added, 0 deleted", "deleted b.txt, 0 lines added, 3 deleted"} {
-		if _, ok := h.tt.Access(name); !ok {
+		if _, ok := h.tt.AccessNamed(name); !ok {
 			t.Errorf("no row reads %q", name)
 		}
 	}

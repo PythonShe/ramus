@@ -85,7 +85,7 @@ func TestViewSwitchNarrow(t *testing.T) {
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
 	h.until("the repository", h.shows("No local changes"))
-	h.tt.SetSize(narrowest, 600)
+	h.tt.Resize(narrowest, 600)
 	h.settle()
 	for _, name := range []string{"Changes", "History", "Settings and About"} {
 		box, ok := h.tt.Find(name)

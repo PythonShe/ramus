@@ -284,7 +284,7 @@ func TestCleanTreePushFork(t *testing.T) {
 		}
 	}
 	pane := pushes()[1].Bounds
-	h.tt.ClickAt(pane.X+pane.W/2, pane.Y+pane.H/2)
+	h.tt.ClickAt(pt(pane.X+pane.W/2, pane.Y+pane.H/2))
 	h.until("pushed to the fork", func() bool {
 		a, _ := fork.Run(nil, "rev-parse", "topic")
 		b, _ := r.Run(nil, "rev-parse", "HEAD")

@@ -34,14 +34,14 @@ func TestLongBranchNameShowsWhole(t *testing.T) {
 	// delay.
 	rest := func(s string) {
 		t.Helper()
-		h.tt.Move(0, 0)
+		h.tt.MoveTo(pt(0, 0))
 		h.tt.Frame()
 		at, ok := h.tt.Find(s)
 		if !ok {
 			t.Fatalf("no %q; texts %q", s, h.tt.Texts())
 		}
 		// Near its start: a table row's label spans the row.
-		h.tt.Move(at.X+min(at.W/2, 60), at.Y+at.H/2)
+		h.tt.MoveTo(pt(at.X+min(at.W/2, 60), at.Y+at.H/2))
 		h.tt.Frame()
 		h.tt.Advance(2 * time.Second)
 		h.tt.Frame()

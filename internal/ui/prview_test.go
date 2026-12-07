@@ -103,10 +103,10 @@ func TestPullRequestReview(t *testing.T) {
 	h.until("its files, fetched", func() bool { return h.tt.HasText("a.txt") && h.tt.HasText("b.go") })
 	// Each file's lines, as git counts them in the commits fetched.
 	h.until("its files counted", func() bool {
-		_, ok := h.tt.Access("modified a.txt, 1 line added, 1 deleted")
+		_, ok := h.tt.AccessNamed("modified a.txt, 1 line added, 1 deleted")
 		return ok
 	})
-	if _, ok := h.tt.Access("added b.go, 1 line added, 0 deleted"); !ok || !h.tt.HasText("+2") {
+	if _, ok := h.tt.AccessNamed("added b.go, 1 line added, 0 deleted"); !ok || !h.tt.HasText("+2") {
 		t.Fatalf("texts %q", h.tt.Texts())
 	}
 	if got := strings.TrimSpace(r.Git("rev-parse", "refs/ramus/pulls/7/head")); got != head {

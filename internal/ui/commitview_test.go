@@ -182,7 +182,7 @@ func TestEscapeUnpicks(t *testing.T) {
 	for k := range 3 {
 		hv.picked.Add(string(hs.OID(hs.Snap.Commit(k))))
 	}
-	hv.focusList = true
+	h.do(hv.focusList)
 	h.tt.Frame()
 	h.tt.Frame()
 	h.tt.Key(0, ui.KeyEscape)

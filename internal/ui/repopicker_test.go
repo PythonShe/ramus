@@ -96,7 +96,7 @@ func TestRepoPicker(t *testing.T) {
 			t.Fatalf("no row %s", name)
 		}
 		rowAt[name] = box
-		h.tt.Move(box.X+box.W/2, box.Y+box.H/2) // draws the frame
+		h.tt.MoveTo(pt(box.X+box.W/2, box.Y+box.H/2)) // draws the frame
 		px := h.tt.Image().RGBAAt(int(box.X)+4, int(box.Y+box.H/2))
 		if !isAccent(px) {
 			t.Fatalf("pointer on %s, row drawn %v", name, px)
@@ -119,7 +119,7 @@ func TestRepoPicker(t *testing.T) {
 	// the recent repository not open, which it opens. The open ones are
 	// the tabs'.
 	box := rowAt[filepath.Base(fork.Dir)]
-	h.tt.Move(box.X+box.W/2, box.Y+box.H/2)
+	h.tt.MoveTo(pt(box.X+box.W/2, box.Y+box.H/2))
 	h.tt.Key(ui.Cmd, ui.KeyT)
 	h.tt.Frame()
 	if !h.app.repoPick.open {
@@ -250,17 +250,17 @@ func TestRepoPickerShowsTheRowEnterTakes(t *testing.T) {
 	h.click("Repository " + filepath.Base(shown.Dir))
 	p := &h.app.repoPick
 	h.until("the repositories", func() bool { return hasExact(h, "repo-00") || hasExact(h, "repo-29") })
-	h.scrollDown(&p.list, "Repositories", 15)
+	h.scrollDown(&p.shown, "Repositories", 15)
 	sf, _ := h.tt.Find("Search repositories")
-	h.tt.Move(sf.X+sf.W/2, sf.Y+sf.H/2)
+	h.tt.MoveTo(pt(sf.X+sf.W/2, sf.Y+sf.H/2))
 	h.tt.Frame()
 	h.tt.Type("repo-")
 	h.tt.Frame()
 	h.tt.Frame()
 	rows := h.app.repoRows()
 	at := slices.IndexFunc(rows, func(r repoRow) bool { return r.key == p.hi })
-	first, last := p.list.Visible()
-	if at < 0 || at < first || at > last {
-		t.Fatalf("Enter would take row %d of %d, which the list (rows %d to %d) does not show", at, len(rows), first, last)
+	first, last := p.shown.visible()
+	if at < 0 || at < first || at >= last {
+		t.Fatalf("Enter would take row %d of %d, which the list (rows %d to %d, not included) does not show", at, len(rows), first, last)
 	}
 }

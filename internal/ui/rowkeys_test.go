@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
-
 	"ramus/internal/forge"
 	"ramus/internal/git/gittest"
 )
@@ -85,8 +83,8 @@ func TestPullRequestMenuFollowsItsPull(t *testing.T) {
 		t.Fatalf("Open in Browser on #7 opened %q", got)
 	}
 	// The list stays at its top, where the one come in is.
-	atTop(t, h, &ps.table.ListState)
-	keysUnique(t, len(ps.list), ps.table.Key)
+	atTop(t, h, &ps.table.rows)
+	keysUnique(t, len(ps.list), ps.table.rows.key)
 }
 
 func TestCheckMenuFollowsItsCheck(t *testing.T) {
@@ -115,7 +113,7 @@ func TestCheckMenuFollowsItsCheck(t *testing.T) {
 	h.until("the pull request", h.shows("ann wants to merge thing into main"))
 	rv := h.app.current().pr.rv
 	h.click("Checks (2)")
-	h.until("the checks", func() bool { _, ok := h.tt.Access("build, Passed"); return ok })
+	h.until("the checks", func() bool { _, ok := h.tt.AccessNamed("build, Passed"); return ok })
 	// Read, and not being read again: a read landing later would put its
 	// own checks in the place of those set here.
 	h.until("the review read", func() bool { return rv.read && !rv.loading })
@@ -131,28 +129,27 @@ func TestCheckMenuFollowsItsCheck(t *testing.T) {
 	h.rightClickThen("build", func() {
 		lint := forge.Check{Name: "lint", State: forge.CheckFailed, URL: "https://github.com/o/r/actions/runs/1/job/3"}
 		rv.setChecks(append([]forge.Check{lint}, rv.checks...))
-	}, func() bool { _, ok := h.tt.Access("lint, Failed"); return ok }, "Open in Browser")
+	}, func() bool { _, ok := h.tt.AccessNamed("lint, Failed"); return ok }, "Open in Browser")
 	h.until("a page opened", func() bool { return len(h.tt.OpenedURLs()) > 0 })
 	if got := h.tt.OpenedURLs(); !slices.Equal(got, []string{"https://github.com/o/r/actions/runs/1/job/1"}) {
 		t.Fatalf("Open in Browser on build opened %q", got)
 	}
-	atTop(t, h, &rv.checkList)
+	atTop(t, h, &rv.checksShown)
 	// Two runs of one job, as of one workflow for a push and for the
 	// pull request, with no address the app takes, have keys of their own.
 	twice := forge.Check{Group: "CI", Name: "build", State: forge.CheckFailed}
 	rv.setChecks(append([]forge.Check{twice, twice}, rv.checks...))
 	h.tt.Frame()
-	keysUnique(t, len(rv.checks), rv.checkList.Key)
+	keysUnique(t, len(rv.checks), rv.checksShown.key)
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // atTop fails t unless the list shows its first row: one that came in
 // above the rows it showed, when it showed its first, is in view.
-func atTop(t *testing.T, h *harness, s *ui.ListState) {
+func atTop(t *testing.T, h *harness, s *shownRows) {
 	t.Helper()
 	h.tt.Frame()
 	h.tt.Frame()
-	if first, _ := s.Visible(); first != 0 {
+	if first := top(s); first != 0 {
 		t.Fatalf("the list scrolled to row %d as a row came in above", first)
 	}
 }
@@ -200,7 +197,7 @@ func TestRepoPickerMenuFollowsItsRepository(t *testing.T) {
 	h.tt.Frame()
 	h.lib.Opened(other.Dir, time.Unix(1_700_000_100, 0))
 	h.until("the rows moved", func() bool { return h.app.repoRows()[0].heading == "Recent" })
-	atTop(t, h, &h.app.repoPick.list)
+	atTop(t, h, &h.app.repoPick.shown)
 	rows := h.app.repoRows()
 	if n := slices.IndexFunc(rows, func(r repoRow) bool { return r.heading == "Other" }); n < 0 ||
 		!slices.ContainsFunc(rows[n+1:], func(r repoRow) bool { return r.heading == "Other" }) {

@@ -45,10 +45,10 @@ func TestColumnsKept(t *testing.T) {
 	// Dragging the right edge of Upstream's header 40 DIPs widens it.
 	up := header(h, "Upstream")
 	edge, y := up.X+up.W-2, up.Y+up.H/2
-	h.tt.Press(edge, y)
-	h.tt.Move(edge+20, y)
-	h.tt.Move(edge+40, y)
-	h.tt.Release(edge+40, y)
+	h.tt.Press(pt(edge, y), 0)
+	h.tt.MoveTo(pt(edge+20, y))
+	h.tt.MoveTo(pt(edge+40, y))
+	h.tt.Release(pt(edge+40, y))
 	h.tt.Frame()
 	want := up.W + 40
 	if w := h.app.Settings.Tables["branches"].Widths["upstream"]; w != want {

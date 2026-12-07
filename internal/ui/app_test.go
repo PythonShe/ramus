@@ -75,6 +75,7 @@ func newHarnessWith(t *testing.T, r *run.Runner) *harness {
 	h.app = NewApp(Deps{Runner: r, Trust: ts, Library: lib, Settings: settings.Defaults,
 		Update: func(fn func()) { h.updates <- fn }})
 	h.tt = ui.NewTester(h.app.View, 1200, 800)
+	t.Cleanup(h.reactive)
 	// The app looks for the editors and terminals installed as it starts
 	// and posts what it found, on a slow machine in the middle of a test
 	// that counts or takes what is posted: it is taken here.
@@ -120,6 +121,33 @@ func (h *harness) until(what string, ok func() bool) {
 			h.t.Fatalf("timed out waiting for %s; texts %q%s", what, h.tt.Texts(), more)
 		}
 	}
+}
+
+// reactive fails the test on the mistakes a view of signals makes
+// silently, each a view that stops following the state: a read that
+// happens once, an effect that depends on nothing, a write while a view
+// or a binding runs.
+func (h *harness) reactive() {
+	h.t.Helper()
+	for _, l := range []struct {
+		what  string
+		where []string
+	}{
+		{"signals read once, outside any binding", h.tt.Untracked()},
+		{"effects that read no signal", h.tt.StaticEffects()},
+		{"signals written while a view or binding ran", h.tt.OwnedWrites()},
+	} {
+		if len(l.where) > 0 {
+			h.t.Errorf("%s:\n%s", l.what, strings.Join(l.where, "\n"))
+		}
+	}
+}
+
+// do changes the app's state as a test, outside any handler: it tells
+// the views, as a handler would.
+func (h *harness) do(fn func()) {
+	fn()
+	h.app.Changed()
 }
 
 func (h *harness) shows(s string) func() bool { return func() bool { return h.tt.HasText(s) } }
@@ -318,7 +346,7 @@ func TestTabs(t *testing.T) {
 		t.Fatalf("marks: %v", h.tt.AccessAll())
 	}
 	row, _ := h.tt.AccessByRole(ui.RoleButton, nameB)
-	h.tt.ClickAt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2)
+	h.tt.ClickAt(pt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2))
 	h.tt.Frame()
 	if len(h.app.tabs) != 2 || h.app.current().s.Path != library.Clean(b.Dir) {
 		t.Fatalf("tabs %d, current %s", len(h.app.tabs), h.app.current().s.Path)
@@ -354,7 +382,7 @@ func TestDropOpens(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()
 	h.tt.Frame()
-	if !h.tt.DropFiles(600, 400, r.Dir) {
+	if !h.tt.DropFiles(pt(600, 400), r.Dir) {
 		t.Fatal("drop not taken")
 	}
 	h.tt.Frame()
@@ -399,7 +427,7 @@ func TestSettings(t *testing.T) {
 	var told []settings.Settings
 	h.app.SettingsChanged = func(s settings.Settings) { told = append(told, s) }
 	// Tall enough for every setting, which scroll in a shorter window.
-	h.tt.SetSize(1200, 1400)
+	h.tt.Resize(1200, 1400)
 	h.tt.Frame()
 	h.tt.Key(ui.Cmd, ui.KeyComma)
 	h.until("the settings", h.shows("Appearance"))
@@ -717,7 +745,7 @@ func TestChangesBulk(t *testing.T) {
 	r.Write("three.txt", "3")
 	h.until("the files", h.shows("three.txt"))
 	h.click("one.txt")
-	if err := h.tt.ClickWith(ui.Cmd, "two.txt"); err != nil {
+	if err := h.clickWith(ui.Cmd, "two.txt"); err != nil {
 		t.Fatal(err)
 	}
 	h.tt.Frame()
@@ -921,4 +949,14 @@ func TestWelcomeNotice(t *testing.T) {
 	if h.tt.HasText("could not open it") {
 		t.Fatal("the welcome's notice followed into the tab")
 	}
+}
+
+// pt is the point at (x, y), for the Tester's pointer.
+func pt(x, y float32) ui.Point { return ui.Point{X: x, Y: y} }
+
+// clickWith clicks what shows s with the modifier keys mods held.
+func (h *harness) clickWith(mods ui.Modifiers, s string) error {
+	h.tt.HoldModifiers(mods)
+	defer h.tt.HoldModifiers(0)
+	return h.tt.Click(s)
 }

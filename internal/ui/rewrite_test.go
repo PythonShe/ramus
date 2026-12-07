@@ -307,13 +307,13 @@ func TestRewriteManyAndDragSquash(t *testing.T) {
 	if !ok1 || !ok2 {
 		t.Fatalf("rows: %q", h.tt.Texts())
 	}
-	h.tt.Press(from.X+4, from.Y+from.H/2)
+	h.tt.Press(pt(from.X+4, from.Y+from.H/2), 0)
 	for k := 1; k <= 4; k++ {
 		f := float32(k) / 4
-		h.tt.Move(from.X+4, from.Y+from.H/2+(to.Y-from.Y)*f)
+		h.tt.MoveTo(pt(from.X+4, from.Y+from.H/2+(to.Y-from.Y)*f))
 		h.tt.Frame()
 	}
-	h.tt.Release(to.X+4, to.Y+to.H/2)
+	h.tt.Release(pt(to.X+4, to.Y+to.H/2))
 	h.tt.Frame()
 	h.until("the editor", func() bool { return he.open })
 	if len(he.rows) != 2 || he.rows[1].action != write.DoSquash || he.rows[1].Subject != "one" {

@@ -70,7 +70,7 @@ func TestCompareWithWorkTree(t *testing.T) {
 		return d != nil && d.Done && d.Files.Len() == 2 && h.tt.HasText("Working Tree")
 	})
 	h.until("a's patch", patchHas(&tb.cmp.cv.pv, "a2", "a1"))
-	if _, ok := h.tt.Access("Swap"); ok {
+	if _, ok := h.tt.AccessNamed("Swap"); ok {
 		t.Fatal("the work tree can be swapped")
 	}
 	if err := h.tt.RightClick("b.txt"); err != nil {

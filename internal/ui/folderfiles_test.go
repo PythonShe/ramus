@@ -31,13 +31,13 @@ func TestUntrackedFolderFiles(t *testing.T) {
 	r.Write("gone/x.txt", "x\n")
 	r.Write("gone/y.txt", "y\n")
 	h.until("the folders' files", func() bool {
-		_, ok := h.tt.Access("untracked newdir/sub/deep.txt, 2 lines added, 0 deleted")
+		_, ok := h.tt.AccessNamed("untracked newdir/sub/deep.txt, 2 lines added, 0 deleted")
 		return ok && hasExact(h, "top.txt") && hasExact(h, "x.txt")
 	})
 	if h.tt.HasText("noise.log") {
 		t.Fatal("an ignored file is listed")
 	}
-	if _, ok := h.tt.Access("untracked folder newdir/, open"); !ok {
+	if _, ok := h.tt.AccessNamed("untracked folder newdir/, open"); !ok {
 		t.Fatalf("the folder's label: %q", h.tt.Texts())
 	}
 	// The folder's count is its files'.
@@ -47,7 +47,7 @@ func TestUntrackedFolderFiles(t *testing.T) {
 	// The changes are counted in files, a folder being those it holds,
 	// the ignored left out: two entries of status, four files.
 	h.until("the files counted", func() bool { return h.tt.HasText("Changes (4)") && h.tt.HasText("Unstaged (4)") })
-	if _, ok := h.tt.Access("Unstaged, 4 files"); !ok {
+	if _, ok := h.tt.AccessNamed("Unstaged, 4 files"); !ok {
 		t.Fatalf("the section's label: %q", h.tt.Texts())
 	}
 	tb := h.app.current()
@@ -62,7 +62,7 @@ func TestUntrackedFolderFiles(t *testing.T) {
 	h.until("its pane", h.shows("2 files"))
 	h.tt.Key(0, ui.KeyLeft)
 	h.until("closed by Left", func() bool { return !hasExact(h, "top.txt") })
-	if _, ok := h.tt.Access("untracked folder newdir/, closed"); !ok {
+	if _, ok := h.tt.AccessNamed("untracked folder newdir/, closed"); !ok {
 		t.Fatalf("the folder's label does not say it is closed: %q", h.tt.Texts())
 	}
 	h.tt.Key(0, ui.KeyRight)

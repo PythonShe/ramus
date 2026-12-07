@@ -79,14 +79,14 @@ func TestChangeLines(t *testing.T) {
 	// All of them: what is staged and what is not are not counted at once.
 	h.until("the changes counted", func() bool {
 		for _, name := range rows {
-			if _, ok := h.tt.Access(name); !ok {
+			if _, ok := h.tt.AccessNamed(name); !ok {
 				return false
 			}
 		}
 		return true
 	})
 	for _, name := range rows {
-		if _, ok := h.tt.Access(name); !ok {
+		if _, ok := h.tt.AccessNamed(name); !ok {
 			t.Errorf("no row reads %q", name)
 		}
 	}
@@ -136,7 +136,7 @@ func TestStagingKeepsThePlace(t *testing.T) {
 	})
 	for i, r := range cv.model.rows {
 		if r.kind == rowFile && r.sec == secUnstaged {
-			cv.list.Choose(i)
+			h.do(func() { cv.chosen = i })
 		}
 	}
 	h.until("a chosen", func() bool { return chosen() == secUnstaged.title()+" a.txt" })

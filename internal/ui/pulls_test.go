@@ -94,7 +94,7 @@ func TestPullRequests(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.tt.Frame()
 	h.until("the pull request", h.shows("#7"))
-	if _, ok := h.tt.Access("checks failed"); !ok {
+	if _, ok := h.tt.AccessNamed("checks failed"); !ok {
 		t.Fatal("the checks are not named")
 	}
 	if err := h.tt.RightClick("feature"); err != nil {

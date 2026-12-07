@@ -32,7 +32,7 @@ func TestDependencyFoldersHidden(t *testing.T) {
 	if !ok || !sw.Checked {
 		t.Fatalf("the switch: %+v %v", sw, ok)
 	}
-	h.tt.ClickAt(sw.Bounds.X+sw.Bounds.W/2, sw.Bounds.Y+sw.Bounds.H/2)
+	h.tt.ClickAt(pt(sw.Bounds.X+sw.Bounds.W/2, sw.Bounds.Y+sw.Bounds.H/2))
 	h.tt.Frame()
 	if !h.app.Settings.ShowDependencyFolders {
 		t.Fatal("the switch changed no setting")

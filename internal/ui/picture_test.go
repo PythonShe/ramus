@@ -104,9 +104,9 @@ func TestPictureCompares(t *testing.T) {
 	// 300 DIPs from the left, as it shows 300 pixels a side at a scale of 1.
 	a, _ := h.tt.AccessByRole(ui.RoleImage, "Compare Pictures")
 	x, y := a.Bounds.X+a.Bounds.W/2-50, a.Bounds.Y+a.Bounds.H/2
-	h.tt.Press(x, y)
+	h.tt.Press(pt(x, y), 0)
 	h.tt.Frame()
-	h.tt.Release(x, y)
+	h.tt.Release(pt(x, y))
 	h.tt.Frame()
 	if s := h.app.diffOpts().swipe; s < 0.3 || s > 0.36 {
 		t.Fatalf("pressed a third of the way, swiped to %v", s)

@@ -66,12 +66,12 @@ func TestHistoryView(t *testing.T) {
 	author, _ := h.tt.Find("Author")
 	cv := &h.app.current().hist.detail
 	x, y := author.X+spaceXS, author.Y-spaceS-cv.subjectH/2
-	h.tt.Move(x, y)
+	h.tt.MoveTo(pt(x, y))
 	h.tt.Frame()
 	if h.tt.Cursor() == style.CursorPointer {
 		t.Fatal("the subject takes clicks as a button")
 	}
-	h.tt.ClickAt(x, y)
+	h.tt.ClickAt(pt(x, y))
 	h.tt.Frame()
 	if got := h.tt.Clipboard(); !strings.Contains(got, "Subject: [PATCH]") {
 		t.Fatalf("a click on the subject copied %q", got)
@@ -528,13 +528,13 @@ func TestCommitMessageDragsTaller(t *testing.T) {
 	// subject and the gap above the body.
 	body, _ := h.tt.Find(strings.Join(lines, "\n"))
 	x, y := body.X+40, body.Y-spaceS-cv.subjectH-messagePadY+cv.msgH
-	h.tt.Press(x, y)
+	h.tt.Press(pt(x, y), 0)
 	h.tt.Frame()
 	for _, dy := range []float32{25, 50, 75, 100} {
-		h.tt.Move(x, y+dy)
+		h.tt.MoveTo(pt(x, y+dy))
 		h.tt.Frame()
 	}
-	h.tt.Release(x, y+100)
+	h.tt.Release(pt(x, y+100))
 	h.tt.Frame()
 	after, _ := h.tt.Find("Author")
 	if after.Y-before.Y < 90 || !cv.msgSized {
@@ -605,16 +605,16 @@ func TestHistoryColumns(t *testing.T) {
 	drag := func(x float32, dx float32, title string, follow float32) {
 		y := head.Y + head.H/2
 		from := at(title).X
-		h.tt.Press(x, y)
+		h.tt.Press(pt(x, y), 0)
 		h.tt.Frame()
 		for _, f := range []float32{0.25, 0.5, 0.75, 1} {
-			h.tt.Move(x+dx*f, y)
+			h.tt.MoveTo(pt(x+dx*f, y))
 			h.tt.Frame()
 			if got := at(title).X; got != from+dx*f*follow {
 				t.Fatalf("%s at %v with the pointer moved %v, from %v", title, got, dx*f, from)
 			}
 		}
-		h.tt.Release(x+dx, y)
+		h.tt.Release(pt(x+dx, y))
 		settle()
 	}
 	after := func(title string) float32 { b := at(title); return b.X + b.W + spaceM/2 }
@@ -645,7 +645,7 @@ func TestHistoryColumns(t *testing.T) {
 	hash := at("Commit").X
 	clickTitle := func(title string) {
 		b := at(title)
-		h.tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+		h.tt.ClickAt(pt(b.X+b.W/2, b.Y+b.H/2))
 		settle()
 	}
 	clickTitle("Date")
@@ -659,11 +659,11 @@ func TestHistoryColumns(t *testing.T) {
 	if hv.cols.end != 10+112+spaceM-shutWidth-spaceM {
 		t.Fatalf("room at the end %v with the date shut", hv.cols.end)
 	}
-	h.tt.Press(x, y)
+	h.tt.Press(pt(x, y), 0)
 	h.tt.Frame()
-	h.tt.Move(x+1, y)
+	h.tt.MoveTo(pt(x+1, y))
 	h.tt.Frame()
-	h.tt.Release(x+1, y)
+	h.tt.Release(pt(x+1, y))
 	settle()
 	if !titled("Date") || at("Date").W != histColumnMin[colDate] || hv.cols.end != 10 {
 		t.Fatalf("date clicked back to %v, room at the end %v", at("Date"), hv.cols.end)
@@ -673,29 +673,29 @@ func TestHistoryColumns(t *testing.T) {
 	if titled("Commit") || !h.app.Settings.HistoryColumns["hash"].Hidden {
 		t.Fatal("hash column not shut by its title")
 	}
-	h.tt.ClickAt(after("Date")+spaceM/2+shutWidth/2, y)
+	h.tt.ClickAt(pt(after("Date")+spaceM/2+shutWidth/2, y))
 	settle()
 	if !titled("Commit") || hv.cols.end != 10 {
 		t.Fatalf("hash not back from its divider: room at the end %v", hv.cols.end)
 	}
 	// Dragged left, a column stops at its least width.
-	h.tt.Press(after("Author"), y)
+	h.tt.Press(pt(after("Author"), y), 0)
 	h.tt.Frame()
-	h.tt.Move(after("Author")-200, y)
+	h.tt.MoveTo(pt(after("Author")-200, y))
 	h.tt.Frame()
 	if w := authorCell().W; w != histColumnMin[colAuthor] {
 		t.Fatalf("author %v wide dragged past its least", w)
 	}
-	h.tt.Release(after("Author")-200, y)
+	h.tt.Release(pt(after("Author")-200, y))
 	settle()
 	if titled("Author") == false || authorCell().W != histColumnMin[colAuthor] {
 		t.Fatalf("author let go at %v", authorCell().W)
 	}
 	// A press the system takes undoes its drag.
 	end := hv.cols.end
-	h.tt.Press(after("Author"), y)
+	h.tt.Press(pt(after("Author"), y), 0)
 	h.tt.Frame()
-	h.tt.Move(after("Author")+40, y)
+	h.tt.MoveTo(pt(after("Author")+40, y))
 	h.tt.Frame()
 	h.tt.CancelPress()
 	settle()
@@ -802,7 +802,7 @@ func TestHistoryGraphCollapses(t *testing.T) {
 		h.tt.Advance(time.Second)
 	}
 
-	h.tt.ClickAt(divider())
+	h.tt.ClickAt(pt(divider()))
 	settle()
 	if hv.cols.w[colGraph] != full {
 		t.Fatalf("divider clicked, graph %v wide, want %v", hv.cols.w[colGraph], full)
@@ -811,7 +811,7 @@ func TestHistoryGraphCollapses(t *testing.T) {
 		x, y := divider()
 		return x - spaceM/2 - hv.cols.w[colGraph]/2, y
 	}
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	settle()
 	if hv.cols.w[colGraph] != thin || !h.app.Settings.HistoryColumns["graph"].Thin {
 		t.Fatalf("title clicked, graph %v wide, want thin %v", hv.cols.w[colGraph], thin)
@@ -819,14 +819,14 @@ func TestHistoryGraphCollapses(t *testing.T) {
 	if st := hv.cols.graphStyle(); st.Columns(thin) < snap.Width() {
 		t.Fatalf("thin, %d of %d lanes drawn", st.Columns(thin), snap.Width())
 	}
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	settle()
 	if hv.cols.w[colGraph] != full {
 		t.Fatalf("thin title clicked, graph %v wide, want %v", hv.cols.w[colGraph], full)
 	}
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	settle()
-	h.tt.ClickAt(divider())
+	h.tt.ClickAt(pt(divider()))
 	settle()
 	if hv.cols.w[colGraph] != full {
 		t.Fatalf("divider clicked, graph %v wide, want %v", hv.cols.w[colGraph], full)
@@ -857,27 +857,27 @@ func TestHistoryGraphCollapses(t *testing.T) {
 			t.Fatalf("a list resized to %v: columns %v on their way to %v", c.w, hv.cols.w, hv.cols.to.w)
 		}
 	}
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	h.tt.Frame()
 	h.tt.Frame()
 	if w := hv.cols.w[colGraph]; w == thin {
 		t.Fatal("a title clicked moved the column at once")
 	}
 	settle()
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	settle()
 
 	// Dragged to the end, it stops at its least; thin, dragged out, full
 	// again.
 	drag := func(dx float32) {
 		x, y := divider()
-		h.tt.Press(x, y)
+		h.tt.Press(pt(x, y), 0)
 		h.tt.Frame()
 		for _, f := range []float32{0.5, 1} {
-			h.tt.Move(x+dx*f, y)
+			h.tt.MoveTo(pt(x+dx*f, y))
 			h.tt.Frame()
 		}
-		h.tt.Release(x+dx, y)
+		h.tt.Release(pt(x+dx, y))
 		settle()
 	}
 	// Thin for want of room, a press that slips does not keep it thin.
@@ -893,7 +893,7 @@ func TestHistoryGraphCollapses(t *testing.T) {
 	if least := graphLeast(snap); hv.cols.w[colGraph] != least || h.app.Settings.HistoryColumns["graph"].Thin {
 		t.Fatalf("dragged to the end, graph %v wide, want %v", hv.cols.w[colGraph], least)
 	}
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	settle()
 	drag(full)
 	if p := h.app.Settings.HistoryColumns["graph"]; p.Thin || hv.cols.w[colGraph] != thin+full {
@@ -968,7 +968,7 @@ func TestHistoryMessageKeepsItsWidth(t *testing.T) {
 	settle()
 	date, _ := h.tt.Find("Date")
 	x, y := date.X-spaceM/2, date.Y+date.H/2
-	h.tt.ClickAt(x, y)
+	h.tt.ClickAt(pt(x, y))
 	settle()
 	if m := h.app.Settings.HistoryMessage; m != 220 || !columnTitled(h, "Author") {
 		t.Fatalf("click on a shut author's divider: message kept at %v", m)
@@ -990,7 +990,7 @@ func TestHistoryMessageKeepsItsWidth(t *testing.T) {
 	// The hash given way, the message's divider makes too little room
 	// for it: let go, the message takes the room back. The window is as
 	// wide as the lists below need beside the commit's least.
-	h.tt.SetSize(1600, 800)
+	h.tt.Resize(1600, 800)
 	h.app.Settings.HistoryColumns, h.app.Settings.HistoryMessage = nil, 0
 	hv.detailW = 800
 	settle()
@@ -1004,14 +1004,14 @@ func TestHistoryMessageKeepsItsWidth(t *testing.T) {
 	msg, _ := h.tt.Find("Message")
 	au, _ := h.tt.Find("Author")
 	x, y = au.X-spaceM/2, au.Y+au.H/2
-	h.tt.Press(x, y)
+	h.tt.Press(pt(x, y), 0)
 	h.tt.Frame()
-	h.tt.Move(x-50, y)
+	h.tt.MoveTo(pt(x-50, y))
 	h.tt.Frame()
 	if now, _ := h.tt.Find("Message"); now.W != msg.W-50 {
 		t.Fatalf("message %v under the pointer, from %v", now.W, msg.W)
 	}
-	h.tt.Release(x-50, y)
+	h.tt.Release(pt(x-50, y))
 	settle()
 	if now, _ := h.tt.Find("Message"); h.app.Settings.HistoryMessage != 0 || now.W != msg.W {
 		t.Fatalf("message %v let go, from %v; kept at %v", now.W, msg.W, h.app.Settings.HistoryMessage)
@@ -1019,11 +1019,11 @@ func TestHistoryMessageKeepsItsWidth(t *testing.T) {
 	// Enough room for the hash, it comes back, and the message keeps
 	// the width it was given.
 	back := histColumnWidth[colHash]
-	h.tt.Press(x, y)
+	h.tt.Press(pt(x, y), 0)
 	h.tt.Frame()
-	h.tt.Move(x-back, y)
+	h.tt.MoveTo(pt(x-back, y))
 	h.tt.Frame()
-	h.tt.Release(x-back, y)
+	h.tt.Release(pt(x-back, y))
 	settle()
 	if !hv.cols.shown[colHash] || h.app.Settings.HistoryMessage != msg.W-back {
 		t.Fatalf("hash back %v, message kept at %v", hv.cols.shown[colHash], h.app.Settings.HistoryMessage)
@@ -1036,11 +1036,11 @@ func TestHistoryMessageKeepsItsWidth(t *testing.T) {
 	msg, _ = h.tt.Find("Message")
 	a, _ := h.tt.Find("Author")
 	x, y = a.X-spaceM/2, a.Y+a.H/2
-	h.tt.Press(x, y)
+	h.tt.Press(pt(x, y), 0)
 	h.tt.Frame()
-	h.tt.Move(x+300-msg.W, y)
+	h.tt.MoveTo(pt(x+300-msg.W, y))
 	h.tt.Frame()
-	h.tt.Release(x+300-msg.W, y)
+	h.tt.Release(pt(x+300-msg.W, y))
 	settle()
 	if now, _ := h.tt.Find("Message"); now.W != 300 || h.app.Settings.HistoryMessage != 300 || !columnTitled(h, "Commit") {
 		t.Fatalf("message %v, kept at %v, columns %v", now.W, h.app.Settings.HistoryMessage, hv.cols.shown)
@@ -1473,7 +1473,7 @@ func (h *harness) rightClickRow(role ui.AccessRole, text string) {
 		}
 		return false
 	})
-	h.tt.RightClickAt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2)
+	h.tt.RightClickAt(pt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2))
 	h.tt.Frame()
 }
 

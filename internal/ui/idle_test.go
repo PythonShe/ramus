@@ -78,7 +78,7 @@ func TestIdle(t *testing.T) {
 			case <-time.After(1500 * time.Millisecond):
 			}
 			h.tt.Frame()
-			return !h.tt.FramePending() && running() == 0 && ran() == started
+			return !h.tt.FrameRequested() && running() == 0 && ran() == started
 		})
 		before := ran()
 		posted := 0
@@ -93,11 +93,11 @@ func TestIdle(t *testing.T) {
 			}
 		}
 		h.tt.Frame()
-		if posted > 0 || ran() != before || h.tt.FramePending() {
+		if posted > 0 || ran() != before || h.tt.FrameRequested() {
 			data, _ := os.ReadFile(logFile)
 			lines := strings.Split(strings.TrimSpace(string(data)), "\n")
 			t.Fatalf("%s is not idle: %d updates, %d git runs, frame pending %t; last runs %q",
-				what, posted, ran()-before, h.tt.FramePending(), lines[max(0, len(lines)-5):])
+				what, posted, ran()-before, h.tt.FrameRequested(), lines[max(0, len(lines)-5):])
 		}
 	}
 	for _, section := range []string{"Changes (2)", "History", "Reflog", "Branches and Tags", "Statistics", "Command Log", "Snapshots"} {

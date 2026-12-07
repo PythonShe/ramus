@@ -47,14 +47,14 @@ func (h *harness) settle() {
 			since = time.Now()
 		case <-time.After(10 * time.Millisecond):
 		}
-		if h.tt.FramePending() || h.runner.Commands() > 0 {
+		if h.tt.FrameRequested() || h.runner.Commands() > 0 {
 			since = time.Now()
 			// The tester's clock stands still: a toast showing would ask
 			// for frames until its time ran out.
 			h.tt.Advance(100 * time.Millisecond)
 		}
 		if time.Now().After(deadline) {
-			h.t.Fatalf("never settled: frame pending %v, %d git commands running", h.tt.FramePending(), h.runner.Commands())
+			h.t.Fatalf("never settled: frame pending %v, %d git commands running", h.tt.FrameRequested(), h.runner.Commands())
 		}
 	}
 }
@@ -86,8 +86,8 @@ func TestAccessibility(t *testing.T) {
 	h.until("the patch", func() bool { return h.app.current().cv.diff.pv.d != nil })
 	unnamed(h, "changes")
 	staged := "staged added st.txt, 1 line added, 0 deleted"
-	h.until("the changes counted", func() bool { _, ok := h.tt.Access(staged); return ok })
-	if a, ok := h.tt.Access(staged); !ok || a.Role != ui.RoleListItem || a.PosInSet != 2 || a.SetSize != 5 {
+	h.until("the changes counted", func() bool { _, ok := h.tt.AccessNamed(staged); return ok })
+	if a, ok := h.tt.AccessNamed(staged); !ok || a.Role != ui.RoleListItem || a.PosInSet != 2 || a.SetSize != 5 {
 		t.Errorf("the staged row reads as %+v, %v", a, ok)
 	}
 

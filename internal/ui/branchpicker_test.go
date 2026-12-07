@@ -118,7 +118,7 @@ func TestBranchPicker(t *testing.T) {
 	search, _ := h.tt.Find("Search branches")
 	for _, i := range []int{1, 0} {
 		x, y := search.X+40, search.Y+search.H+spaceS+float32(i*rowHeight)+rowHeight/2
-		h.tt.Move(x, y) // draws the frame
+		h.tt.MoveTo(pt(x, y)) // draws the frame
 		if px := h.tt.Image().RGBAAt(int(search.X)+4, int(y)); !isAccent(px) {
 			t.Fatalf("pointer on row %d, row drawn %v", i, px)
 		}
@@ -136,7 +136,7 @@ func TestBranchPicker(t *testing.T) {
 	h.tt.Type("alpha")
 	h.until("alpha", shown("refs/heads/feature/alpha"))
 	r0, _ := h.tt.Find("Search branches")
-	h.tt.ClickAt(r0.X+40, r0.Y+r0.H+spaceS+rowHeight/2)
+	h.tt.ClickAt(pt(r0.X+40, r0.Y+r0.H+spaceS+rowHeight/2))
 	h.tt.Frame()
 	h.until("on alpha", func() bool { return tb.s.State.Head.Target == "refs/heads/feature/alpha" })
 

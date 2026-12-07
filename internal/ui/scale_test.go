@@ -56,7 +56,7 @@ func TestManyChangesFrameTime(t *testing.T) {
 		t.Fatal("second row not found")
 	}
 	x, y := at.X+at.W/2, at.Y+at.H/2
-	scroll := frames("scrolling the list", func(int) { h.tt.Scroll(x, y, 0, 240) })
+	scroll := frames("scrolling the list", func(int) { h.tt.Scroll(pt(x, y), 0, 240) })
 	if h.tt.HasText("src/d000/file00300.go") {
 		t.Fatal("the list did not scroll")
 	}

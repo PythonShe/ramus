@@ -162,7 +162,7 @@ func TestRefsRowMenuButton(t *testing.T) {
 	h.click("Branches and Tags")
 	h.app.setSidebar(false)
 	h.until("the branches", func() bool { return hasExact(h, "other") })
-	if _, ok := h.tt.Access("Actions for other"); ok {
+	if _, ok := h.tt.AccessNamed("Actions for other"); ok {
 		t.Fatal("a button on a row not chosen")
 	}
 	h.click("other")

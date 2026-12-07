@@ -123,7 +123,7 @@ func TestStashTitleCounts(t *testing.T) {
 	h.until("the dialog", h.shows("Stash Changes to 2 Files"))
 	h.click("Include untracked files")
 	h.until("none taken", h.shows("Stash Changes to 0 Files"))
-	if b, ok := h.tt.Access("Stash"); !ok || !b.Disabled {
+	if b, ok := h.tt.AccessNamed("Stash"); !ok || !b.Disabled {
 		t.Fatalf("Stash offered for no file: %+v", b)
 	}
 	h.click("Include untracked files")

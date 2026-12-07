@@ -50,7 +50,7 @@ func TestReviewAll(t *testing.T) {
 	if !ok {
 		t.Fatalf("no viewer; texts %q", h.tt.Texts())
 	}
-	h.tt.Move(at.X+at.W/2, at.Y+8)
+	h.tt.MoveTo(pt(at.X+at.W/2, at.Y+8))
 	h.until("the change's buttons", h.shows("Keep"))
 	h.click("Keep")
 	h.until("the first change kept", func() bool { return strings.HasPrefix(index(), "one\n") })

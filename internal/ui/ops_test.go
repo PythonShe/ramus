@@ -27,7 +27,7 @@ func (h *harness) repoMenu(name string, path ...string) {
 		row, ok = h.tt.AccessByRole(ui.RoleButton, name)
 		return ok
 	})
-	h.tt.RightClickAt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2)
+	h.tt.RightClickAt(pt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2))
 	h.tt.Frame()
 	if err := h.tt.ChooseMenuItem(path...); err != nil {
 		h.t.Fatalf("%v: %q", err, h.tt.Menu())
