@@ -3,6 +3,7 @@ package ui
 import (
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -1353,16 +1354,54 @@ func TestHistoryColumnsKeepUpWithThePatch(t *testing.T) {
 		}
 		h.app.Changed()
 		h.tt.Frame()
-		w := hv.list.LayoutBounds().W
-		if w == before {
-			t.Fatalf("patch open %v: the list stays %v wide", open, w)
+		list := hv.list.LayoutBounds()
+		if list.W == before {
+			t.Fatalf("patch open %v: the list stays %v wide", open, list.W)
 		}
 		// The frame that first shows the list at its new width shows the
 		// columns laid out for it, where they go.
-		if hv.rowW != w || hv.colRoom != w || hv.cols.w != hv.cols.to.w {
-			t.Fatalf("patch open %v: a list %v wide shows columns %v laid out for %v (measured %v), want %v", open, w, hv.cols.w, hv.colRoom, hv.rowW, hv.cols.to.w)
+		if hv.rowW != list.W || hv.colRoom != list.W || hv.cols.w != hv.cols.to.w {
+			t.Fatalf("patch open %v: a list %v wide shows columns %v laid out for %v (measured %v), want %v", open, list.W, hv.cols.w, hv.colRoom, hv.rowW, hv.cols.to.w)
+		}
+		// And the titles it draws are as wide as the columns go, none
+		// over the list's edge.
+		titles := headerTitles(h)
+		for k := colAuthor; k < histColumns; k++ {
+			b, drawn := titles[histColumnName(k)]
+			if drawn != hv.cols.shown[k] {
+				t.Fatalf("patch open %v: the title of column %d drawn %v, the column shown %v", open, k, drawn, hv.cols.shown[k])
+			}
+			if drawn && (b.W != hv.cols.to.w[k] || b.X+b.W > list.X+list.W) {
+				t.Fatalf("patch open %v: the title of column %d drawn at %v, in a list at %v; the column goes %v wide", open, k, b, list, hv.cols.to.w[k])
+			}
+		}
+		// The frames after, as the commit beside settles to its new
+		// width, leave the columns where they are: none of them was laid
+		// out for another width.
+		cols := hv.cols
+		for n := 0; h.tt.FrameRequested(); n++ {
+			if n == 10 {
+				t.Fatalf("patch open %v: the list never comes to rest", open)
+			}
+			h.tt.Frame()
+			if hv.cols != cols || !maps.Equal(headerTitles(h), titles) {
+				t.Fatalf("patch open %v: frame %d after moved the columns to %v, titles %v, from %v, titles %v", open, n+1, hv.cols.w, headerTitles(h), cols.w, titles)
+			}
 		}
 	}
+}
+
+// headerTitles are the bounds of the history header's titles drawn, by
+// their names.
+func headerTitles(h *harness) map[string]ui.Rect {
+	head, _ := h.tt.Find("Message")
+	out := map[string]ui.Rect{}
+	for _, a := range h.tt.AccessAll() {
+		if a.Bounds.Y == head.Y && a.Bounds.W > 0 {
+			out[a.Name] = a.Bounds
+		}
+	}
+	return out
 }
 
 // A list showing its top stays there as commits land, sliding down to
