@@ -33,7 +33,9 @@ its own and not that of making its repository.
 
 The app cases run the real `ui.App` without a window, through mygo's
 headless tester: a frame there is building, layout and painting in
-software, without the GPU. Cold start, which needs a window, is measured
+software, without the GPU. A frame's time is all the main thread does
+for it: the updates that came since the one before, which mygo applies
+as they come, and the frame itself. Cold start, which needs a window, is measured
 apart, in CI.
 
 ### Linux kernel (1,507,472 commits, about 90,000 files)

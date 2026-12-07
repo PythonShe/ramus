@@ -60,19 +60,14 @@ func newApp() (*app, error) {
 }
 
 // frame builds a frame and runs the updates that came, and returns how
-// long the frame took.
+// long both took: mygo applies what an update changed as the update
+// returns, not in the frame that shows it, so a frame's cost on the main
+// thread is the updates before it as well as itself.
 func (x *app) frame() time.Duration {
 	t0 := time.Now()
 	x.tt.Frame()
-	d := time.Since(t0)
-	for {
-		select {
-		case fn := <-x.updates:
-			fn()
-		default:
-			return d
-		}
-	}
+	x.pump()
+	return time.Since(t0)
 }
 
 // until frames, at most 60 a second, until ok, within d.
@@ -178,11 +173,12 @@ func save5000(m *meter) error {
 	all := regexp.MustCompile("^" + regexp.QuoteMeta(locales.RepoSectionChangesCount(len(paths))) + "$")
 	var fs frames
 	peak := 0
-	var settled time.Duration
+	var settled, busy time.Duration
 	deadline := time.Now().Add(2 * time.Minute)
 	for settled == 0 || time.Since(t0) < settled+time.Second {
 		next := time.Now().Add(16700 * time.Microsecond)
-		fs = append(fs, x.frame())
+		fs = append(fs, busy+x.frame())
+		busy = 0
 		peak = max(peak, x.r.Running())
 		if settled == 0 && x.shows(all) {
 			settled = time.Since(t0)
@@ -194,7 +190,10 @@ func save5000(m *meter) error {
 			peak = max(peak, x.r.Running())
 			select {
 			case fn := <-x.updates:
+				// Counted with the frame that shows it (frame).
+				t1 := time.Now()
 				fn()
+				busy += time.Since(t1)
 			case <-time.After(time.Millisecond):
 			}
 		}
@@ -279,10 +278,9 @@ func scrollKernel(m *meter) error {
 	}
 	defer x.close()
 	x.do(func() { x.a.Open(dir) })
-	if err := x.until("the repository", time.Minute, func() bool { return x.tt.HasText("History") }); err != nil {
-		return err
-	}
-	if err := x.tt.Click("History"); err != nil {
+	// The bar's History is there before the repository opens, and takes
+	// a click once laid out: the click waits for it, as a user does.
+	if err := x.until("History to click", time.Minute, func() bool { return x.tt.Click("History") == nil }); err != nil {
 		return err
 	}
 	done := regexp.MustCompile(`^[\d,]+ commits$`) // the catalog groups thousands
@@ -302,16 +300,17 @@ func scrollKernel(m *meter) error {
 	}
 	// What moves as history came, the columns settling, comes to rest.
 	x.live(time.Second)
-	// Fling: 600 frames of a large wheel step down the history, as a fast
-	// trackpad swipe. The tester's clock stands still between the wheel
-	// and the next refresh: the frames the wheel's own settling runs
-	// meanwhile build the place the scroll left, and only the refresh
-	// after it moves the rows, as a window's frame does.
+	// Fling: 600 large wheel steps down the history, as a fast trackpad
+	// swipe, each timed with the frames it takes.
 	var fs frames
 	before := strings.Join(x.tt.Texts(), "\n")
 	for range 600 {
+		// The wheel builds a frame, the refresh one more: a step costs
+		// both.
+		t0 := time.Now()
 		x.tt.Wheel(mygoui.Point{X: at.X + at.W/2, Y: at.Y + 200}, 0, 2400, false, 0)
-		fs = append(fs, x.live(refresh))
+		x.live(refresh)
+		fs = append(fs, time.Since(t0))
 	}
 	if strings.Join(x.tt.Texts(), "\n") == before {
 		return fmt.Errorf("the list did not scroll")
@@ -340,13 +339,12 @@ const refresh = time.Second / 60
 
 // live moves the tester's clock on by d, running the frames a window
 // would meanwhile, one a refresh while something moves, and the updates
-// that came; it returns how long the frames took.
+// that came; it returns how long both took.
 func (x *app) live(d time.Duration) time.Duration {
 	t0 := time.Now()
 	x.tt.Advance(d)
-	took := time.Since(t0)
 	x.pump()
-	return took
+	return time.Since(t0)
 }
 
 // pump runs the updates that came, and reports whether any did.
