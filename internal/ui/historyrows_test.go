@@ -1,10 +1,14 @@
 package ui
 
 import (
+	"encoding/binary"
 	"encoding/hex"
 	"strings"
 	"testing"
 	"time"
+
+	"ramus/internal/git/lanes"
+	"ramus/internal/session"
 )
 
 // The rows of the commits history keeps as commits land on its top, or
@@ -66,5 +70,35 @@ func TestHistoryRowsStayAsCommitsCome(t *testing.T) {
 	h.tt.Advance(time.Second)
 	if y := at(); y != to {
 		t.Fatalf("after the reset %q came to rest at %v, want %v", row, y, to)
+	}
+}
+
+// The row of a commit chosen far from the one chosen before, as End
+// chooses the last, is found without looking through the whole history.
+func TestHistoryRowOfTheEndsLooksNearThem(t *testing.T) {
+	const n = 200000
+	var l lanes.Layout
+	for i := range uint32(n) {
+		var parents []uint32
+		if i+1 < n {
+			parents = []uint32{i + 1}
+		}
+		l.Append(i, parents)
+	}
+	var looked int
+	h := session.HistoryState{Snap: l.Snapshot(), OID: func(id uint32) []byte {
+		looked++
+		return binary.BigEndian.AppendUint32(make([]byte, 0, 20), id)
+	}}
+	hv := newHistoryState()
+	hv.chosen = n / 2
+	for _, row := range []int{0, n - 1, n/2 + 3} {
+		looked = 0
+		if got := hv.rowOf(h, historyKey(h, row)); got != row {
+			t.Fatalf("row %d found at %d", row, got)
+		}
+		if looked > 4*historyFollow+2 {
+			t.Fatalf("row %d of %d: looked at %d commits", row, n, looked)
+		}
 	}
 }

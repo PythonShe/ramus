@@ -972,8 +972,9 @@ func (hv *historyState) itemsOf(h session.HistoryState) []uint32 {
 }
 
 // rowOf is the row of the commit of key k in h, -1 for none: looked for
-// where it is likely first, the row chosen and the rows in view, before
-// the whole history.
+// where it is likely first, before the whole history: the row chosen,
+// the rows in view, the rows around the one chosen, where the keys step
+// to, and the first and the last rows, where Home and End go.
 func (hv *historyState) rowOf(h session.HistoryState, k string) int {
 	if k == "" || h.Snap == nil {
 		return -1
@@ -995,6 +996,14 @@ func (hv *historyState) rowOf(h session.HistoryState, k string) int {
 		}
 		if at(hv.chosen - d) {
 			return hv.chosen - d
+		}
+	}
+	for d := range min(n, historyFollow) {
+		if at(d) {
+			return d
+		}
+		if at(n - 1 - d) {
+			return n - 1 - d
 		}
 	}
 	for i := range n {
