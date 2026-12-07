@@ -516,7 +516,7 @@ func (ws *windows) show(w *window) {
 	w.win.OnFocus(func() {
 		ws.focused = w
 		ws.checkSettings()
-		w.app.WindowFocused()
+		w.win.Update(w.app.WindowFocused)
 		ws.repoMenuEnabled()
 	})
 }

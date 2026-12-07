@@ -634,6 +634,7 @@ func (a *App) reload(t *tab) {
 
 // WindowFocused reads every open repository again for what the watcher
 // missed, unless the settings turn it off, and those not watched always.
+// Call it on the main thread, in the window's Update.
 func (a *App) WindowFocused() {
 	for _, t := range a.tabs {
 		// Other worktrees are not watched: what agents changed there is
@@ -644,6 +645,9 @@ func (a *App) WindowFocused() {
 			t.s.FocusRefresh()
 		}
 	}
+	// The dashboard shown reads again only as its keeper runs, and with
+	// focus refresh off nothing else may change for a while.
+	a.changed()
 }
 
 func (a *App) current() *tab {
