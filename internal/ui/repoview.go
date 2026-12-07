@@ -333,70 +333,72 @@ func (a *App) sidebar(t *tab) {
 		})
 		return sig
 	}
-	// A section with no refs is left out until it has one. Its title
-	// holds the count, which mygo's section takes once: a new count makes
-	// the section anew, its rows keyed by ref.
-	section := func(key string, title func(int) string, refsOf func(*sideRefs) []string, prefix string) {
-		open := openOf(key)
-		ui.DynamicOn(live(a, func() string {
-			if !a.shown(key) {
-				return ""
-			}
-			if n := len(refsOf(t.sideRefs.build(t))); n > 0 {
-				return title(n)
-			}
-			return ""
-		}), func(heading string) {
-			if heading == "" {
-				return
-			}
-			a.hideMenu(ui.SidebarSection(heading, open, func() {
-				rows := live(a, func() []sideRef {
-					st := t.s.State
-					sr := t.sideRefs.build(t)
-					refs := refsOf(sr)
-					out := make([]sideRef, 0, min(len(refs), sideLimit))
-					for _, r := range refs[:min(len(refs), sideLimit)] {
-						label := redact.Control(strings.TrimPrefix(r, prefix))
-						shown := label
-						current := r == st.Head.Target && !st.Head.Detached
-						if rs := &t.refs; current && prefix == "refs/heads/" && rs.info != nil && rs.byNameFor == rs.info {
-							// Where the branch stands with its upstream,
-							// where it is listed.
-							if i, ok := rs.byName[r]; ok {
-								b := rs.info.Branches[i]
-								shown = locales.RepoSideBranch(label, b.Ahead, b.Behind)
-							}
+	// A section's title holds its count, which mygo's section takes once:
+	// a new count makes the section anew, its rows keyed by ref.
+	section := func(key, heading string, open *ui.Signal[bool], refsOf func(*sideRefs) []string, prefix string) {
+		if heading == "" {
+			return
+		}
+		a.hideMenu(ui.SidebarSection(heading, open, func() {
+			rows := live(a, func() []sideRef {
+				st := t.s.State
+				sr := t.sideRefs.build(t)
+				refs := refsOf(sr)
+				out := make([]sideRef, 0, min(len(refs), sideLimit))
+				for _, r := range refs[:min(len(refs), sideLimit)] {
+					label := redact.Control(strings.TrimPrefix(r, prefix))
+					shown := label
+					current := r == st.Head.Target && !st.Head.Detached
+					if rs := &t.refs; current && prefix == "refs/heads/" && rs.info != nil && rs.byNameFor == rs.info {
+						// Where the branch stands with its upstream,
+						// where it is listed.
+						if i, ok := rs.byName[r]; ok {
+							b := rs.info.Branches[i]
+							shown = locales.RepoSideBranch(label, b.Ahead, b.Behind)
 						}
-						out = append(out, sideRef{name: r, label: label, shown: shown, current: current, hidden: sr.hidden[r]})
 					}
-					return out
-				})
-				ui.For(rows, func(r sideRef) string { return r.name }, func(r sideRef) {
-					// The item cuts a long name at its end: the pointer
-					// resting on it shows it whole.
-					it := ui.SidebarItem(r.name, nil, r.shown).Tooltip(r.label)
-					if r.current {
-						it.Style(s.FontWeight(s.Bold))
+					out = append(out, sideRef{name: r, label: label, shown: shown, current: current, hidden: sr.hidden[r]})
+				}
+				return out
+			})
+			ui.For(rows, func(r sideRef) string { return r.name }, func(r sideRef) {
+				// The item cuts a long name at its end: the pointer
+				// resting on it shows it whole.
+				it := ui.SidebarItem(r.name, nil, r.shown).Tooltip(r.label)
+				if r.current {
+					it.Style(s.FontWeight(s.Bold))
+				}
+				if r.hidden {
+					it.Style(s.TextColor(s.Palette.TextMuted)).Tooltip(locales.RepoHiddenRef(r.label))
+				}
+				a.sidebarRefMenu(it, t, r.name)
+				it.OnPointer(func(ev ui.PointerEvent) {
+					if ev.Kind == ui.PointerPress && ev.Clicks == 2 {
+						a.sidebarSwitch(t, r.name)
+						a.changed()
 					}
-					if r.hidden {
-						it.Style(s.TextColor(s.Palette.TextMuted)).Tooltip(locales.RepoHiddenRef(r.label))
-					}
-					a.sidebarRefMenu(it, t, r.name)
-					it.OnPointer(func(ev ui.PointerEvent) {
-						if ev.Kind == ui.PointerPress && ev.Clicks == 2 {
-							a.sidebarSwitch(t, r.name)
-							a.changed()
-						}
-					})
 				})
-				more := live(a, func() int { return len(refsOf(t.sideRefs.build(t))) - sideLimit })
-				ui.Show(func() bool { return more() > 0 }, func() {
-					ui.Text(func() string { return locales.RepoMore(more()) }).Style(s.Padding(rowPadY, insetX), s.TextColor(s.Palette.TextMuted))
-				})
-			}), key)
-		})
+			})
+			more := live(a, func() int { return len(refsOf(t.sideRefs.build(t))) - sideLimit })
+			ui.Show(func() bool { return more() > 0 }, func() {
+				ui.Text(func() string { return locales.RepoMore(more()) }).Style(s.Padding(rowPadY, insetX), s.TextColor(s.Palette.TextMuted))
+			})
+		}), key)
 	}
+	// heading is the title of section key, which has the refs refsOf
+	// gives: "" while it is hidden or has none, which leaves it out.
+	heading := func(key string, title func(int) string, refsOf func(*sideRefs) []string) string {
+		if !a.shown(key) {
+			return ""
+		}
+		if n := len(refsOf(t.sideRefs.build(t))); n > 0 {
+			return title(n)
+		}
+		return ""
+	}
+	heads := func(sr *sideRefs) []string { return sr.heads }
+	remotes := func(sr *sideRefs) []string { return sr.remotes }
+	tags := func(sr *sideRefs) []string { return sr.tags }
 	item := func(key, label string) {
 		ui.Show(a.when(func() bool { return a.shown(key) }), func() {
 			a.hideMenu(ui.SidebarItem(key, nil, label), key)
@@ -430,6 +432,7 @@ func (a *App) sidebar(t *tab) {
 		a.chooseSidebar(t, was)
 		a.changed()
 	})
+	branchesOpen, remotesOpen, tagsOpen := openOf("branches"), openOf("remotes"), openOf("tags")
 	worktreesOpen, submodulesOpen := openOf("worktrees"), openOf("submodules")
 	// The sidebar holds what is used now and then; Changes and History,
 	// used all day, are in the bar (viewSwitch). It runs from the views of
@@ -446,67 +449,69 @@ func (a *App) sidebar(t *tab) {
 		ui.Show(a.when(t.cmp.shown), func() {
 			ui.SidebarItem(sideCompare, nil, locales.RepoSectionComparison())
 		})
-		sideDivider()
-		section("branches", locales.RepoSectionBranchesCount, func(sr *sideRefs) []string { return sr.heads }, "refs/heads/")
-		section("remotes", locales.RepoSectionRemotesCount, func(sr *sideRefs) []string { return sr.remotes }, "refs/remotes/")
-		section("tags", locales.RepoSectionTagsCount, func(sr *sideRefs) []string { return sr.tags }, "refs/tags/")
-		itemOf("stashes", func() string {
-			if st := t.s.State.Status; st != nil && st.Branch.Stashes > 0 {
-				return locales.RepoSectionStashesCount(st.Branch.Stashes)
+		// What the repository holds, made anew as a count in a title
+		// changes: in one piece, after the line above it, as mygo spaces
+		// a section from what comes before it in its own piece only.
+		ui.DynamicOn(live(a, func() sideHeads {
+			k := sideHeads{
+				branches: heading("branches", locales.RepoSectionBranchesCount, heads),
+				remotes:  heading("remotes", locales.RepoSectionRemotesCount, remotes),
+				tags:     heading("tags", locales.RepoSectionTagsCount, tags),
 			}
-			return ""
-		})
-		ui.DynamicOn(live(a, func() int {
+			if st := t.s.State.Status; st != nil && st.Branch.Stashes > 0 && a.shown(sideStashes) {
+				k.stashes = locales.RepoSectionStashesCount(st.Branch.Stashes)
+			}
 			if n := len(t.s.State.Worktrees); n > 1 && a.shown("worktrees") {
-				return n
+				k.worktrees = n
 			}
-			return 0
-		}), func(n int) {
-			if n == 0 {
-				return
-			}
-			a.hideMenu(ui.SidebarSection(locales.RepoSectionWorktreesCount(n), worktreesOpen, func() {
-				ui.SidebarItem(sideWorktrees, nil, locales.RepoAllWorktrees())
-				ui.SidebarItem(sideNewWorktree, nil, locales.PaletteNewWorktree())
-				rows := live(a, func() []sideWorktreeRow {
-					ws := t.s.State.Worktrees
-					out := make([]sideWorktreeRow, len(ws))
-					for i, w := range ws {
-						out[i] = sideWorktreeRow{w, i == 0}
-					}
-					return out
-				})
-				ui.For(rows, func(r sideWorktreeRow) string { return r.w.Path }, func(r sideWorktreeRow) {
-					w := r.w
-					it := ui.SidebarItem(sideWorktree+w.Path, nil, redact.Control(worktreeLabel(w)))
-					switch {
-					case w.Current:
-						it.Style(s.FontWeight(s.Bold))
-					case w.Prunable:
-						it.Style(s.TextColor(s.Palette.Warning))
-					}
-					a.worktreeMenu(it, t, w, r.main)
-				})
-			}), "worktrees")
-		})
-		ui.DynamicOn(live(a, func() int {
 			if a.shown("submodules") {
-				return len(t.s.State.Submodules)
+				k.submodules = len(t.s.State.Submodules)
 			}
-			return 0
-		}), func(n int) {
-			if n == 0 {
-				return
+			return k
+		}), func(k sideHeads) {
+			sideDivider()
+			section("branches", k.branches, branchesOpen, heads, "refs/heads/")
+			section("remotes", k.remotes, remotesOpen, remotes, "refs/remotes/")
+			section("tags", k.tags, tagsOpen, tags, "refs/tags/")
+			if k.stashes != "" {
+				a.hideMenu(ui.SidebarItem(sideStashes, nil, k.stashes), sideStashes)
 			}
-			a.partMenu(ui.SidebarSection(locales.RepoSectionSubmodulesCount(n), submodulesOpen, func() {
-				ui.For(live(a, func() []repo.Submodule { return t.s.State.Submodules }), func(m repo.Submodule) string { return m.Path }, func(m repo.Submodule) {
-					it := ui.SidebarItem(sideSubmodule+m.Path, nil, redact.Control(submoduleLabel(m)))
-					if !m.Present {
-						it.Style(s.TextColor(s.Palette.TextMuted))
-					}
-					a.submoduleMenu(it, t, m)
-				})
-			}), "submodules", a.submodulesMenu(t))
+			if n := k.worktrees; n > 0 {
+				a.hideMenu(ui.SidebarSection(locales.RepoSectionWorktreesCount(n), worktreesOpen, func() {
+					ui.SidebarItem(sideWorktrees, nil, locales.RepoAllWorktrees())
+					ui.SidebarItem(sideNewWorktree, nil, locales.PaletteNewWorktree())
+					rows := live(a, func() []sideWorktreeRow {
+						ws := t.s.State.Worktrees
+						out := make([]sideWorktreeRow, len(ws))
+						for i, w := range ws {
+							out[i] = sideWorktreeRow{w, i == 0}
+						}
+						return out
+					})
+					ui.For(rows, func(r sideWorktreeRow) string { return r.w.Path }, func(r sideWorktreeRow) {
+						w := r.w
+						it := ui.SidebarItem(sideWorktree+w.Path, nil, redact.Control(worktreeLabel(w)))
+						switch {
+						case w.Current:
+							it.Style(s.FontWeight(s.Bold))
+						case w.Prunable:
+							it.Style(s.TextColor(s.Palette.Warning))
+						}
+						a.worktreeMenu(it, t, w, r.main)
+					})
+				}), "worktrees")
+			}
+			if n := k.submodules; n > 0 {
+				a.partMenu(ui.SidebarSection(locales.RepoSectionSubmodulesCount(n), submodulesOpen, func() {
+					ui.For(live(a, func() []repo.Submodule { return t.s.State.Submodules }), func(m repo.Submodule) string { return m.Path }, func(m repo.Submodule) {
+						it := ui.SidebarItem(sideSubmodule+m.Path, nil, redact.Control(submoduleLabel(m)))
+						if !m.Present {
+							it.Style(s.TextColor(s.Palette.TextMuted))
+						}
+						a.submoduleMenu(it, t, m)
+					})
+				}), "submodules", a.submodulesMenu(t))
+			}
 		})
 		ui.Show(a.when(func() bool { return slices.ContainsFunc(sideTools, a.shown) }), func() {
 			sideDivider()
@@ -524,6 +529,14 @@ func (a *App) sidebar(t *tab) {
 	}).Label(locales.RepoSections()).Style(s.Height(s.Fill))
 }
 
+// sideHeads is what the sidebar's middle piece shows of the repository:
+// the titles of its sections of refs and its stashes' item, "" for none,
+// and how many worktrees and submodules it lists, 0 for none.
+type sideHeads struct {
+	branches, remotes, tags, stashes string
+	worktrees, submodules            int
+}
+
 // sideTools are the keys of the sidebar's tools, at its end.
 var sideTools = []string{sideLocks, "snapshots", "reflog", "log", "stats"}
 
@@ -539,6 +552,8 @@ const (
 	sideChanges   = "changes"
 	sideCompare   = "compare"
 	sideWorktrees = "worktrees"
+	// sideStashes is both the stashes item and its part.
+	sideStashes   = "stashes"
 	sideWorktree  = "worktree:"
 	sideSubmodule = "submodule:"
 	// sideNewWorktree is an item that acts and leaves the page as it was.

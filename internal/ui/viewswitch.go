@@ -13,6 +13,11 @@ import (
 // It holds "Changes" and a count of four digits; more is cut.
 const viewSwitchW = 108
 
+// segmentPadX is the padding at each side of a segment of mygo's
+// ToggleGroup, inside which the switch's halves set their width: a
+// toggle the app styles keeps its own look rather than a segment's.
+const segmentPadX = 12
+
 // viewSwitch is the bar's switch between the two pages used all day,
 // Changes and History, so that the sidebar can stay hidden. Neither half
 // is down while another page shows: one click goes back. They are
@@ -38,9 +43,9 @@ func (a *App) viewSwitch(t *tab) {
 				}
 				return v.action
 			})
-			b := ui.Toggle(on, "").Label(a.text(v.label)).Tooltip(tip).Style(s.Width(viewSwitchW), s.NoShrink(true))
+			b := ui.Toggle(on, "").Label(a.text(v.label)).Tooltip(tip)
 			b.Children(func() {
-				ui.Row().Style(s.Gap(spaceS), s.Align(s.Center), s.Shrink(1)).Children(func() {
+				ui.Row().Style(s.Width(viewSwitchW-2*segmentPadX), s.NoShrink(true), s.Gap(spaceS), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 					ui.Text(v.name).Style(s.SingleLine(true), s.NoShrink(true))
 					count := live(a, v.count)
 					ui.Show(func() bool { return count() > 0 }, func() {

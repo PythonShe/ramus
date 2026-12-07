@@ -60,11 +60,7 @@ func (a *App) syncNav(t *tab) {
 	jump := n.jump
 	n.jump = false
 	if n.router == nil {
-		n.router = ui.NewRouter(t.location())
-		// Pages come at once: a section built twice as one fades into
-		// the other would load twice.
-		n.router.Transition = ui.PageNone
-		n.at = n.router.Location()
+		t.makeRouter()
 		return
 	}
 	r := n.router
@@ -78,6 +74,21 @@ func (a *App) syncNav(t *tab) {
 		}
 	}
 	n.at = r.Location()
+}
+
+// makeRouter gives tab t its router, at the page it shows, unless it
+// has one: as the bar is made, for Back and Forward to be there from the
+// start, as the content beside them must not move once shown.
+func (t *tab) makeRouter() *ui.Router {
+	n := &t.nav
+	if n.router == nil {
+		n.router = ui.NewRouter(t.location())
+		// Pages come at once: a section built twice as one fades into
+		// the other would load twice.
+		n.router.Transition = ui.PageNone
+		n.at = ui.Untrack(n.router.Location)
+	}
+	return n.router
 }
 
 func pagePath(loc string) string { p, _, _ := strings.Cut(loc, "?"); return p }
@@ -151,12 +162,11 @@ func (a *App) navBar(t *tab) {
 		b.OnClick(a.on(func() {
 			a.setSidebar(a.Settings.NoSidebar)
 		}))
-		// The router is the tab's once its repository opened (syncNav).
-		ui.DynamicOn(live(a, func() *ui.Router { return t.nav.router }), func(r *ui.Router) {
-			if r != nil {
-				ui.BackButton(r)
-				ui.ForwardButton(r)
-			}
-		})
+		// Made with the bar, not as the repository opens: made later, they
+		// would push the bar's other buttons along under the pointer, and
+		// the toolbar takes the face off only the buttons made with it.
+		r := t.makeRouter()
+		ui.BackButton(r)
+		ui.ForwardButton(r)
 	}).Label(locales.NavToolbar())
 }
