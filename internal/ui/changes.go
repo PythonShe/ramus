@@ -267,12 +267,14 @@ func (a *App) rebuildChanges(t *tab) {
 				was = old.key(old.rows[chosen])
 			}
 			cv.model, cv.builtFor, cv.builtFilter, cv.builtTree, cv.builtOpen, cv.builtFolders = m, st, filter, tree, gen, listing
-			cv.findWanted()
-			cv.placeKept(old)
 			// The choice follows its row, and is gone with it, as the list
 			// keeps it: while the row is picked, the user's choice, not one
-			// the app made in a place.
-			if cv.chosen == chosen && was != (rowKey{}) && cv.picked.PeekHas(was) {
+			// the app made in a place. A place kept often lands on the same
+			// index, the row there now another, so it is asked whether one
+			// was made, not read from the index.
+			placed := cv.findWanted()
+			placed = cv.placeKept(old) || placed
+			if !placed && cv.chosen == chosen && was != (rowKey{}) && cv.picked.PeekHas(was) {
 				cv.chosen = m.find(was, chosen)
 			}
 		})
@@ -338,16 +340,17 @@ func (cv *changesState) keepChosen() {
 // placeKept chooses, in the model just built, the file now where the
 // kept one was in its section, or, with the section empty, the kept
 // file where it went. old is the model before, whose choice says
-// whether the user chose something else meanwhile.
-func (cv *changesState) placeKept(old *changeModel) {
+// whether the user chose something else meanwhile. It reports whether
+// it chose.
+func (cv *changesState) placeKept(old *changeModel) bool {
 	k := &cv.keep
 	m := cv.model
 	if !k.set || m == nil {
-		return
+		return false
 	}
 	if old == nil || cv.chosen < 0 || cv.chosen >= len(old.rows) || old.key(old.rows[cv.chosen]) != k.key {
 		*k = keptPlace{}
-		return
+		return false
 	}
 	var in []int
 	for i, r := range m.rows {
@@ -355,7 +358,7 @@ func (cv *changesState) placeKept(old *changeModel) {
 			continue
 		}
 		if m.key(r) == k.key {
-			return // not moved yet: the write is still on its way
+			return false // not moved yet: the write is still on its way
 		}
 		in = append(in, i)
 	}
@@ -382,10 +385,12 @@ func (cv *changesState) placeKept(old *changeModel) {
 		}
 	}
 	*k = keptPlace{}
-	if choose >= 0 {
-		cv.chosen = choose
-		cv.scrollTo(choose, 0)
+	if choose < 0 {
+		return false
 	}
+	cv.chosen = choose
+	cv.scrollTo(choose, 0)
+	return true
 }
 
 // scrollTo has the list scroll to row i at align once it shows.
@@ -394,18 +399,18 @@ func (cv *changesState) scrollTo(i int, align s.Alignment) {
 }
 
 // findWanted chooses the wanted file in a model just built, if it is
-// there.
-func (cv *changesState) findWanted() {
+// there, and reports whether it did.
+func (cv *changesState) findWanted() bool {
 	m := cv.model
 	if cv.want == "" || m == nil {
-		return
+		return false
 	}
 	for i, r := range m.rows {
 		if fileRow(r) && m.path(r) == cv.want {
 			cv.chosen = i
 			cv.scrollTo(i, s.Center)
 			cv.want = ""
-			return
+			return true
 		}
 	}
 	// A file in an untracked folder open is found once the count running
@@ -414,11 +419,12 @@ func (cv *changesState) findWanted() {
 		dir := string(m.st.Path(int(i)))
 		if cv.done != cv.asked && untrackedFolder(m.st, int(i)) && strings.HasPrefix(cv.want, dir) && !cv.closed[m.folderKey(secUnstaged, i)] {
 			if _, ok := m.listed(i); !ok {
-				return
+				return false
 			}
 		}
 	}
 	cv.want = ""
+	return false
 }
 
 // fileRow reports whether r is a file's, or an untracked folder's, which
