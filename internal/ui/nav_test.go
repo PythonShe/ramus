@@ -106,13 +106,20 @@ func TestOpenAnotherRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.tt.Frame()
-	// The picker's Add holds the ways to bring in a repository.
+	// The picker's Add holds the ways to bring in a repository. Its menu
+	// is drawn in the window, not the system's, so its items are found
+	// among the window's texts: none is there before it opens.
+	items := []string{"Open Repository…", "Clone Repository…", "New Repository…", "Repositories…"}
+	for _, item := range items {
+		if h.tt.HasExactText(item) {
+			t.Fatalf("%q shown before the menu opens: %q", item, h.tt.Texts())
+		}
+	}
 	if err := h.tt.Click("Add"); err != nil {
 		t.Fatalf("%v: %q", err, h.tt.Texts())
 	}
-	// Its menu is drawn in the window, not the system's.
 	h.tt.Frame()
-	for _, want := range []string{"Open Repository…", "Clone Repository…", "New Repository…", "Repositories…"} {
+	for _, want := range items {
 		if !h.tt.HasExactText(want) {
 			t.Fatalf("menu %q lacks %q", h.tt.Texts(), want)
 		}

@@ -3,7 +3,6 @@ package ui
 import (
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -17,10 +16,10 @@ func TestNamesShownWithoutControls(t *testing.T) {
 	const bad = "‮"
 	cases := []struct {
 		name string
-		// show brings up what shows the names, a menu among it left open;
-		// shown is a text it shows once there, and item an item of the
-		// menu.
-		show        func(h *harness, tb *tab)
+		// show brings up what shows the names, and open, when not nil,
+		// opens a menu there and leaves it open; shown is a text shown
+		// once there, and item an item of the menu.
+		show, open  func(h *harness, tb *tab)
 		shown, item string
 	}{
 		{"reflog menu", func(h *harness, tb *tab) {
@@ -29,19 +28,17 @@ func TestNamesShownWithoutControls(t *testing.T) {
 			tb.reflog.ref = "refs/heads/ot" + bad + "her"
 			h.app.Changed()
 			h.until("the button", h.shows("other"))
-			h.click("other")
-		}, "other", "evlin"},
+		}, func(h *harness, tb *tab) { h.click("other") }, "other", "evlin"},
 		{"commit menu", func(h *harness, tb *tab) {
 			h.click("History")
 			h.until("the commit", h.shows("one"))
-			h.rightClickRow(ui.RoleListItem, "one")
-		}, "one", "Reset evlin to Here"},
-		{"file menu", func(h *harness, tb *tab) {
+		}, func(h *harness, tb *tab) { h.rightClickRow(ui.RoleListItem, "one") }, "one", "Reset evlin to Here"},
+		{"file menu", func(h *harness, tb *tab) {}, func(h *harness, tb *tab) {
 			h.rightClickRow(ui.RoleListItem, "untracked fd.txt")
 		}, "Commit to evlin", "Ignore fd.txt"},
-		{"worktrees", func(h *harness, tb *tab) { tb.sel = "worktrees"; h.app.Changed() }, "wtx", ""},
-		{"worktree panel", func(h *harness, tb *tab) { h.click("Worktree Changes") }, "wtx", ""},
-		{"branches", func(h *harness, tb *tab) { tb.sel = "refs"; h.app.Changed() }, "in wtx", ""},
+		{"worktrees", func(h *harness, tb *tab) { tb.sel = "worktrees"; h.app.Changed() }, nil, "wtx", ""},
+		{"worktree panel", func(h *harness, tb *tab) { h.click("Worktree Changes") }, nil, "wtx", ""},
+		{"branches", func(h *harness, tb *tab) { tb.sel = "refs"; h.app.Changed() }, nil, "in wtx", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -61,6 +58,26 @@ func TestNamesShownWithoutControls(t *testing.T) {
 			h.until("open", h.shows("Commit to evlin"))
 			tb := h.app.current()
 			c.show(h, tb)
+			// A menu of the system's, or one drawn in the window, as a
+			// PopoverMenuButton's, whose items are among its texts: the
+			// item is counted before the menu opens, as the branch's
+			// button shows the branch too, for the one more after to be
+			// the menu's.
+			count := func() int {
+				n := 0
+				for _, x := range append(h.tt.Menu(), h.tt.Texts()...) {
+					if x == c.item {
+						n++
+					}
+				}
+				return n
+			}
+			before := 0
+			if c.open != nil {
+				h.tt.Frame()
+				before = count()
+				c.open(h, tb)
+			}
 			h.until("the names", h.shows(c.shown))
 			var shown []string
 			shown = append(shown, h.tt.Texts()...)
@@ -73,10 +90,8 @@ func TestNamesShownWithoutControls(t *testing.T) {
 					t.Errorf("shown as is: %q", s)
 				}
 			}
-			// A menu of the system's, or one drawn in the window, as a
-			// PopoverMenuButton's, whose items are among its texts.
-			if c.item != "" && !slices.Contains(h.tt.Menu(), c.item) && !hasExact(h, c.item) {
-				t.Errorf("the menu has %q, not %q", h.tt.Menu(), c.item)
+			if c.item != "" && count() <= before {
+				t.Errorf("no %q in the menu opened: menu %q, texts %q", c.item, h.tt.Menu(), h.tt.Texts())
 			}
 		})
 	}
