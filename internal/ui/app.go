@@ -257,7 +257,6 @@ type configRead = int
 // configRead is the reading of the config the tab's state shows.
 func (t *tab) configRead() configRead { return t.s.State.ConfigGen }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // tab is one open repository.
 type tab struct {
 	id int
@@ -276,10 +275,8 @@ type tab struct {
 	commit commitState
 	// seq is a continue, skip or abort of a stopped operation on its way.
 	seq seqState
-	// The command log: entries newest first, and the output of one.
-	logList   ui.ListState
+	// The command log: the entry chosen, newest first.
 	logChosen int
-	outList   ui.ListState
 	gitLog    gitLogState
 	snaps     snapState
 	hist      historyState
@@ -782,7 +779,6 @@ func (a *App) View() {
 func (a *App) settle() {
 	a.applySettings()
 	a.claimNotice()
-	a.find.expire()
 	if c := a.ctx; c != nil {
 		if a.clip != "" {
 			c.WriteClipboard(a.clip)

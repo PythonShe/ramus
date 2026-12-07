@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/repo"
@@ -12,7 +12,6 @@ import (
 	"ramus/locales"
 )
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // gitLogState is the command log's view of every git command the app ran
 // in the repository, reads included, as the runner's journal keeps them.
 type gitLogState struct {
@@ -24,13 +23,17 @@ type gitLogState struct {
 	// from is the repository the read loading was asked of: one closed
 	// since, as on Trust, never answers it.
 	from   *repo.Repository
-	list   ui.ListState
 	chosen int // newest first; -1 none
-	out    ui.ListState
-	// lines are the output of the record shown, split once.
-	lines []string
-	shown run.Record
 }
+
+// recKey names a record in the list: a command is known by when it
+// started and what it ran, as sameRecord tells them.
+type recKey struct {
+	started int64
+	line    string
+}
+
+func keyOfRecord(r run.Record) recKey { return recKey{r.Started.UnixNano(), r.Line} }
 
 // loadGitLog reads the journal again when it has moved on.
 func (a *App) loadGitLog(t *tab) {
@@ -61,64 +64,81 @@ func (a *App) loadGitLog(t *tab) {
 }
 
 func (a *App) gitLogView(t *tab) {
-	c := ui.Current()
-	th := c.Theme()
 	gl := &t.gitLog
-	a.loadGitLog(t)
-	recs := gl.recs
-	n := len(recs)
-	gl.list.Selected = &gl.chosen
-	gl.list.Label = func(i int) string { r := &recs[n-1-i]; return locales.GitLogRowLabel(r.Short, recordStatus(r)) }
-	// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep t.listW in a *ui.Signal and pass it
-	ui.Split(&t.listW, func() {
-		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-		// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
-		ui.List(&gl.list, n).Rows(func(row ui.ListRow) {
-			r, k := &recs[n-1-row.Index], rowInk(row)
-			ui.Column().Style(style.Padding(rowTallPadY, insetX)).Children(func() {
-				ui.Row().Style(style.Gap(spaceM)).Children(func() {
-					ui.Text(r.Short).Style(style.Font("monospace"), style.FontSize(textSmall), style.SingleLine(true), style.Grow(1))
-					// TODO(mygo 1.0): .TextColor(recordColor(k, r)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Text(recordStatus(r)).Style(style.FontSize(textSmall), style.TextColor(recordColor(k, r)))
-				})
-				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(r.Started.Format(time.TimeOnly)).Style(style.FontSize(textSmall), style.TextColor(k.Muted))
-			})
-		}).Label(locales.GitLogCommandsRun()).Style(style.Width(style.Fill), style.Height(style.Fill))
-	}, func() {
-		k := n - 1 - gl.chosen
-		if gl.chosen < 0 || k < 0 || k >= n {
+	a.keep(func() { a.loadGitLog(t) })
+	// The records newest first, as the list shows them, made again only
+	// as the journal is read again, not on every change of the app's
+	// state.
+	var (
+		newest []run.Record
+		keys   []recKey
+		of     []run.Record
+	)
+	read := func() {
+		if len(gl.recs) == len(of) && (len(of) == 0 || &gl.recs[0] == &of[0]) {
 			return
 		}
-		r := &recs[k]
-		if !sameRecord(r, &gl.shown) {
-			gl.shown = *r
-			gl.lines = strings.Split(strings.TrimSuffix(r.Stdout, "\n"), "\n")
-			if r.Stdout == "" {
-				gl.lines = nil
-			}
+		of = gl.recs
+		newest, keys = make([]run.Record, len(of)), make([]recKey, len(of))
+		for i, r := range of {
+			newest[len(of)-1-i] = r
+			keys[len(of)-1-i] = keyOfRecord(r)
 		}
-		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(spaceL), style.Gap(spaceM)).Children(func() {
-			ui.Text(r.Line).Style(style.Font("monospace"), style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted)).Selectable()
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if r.Err != "" {
-				// TODO(mygo 1.0): .TextColor(recordColor(plainInk(th), r)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(r.Err).Style(style.TextColor(recordColor(plainInk(th), r))).Selectable()
+	}
+	items := live(a, func() []run.Record { read(); return newest })
+	sel := chosenKey(a, &gl.chosen, live(a, func() []recKey { read(); return keys }))
+	a.split(&t.listW, func() {
+		var list ui.Element
+		l := ui.List(items, keyOfRecord, func(r run.Record, row ui.ListRow) {
+			k := rowInk(row, &list)
+			ui.Column().Style(s.Padding(rowTallPadY, insetX)).Children(func() {
+				ui.Row().Style(s.Gap(spaceM)).Children(func() {
+					ui.Text(r.Short).Style(s.Font("monospace"), s.FontSize(textSmall), s.SingleLine(true), s.Grow(1))
+					ui.Text(recordStatus(&r)).Style(s.FontSize(textSmall), s.TextColor(recordColor(k, &r)))
+				})
+				ui.Text(r.Started.Format(time.TimeOnly)).Style(s.FontSize(textSmall), s.TextColor(k.Muted))
+			})
+		}).Select(sel).RowLabel(func(r run.Record) string { return locales.GitLogRowLabel(r.Short, recordStatus(&r)) }).
+			Label(locales.GitLogCommandsRun()).Style(s.Width(s.Fill), s.Height(s.Fill))
+		list = l.Element
+		keepTop(l, items, keyOfRecord)
+	}, func() {
+		ui.DynamicOn(live(a, func() run.Record {
+			k := len(gl.recs) - 1 - gl.chosen
+			if gl.chosen < 0 || k < 0 || k >= len(gl.recs) {
+				return run.Record{}
 			}
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if r.Stderr != "" {
-				ui.Text(strings.TrimSpace(r.Stderr)).Style(style.Font("monospace"), style.FontSize(textSmall)).Selectable()
+			return gl.recs[k]
+		}), func(r run.Record) {
+			if r.Line == "" {
+				return
 			}
-			// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-			ui.List(&gl.out, len(gl.lines), func(i int) {
-				ui.Text(gl.lines[i]).Style(style.Font("monospace"), style.FontSize(textSmall)).Selectable()
-			}).Label(locales.GitLogOutput()).Style(style.Grow(1))
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if more := r.StdoutLen - len(r.Stdout); r.StdoutLen > 0 && more > 0 {
-				ui.Text(locales.GitLogBytesDropped(more)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+			// Split once, as the record shown is made.
+			var lines []int
+			text := strings.Split(strings.TrimSuffix(r.Stdout, "\n"), "\n")
+			if r.Stdout != "" {
+				lines = make([]int, len(text))
+				for i := range lines {
+					lines[i] = i
+				}
 			}
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(spaceL), s.Gap(spaceM)).Children(func() {
+				ui.Text(r.Line).Style(s.Font("monospace"), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted)).Selectable()
+				if r.Err != "" {
+					ui.Text(r.Err).Style(s.TextColor(recordColor(plainInk(), &r))).Selectable()
+				}
+				if r.Stderr != "" {
+					ui.Text(strings.TrimSpace(r.Stderr)).Style(s.Font("monospace"), s.FontSize(textSmall)).Selectable()
+				}
+				ui.List(lines, func(i int) int { return i }, func(i int, _ ui.ListRow) {
+					ui.Text(text[i]).Style(s.Font("monospace"), s.FontSize(textSmall)).Selectable()
+				}).Label(locales.GitLogOutput()).Style(s.Grow(1))
+				if more := r.StdoutLen - len(r.Stdout); r.StdoutLen > 0 && more > 0 {
+					ui.Text(locales.GitLogBytesDropped(more)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+				}
+			})
 		})
-	}).Style(style.Width(style.Fill), style.Height(style.Fill))
+	}).Style(s.Width(s.Fill), s.Height(s.Fill))
 }
 
 // recordStatus is how a command ended, for the log.
@@ -136,7 +156,9 @@ func recordStatus(r *run.Record) string {
 	return r.Duration.Round(time.Millisecond).String()
 }
 
-func recordColor(k ink, r *run.Record) style.Color {
+// recordColor is the color of how command r ended, on a row of ink k: a
+// binding, for s.TextColor.
+func recordColor(k ink, r *run.Record) func() s.Color {
 	// Exit 1 is how config --get, merge-base --is-ancestor and diff
 	// --quiet answer no, which the engine asks all the time.
 	if r.Err != "" && !r.Stopped && r.Exit != 1 {

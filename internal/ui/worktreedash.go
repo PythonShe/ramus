@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -53,131 +53,154 @@ func (d *dashState) read(t *tab) {
 // Reload reads the dashboard again, as Cmd+R does.
 func (d *dashState) reload() { d.sums = nil }
 
+// dashRow is a row of the worktree dashboard: a worktree and what its
+// row shows of it, so that the row is made again as that changes.
+type dashRow struct {
+	w repo.Worktree
+	// read is set once the worktree's summary is; err is why it was not.
+	read    bool
+	err     string
+	changes int
+	// b is the branch checked out there, ok when it is known.
+	b  session.BranchInfo
+	ok bool
+	// active is when the worktree was last used, or its branch moved.
+	active time.Time
+}
+
 func (a *App) worktreeDashboard(t *tab) {
 	d := &t.dash
-	d.read(t)
-	wts := t.s.State.Worktrees
-	branches := map[string]session.BranchInfo{}
-	if info := t.refs.info; info != nil {
-		for _, b := range info.Branches {
-			branches[b.Name] = b
+	a.keep(func() {
+		d.read(t)
+		if t.refs.info == nil {
+			a.loadRefs(t)
 		}
-	} else {
-		a.loadRefs(t)
-	}
-	now := a.Now()
+	})
+	rows := ui.NewMemoFunc(live(a, func() []dashRow {
+		wts := t.s.State.Worktrees
+		branches := map[string]session.BranchInfo{}
+		if info := t.refs.info; info != nil {
+			for _, b := range info.Branches {
+				branches[b.Name] = b
+			}
+		}
+		out := make([]dashRow, len(wts))
+		for i, w := range wts {
+			sum, read := d.sums[w.Path]
+			r := dashRow{w: w, read: read, changes: sum.Changes, active: sum.Active}
+			if read && sum.Err != nil {
+				r.err = errText(sum.Err)
+			}
+			if r.b, r.ok = branches[w.Branch]; r.ok && time.Unix(r.b.Time, 0).After(r.active) {
+				r.active = time.Unix(r.b.Time, 0)
+			}
+			out[i] = r
+		}
+		return out
+	}), slices.Equal[[]dashRow]).Get
+	key := func(r dashRow) string { return r.w.Path }
 	cols := []ui.TableColumn{
 		{Title: locales.WorktreeColumnWorktree(), ID: "worktree", MinWidth: 120},
 		{Title: locales.WorktreeColumnBranch(), ID: "branch", Width: 200, MinWidth: 60},
-		{Title: locales.WorktreeColumnChanges(), ID: "changes", Width: 90, MinWidth: 50, Align: style.End},
-		{Title: locales.WorktreeColumnAheadBehind(), ID: "aheadBehind", Width: 120, MinWidth: 60, Align: style.End},
-		{Title: locales.WorktreeColumnLastActive(), ID: "lastActive", Width: 110, MinWidth: 60, Align: style.End},
+		{Title: locales.WorktreeColumnChanges(), ID: "changes", Width: 90, MinWidth: 50, Align: s.End},
+		{Title: locales.WorktreeColumnAheadBehind(), ID: "aheadBehind", Width: 120, MinWidth: 60, Align: s.End},
+		{Title: locales.WorktreeColumnLastActive(), ID: "lastActive", Width: 110, MinWidth: 60, Align: s.End},
 		// The Open button, which stays at the end.
-		{ID: "open", Width: 80, Align: style.End, Fixed: true},
+		{ID: "open", Width: 80, Align: s.End, Fixed: true},
 	}
-	d.table.Selected = &d.chosen
-	d.table.Key = func(i int) any { return wts[i].Path }
-	keepTop(&d.table.ListState)
-	d.table.Label = func(i int) string { return worktreeLabel(wts[i]) }
-	var act func()
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
-			ui.Text(locales.WorktreeCount(len(wts))).Style(style.FontWeight(style.Bold), style.Grow(1))
-			picked := d.pickedTwo(wts)
-			// TODO(mygo 1.0): this handler changes act, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-			ui.Button(locales.WorktreeCompareFolders()).Disabled(picked == nil).OnClick(func() {
-				act = func() { a.Compare(picked[0].Path, picked[1].Path, nil) }
-			})
-			ui.Button(locales.WorktreeCompareBranches()).Disabled(picked == nil || picked[0].Head == "" || picked[1].Head == "").OnClick(func() {
-				act = func() { a.compareWorktrees(t, picked[0], picked[1]) }
-			})
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		ui.Row().Style(s.Padding(barPadY, insetX), s.MinHeight(barHeight), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+			ui.Text(a.text(func() string { return locales.WorktreeCount(len(t.s.State.Worktrees)) })).Style(s.FontWeight(s.Bold), s.Grow(1))
+			picked := func() []repo.Worktree { return d.pickedTwo(t.s.State.Worktrees) }
+			ui.Button(locales.WorktreeCompareFolders()).Disabled(a.when(func() bool { return picked() == nil })).OnClick(a.on(func() {
+				if p := picked(); p != nil {
+					a.Compare(p[0].Path, p[1].Path, nil)
+				}
+			}))
+			ui.Button(locales.WorktreeCompareBranches()).Disabled(a.when(func() bool {
+				p := picked()
+				return p == nil || p[0].Head == "" || p[1].Head == ""
+			})).OnClick(a.on(func() {
+				if p := picked(); p != nil && p[0].Head != "" && p[1].Head != "" {
+					a.compareWorktrees(t, p[0], p[1])
+				}
+			}))
 		})
+		sel := chosenKey(a, &d.chosen, live(a, func() []string {
+			wts := t.s.State.Worktrees
+			keys := make([]string, len(wts))
+			for i, w := range wts {
+				keys[i] = w.Path
+			}
+			return keys
+		}))
 		// Each row names the worktree over its path, or what reading it
 		// failed with.
-		d.table.RowHeight = rowTallHeight
-		tbl := a.savedTable("worktrees", &d.table, cols, len(wts), func(i, col int) {
-			w := wts[i]
-			sum, read := d.sums[w.Path]
-			k := d.table.ink(i)
+		tbl := savedTable(a, "worktrees", &d.table, rows, key, cols, func(r dashRow, col int) {
+			w := r.w
+			k := d.table.ink(func() bool { return sel.Get() == w.Path })
 			switch col {
 			case 0:
-				ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
-					ui.Checkbox(d.pickedRef(w.Path), "").Label(locales.WorktreeCompareBox(redact.Control(filepath.Base(w.Path))))
-					ui.Column().Style(style.Grow(1)).Children(func() {
-						name := ui.Text(redact.Control(filepath.Base(w.Path))).Style(style.SingleLine(true))
+				ui.Row().Style(s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+					ui.Checkbox(field(a, d.pickedRef(w.Path)), "").Label(locales.WorktreeCompareBox(redact.Control(filepath.Base(w.Path))))
+					ui.Column().Style(s.Grow(1)).Children(func() {
+						name := ui.Text(redact.Control(filepath.Base(w.Path))).Style(s.SingleLine(true))
 						if w.Current {
-							// TODO(mygo 1.0): .Bold is an attribute now: put s.Bold(…) in the element's Style, given a signal or a function of the state
-							name.Bold()
+							name.Style(s.FontWeight(s.Bold))
 						}
 						// One line under the name, which the row has room for:
 						// the path, or what reading the worktree failed with,
 						// the path then in its tooltip.
-						// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 						switch {
 						case w.Prunable:
-							// TODO(mygo 1.0): .TextColor(k.Warning) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-							ui.Text(redact.Control(w.Path)).Style(style.FontSize(textCaption), style.TextColor(k.Warning), style.SingleLine(true))
-						case read && sum.Err != nil:
-							// TODO(mygo 1.0): .TextColor(k.Danger) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-							ui.Text(errText(sum.Err)).Style(style.FontSize(textCaption), style.TextColor(k.Danger), style.SingleLine(true)).Tooltip(redact.Control(w.Path) + "\n" + errText(sum.Err))
+							ui.Text(redact.Control(w.Path)).Style(s.FontSize(textCaption), s.TextColor(k.Warning), s.SingleLine(true))
+						case r.err != "":
+							ui.Text(r.err).Style(s.FontSize(textCaption), s.TextColor(k.Danger), s.SingleLine(true)).Tooltip(redact.Control(w.Path) + "\n" + r.err)
 						default:
-							// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-							ui.Text(redact.Control(w.Path)).Style(style.FontSize(textCaption), style.TextColor(k.Muted), style.SingleLine(true))
+							ui.Text(redact.Control(w.Path)).Style(s.FontSize(textCaption), s.TextColor(k.Muted), s.SingleLine(true))
 						}
 					})
 				})
 			case 1:
-				// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				switch {
 				case w.Prunable:
-					// TODO(mygo 1.0): .TextColor(k.Warning) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Text(locales.WorktreeFolderMissing()).Style(style.TextColor(k.Warning))
+					ui.Text(locales.WorktreeFolderMissing()).Style(s.TextColor(k.Warning))
 				case w.Branch != "":
-					ui.Text(redact.Control(strings.TrimPrefix(w.Branch, "refs/heads/"))).Style(style.SingleLine(true))
+					ui.Text(redact.Control(strings.TrimPrefix(w.Branch, "refs/heads/"))).Style(s.SingleLine(true))
 				case w.Head != "":
-					// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Text(locales.WorktreeDetachedAt(w.Head[:min(10, len(w.Head))])).Style(style.TextColor(k.Muted), style.SingleLine(true))
+					ui.Text(locales.WorktreeDetachedAt(w.Head[:min(10, len(w.Head))])).Style(s.TextColor(k.Muted), s.SingleLine(true))
 				}
 			case 2:
-				// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 				switch {
 				case w.Prunable || w.Bare:
-				case !read:
-					ui.Spinner().Size(12, 12).Label(locales.CommonLoading())
-				case sum.Err == nil:
-					ui.Text(strconv.Itoa(sum.Changes))
+				case !r.read:
+					ui.Spinner().Label(locales.CommonLoading()).Style(s.Width(12), s.Height(12))
+				case r.err == "":
+					ui.Text(strconv.Itoa(r.changes))
 				}
 			case 3:
-				if b, ok := branches[w.Branch]; ok && b.Upstream != "" && !b.Gone {
+				if b := r.b; r.ok && b.Upstream != "" && !b.Gone {
 					aheadBehind(k, b.Ahead, b.Behind, redact.Control(strings.TrimPrefix(b.Upstream, "refs/remotes/")))
 				}
 			case 4:
-				active := sum.Active
-				if b, ok := branches[w.Branch]; ok && time.Unix(b.Time, 0).After(active) {
-					active = time.Unix(b.Time, 0)
-				}
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if !active.IsZero() {
-					// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Text(ago(now, active)).Style(style.TextColor(k.Muted))
+				if !r.active.IsZero() {
+					ui.Text(func() string { return ago(a.clock(), r.active) }).Style(s.TextColor(k.Muted))
 				}
 			case 5:
-				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if !w.Current && ui.Button(locales.WorktreeOpen()).Label(locales.WorktreeOpenLabel(redact.Control(filepath.Base(w.Path)))).Style(style.Padding(0, spaceM)).Clicked() {
-					act = func() { a.openWorktree(t, w) }
+				if !w.Current {
+					ui.Button(locales.WorktreeOpen()).Label(locales.WorktreeOpenLabel(redact.Control(filepath.Base(w.Path)))).Style(s.Padding(0, spaceM)).
+						OnClick(a.on(func() { a.openWorktree(t, w) }))
 				}
 			}
-		}).Label(locales.WorktreeTableLabel()).Style(style.Grow(1))
-		// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
-		if tbl.Submitted() && d.chosen >= 0 && d.chosen < len(wts) {
-			w := wts[d.chosen]
-			act = func() { a.openWorktree(t, w) }
-		}
+		}).RowHeight(rowTallHeight).Select(sel).
+			RowLabel(func(r dashRow) string { return worktreeLabel(r.w) }).
+			OnActivate(func(r dashRow) {
+				a.openWorktree(t, r.w)
+				a.changed()
+			}).
+			Label(locales.WorktreeTableLabel()).Style(s.Grow(1))
+		keepTop(tbl.Rows, rows, key)
 	})
-	if act != nil {
-		act()
-	}
 }
 
 // openWorktree opens a worktree in its tab, or offers to prune one whose

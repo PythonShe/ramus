@@ -3,7 +3,7 @@ package ui
 import (
 	"slices"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/repo"
@@ -88,7 +88,11 @@ type linksDialog struct {
 	open  bool
 	t     *tab
 	rules []issuelink.Rule
-	err   string
+	// ids name the rules, each its own as rules are added and removed,
+	// for the rows editing them; next is the id of the next added.
+	ids  []int
+	next int
+	err  string
 }
 
 func (a *App) openLinks(t *tab) {
@@ -98,63 +102,112 @@ func (a *App) openLinks(t *tab) {
 	if len(d.rules) == 0 {
 		d.rules = []issuelink.Rule{{}}
 	}
+	d.ids, d.next = nil, 0
+	for range d.rules {
+		d.add()
+	}
+}
+
+// add names a rule added at the end.
+func (d *linksDialog) add() {
+	d.ids = append(d.ids, d.next)
+	d.next++
+}
+
+// rule is the rule of id, nil once removed.
+func (d *linksDialog) rule(id int) *issuelink.Rule {
+	if i := slices.Index(d.ids, id); i >= 0 && i < len(d.rules) {
+		return &d.rules[i]
+	}
+	return nil
+}
+
+// ruleField is a signal of the text of rule id that at gives, for an
+// input editing it: as field, of a rule found by its id as rules come
+// and go.
+func (a *App) ruleField(d *linksDialog, id int, at func(r *issuelink.Rule) *string) *ui.Signal[string] {
+	text := func() string {
+		if r := d.rule(id); r != nil {
+			return *at(r)
+		}
+		return ""
+	}
+	sig := ui.NewSignal(text())
+	ui.Watch(sig.Get, func(v, _ string) {
+		if r := d.rule(id); r != nil && *at(r) != v {
+			*at(r) = v
+			a.changed()
+		}
+	})
+	ui.Watch(live(a, text), func(v, _ string) { sig.Set(v) })
+	return sig
+}
+
+// remoteRule is a rule the remote's host implies, in the dialog: its
+// place among them keeps two alike apart.
+type remoteRule struct {
+	i int
+	r issuelink.Rule
 }
 
 func (a *App) linksView() {
 	d := &a.links
-	if !d.open || d.t == nil {
-		return
-	}
-
-	t := d.t
-	a.modal(&d.open, func() {
-		dialogBox().Style(style.Width(dialogWide)).Children(func() {
-			ui.Text(locales.IssueLinksTitle()).Style(style.FontWeight(style.Bold))
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			for i := range d.rules {
-				r := &d.rules[i]
-				ui.Row().Key(i).Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
-					// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep r.Pattern in a *ui.Signal and pass it
-					ui.TextInput(&r.Pattern).Placeholder(`\bPROJ-(\d+)\b`).Label(locales.IssueLinksPattern()).Style(style.Font("monospace"), style.Grow(1))
-					// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep r.URL in a *ui.Signal and pass it
-					ui.TextInput(&r.URL).Placeholder("https://tracker.example.com/browse/PROJ-$1").Label(locales.IssueLinksLink()).Style(style.Grow(2))
-					ui.Button(locales.CommonRemove()).OnClick(func() {
-						d.rules = slices.Delete(d.rules, i, i+1)
-					})
+	a.modal(&d.open, func(ui.Element) {
+		t := d.t
+		if t == nil {
+			return
+		}
+		dialogBox().Style(s.Width(dialogWide)).Children(func() {
+			ui.Text(locales.IssueLinksTitle()).Style(s.FontWeight(s.Bold))
+			ui.For(live(a, func() []int { return slices.Clone(d.ids) }), func(id int) int { return id }, func(id int) {
+				ui.Row().Style(s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+					ui.TextInput(a.ruleField(d, id, func(r *issuelink.Rule) *string { return &r.Pattern })).Placeholder(`\bPROJ-(\d+)\b`).
+						Label(locales.IssueLinksPattern()).Style(s.Font("monospace"), s.Grow(1))
+					ui.TextInput(a.ruleField(d, id, func(r *issuelink.Rule) *string { return &r.URL })).Placeholder("https://tracker.example.com/browse/PROJ-$1").
+						Label(locales.IssueLinksLink()).Style(s.Grow(2))
+					ui.Button(locales.CommonRemove()).OnClick(a.on(func() {
+						if i := slices.Index(d.ids, id); i >= 0 {
+							d.rules = slices.Delete(d.rules, i, i+1)
+							d.ids = slices.Delete(d.ids, i, i+1)
+						}
+					}))
 				})
-				if i >= len(d.rules) {
-					break
-				}
-				if r.Pattern != "" || r.URL != "" {
-					if err := issuelink.Check(*r); err != nil {
-						ui.Text(errText(err)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger))
+				problem := a.text(func() string {
+					if r := d.rule(id); r != nil && (r.Pattern != "" || r.URL != "") {
+						if err := issuelink.Check(*r); err != nil {
+							return errText(err)
+						}
 					}
-				}
-			}
-			// TODO(mygo 1.0): this handler changes d.rules, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-			ui.Button(locales.IssueLinksAddRule()).OnClick(func() {
-				d.rules = append(d.rules, issuelink.Rule{})
+					return ""
+				})
+				ui.Show(func() bool { return problem() != "" }, func() {
+					ui.Text(problem).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger))
+				})
 			})
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			for _, r := range t.links.remote {
-				ui.Row().Style(style.Gap(spaceM)).Children(func() {
-					ui.Text(r.Pattern).Style(style.Font("monospace"), style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Grow(1))
-					ui.Text(r.URL).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Grow(2))
+			ui.Button(locales.IssueLinksAddRule()).OnClick(a.on(func() {
+				d.rules = append(d.rules, issuelink.Rule{})
+				d.add()
+			}))
+			remote := live(a, func() []remoteRule {
+				rs := make([]remoteRule, len(t.links.remote))
+				for i, r := range t.links.remote {
+					rs[i] = remoteRule{i, r}
+				}
+				return rs
+			})
+			ui.For(remote, func(r remoteRule) remoteRule { return r }, func(r remoteRule) {
+				ui.Row().Style(s.Gap(spaceM)).Children(func() {
+					ui.Text(r.r.Pattern).Style(s.Font("monospace"), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Grow(1))
+					ui.Text(r.r.URL).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Grow(2))
 				})
-			}
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if d.err != "" {
-				ui.Text(d.err).Style(style.TextColor(style.Palette.Danger))
-			}
-			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+			})
+			ui.Show(a.when(func() bool { return d.err != "" }), func() {
+				ui.Text(a.text(func() string { return d.err })).Style(s.TextColor(s.Palette.Danger))
+			})
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
 				ui.Spacer()
-				// TODO(mygo 1.0): this handler changes d.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-				ui.Button(locales.CommonCancel()).OnClick(func() {
-					d.open = false
-				})
-				ui.PrimaryButton(locales.CommonSave()).OnClick(func() {
-					a.saveLinks()
-				})
+				ui.Button(locales.CommonCancel()).OnClick(a.on(func() { d.open = false }))
+				ui.PrimaryButton(locales.CommonSave()).OnClick(a.on(a.saveLinks))
 			})
 		})
 	})

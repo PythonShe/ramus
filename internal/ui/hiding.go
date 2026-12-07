@@ -39,18 +39,12 @@ func (a *App) shown(key string) bool { return !slices.Contains(a.Settings.Hidden
 func (a *App) hideMenu(el ui.Element, key string) { a.partMenu(el, key, nil) }
 
 // partMenu is hideMenu with the part's own items first.
-func (a *App) partMenu(el ui.Element, key string, items func(*ui.Menu, *func())) {
+func (a *App) partMenu(el ui.Element, key string, items func(*ui.Menu)) {
 	el.ContextMenu(func(m *ui.Menu) {
-		var act func()
 		if items != nil {
-			items(m, &act)
+			items(m)
 		}
-		if m.Item(locales.HidingHideFromSidebar(partName(key))).Chosen() {
-			act = func() { a.setShown(key, false) }
-		}
-		if act != nil {
-			act()
-		}
+		m.Item(locales.HidingHideFromSidebar(partName(key))).OnClick(a.on(func() { a.setShown(key, false) }))
 	})
 }
 

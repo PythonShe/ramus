@@ -17,6 +17,8 @@ type tableState struct {
 	// el is the table, once made, whose focus the ink of its chosen row
 	// follows.
 	el ui.Element
+	// rows is what its rows last showed.
+	rows shownRows
 }
 
 // ink is the colors a table cell or a list row takes for its text: the
@@ -101,6 +103,7 @@ func savedTable[T any, K comparable](a *App, key string, ts *tableState, items f
 				OnClick(func() { layout.Set(ui.TableLayout{}) })
 		})
 	ts.el = tbl.Element
+	ts.rows = rowsShown(tbl.Rows, items, keyOf)
 	return tbl
 }
 

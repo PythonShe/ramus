@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/config"
@@ -45,54 +45,134 @@ const (
 	syncPush
 )
 
+// syncPair is a glyph and a count the sync button shows, or a word in
+// place of the count for a publish.
+type syncPair struct {
+	g    *ui.SVG
+	text string
+}
+
+// syncLook is what the sync button shows of the state: nothing unless
+// shown; its label, its tooltip, its glyphs and counts, in order, and
+// whether it turns.
+type syncLook struct {
+	shown       bool
+	label, tip  string
+	pairs       [2]syncPair
+	n           int
+	busy, still bool
+	// mine is set while a fetch, pull or push the user started runs.
+	mine bool
+}
+
 // syncButton does what the branch most needs to meet its upstream: pull
 // what it is behind, push what it is ahead, or fetch to find out; a
 // branch with no upstream is published to the remote. It shows that as
 // glyphs and counts, and says it in words to assistive technology and in
 // its tooltip. Its arrow opens every way to fetch, pull and push.
 func (a *App) syncButton(t *tab) {
+	ss := &t.sync
+	a.keep(func() {
+		head := t.s.State.Head
+		if head.Detached || head.Unborn || len(head.OID) == 0 {
+			return
+		}
+		// The config too: a terminal gives a branch its upstream, or takes
+		// it away, without moving a ref.
+		if cfg := t.configRead(); !ss.loading && (ss.readFor != t.s.State.Refs || ss.readCfg != cfg || ss.head != head.Target) {
+			ss.readFor, ss.readCfg, ss.head, ss.loading = t.s.State.Refs, cfg, head.Target, true
+			t.s.LoadTrack(func(tr session.Track) {
+				ss.loading = false
+				ss.track, ss.trackOf = tr, tr.Branch
+			})
+		}
+	})
 	c := ui.Current()
-	s := &t.sync
+	look := ui.NewMemo(live(a, func() syncLook {
+		l, _ := a.syncLook(t)
+		if l.shown {
+			l.still = c.Preferences().ReduceMotion
+		}
+		return l
+	}))
+	label := func() string { return look.Get().label }
+	tip := func() string { return look.Get().tip }
+	ui.Show(func() bool { return look.Get().shown }, func() {
+		ui.Toolbar(func() {
+			// One control of two segments, so that the chevron reads as more
+			// of what the button does and is as easy to hit.
+			sb := ui.SplitButton("")
+			sb.Group.Disabled(a.when(func() bool { return t.s.Queue == nil }))
+			// Not Disabled while busy: dimmed, a turning glyph reads as off.
+			b := sb.Button.Label(label).Tooltip(tip).Description(tip)
+			b.Children(func() {
+				ui.Row().Style(s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+					type drawn struct {
+						pairs         [2]syncPair
+						n             int
+						refresh, turn bool
+					}
+					ui.DynamicOn(func() drawn {
+						l := look.Get()
+						return drawn{l.pairs, l.n, l.busy || l.n == 0, l.busy && !l.still}
+					}, func(g drawn) {
+						for _, p := range g.pairs[:g.n] {
+							ui.Row().Style(s.Gap(spaceXS), s.Align(s.Center)).Children(func() {
+								ui.Icon(p.g).Style(s.FontSize(iconLarge))
+								ui.Text(p.text).Style(s.FontFeatures("tnum"))
+							})
+						}
+						if !g.refresh {
+							return
+						}
+						ic := ui.Icon(glyphs().refresh).Style(s.FontSize(iconLarge))
+						if g.turn {
+							turn := ui.Loop(time.Second, ui.Linear)
+							ic.Style(ui.LivePose(func() s.Transform { return s.Transform{Rotate: turn.Get() * 360} }))
+						}
+					})
+				})
+			})
+			// A pull or push asked for during a fetch the app started runs at
+			// once, the fetch giving up its turn; a second fetch, or a second
+			// of what the user started, would do nothing more.
+			b.OnClick(a.on(func() {
+				if l, act := a.syncLook(t); l.shown && !l.mine && !(l.busy && l.n == 0) {
+					act()
+				}
+			}))
+			a.syncMenu(sb.Arrow, t)
+		}).Label(label)
+	})
+}
+
+// syncLook is what the sync button of tab t shows, and what a click on
+// it does.
+func (a *App) syncLook(t *tab) (l syncLook, act func()) {
+	ss := &t.sync
 	head := t.s.State.Head
-	if head.Detached || head.Unborn || len(head.OID) == 0 {
-		return
+	if head.Detached || head.Unborn || len(head.OID) == 0 || ss.trackOf != head.Target {
+		return l, nil
 	}
-	// The config too: a terminal gives a branch its upstream, or takes
-	// it away, without moving a ref.
-	if cfg := t.configRead(); !s.loading && (s.readFor != t.s.State.Refs || s.readCfg != cfg || s.head != head.Target) {
-		s.readFor, s.readCfg, s.head, s.loading = t.s.State.Refs, cfg, head.Target, true
-		t.s.LoadTrack(func(tr session.Track) {
-			s.loading = false
-			s.track, s.trackOf = tr, tr.Branch
-		})
-	}
-	if s.trackOf != head.Target {
-		return
-	}
-	tr := s.track
+	tr := ss.track
 	w := t.s.Where()
-	ro := t.s.Queue == nil
 	g := glyphs()
-	var label, tip, upstream, pushTo string
-	var act func()
-	// pairs are the glyphs and counts shown, in order; publish shows a
-	// word in place of a count.
-	type pair struct {
-		g    *ui.SVG
-		text string
+	var upstream, pushTo string
+	add := func(p syncPair) {
+		l.pairs[l.n] = p
+		l.n++
 	}
-	var pairs []pair
 	switch {
 	case tr.Upstream == "" || tr.Gone:
 		opt, ok := pushOptions(t)
 		if !ok || opt.Remote == "" {
-			return
+			return l, nil
 		}
 		upstream = redact.Control(opt.Remote)
 		pushTo = upstream
-		label = locales.SyncPublish()
-		tip = locales.SyncPublishTo(upstream)
-		pairs = []pair{{g.cloudUp, locales.SyncPublishShort()}}
+		l.label = locales.SyncPublish()
+		l.tip = locales.SyncPublishTo(upstream)
+		add(syncPair{g.cloudUp, locales.SyncPublishShort()})
 		opt = opt.From(head.Target)
 		act = func() { a.submit(t, write.Push(w, opt), nil) }
 	default:
@@ -100,90 +180,56 @@ func (a *App) syncButton(t *tab) {
 		var ahead int
 		pushTo, ahead = pushTarget(tr)
 		if tr.Behind > 0 {
-			pairs = append(pairs, pair{g.arrowDown, locales.SyncCount(tr.Behind)})
+			add(syncPair{g.arrowDown, locales.SyncCount(tr.Behind)})
 		}
 		if ahead > 0 {
-			pairs = append(pairs, pair{g.arrowUp, locales.SyncCount(ahead)})
+			add(syncPair{g.arrowUp, locales.SyncCount(ahead)})
 		}
 		switch {
 		case tr.Behind > 0:
-			label = locales.SyncPullLabel(tr.Behind, upstream)
+			l.label = locales.SyncPullLabel(tr.Behind, upstream)
 			if ahead > 0 {
-				label = locales.SyncDivergedLabel(tr.Behind, ahead, upstream)
+				l.label = locales.SyncDivergedLabel(tr.Behind, ahead, upstream)
 			}
 			act = func() { a.syncPull(t, "") }
 		case ahead > 0:
-			label = locales.SyncPushLabel(ahead, pushTo)
+			l.label = locales.SyncPushLabel(ahead, pushTo)
 			act = func() { a.submit(t, write.Push(w, write.PushOptions{}.From(head.Target)), nil) }
 		default:
-			label = locales.SyncFetch()
+			l.label = locales.SyncFetch()
 			act = func() {
 				op, err := write.Fetch(w, "", t.refs.prune)
 				a.submit(t, op, err)
 			}
 		}
-		tip = label
-		if len(pairs) == 0 {
-			tip = locales.SyncUpToDate(upstream)
+		l.tip = l.label
+		if l.n == 0 {
+			l.tip = locales.SyncUpToDate(upstream)
 		}
 	}
-	busy := t.s.Fetching()
+	l.shown = true
+	l.busy = t.s.Fetching()
 	kind := syncFetch
-	mine := s.running != nil && s.running.Running
-	if mine {
-		busy, kind = true, s.runKind
+	l.mine = ss.running != nil && ss.running.Running
+	if l.mine {
+		l.busy, kind = true, ss.runKind
 	}
-	if busy {
+	if l.busy {
 		switch kind {
 		case syncPull:
-			tip = locales.SyncPulling(upstream)
+			l.tip = locales.SyncPulling(upstream)
 		case syncPush:
-			tip = locales.SyncPushing(pushTo)
+			l.tip = locales.SyncPushing(pushTo)
 		default:
-			tip = locales.SyncFetching(upstream)
+			l.tip = locales.SyncFetching(upstream)
 		}
 	}
 	if at := a.lastFetched(t); !at.IsZero() {
-		tip += "\n" + locales.SyncLastFetched(ago(time.Now(), at))
+		// Followed by the minute, said of the time now.
+		a.clock()
+		l.tip += "\n" + locales.SyncLastFetched(ago(time.Now(), at))
 	}
-	still := c.Preferences().ReduceMotion
-	ui.Toolbar(func() {
-		// One control of two segments, so that the chevron reads as more
-		// of what the button does and is as easy to hit.
-		sb := ui.SplitButton("")
-		sb.Group.Disabled(ro)
-		// Not Disabled while busy: dimmed, a turning glyph reads as off.
-		b := sb.Button.Label(label).Tooltip(tip).Description(tip)
-		b.Children(func() {
-			ui.Row().Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
-				for i, p := range pairs {
-					// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-					c.Key(i)
-					ui.Row().Style(style.Gap(spaceXS), style.Align(style.Center)).Children(func() {
-						ui.Icon(p.g).Style(style.FontSize(iconLarge))
-						ui.Text(p.text).Style(style.FontFeatures("tnum"))
-					})
-				}
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if busy || len(pairs) == 0 {
-					c.Key("refresh")
-					ic := ui.Icon(g.refresh).Style(style.FontSize(iconLarge))
-					if busy && !still {
-						// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
-						// TODO(mygo 1.0): animations keyed on an element are gone: ui.Loop(period, ease), made once (see docs/ui/migration.md#animation)
-						ic.Rotate(ic.Loop("sync", time.Second, ui.Linear) * 360)
-					}
-				}
-			})
-		})
-		// A pull or push asked for during a fetch the app started runs at
-		// once, the fetch giving up its turn; a second fetch, or a second
-		// of what the user started, would do nothing more.
-		if b.Clicked() && !mine && !(busy && len(pairs) == 0) {
-			act()
-		}
-		a.syncMenu(sb.Arrow, t, tr)
-	}).Label(label)
+	return l, act
 }
 
 // pushTarget is where a push of the branch tr tracks goes, as the user
@@ -203,9 +249,10 @@ func pushTarget(tr session.Track) (to string, ahead int) {
 
 // syncMenu gives the arrow of the sync button its menu: every way to
 // fetch, pull and push the branch checked out, as Branches offers them.
-func (a *App) syncMenu(arrow ui.Element, t *tab, tr session.Track) {
+func (a *App) syncMenu(arrow ui.Element, t *tab) {
 	label := locales.SyncMenu()
 	arrow.Label(label).Tooltip(label).Menu(func(m *ui.Menu) {
+		tr := t.sync.track
 		w := t.s.Where()
 		// The branch the menu is for: a push refuses once HEAD is on
 		// another, which git would push in its place.
@@ -214,16 +261,16 @@ func (a *App) syncMenu(arrow ui.Element, t *tab, tr session.Track) {
 		if r := t.s.Repo; r != nil {
 			remotes = r.Config().Subsections("remote", "url")
 		}
-		if m.Item(locales.RefsFetchAll()).Disabled(len(remotes) == 0).Chosen() {
+		m.Item(locales.RefsFetchAll()).Disabled(len(remotes) == 0).OnClick(a.on(func() {
 			op, err := write.Fetch(w, "", t.refs.prune)
 			a.submit(t, op, err)
-		}
+		}))
 		if len(remotes) > 1 {
 			for _, r := range remotes {
-				if m.Item(locales.RefsFetchRemote(redact.Control(r))).Chosen() {
+				m.Item(locales.RefsFetchRemote(redact.Control(r))).OnClick(a.on(func() {
 					op, err := write.Fetch(w, r, t.refs.prune)
 					a.submit(t, op, err)
-				}
+				}))
 			}
 		}
 		m.Separator()
@@ -236,23 +283,17 @@ func (a *App) syncMenu(arrow ui.Element, t *tab, tr session.Track) {
 			{locales.RefsPullRebasing(), write.PullRebase},
 			{locales.RefsPullFFOnly(), write.PullFFOnly},
 		} {
-			if m.Item(mode.label).Disabled(noUp).Chosen() {
-				a.syncPull(t, mode.mode)
-			}
+			m.Item(mode.label).Disabled(noUp).OnClick(a.on(func() { a.syncPull(t, mode.mode) }))
 		}
 		m.Separator()
 		if noUp {
 			opt, ok := pushOptions(t)
 			opt.Branch = headBranch
-			if m.Item(locales.SyncPublish()).Disabled(!ok || opt.Remote == "").Chosen() {
-				a.submit(t, write.Push(w, opt), nil)
-			}
+			m.Item(locales.SyncPublish()).Disabled(!ok || opt.Remote == "").OnClick(a.on(func() { a.submit(t, write.Push(w, opt), nil) }))
 			return
 		}
-		if m.Item(locales.RefsPush()).Chosen() {
-			a.submit(t, write.Push(w, write.PushOptions{Branch: headBranch}), nil)
-		}
-		if m.Item(locales.RefsForcePushItem()).Danger().Chosen() {
+		m.Item(locales.RefsPush()).OnClick(a.on(func() { a.submit(t, write.Push(w, write.PushOptions{Branch: headBranch}), nil) }))
+		m.Item(locales.RefsForcePushItem()).Danger().OnClick(a.on(func() {
 			up := strings.TrimPrefix(tr.Upstream, "refs/remotes/")
 			if r := t.s.Repo; r != nil {
 				// A fork's branch goes to its push remote, of its name.
@@ -264,7 +305,7 @@ func (a *App) syncMenu(arrow ui.Element, t *tab, tr session.Track) {
 			a.confirm = confirmState{open: true, title: locales.RefsForcePushTitle(redact.Control(up)),
 				message: locales.RefsForcePushMessage(), button: locales.RefsForcePush(),
 				run: func() { a.submit(t, write.Push(w, write.PushOptions{ForceWithLease: true, Branch: headBranch}), nil) }}
-		}
+		}))
 	})
 }
 

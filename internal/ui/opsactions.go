@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/lanes"
@@ -47,16 +47,12 @@ func (a *App) pickOps(m *ui.Menu, t *tab, ids func() []string, n, merges int) {
 	if n == 1 && merges > 0 {
 		m.Submenu(locales.OpsCherryPick(n, onto), func(sub *ui.Menu) {
 			for p := 1; p <= merges+1; p++ {
-				if sub.Item(locales.OpsCherryPickAgainst(p)).Disabled(off).Chosen() {
-					pick(p)
-				}
+				sub.Item(locales.OpsCherryPickAgainst(p)).Disabled(off).OnClick(a.on(func() { pick(p) }))
 			}
 		}).Disabled(off)
 		m.Submenu(locales.OpsRevert(n), func(sub *ui.Menu) {
 			for p := 1; p <= merges+1; p++ {
-				if sub.Item(locales.OpsRevertKeeping(p)).Disabled(off).Chosen() {
-					revert(p)
-				}
+				sub.Item(locales.OpsRevertKeeping(p)).Disabled(off).OnClick(a.on(func() { revert(p) }))
 			}
 		}).Disabled(off)
 		return
@@ -65,12 +61,8 @@ func (a *App) pickOps(m *ui.Menu, t *tab, ids func() []string, n, merges int) {
 	if merges > 0 {
 		why = locales.OpsPickedMerge()
 	}
-	if m.Item(locales.OpsCherryPick(n, onto)).Disabled(off || why != "").Tooltip(why).Chosen() {
-		pick(0)
-	}
-	if m.Item(locales.OpsRevert(n)).Disabled(off || why != "").Tooltip(why).Chosen() {
-		revert(0)
-	}
+	m.Item(locales.OpsCherryPick(n, onto)).Disabled(off || why != "").Tooltip(why).OnClick(a.on(func() { pick(0) }))
+	m.Item(locales.OpsRevert(n)).Disabled(off || why != "").Tooltip(why).OnClick(a.on(func() { revert(0) }))
 }
 
 // pickOnto names what commits are cherry-picked onto, the branch checked
@@ -100,7 +92,7 @@ func (a *App) cherryPick(t *tab, ids []string) {
 func (a *App) commitOps(m *ui.Menu, t *tab, ids func() []string, n int) {
 	ro := t.s.Queue == nil
 	head := t.s.State.Head
-	if m.Item(locales.OpsSaveAsPatch(n)).Disabled(a.SaveFile == nil).Chosen() {
+	m.Item(locales.OpsSaveAsPatch(n)).Disabled(a.SaveFile == nil).OnClick(a.on(func() {
 		list := ids()
 		slices.Reverse(list)
 		name := list[0][:10] + ".patch"
@@ -108,28 +100,34 @@ func (a *App) commitOps(m *ui.Menu, t *tab, ids func() []string, n int) {
 			name = strconv.Itoa(len(list)) + "-commits.patch"
 		}
 		a.savePatch(t, session.PatchSave{Commits: list}, name)
+	}))
+	if n == 2 {
+		m.Item(locales.OpsCompareTheseCommits()).OnClick(a.on(func() {
+			list := ids() // newest first
+			from, _ := hex.DecodeString(list[1])
+			to, _ := hex.DecodeString(list[0])
+			a.compareCommits(t, from, to, list[1][:10], list[0][:10])
+		}))
 	}
-	if n == 2 && m.Item(locales.OpsCompareTheseCommits()).Chosen() {
-		list := ids() // newest first
-		from, _ := hex.DecodeString(list[1])
-		to, _ := hex.DecodeString(list[0])
-		a.compareCommits(t, from, to, list[1][:10], list[0][:10])
+	if n == 1 && len(head.OID) > 0 {
+		m.Item(locales.OpsCompareWithHead()).OnClick(a.on(func() {
+			from, _ := hex.DecodeString(ids()[0])
+			a.compareCommits(t, from, head.OID, shortID(from), "HEAD")
+		}))
 	}
-	if n == 1 && len(head.OID) > 0 && m.Item(locales.OpsCompareWithHead()).Chosen() {
-		from, _ := hex.DecodeString(ids()[0])
-		a.compareCommits(t, from, head.OID, shortID(from), "HEAD")
-	}
-	if n == 1 && m.Item(locales.OpsCompareWithWorkTree()).Disabled(t.s.Where().WorkTree == "").Chosen() {
-		from, _ := hex.DecodeString(ids()[0])
-		a.compareWorkTree(t, from, shortID(from))
+	if n == 1 {
+		m.Item(locales.OpsCompareWithWorkTree()).Disabled(t.s.Where().WorkTree == "").OnClick(a.on(func() {
+			from, _ := hex.DecodeString(ids()[0])
+			a.compareWorkTree(t, from, shortID(from))
+		}))
 	}
 	bs := t.bisect.state
 	if n == 2 && !bs.Active {
-		if m.Item(locales.OpsBisectBetween()).Disabled(ro).Chosen() {
+		m.Item(locales.OpsBisectBetween()).Disabled(ro).OnClick(a.on(func() {
 			list := ids()
 			op, err := write.BisectStart(t.s.Where(), list[0], list[1:], t.s.Seen())
 			a.submit(t, op, err)
-		}
+		}))
 	}
 	if n == 1 {
 		m.Submenu(locales.OpsBisect(), func(sub *ui.Menu) {
@@ -137,11 +135,11 @@ func (a *App) commitOps(m *ui.Menu, t *tab, ids func() []string, n int) {
 				label string
 				v     write.BisectVerdict
 			}{{locales.OpsMarkBad(), write.BisectBad}, {locales.OpsMarkGood(), write.BisectGood}, {locales.OpsBisectSkip(), write.BisectSkip}} {
-				if sub.Item(v.label).Disabled(ro || v.v == write.BisectSkip && !bs.Active).Chosen() {
+				sub.Item(v.label).Disabled(ro || v.v == write.BisectSkip && !bs.Active).OnClick(a.on(func() {
 					// A bisect with its own terms takes them, not bad and good.
 					op, err := write.BisectMark(t.s.Where(), bs.Term(v.v), ids()[0], !bs.Active)
 					a.submit(t, op, err)
-				}
+				}))
 			}
 		})
 	}
@@ -153,7 +151,7 @@ func (a *App) historyIDs(t *tab, h session.HistoryState, i int) (func() []string
 	hv := &t.hist
 	snap := h.Snap
 	k := snap.Commit(i)
-	if hv.picked.Len() < 2 || !hv.picked.Has(string(h.OID(k))) {
+	if hv.picked.PeekLen() < 2 || !hv.picked.PeekHas(string(h.OID(k))) {
 		id := hex.EncodeToString(h.OID(k))
 		return func() []string { return []string{id} }, 1
 	}
@@ -166,11 +164,11 @@ func (a *App) historyIDs(t *tab, h session.HistoryState, i int) (func() []string
 func pickedIDs(t *tab, h session.HistoryState) []string {
 	hv := &t.hist
 	snap := h.Snap
-	n := hv.picked.Len()
+	n := hv.picked.PeekLen()
 	// Rows are newest first; walk them until every pick is found.
 	var out []string
 	for r := 0; snap != nil && r < snap.Len() && len(out) < n; r++ {
-		if id := h.OID(snap.Commit(r)); hv.picked.Has(string(id)) {
+		if id := h.OID(snap.Commit(r)); hv.picked.PeekHas(string(id)) {
 			out = append(out, hex.EncodeToString(id))
 		}
 	}
@@ -179,48 +177,56 @@ func pickedIDs(t *tab, h session.HistoryState) []string {
 
 // pickedBar shows, under the history, how many commits are picked while
 // several are, with what acts on them all: compare two, cherry-pick
-// them, or let them go.
-func (a *App) pickedBar(t *tab, h session.HistoryState) {
+// them, or let them go. h is the history shown.
+func (a *App) pickedBar(t *tab, h func() session.HistoryState) {
 	hv := &t.hist
-	if hv.picked.Len() < 2 || h.Snap == nil {
-		return
-	}
 	// The picks the history shows and the merges among them, counted
-	// again as the picks or the history change, not on every frame: the
+	// again as the picks or the history change, not on every change: the
 	// walk may go far down.
-	if k := (pickedKey{h.Snap, hv.picked.Len(), string(hv.chosenID)}); k != hv.mergesFor {
-		hv.mergesFor = k
-		hv.pickedN, hv.merges = pickedCount(t, h)
-	}
-	n := hv.pickedN
-	if n < 2 {
-		return
-	}
-
-	_, off := pickOnto(t)
-	why := ""
-	if hv.merges > 0 {
-		why = locales.OpsPickedMerge()
-	}
-	ui.Row().Style(style.Padding(barPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
-		ui.Text(locales.HistoryPicked(n)).Style(style.FontWeight(style.Bold), style.SingleLine(true), style.Grow(1))
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if n == 2 && ui.Button(locales.HistoryPickedCompare()).Clicked() {
-			if ids := pickedIDs(t, h); len(ids) == 2 {
-				from, _ := hex.DecodeString(ids[1])
-				to, _ := hex.DecodeString(ids[0])
-				a.compareCommits(t, from, to, ids[1][:10], ids[0][:10])
-			}
+	counted := ui.NewMemo(func() [2]int {
+		a.track()
+		picks := len(hv.picked.Keys())
+		hs := h()
+		if picks < 2 || hs.Snap == nil {
+			return [2]int{}
 		}
-		ui.Button(locales.HistoryPickedCherryPick()).Disabled(off || why != "").Tooltip(why).OnClick(func() {
-			// Counted afresh: a merge must never go in with the others.
-			if _, merges := pickedCount(t, h); merges == 0 {
-				a.cherryPick(t, pickedIDs(t, h))
-			}
-		})
-		ui.Button(locales.HistoryPickedClear()).OnClick(func() {
-			hv.unpick()
+		if k := (pickedKey{hs.Snap, picks, string(hv.chosenID)}); k != hv.mergesFor {
+			hv.mergesFor = k
+			hv.pickedN, hv.merges = pickedCount(t, hs)
+		}
+		return [2]int{hv.pickedN, hv.merges}
+	})
+	n := func() int { return counted.Get()[0] }
+	why := func() string {
+		if counted.Get()[1] > 0 {
+			return locales.OpsPickedMerge()
+		}
+		return ""
+	}
+	ui.Show(func() bool { return n() >= 2 }, func() {
+		ui.Row().Style(s.Padding(barPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Background(s.Palette.Surface)).Children(func() {
+			ui.Text(func() string { return locales.HistoryPicked(n()) }).Style(s.FontWeight(s.Bold), s.SingleLine(true), s.Grow(1))
+			ui.Show(func() bool { return n() == 2 }, func() {
+				ui.Button(locales.HistoryPickedCompare()).OnClick(a.on(func() {
+					if ids := pickedIDs(t, h()); len(ids) == 2 {
+						from, _ := hex.DecodeString(ids[1])
+						to, _ := hex.DecodeString(ids[0])
+						a.compareCommits(t, from, to, ids[1][:10], ids[0][:10])
+					}
+				}))
+			})
+			ui.Button(locales.HistoryPickedCherryPick()).Disabled(a.when(func() bool {
+				_, off := pickOnto(t)
+				return off || why() != ""
+			})).Tooltip(why).OnClick(a.on(func() {
+				// Counted afresh: a merge must never go in with the others.
+				if _, merges := pickedCount(t, h()); merges == 0 {
+					a.cherryPick(t, pickedIDs(t, h()))
+				}
+			}))
+			ui.Button(locales.HistoryPickedClear()).OnClick(a.on(func() {
+				hv.unpick()
+			}))
 		})
 	})
 }
@@ -239,9 +245,9 @@ type pickedKey struct {
 func pickedCount(t *tab, h session.HistoryState) (found, merges int) {
 	hv := &t.hist
 	snap := h.Snap
-	n := hv.picked.Len()
+	n := hv.picked.PeekLen()
 	for r := 0; snap != nil && r < snap.Len() && found < n; r++ {
-		if hv.picked.Has(string(h.OID(snap.Commit(r)))) {
+		if hv.picked.PeekHas(string(h.OID(snap.Commit(r)))) {
 			found++
 			if snap.Merges(r) > 0 {
 				merges++
@@ -256,14 +262,14 @@ func pickedCount(t *tab, h session.HistoryState) (found, merges int) {
 // them now. What is picked is then what the actions take, and the walks
 // counting the picks stop at the oldest.
 func (hv *historyState) prunePicked(h session.HistoryState) {
-	n := hv.picked.Len()
+	n := hv.picked.PeekLen()
 	if n == 0 || !h.Done || h.Snap == nil {
 		return
 	}
 	snap := h.Snap
 	found := make(map[string]bool, n)
 	for r := 0; r < snap.Len() && len(found) < n; r++ {
-		if id := string(h.OID(snap.Commit(r))); hv.picked.Has(id) {
+		if id := string(h.OID(snap.Commit(r))); hv.picked.PeekHas(id) {
 			found[id] = true
 		}
 	}
@@ -271,13 +277,13 @@ func (hv *historyState) prunePicked(h session.HistoryState) {
 		return
 	}
 	var gone []string
-	for id := range hv.picked.All() {
+	for _, id := range hv.picked.PeekKeys() {
 		if !found[id] {
 			gone = append(gone, id)
 		}
 	}
 	for _, id := range gone {
-		hv.picked.Remove(id)
+		hv.picked.Delete(id)
 	}
 }
 
@@ -385,62 +391,56 @@ func (a *App) loadBisect(t *tab) {
 // bisectBar shows a bisect in progress over the history: how far it is,
 // and the marks for the commit checked out.
 func (a *App) bisectBar(t *tab) {
-	a.loadBisect(t)
-	bs := t.bisect.state
-	if !bs.Active {
-		return
-	}
-
-	ro := t.s.Queue == nil
-	w := t.s.Where()
-	ui.Row().Style(style.Padding(barPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
-		var what string
-		switch {
-		case bs.FirstBad != "":
-			what = locales.OpsBisectFirstBad(bs.FirstBad[:10])
-		case bs.OnlySkipped:
-			what = locales.OpsBisectOnlySkipped()
-		case bs.Left >= 0:
-			what = locales.OpsBisectProgress(bs.Left, bs.Steps)
-		case bs.OwnTerms():
-			what = locales.OpsBisectOwnTerms(redact.Control(bs.New), redact.Control(bs.Old))
-		case bs.Bad == "":
-			what = locales.OpsBisectMarkBad()
-		default:
-			what = locales.OpsBisectMarkGood()
-		}
-		ui.Text(what).Style(style.FontWeight(style.Bold), style.SingleLine(true), style.Grow(1))
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if bs.FirstBad != "" {
-			ui.Button(locales.OpsBisectShow()).OnClick(func() {
-				id, _ := hex.DecodeString(bs.FirstBad)
-				a.chooseCommit(t, id)
+	a.keep(func() { a.loadBisect(t) })
+	ro := a.when(func() bool { return t.s.Queue == nil })
+	ui.Show(a.when(func() bool { return t.bisect.state.Active }), func() {
+		ui.Row().Style(s.Padding(barPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Background(s.Palette.Surface)).Children(func() {
+			ui.Text(a.text(func() string {
+				switch bs := t.bisect.state; {
+				case bs.FirstBad != "":
+					return locales.OpsBisectFirstBad(bs.FirstBad[:10])
+				case bs.OnlySkipped:
+					return locales.OpsBisectOnlySkipped()
+				case bs.Left >= 0:
+					return locales.OpsBisectProgress(bs.Left, bs.Steps)
+				case bs.OwnTerms():
+					return locales.OpsBisectOwnTerms(redact.Control(bs.New), redact.Control(bs.Old))
+				case bs.Bad == "":
+					return locales.OpsBisectMarkBad()
+				}
+				return locales.OpsBisectMarkGood()
+			})).Style(s.FontWeight(s.Bold), s.SingleLine(true), s.Grow(1))
+			ui.Show(a.when(func() bool { return t.bisect.state.FirstBad != "" }), func() {
+				ui.Button(locales.OpsBisectShow()).OnClick(a.on(func() {
+					id, _ := hex.DecodeString(t.bisect.state.FirstBad)
+					a.chooseCommit(t, id)
+				}))
+			}, func() {
+				for _, v := range []struct {
+					label string
+					v     write.BisectVerdict
+				}{{locales.OpsBisectGood(), write.BisectGood}, {locales.OpsBisectBad(), write.BisectBad}, {locales.OpsBisectSkip(), write.BisectSkip}} {
+					ui.Button(v.label).Disabled(ro).OnClick(a.on(func() {
+						// The commit under test as the bar is clicked: a second
+						// click queued behind the first must not mark the commit
+						// the first one checks out next, untested.
+						bs := t.bisect.state
+						under := bs.Testing
+						if under == "" {
+							under = hex.EncodeToString(t.s.State.Head.OID)
+						}
+						op, err := write.BisectMarkTesting(t.s.Where(), bs.Term(v.v), under)
+						a.submit(t, op, err)
+					}))
+				}
 			})
-		} else {
-			for _, v := range []struct {
-				label string
-				v     write.BisectVerdict
-			}{{locales.OpsBisectGood(), write.BisectGood}, {locales.OpsBisectBad(), write.BisectBad}, {locales.OpsBisectSkip(), write.BisectSkip}} {
-				ui.Button(v.label).Disabled(ro).OnClick(func() {
-					// The commit under test as the bar is clicked: a second
-					// click queued behind the first must not mark the commit
-					// the first one checks out next, untested.
-					under := bs.Testing
-					if under == "" {
-						under = hex.EncodeToString(t.s.State.Head.OID)
-					}
-					op, err := write.BisectMarkTesting(w, bs.Term(v.v), under)
-					a.submit(t, op, err)
-				})
-			}
-		}
-		ui.Button(locales.OpsEndBisect()).Disabled(ro).OnClick(func() {
-			a.submit(t, write.BisectReset(w), nil)
+			ui.Button(locales.OpsEndBisect()).Disabled(ro).OnClick(a.on(func() {
+				a.submit(t, write.BisectReset(t.s.Where()), nil)
+			}))
 		})
 	})
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // cleanState lists what git clean would delete, to delete it.
 type cleanState struct {
 	open    bool
@@ -450,7 +450,6 @@ type cleanState struct {
 	paths   []string
 	seen    []write.FileState
 	err     string
-	list    ui.ListState
 }
 
 func (a *App) openClean(t *tab) {
@@ -475,60 +474,71 @@ func (a *App) listClean() {
 
 func (a *App) cleanView() {
 	cs := &a.cleanUI
-	if !cs.open || cs.t == nil {
-		return
-	}
-
-	t := cs.t
-	a.modal(&cs.open, func() {
-		dialogBox().Style(style.Width(dialogMedium), style.Height(440)).Children(func() {
-			ui.Text(locales.OpsCleanTitle()).Style(style.FontWeight(style.Bold))
-			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep cs.ignored in a *ui.Signal and pass it
-			// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if ui.Checkbox(&cs.ignored, locales.OpsIncludeIgnoredFiles()).Changed() {
+	a.modal(&cs.open, func(ui.Element) {
+		t := cs.t
+		if t == nil {
+			return
+		}
+		dialogBox().Style(s.Width(dialogMedium), s.Height(440)).Children(func() {
+			ui.Text(locales.OpsCleanTitle()).Style(s.FontWeight(s.Bold))
+			ignored := field(a, &cs.ignored)
+			ui.Checkbox(ignored, locales.OpsIncludeIgnoredFiles()).OnChange(a.on(func() {
+				cs.ignored = ignored.Peek()
 				a.listClean()
-			}
-			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			switch {
-			case cs.loading:
-				loading("")
-			case cs.err != "":
-				ui.Text(cs.err).Style(style.TextColor(style.Palette.Danger), style.Grow(1)).Selectable()
-			case len(cs.paths) == 0:
-				ui.Column().Style(style.Grow(1), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-					ui.Text(locales.OpsNothingToClean()).Style(style.TextColor(style.Palette.TextMuted))
-				})
-			default:
-				paths := cs.paths
-				cs.list.Label = func(i int) string { return paths[i] }
-				// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-				ui.List(&cs.list, len(paths), func(i int) {
-					shown, why := showPath(paths[i])
-					txt := pathLabel(shown).Style(style.Font("monospace"), style.FontSize(textSmall), style.Padding(rowPadY, insetX))
-					if why != "" {
-						// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-						txt.TextColor(style.Palette.Warning).Description(why)
-					}
-				}).Label(locales.OpsFilesToDelete()).Style(style.Grow(1))
-			}
-			n := len(cs.paths)
-			ui.Row().Style(style.Gap(spaceM)).Children(func() {
+			}))
+			const (
+				cleanLoading = iota
+				cleanFailed
+				cleanNothing
+				cleanPaths
+			)
+			ui.DynamicOn(live(a, func() int {
+				switch {
+				case cs.loading:
+					return cleanLoading
+				case cs.err != "":
+					return cleanFailed
+				case len(cs.paths) == 0:
+					return cleanNothing
+				}
+				return cleanPaths
+			}), func(what int) {
+				switch what {
+				case cleanLoading:
+					loading("")
+				case cleanFailed:
+					ui.Text(a.text(func() string { return cs.err })).Style(s.TextColor(s.Palette.Danger), s.Grow(1)).Selectable()
+				case cleanNothing:
+					ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+						ui.Text(locales.OpsNothingToClean()).Style(s.TextColor(s.Palette.TextMuted))
+					})
+				default:
+					ui.List(live(a, func() []string { return cs.paths }), func(p string) string { return p }, func(p string, _ ui.ListRow) {
+						shown, why := showPath(p)
+						txt := pathLabel(shown).Style(s.Font("monospace"), s.FontSize(textSmall), s.Padding(rowPadY, insetX))
+						if why != "" {
+							txt.Style(s.TextColor(s.Palette.Warning)).Description(why)
+						}
+					}).RowLabel(func(p string) string { return p }).Label(locales.OpsFilesToDelete()).Style(s.Grow(1))
+				}
+			})
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
 				ui.Spacer()
-				label := locales.CommonDelete()
-				if n > 0 {
-					label = locales.OpsDeleteItems(n)
+				label := func() string {
+					if n := len(cs.paths); n > 0 {
+						return locales.OpsDeleteItems(n)
+					}
+					return locales.CommonDelete()
 				}
 				// The destructive choice is never the default one.
-				// TODO(mygo 1.0): this handler changes cs.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-				ui.Button(label).Disabled(n == 0 || cs.loading || t.s.Queue == nil).OnClick(func() {
+				ui.Button(a.text(label)).Disabled(a.when(func() bool { return len(cs.paths) == 0 || cs.loading || t.s.Queue == nil })).OnClick(a.on(func() {
 					op, err := write.Clean(t.s.Where(), cs.paths, cs.ignored, cs.seen)
 					a.submit(t, op, err)
 					cs.open = false
-				})
-				ui.PrimaryButton(locales.CommonCancel()).OnClick(func() {
+				}))
+				ui.PrimaryButton(locales.CommonCancel()).OnClick(a.on(func() {
 					cs.open = false
-				})
+				}))
 			})
 		})
 	})

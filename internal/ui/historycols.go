@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/lanes"
@@ -135,14 +135,23 @@ type colWant struct {
 }
 
 // graphStyle draws the graph as wide as it is.
-func (l *histLayout) graphStyle() graph.Style {
+func (l histLayout) graphStyle() graph.Style {
 	return graph.DefaultStyle.Fit(l.w[colGraph], l.lanes)
 }
 
 // gap is the space after column k: its divider's, which closes with
 // the column, or, shut by the user, the thin column in its place. The
 // hash, the last, has no divider.
-func (l *histLayout) gap(k histColumn) float32 { return columnGap(k, l.w[k], l.handle[k]) }
+func (l histLayout) gap(k histColumn) float32 { return columnGap(k, l.w[k], l.handle[k]) }
+
+// cellGap is the room a row keeps after column k's cell: the divider's
+// while the column shows, the thin column's while the user shut it.
+func (l histLayout) cellGap(k histColumn) float32 {
+	if l.shown[k] || l.handle[k] {
+		return l.gap(k)
+	}
+	return 0
+}
 
 func columnGap(k histColumn, w float32, handle bool) float32 {
 	switch {
@@ -158,7 +167,7 @@ func columnGap(k histColumn, w float32, handle bool) float32 {
 // columns are in this frame: what they and the row's insets leave. Before
 // the list was laid out, room is 0, and the message has the room it would
 // like.
-func (l *histLayout) messageW(room float32) float32 {
+func (l histLayout) messageW(room float32) float32 {
 	if room <= 0 {
 		return historyMessageWant
 	}
@@ -174,7 +183,7 @@ func (l *histLayout) messageW(room float32) float32 {
 }
 
 // fade is how opaque column k is: it fades under its least width.
-func (l *histLayout) fade(k histColumn) float32 {
+func (l histLayout) fade(k histColumn) float32 {
 	return min(1, l.w[k]/l.least[k])
 }
 
@@ -187,91 +196,35 @@ type colDrag struct {
 	// msg, end and room then (colWant).
 	raw, w0, msg0, end0, room0 float32
 	// moved is set once the pointer moved, for a click on the graph's
-	// divider not to be taken for a drag; done as the pointer lets go.
-	moved, done bool
+	// divider not to be taken for a drag.
+	moved bool
 }
 
-// historyHeader heads the columns and lays them out for the rows. Its
-// dividers take this frame's drag before the widths are settled, so the
-// divider, the titles and the rows keep up with the pointer.
-func (a *App) historyHeader(hv *historyState, snap *lanes.Snapshot) {
-	var titles, dividers [histColumns]ui.Element
-	// Built are the columns shown, opening or still shutting.
-	var built [histColumns]bool
-	to := a.columnWidths(hv, snap)
-	handles := a.columnHandles(hv)
-	for k := range histColumns {
-		built[k] = to.w[k] >= 0.5 || hv.cols.shown[k] || handles[k]
-	}
+// historyHeader heads the columns and lays them out for the rows of a
+// list room wide, the history's snapshot snap: it returns the layout,
+// which the rows follow. Its dividers drag the columns through hv.drag,
+// so the divider, the titles and the rows keep up with the pointer.
+func (a *App) historyHeader(t *tab, snap func() *lanes.Snapshot, room *ui.Signal[float32]) func() histLayout {
+	hv := &t.hist
+	lay := a.historyColumns(hv, snap, room)
 	// No gap: the dividers stand in the rows' gaps.
-	head := ui.Row().Key("columns").Style(style.Height(rowHeight), style.Padding(0, insetX), style.Align(style.Center), style.Width(style.Fill))
+	head := ui.Row().Key("columns").Style(s.Height(rowHeight), s.Padding(0, insetX), s.Align(s.Center), s.Width(s.Fill),
+		s.PaddingEnd(func() float32 { return insetX + lay().end }))
 	head.Children(func() {
-		if built[colGraph] {
-			titles[colGraph] = columnTitle("")
-			dividers[colGraph] = a.columnDivider(hv, colGraph)
-		}
-		columnTitle(locales.HistoryColumnMessage()).Style(style.Grow(1), style.Shrink(1))
-		a.columnDivider(hv, colMessage).Style(style.Width(spaceM))
+		a.headTitle(t, lay, colGraph)
+		a.columnDivider(t, lay, colGraph)
+		columnTitle(locales.HistoryColumnMessage()).Style(s.Grow(1), s.Shrink(1))
+		a.columnDivider(t, lay, colMessage)
 		for k := colAuthor; k < histColumns; k++ {
-			if built[k] {
-				titles[k] = columnTitle(histColumnName(k))
-				if hasDivider(k, handles) {
-					dividers[k] = a.columnDivider(hv, k)
-				}
-			}
+			a.headTitle(t, lay, k)
+			a.columnDivider(t, lay, k)
 		}
 	})
-	// Ruled off from the rows, as a Table's header is.
-	ui.Divider()
-	l := a.historyColumns(head, hv, snap)
-	hv.cols = l
-	// TODO(mygo 1.0): .PaddingEnd is an attribute now: put s.PaddingEnd(…) in the element's Style, given a signal or a function of the state
-	head.PaddingEnd(insetX + l.end)
-	for k := range histColumns {
-		if !built[k] {
-			continue
-		}
-		titles[k].Width(l.w[k]).Style(ui.LiveOpacity(l.fade(k))).Hidden(!l.shown[k])
-		if hasDivider(k, handles) {
-			dividers[k].Width(l.gap(k)).Hidden(!l.shown[k] && !l.handle[k])
-		}
-		p := a.Settings.HistoryColumns[histColumnKeys[k]]
-		if k == colGraph {
-			// Thin for want of room, a click could not widen it.
-			if !p.Thin && l.to.w[k] <= l.least[k] {
-				continue
-			}
-			label := locales.HistoryGraphCollapse()
-			if p.Thin {
-				label = locales.HistoryGraphExpand()
-			}
-			titles[k].Label(label)
-		}
-		if !l.shown[k] || p.Hidden {
-			continue
-		}
-		titles[k].Role(ui.RoleButton)
-		// Still opening, it takes no click: the second of a double click
-		// on the thin column it opened from lands on it.
-		if titles[k].Clicked() && abs(l.w[k]-l.to.w[k]) < 0.5 {
-			a.collapseColumn(k)
-		}
-		if titles[k].Hovered() {
-			// A box behind the title, into the gaps at its sides short of
-			// the dividers, says a click acts on it.
-			titles[k].Draw(func(p *ui.Painter, r ui.Rect) {
-				side := float32(hoverSide)
-				hoverBox(p, ui.Rect{X: r.X - side, Y: r.Y, W: r.W + 2*side, H: r.H}, style.Palette.SurfaceHover)
-			})
-		}
-	}
 	head.ContextMenu(func(m *ui.Menu) {
 		// The graph does not shut; it collapses, below.
 		for k := colAuthor; k < histColumns; k++ {
 			p := a.Settings.HistoryColumns[histColumnKeys[k]]
-			if m.Item(histColumnName(k)).Checked(!p.Hidden).Chosen() {
-				a.showColumn(k, p.Hidden)
-			}
+			m.Item(histColumnName(k)).Checked(!p.Hidden).OnClick(a.on(func() { a.showColumn(k, p.Hidden) }))
 		}
 		m.Separator()
 		if p := a.Settings.HistoryColumns[histColumnKeys[colGraph]]; !p.Hidden {
@@ -279,51 +232,129 @@ func (a *App) historyHeader(hv *historyState, snap *lanes.Snapshot) {
 			if p.Thin {
 				label = locales.HistoryGraphExpand()
 			}
-			if m.Item(label).Chosen() {
-				a.toggleThinGraph()
-			}
+			m.Item(label).OnClick(a.on(a.toggleThinGraph))
 		}
-		if m.Item(locales.HistoryColumnsReset()).Disabled(len(a.Settings.HistoryColumns) == 0 && a.Settings.HistoryMessage == 0).Chosen() {
+		m.Item(locales.HistoryColumnsReset()).Disabled(len(a.Settings.HistoryColumns) == 0 && a.Settings.HistoryMessage == 0).OnClick(a.on(func() {
 			a.Settings.HistoryColumns, a.Settings.HistoryMessage = nil, 0
 			a.keepSettings()
+		}))
+	})
+	// Ruled off from the rows, as a Table's header is.
+	ui.Divider()
+	return lay
+}
+
+// headTitle heads column k: as wide as the column, faded with it, and
+// gone while it is. A click shuts it, or collapses or expands the graph.
+func (a *App) headTitle(t *tab, lay func() histLayout, k histColumn) {
+	name := ""
+	if k != colGraph {
+		name = histColumnName(k)
+	}
+	// clickable is whether a click acts on the title: a column the user
+	// shut has its thin column instead, and a graph thin for want of
+	// room could not be widened.
+	clickable := live(a, func() bool {
+		l, p := lay(), a.Settings.HistoryColumns[histColumnKeys[k]]
+		if k == colGraph && !p.Thin && l.to.w[k] <= l.least[k] {
+			return false
 		}
+		return l.shown[k] && !p.Hidden
+	})
+	var hovered bool
+	title := columnTitle(name).Style(s.Width(func() float32 { return lay().w[k] }), ui.LiveOpacity(func() float32 { return lay().fade(k) })).
+		Hidden(func() bool { return !lay().shown[k] }).Role(ui.RoleButton)
+	if k == colGraph {
+		title.Label(a.text(func() string {
+			if !clickable() {
+				return ""
+			}
+			if a.Settings.HistoryColumns[histColumnKeys[colGraph]].Thin {
+				return locales.HistoryGraphExpand()
+			}
+			return locales.HistoryGraphCollapse()
+		}))
+	}
+	title.OnClick(func() {
+		// Still opening, it takes no click: the second of a double click
+		// on the thin column it opened from lands on it.
+		if l := lay(); clickable() && abs(l.w[k]-l.to.w[k]) < 0.5 {
+			a.collapseColumn(k)
+			a.changed()
+		}
+	})
+	title.OnHover(func(in bool) {
+		hovered = in
+		title.Repaint()
+	})
+	ui.Watch(clickable, func(bool, bool) { title.Repaint() })
+	title.Draw(func(p *ui.Painter, r ui.Rect) {
+		if !hovered || !ui.Untrack(clickable) {
+			return
+		}
+		// A box behind the title, into the gaps at its sides short of the
+		// dividers, says a click acts on it.
+		side := float32(hoverSide)
+		hoverBox(p, ui.Rect{X: r.X - side, Y: r.Y, W: r.W + 2*side, H: r.H}, s.Palette.SurfaceHover)
 	})
 }
 
-// historyColumns lays the columns out for the list as wide as it was in
-// the last frame, their widths animated on head. Only what the user does
-// to a column animates: the list narrowing or widening, as a file's
-// patch opens beside the commit, the sidebar or the window is resized,
-// moves the columns at once, as mygo has a window's resizing do; animated,
-// each change of room had the graph and the message sweep across.
-func (a *App) historyColumns(head ui.Element, hv *historyState, snap *lanes.Snapshot) histLayout {
-	d := &hv.colDrag
-	room := hv.roomW()
-	resized := hv.colRoom != room
-	hv.colRoom = room
-	want := a.columnWidths(hv, snap)
-	if d.active && d.done {
-		a.letGo(d, want, snap)
-		*d = colDrag{}
-		want = a.columnWidths(hv, snap)
-	}
-	l := histLayout{least: histColumnMin, lanes: snap.Width(), handle: a.columnHandles(hv), to: want}
-	l.least[colGraph] = graphThin(snap)
-	for k := range histColumns {
-		if d.active && d.col == k || resized {
-			l.w[k] = head.Jump(k, want.w[k])
-		} else {
-			l.w[k] = head.AnimateTo(k, want.w[k], columnSettle)
+// historyColumns lays the columns out for the list room wide, their
+// widths animated. Only what the user does to a column animates: the list
+// narrowing or widening, as a file's patch opens beside the commit, the
+// sidebar or the window is resized, moves the columns at once, as mygo
+// has a window's resizing do; animated, each change of room had the graph
+// and the message sweep across.
+func (a *App) historyColumns(hv *historyState, snap func() *lanes.Snapshot, room *ui.Signal[float32]) func() histLayout {
+	want := ui.NewMemo(func() colWant {
+		a.track()
+		sn := snap()
+		if sn == nil {
+			return colWant{}
 		}
-		// Under half a point a column is gone.
-		l.shown[k] = l.w[k] >= 0.5
+		return a.columnWidths(hv, sn, room.Get(), hv.drag.Get())
+	})
+	w0 := ui.Untrack(want.Get)
+	var w [histColumns]*ui.Animated
+	for k := range histColumns {
+		w[k] = ui.NewAnimated(w0.w[k], columnSettle)
 	}
-	if d.active || resized {
-		l.end = head.Jump("end", want.end)
-	} else {
-		l.end = head.AnimateTo("end", want.end, columnSettle)
-	}
-	return l
+	end := ui.NewAnimated(w0.end, columnSettle)
+	hv.colRoom = ui.Untrack(room.Get)
+	ui.Watch(want.Get, func(to, _ colWant) {
+		r := room.Peek()
+		resized := hv.colRoom != r
+		hv.colRoom = r
+		d := hv.drag.Peek()
+		for k := range histColumns {
+			if d.active && d.col == k || resized {
+				w[k].Jump(to.w[k])
+			} else {
+				w[k].Set(to.w[k])
+			}
+		}
+		if d.active || resized {
+			end.Jump(to.end)
+		} else {
+			end.Set(to.end)
+		}
+	})
+	lay := ui.NewMemo(func() histLayout {
+		a.track()
+		l := histLayout{least: histColumnMin, handle: a.columnHandles(hv), to: want.Get()}
+		if sn := snap(); sn != nil {
+			l.least[colGraph], l.lanes = graphThin(sn), sn.Width()
+		}
+		for k := range histColumns {
+			l.w[k] = w[k].Get()
+			// Under half a point a column is gone.
+			l.shown[k] = l.w[k] >= 0.5
+		}
+		l.end = end.Get()
+		return l
+	})
+	ui.Watch(lay.Get, func(l, _ histLayout) { hv.cols = l })
+	return lay.Get
 }
 
 // hasDivider is whether column k has a divider: all but the hash, which
@@ -390,11 +421,11 @@ func (a *App) columnHandles(hv *historyState) (handles [histColumns]bool) {
 	return handles
 }
 
-// columnWidths are where the columns go: the widths the user gave them
-// or their own, those at the end given way where the list is too narrow
-// for the message, and the dragged one's under the pointer, in the room
-// at the end.
-func (a *App) columnWidths(hv *historyState, snap *lanes.Snapshot) colWant {
+// columnWidths are where the columns go in a list room wide, d the
+// divider dragged: the widths the user gave them or their own, those at
+// the end given way where the list is too narrow for the message, and
+// the dragged one's under the pointer, in the room at the end.
+func (a *App) columnWidths(hv *historyState, snap *lanes.Snapshot, roomW float32, d colDrag) colWant {
 	var cw colWant
 	for k := range histColumns {
 		p := a.Settings.HistoryColumns[histColumnKeys[k]]
@@ -416,7 +447,6 @@ func (a *App) columnWidths(hv *historyState, snap *lanes.Snapshot) colWant {
 	cw.subj = clamp(hv.msgWant, historyMessageMin, historyMessageWant)
 	// msg is the width the message keeps, 0 for it to fill the rows.
 	msg := a.Settings.HistoryMessage
-	d := &hv.colDrag
 	dragged := histColumn(-1)
 	if d.active {
 		// The column dragged follows the pointer, down to its least
@@ -450,10 +480,10 @@ func (a *App) columnWidths(hv *historyState, snap *lanes.Snapshot) colWant {
 	}
 	handles := a.columnHandles(hv)
 	cw.msg, cw.room = want, 1e6
-	if hv.roomW() == 0 {
+	if roomW == 0 {
 		return cw
 	}
-	room := hv.roomW() - 2*insetX - spaceM - want
+	room := roomW - 2*insetX - spaceM - want
 	for k := range histColumns {
 		room -= cw.w[k] + columnGap(k, cw.w[k], handles[k])
 	}
@@ -519,69 +549,127 @@ func histColumnName(k histColumn) string {
 // columnTitle heads a column as a Table's headers do, for the history's to
 // look as the other lists'.
 func columnTitle(title string) ui.Element {
-	return ui.Text(title).Style(style.FontSize(textSmall), style.FontWeight(600), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+	return ui.Text(title).Style(s.FontSize(textSmall), s.FontWeight(600), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 }
+
+// dividerShows is which divider column k has: none, its own, or, shut by
+// the user, the thin column in its place.
+type dividerShows uint8
+
+const (
+	dividerNone dividerShows = iota
+	dividerOwn
+	dividerShut
+)
 
 // columnDivider resizes the column on its left, k, when dragged; a thin
 // graph's, clicked, expands it. The author's, double-clicked, puts it back
 // at its own width, and the message's gives the message the room at the
 // end. A column the user shut has instead a thin column in its place.
-func (a *App) columnDivider(hv *historyState, k histColumn) ui.Element {
-	var p settings.Column
-	if k != colMessage {
-		p = a.Settings.HistoryColumns[histColumnKeys[k]]
-	}
-	if p.Hidden {
-		return a.shutColumn(k)
-	}
-	d := &hv.colDrag
-	g := ui.Box().Style(style.Height(style.Fill), style.Cursor(style.CursorResizeEW)).Role(ui.RoleNone)
-	// TODO(mygo 1.0): Dragged is gone: .OnPointer gets the moves of a press on the element (Kind ui.PointerMove, X and Y in its box) wherever the pointer goes; .Draggable(offset, ui.DraggableOptions{…}) moves it with a *ui.Signal[ui.Point]
-	dx, _, held := g.Dragged()
-	// TODO(mygo 1.0): PressCanceled is gone: .OnPointer's ui.PointerEvent with Kind ui.PointerCancel
-	switch {
-	case g.PressCanceled() && d.active && d.col == k:
-		// The system took the press: the column goes back as it was.
-		*d = colDrag{}
-	case held && (!d.active || d.col != k):
-		to := hv.cols.to
-		*d = colDrag{active: true, col: k, msg0: to.msg, end0: to.end, room0: to.room}
+func (a *App) columnDivider(t *tab, lay func() histLayout, k histColumn) {
+	ui.DynamicOn(live(a, func() dividerShows {
 		if k == colMessage {
-			d.w0 = to.msg
-		} else {
-			d.w0 = to.w[k]
+			return dividerOwn
 		}
-		d.raw = d.w0
-	case !held && d.active && d.col == k:
-		d.done = true
-	}
-	if held {
-		d.raw += dx
-		// A click that slips a little is still a click.
-		d.moved = d.moved || abs(d.raw-d.w0) >= dragSlop
-	}
-	// TODO(mygo 1.0): DoubleClicked() is gone: use .OnPointer and the event's click count
-	switch {
-	case k == colGraph && p.Thin:
-		// The click that ends a drag is the drag's.
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		if g.Clicked() && !(d.active && d.col == k && d.moved) {
-			a.toggleThinGraph()
-		}
-	case k == colMessage && g.DoubleClicked():
-		a.Settings.HistoryMessage = 0
-		a.keepSettings()
-	case k == colAuthor && g.DoubleClicked():
-		p.Width = 0
-		a.setHistoryColumn(k, p)
-	}
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	on := g.Hovered() || held
-	g.Draw(func(p *ui.Painter, r ui.Rect) {
-		col := style.Palette.Border
+		handles := a.columnHandles(&t.hist)
 		switch {
-		case on:
-			col = style.Palette.Accent
+		case !hasDivider(k, handles):
+			return dividerNone
+		case handles[k]:
+			return dividerShut
+		}
+		return dividerOwn
+	}), func(shows dividerShows) {
+		var g ui.Element
+		switch shows {
+		case dividerNone:
+			return
+		case dividerShut:
+			g = a.shutColumn(k)
+		default:
+			g = a.dragDivider(t, lay, k)
+		}
+		if k == colMessage {
+			g.Style(s.Width(spaceM))
+			return
+		}
+		g.Style(s.Width(func() float32 { return lay().gap(k) })).
+			Hidden(func() bool { l := lay(); return !l.shown[k] && !l.handle[k] })
+	})
+}
+
+// dragDivider is the divider after column k that the pointer drags.
+func (a *App) dragDivider(t *tab, lay func() histLayout, k histColumn) ui.Element {
+	hv := &t.hist
+	g := ui.Box().Style(s.Height(s.Fill), s.Cursor(s.CursorResizeEW)).Role(ui.RoleNone)
+	held := func() bool { d := hv.drag.Get(); return d.active && d.col == k }
+	// The pointer's place in the window as it last moved: the divider
+	// moves under it as it drags.
+	var lastX float32
+	g.OnPointer(func(ev ui.PointerEvent) {
+		d := hv.drag.Peek()
+		mine := d.active && d.col == k
+		switch ev.Kind {
+		case ui.PointerPress:
+			if ev.Button != 0 {
+				return
+			}
+			to := hv.cols.to
+			d = colDrag{active: true, col: k, msg0: to.msg, end0: to.end, room0: to.room}
+			if k == colMessage {
+				d.w0 = to.msg
+			} else {
+				d.w0 = to.w[k]
+			}
+			d.raw, lastX = d.w0, ev.Window.X
+			hv.drag.Set(d)
+			if ev.Clicks == 2 {
+				a.dividerDoubleClick(k)
+			}
+		case ui.PointerMove:
+			if !mine {
+				return
+			}
+			d.raw += ev.Window.X - lastX
+			lastX = ev.Window.X
+			// A click that slips a little is still a click.
+			d.moved = d.moved || abs(d.raw-d.w0) >= dragSlop
+			hv.drag.Set(d)
+		case ui.PointerRelease:
+			if !mine {
+				return
+			}
+			snap := t.s.History.Snap
+			switch {
+			case snap == nil:
+			case d.moved:
+				a.letGo(&d, a.columnWidths(hv, snap, hv.room.Peek(), d), snap)
+			case k == colGraph && a.Settings.HistoryColumns[histColumnKeys[k]].Thin:
+				// The click that ends a drag is the drag's; this one
+				// expands the thin graph.
+				a.toggleThinGraph()
+			}
+			hv.drag.Set(colDrag{})
+			a.changed()
+		case ui.PointerCancel:
+			if mine {
+				// The system took the press: the column goes back as it
+				// was.
+				hv.drag.Set(colDrag{})
+			}
+		}
+	})
+	var hovered bool
+	g.OnHover(func(in bool) {
+		hovered = in
+		g.Repaint()
+	})
+	ui.Watch(func() [2]bool { return [2]bool{held(), lay().ruled(k)} }, func([2]bool, [2]bool) { g.Repaint() })
+	g.Draw(func(p *ui.Painter, r ui.Rect) {
+		col := s.Palette.Border
+		switch {
+		case hovered || ui.Untrack(held):
+			col = s.Palette.Accent
 		case !hv.cols.ruled(k):
 			return
 		}
@@ -590,11 +678,29 @@ func (a *App) columnDivider(hv *historyState, k histColumn) ui.Element {
 	return g
 }
 
+// dividerDoubleClick is what a double click on column k's divider does:
+// the message's fills the rows again, the author's goes back to its own
+// width.
+func (a *App) dividerDoubleClick(k histColumn) {
+	switch k {
+	case colMessage:
+		a.Settings.HistoryMessage = 0
+		a.keepSettings()
+	case colAuthor:
+		p := a.Settings.HistoryColumns[histColumnKeys[k]]
+		p.Width = 0
+		a.setHistoryColumn(k, p)
+	default:
+		return
+	}
+	a.changed()
+}
+
 // ruled reports whether the divider after column k shows its line while
 // the pointer is away: one between two titles does. The graph's, before
 // a column with no title, and the last, with no column after it, would
 // stand alone.
-func (l *histLayout) ruled(k histColumn) bool {
+func (l histLayout) ruled(k histColumn) bool {
 	from := k + 1
 	switch k {
 	case colGraph:
@@ -622,25 +728,28 @@ const shutWidth = spaceM
 // again. Its hover box fills the space between the two lines, as a
 // title's does.
 func (a *App) shutColumn(k histColumn) ui.Element {
-	g := ui.Box().Style(style.Height(style.Fill)).Role(ui.RoleButton).Label(locales.HistoryColumnShow(histColumnName(k)))
-	g.OnClick(func() {
+	g := ui.Box().Style(s.Height(s.Fill)).Role(ui.RoleButton).Label(locales.HistoryColumnShow(histColumnName(k)))
+	g.OnClick(a.on(func() {
 		a.showColumn(k, true)
+	}))
+	var hovered bool
+	g.OnHover(func(in bool) {
+		hovered = in
+		g.Repaint()
 	})
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	on := g.Hovered()
 	g.Draw(func(p *ui.Painter, r ui.Rect) {
-		if on {
+		if hovered {
 			side := float32(hoverSide)
-			hoverBox(p, ui.Rect{X: r.X - side, Y: r.Y, W: shutWidth + 2*side, H: r.H}, style.Palette.SurfaceHover)
+			hoverBox(p, ui.Rect{X: r.X - side, Y: r.Y, W: shutWidth + 2*side, H: r.H}, s.Palette.SurfaceHover)
 		}
-		dividerLine(p, ui.Rect{X: r.X + shutWidth, Y: r.Y, W: spaceM, H: r.H}, style.Palette.Border)
+		dividerLine(p, ui.Rect{X: r.X + shutWidth, Y: r.Y, W: spaceM, H: r.H}, s.Palette.Border)
 	})
 	return g
 }
 
 // dividerLine is a divider's line, down the middle of r, on whole
 // pixels so that every divider is as sharp as the others.
-func dividerLine(p *ui.Painter, r ui.Rect, col style.Color) {
+func dividerLine(p *ui.Painter, r ui.Rect, col s.Color) {
 	p.Fill(snapRect(p, ui.Rect{X: r.X + r.W/2 - 0.5, Y: r.Y + r.H/4, W: 1, H: r.H / 2}), col, 0)
 }
 
@@ -650,7 +759,7 @@ const hoverSide = 2
 
 // hoverBox is the box behind a header's title or thin column as the
 // pointer is over it, centred down r and short of the header's height.
-func hoverBox(p *ui.Painter, r ui.Rect, col style.Color) {
+func hoverBox(p *ui.Painter, r ui.Rect, col s.Color) {
 	const h = rowHeight - spaceXS
 	p.Fill(snapRect(p, ui.Rect{X: r.X, Y: r.Y + r.H/2 - h/2, W: r.W, H: h}), col, 4)
 }

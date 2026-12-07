@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/crashlog"
@@ -30,12 +30,10 @@ type Update interface {
 	Install(ctx context.Context, progress func(done, total int64)) error
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // About is the About window: the app's name and version and a check for
 // a newer one, and, a click away, the license of everything the app is
 // built from.
 type About struct {
-	themes  themes
 	Version string
 	// Icon is the app's icon for a light appearance, IconDark for a dark
 	// one.
@@ -43,7 +41,7 @@ type About struct {
 	// Check asks for a version newer than the running one, nil when there
 	// is none; it runs off the main thread.
 	Check func(ctx context.Context) (Update, error)
-	// Update runs fn on the main thread and builds the view again.
+	// Update runs fn on the main thread.
 	Update func(fn func())
 	// Relaunch restarts the app, into an update installed.
 	Relaunch func()
@@ -65,7 +63,9 @@ type About struct {
 	// is the one shown, reflowed, of notice shown.
 	chosen, shown int
 	text          string
-	list          ui.ListState
+	// rev counts the changes of the state, which what the view shows of
+	// it follows, as App's.
+	rev *ui.Signal[uint64]
 }
 
 type updateState int
@@ -81,7 +81,9 @@ const (
 )
 
 // NewAbout is the About window of the app at version.
-func NewAbout(version string) *About { return &About{Version: version, chosen: -1, shown: -1} }
+func NewAbout(version string) *About {
+	return &About{Version: version, chosen: -1, shown: -1, rev: ui.NewSignal[uint64](0)}
+}
 
 // CheckNow checks for a newer version, as the button does, unless a check
 // or an install is under way.
@@ -90,7 +92,7 @@ func (ab *About) CheckNow() {
 		return
 	}
 	ctx := ab.begin(updateChecking)
-	check, update := ab.Check, ab.Update
+	check, update := ab.Check, ab.update
 	goRecover(ab.Crash, func() {
 		u, err := check(ctx)
 		update(func() {
@@ -123,7 +125,7 @@ func (ab *About) install() {
 	u := ab.found
 	ctx := ab.begin(updateInstalling)
 	ab.done = -1 // of unknown length until the download says its size
-	update, relaunch := ab.Update, ab.Relaunch
+	update, relaunch := ab.update, ab.Relaunch
 	goRecover(ab.Crash, func() {
 		err := u.Install(ctx, func(done, total int64) {
 			if total > 0 {
@@ -174,46 +176,53 @@ const (
 // View builds the About window.
 func (ab *About) View() {
 	c := ui.Current()
-	ab.themes.apply("")
-	th := c.Theme()
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background)).Children(func() {
-		if ab.licenses {
-			ab.licensesView()
-			return
-		}
-		// The name sits in the middle of the room over the last lines,
-		// which stay at the foot of the window whatever its height.
-		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Padding(space3XL, space3XL, spaceXL, space3XL)).Children(func() {
-			ui.Spacer()
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if icon := ab.Icon; icon != nil {
-				if th.Dark && ab.IconDark != nil {
-					icon = ab.IconDark
+	ab.followTheme()
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Children(func() {
+		ui.Show(ab.when(func() bool { return ab.licenses }), ab.licensesView, func() {
+			// The name sits in the middle of the room over the last lines,
+			// which stay at the foot of the window whatever its height.
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Padding(space3XL, space3XL, spaceXL, space3XL)).Children(func() {
+				ui.Spacer()
+				if ab.Icon != nil {
+					ui.Image(func() ui.ImageSource {
+						if c.Theme().Dark && ab.IconDark != nil {
+							return ab.IconDark
+						}
+						return ab.Icon
+					}).Style(s.Width(aboutIconSize), s.Height(aboutIconSize), s.Margin(0, 0, spaceL, 0)).Role(ui.RoleNone)
 				}
-				ui.Image(icon).Style(style.Width(aboutIconSize), style.Height(aboutIconSize), style.Margin(0, 0, spaceL, 0)).Role(ui.RoleNone)
-			}
-			ui.Text(locales.AboutName()).Style(style.FontSize(textDisplay), style.FontWeight(style.Bold))
-			ui.Text(locales.AboutVersion(ab.Version)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Margin(space2XS, 0, 0, 0)).Selectable()
-			ab.updates()
-			ui.Spacer()
-			b := ui.ButtonBase().Style(style.Radius(th.Radius), style.Padding(spaceXS, spaceM))
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			if b.Hovered() {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				b.Background(style.Palette.SurfaceHover)
-			}
-			b.Children(func() {
-				ui.Row().Style(style.Gap(spaceXS), style.Align(style.Center)).Children(func() {
-					ui.Text(locales.AboutLicenses()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
-					ui.Icon(glyphs().chevronRight).Style(style.FontSize(iconSmall), style.TextColor(style.Palette.TextMuted))
+				ui.Text(locales.AboutName()).Style(s.FontSize(textDisplay), s.FontWeight(s.Bold))
+				ui.Text(locales.AboutVersion(ab.Version)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Margin(space2XS, 0, 0, 0)).Selectable()
+				ab.updates()
+				ui.Spacer()
+				b := ui.ButtonBase().Style(s.Radius(radiusControl), s.Padding(spaceXS, spaceM), s.Hover(s.Background(s.Palette.SurfaceHover)))
+				b.Children(func() {
+					ui.Row().Style(s.Gap(spaceXS), s.Align(s.Center)).Children(func() {
+						ui.Text(locales.AboutLicenses()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+						ui.Icon(glyphs().chevronRight).Style(s.FontSize(iconSmall), s.TextColor(s.Palette.TextMuted))
+					})
 				})
+				b.OnClick(ab.on(func() {
+					ab.licenses, ab.chosen = true, -1
+				}))
+				ui.Text(locales.AboutCopyright()).Style(s.FontSize(textCaption), s.TextColor(s.Palette.TextMuted), s.Margin(spaceXS, 0, 0, 0))
 			})
-			// TODO(mygo 1.0): this handler changes ab.licenses, ab.chosen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-			b.OnClick(func() {
-				ab.licenses, ab.chosen = true, -1
-			})
-			ui.Text(locales.AboutCopyright()).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted), style.Margin(spaceXS, 0, 0, 0))
 		})
+	})
+}
+
+// followTheme gives the window the app's themes, light and dark, which
+// mygo shows as the system's appearance is, and gives them anew as the
+// desktop's preferences change.
+func (ab *About) followTheme() {
+	c := ui.Current()
+	ui.Watch(c.Preferences, func(prefs, _ ui.Preferences) {
+		// Ivory keeps its own accent, which the system's would clash
+		// with; it follows the rest of the desktop's preferences.
+		follow := prefs
+		follow.Accent = s.Color{}
+		c.SetTheme(nil)
+		c.SetThemes(ivoryTheme().WithPreferences(follow), ui.DarkTheme().WithPreferences(prefs))
 	})
 }
 
@@ -221,48 +230,49 @@ func (ab *About) View() {
 // The line under the button has its room before it has anything to say,
 // so that what is above does not move as it comes.
 func (ab *About) updates() {
-	ui.Column().Style(style.Align(style.Center), style.Gap(spaceM), style.Margin(space2XL, 0, 0, 0)).Children(func() {
-		status := func(s string, col style.Color) {
-			ui.Text(s).Style(style.FontSize(textSmall), style.TextColor(col), style.TextAlign(style.Center), style.MaxWidth(aboutStatusW), style.MinHeight(spaceXL))
+	ui.Column().Style(s.Align(s.Center), s.Gap(spaceM), s.Margin(space2XL, 0, 0, 0)).Children(func() {
+		status := func(text func() string, col s.Color) {
+			ui.Text(aboutLive(ab, text)).Style(s.FontSize(textSmall), s.TextColor(col), s.TextAlign(s.Center), s.MaxWidth(aboutStatusW), s.MinHeight(spaceXL))
 		}
-		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		switch ab.upd {
-		case updateFound:
-			ui.PrimaryButton(locales.AboutInstallUpdate()).OnClick(func() {
-				ab.install()
-			})
-			status(locales.AboutUpdateFound(ab.found.Version()), style.Palette.Text)
-			return
-		case updateInstalling:
-			ui.ProgressBar(ab.done).Style(style.Width(200), style.Margin(spaceM, 0)).Label(locales.AboutInstalling(ab.found.Version()))
-			status(locales.AboutInstalling(ab.found.Version()), style.Palette.TextMuted)
-			return
-		}
-		b := ui.Button(locales.AboutCheckForUpdates()).Disabled(ab.upd == updateChecking || ab.Check == nil)
-		b.OnClick(func() {
-			ab.CheckNow()
+		ui.DynamicOn(aboutLive(ab, func() updateState { return ab.upd }), func(upd updateState) {
+			switch upd {
+			case updateFound:
+				ui.PrimaryButton(locales.AboutInstallUpdate()).OnClick(ab.on(ab.install))
+				status(func() string { return locales.AboutUpdateFound(ab.found.Version()) }, s.Palette.Text)
+				return
+			case updateInstalling:
+				ui.ProgressBar(aboutLive(ab, func() float64 { return ab.done })).Style(s.Width(200), s.Margin(spaceM, 0)).Label(locales.AboutInstalling(ab.found.Version()))
+				status(func() string { return locales.AboutInstalling(ab.found.Version()) }, s.Palette.TextMuted)
+				return
+			}
+			ui.Button(locales.AboutCheckForUpdates()).Disabled(upd == updateChecking || ab.Check == nil).OnClick(ab.on(ab.CheckNow))
+			switch upd {
+			case updateChecking:
+				status(locales.AboutChecking, s.Palette.TextMuted)
+			case updateNone:
+				status(locales.AboutUpToDate, s.Palette.TextMuted)
+			case updateOff:
+				status(locales.AboutUpdatesOff, s.Palette.TextMuted)
+			case updateFailed:
+				status(func() string { return ab.err }, s.Palette.Danger)
+			default:
+				status(func() string { return "" }, s.Palette.TextMuted)
+			}
 		})
-		switch ab.upd {
-		case updateChecking:
-			status(locales.AboutChecking(), style.Palette.TextMuted)
-		case updateNone:
-			status(locales.AboutUpToDate(), style.Palette.TextMuted)
-		case updateOff:
-			status(locales.AboutUpdatesOff(), style.Palette.TextMuted)
-		case updateFailed:
-			status(ab.err, style.Palette.Danger)
-		default:
-			status("", style.Palette.TextMuted)
-		}
 	})
+}
+
+// aboutPage is what the licenses page shows: why they could not be
+// read, one license in full, or the list of them.
+type aboutPage struct {
+	err    bool
+	chosen int
 }
 
 // licensesView lists the licenses, or shows the one chosen in full, under
 // a bar that goes back: from a license to the list, from the list to the
 // app's name.
 func (ab *About) licensesView() {
-	c := ui.Current()
-	th := c.Theme()
 	if !ab.read {
 		ab.read = true
 		n, err := licenses.All()
@@ -271,79 +281,121 @@ func (ab *About) licensesView() {
 			ab.noticesErr = locales.AboutLicensesFailed(errText(err))
 		}
 	}
-	one := ab.noticesErr == "" && ab.chosen >= 0 && ab.chosen < len(ab.notices)
-	title := locales.AboutLicenses()
-	if one {
-		title = ab.notices[ab.chosen].Name
-	}
-	ui.Row().Style(style.Padding(spaceM, insetX), style.Gap(spaceM), style.Align(style.Center), style.MinHeight(barHeight)).Children(func() {
-		back := ui.ButtonBase().Label(locales.AboutBack()).Tooltip(locales.AboutBack()).Size(controlHeight, controlHeight).Style(style.Radius(th.Radius), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true))
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-		if back.Hovered() {
-			// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-			back.Background(style.Palette.SurfaceHover)
-		}
+	one := func() bool { return ab.noticesErr == "" && ab.chosen >= 0 && ab.chosen < len(ab.notices) }
+	ui.Row().Style(s.Padding(spaceM, insetX), s.Gap(spaceM), s.Align(s.Center), s.MinHeight(barHeight)).Children(func() {
+		back := ui.ButtonBase().Label(locales.AboutBack()).Tooltip(locales.AboutBack()).Style(s.Width(controlHeight), s.Height(controlHeight),
+			s.Radius(radiusControl), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Hover(s.Background(s.Palette.SurfaceHover)))
 		back.Children(func() {
-			ui.Icon(glyphs().chevronLeft).Style(style.FontSize(iconSmall), style.TextColor(style.Palette.TextMuted))
+			ui.Icon(glyphs().chevronLeft).Style(s.FontSize(iconSmall), s.TextColor(s.Palette.TextMuted))
 		})
-		// After the build, which still shows the license it leaves.
-		back.OnClick(func() {
-			if one {
+		back.OnClick(ab.on(func() {
+			if one() {
 				ab.chosen = -1
 			} else {
 				ab.licenses = false
 			}
-		})
-		ui.Text(title).Style(style.FontWeight(style.Bold), style.SingleLine(true), style.TextAlign(style.Center), style.Grow(1), style.Shrink(1)).TruncateMiddle()
-		// As wide as the button, for the title to sit in the middle.
-		ui.Box().Style(style.Width(controlHeight), style.NoShrink(true))
-	})
-	ui.Box().Style(style.Height(1), style.Width(style.Fill), style.Background(hairline(th)))
-	// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	switch {
-	case ab.noticesErr != "":
-		ui.Text(ab.noticesErr).Style(style.TextColor(style.Palette.Danger), style.Padding(spaceM, insetX))
-	case one:
-		if ab.shown != ab.chosen {
-			ab.shown, ab.text = ab.chosen, reflow(ab.notices[ab.chosen].Text)
-		}
-		ui.ScrollView().Style(style.Grow(1), style.Width(style.Fill)).Children(func() {
-			ui.Text(ab.text).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Padding(spaceL, spaceXL, spaceXL, spaceXL)).Selectable()
-		})
-	default:
-		ab.list.Label = func(i int) string { return ab.notices[i].Name }
-		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-		ui.List(&ab.list, len(ab.notices), func(i int) {
-			n := ab.notices[i]
-			row := ui.Row().Style(style.Padding(spaceS, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill), style.Radius(th.Radius), style.Cursor(style.CursorPointer)).Role(ui.RoleButton).Focusable()
-			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-			if row.Hovered() {
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				row.Background(style.Palette.SurfaceHover)
+		}))
+		ui.Text(aboutLive(ab, func() string {
+			if one() {
+				return ab.notices[ab.chosen].Name
 			}
-			row.Children(func() {
-				// Not grown: what grows starts from nothing, and the
-				// license's name would take its room before the name.
-				ui.Row().Style(style.Gap(spaceS), style.Align(style.Baseline), style.Shrink(1)).Children(func() {
-					ui.Text(n.Name).Style(style.SingleLine(true), style.Shrink(1)).TruncateMiddle()
-					if n.Version != "" {
-						ui.Text(n.Version).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.NoShrink(true))
-					}
-				})
-				ui.Spacer()
-				if n.Kind != "" {
-					// The name is read whole before the license's is.
-					ui.Text(n.Kind).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.TextAlign(style.End), style.Shrink(100), style.MinWidth(space3XL))
-				}
-				// TODO(mygo 1.0): .TextColor(style.Palette.TextMuted.Alpha(0.6)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Icon(glyphs().chevronRight).Style(style.FontSize(iconSmall), style.TextColor(style.Palette.TextMuted.Alpha(0.6)))
+			return locales.AboutLicenses()
+		})).Style(s.FontWeight(s.Bold), s.SingleLine(true), s.TextAlign(s.Center), s.Grow(1), s.Shrink(1)).TruncateMiddle()
+		// As wide as the button, for the title to sit in the middle.
+		ui.Box().Style(s.Width(controlHeight), s.NoShrink(true))
+	})
+	ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(hairline()))
+	ui.DynamicOn(aboutLive(ab, func() aboutPage {
+		switch {
+		case ab.noticesErr != "":
+			return aboutPage{err: true}
+		case one():
+			return aboutPage{chosen: ab.chosen}
+		}
+		return aboutPage{chosen: -1}
+	}), func(page aboutPage) {
+		switch {
+		case page.err:
+			ui.Text(ab.noticesErr).Style(s.TextColor(s.Palette.Danger), s.Padding(spaceM, insetX))
+		case page.chosen >= 0:
+			if ab.shown != page.chosen {
+				ab.shown, ab.text = page.chosen, reflow(ab.notices[page.chosen].Text)
+			}
+			ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
+				ui.Text(ab.text).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(spaceL, spaceXL, spaceXL, spaceXL)).Selectable()
 			})
-			// TODO(mygo 1.0): this handler changes ab.chosen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-			row.OnClick(func() {
-				ab.chosen = i
-			})
-		}).Label(locales.AboutLicenses()).Style(style.Grow(1), style.Padding(spaceS, spaceS))
+		default:
+			ab.licenseList()
+		}
+	})
+}
+
+// licenseList is the list of the licenses, each a click away from its
+// text.
+func (ab *About) licenseList() {
+	idx := make([]int, len(ab.notices))
+	for i := range idx {
+		idx[i] = i
 	}
+	ui.List(idx, func(i int) int { return i }, func(i int, _ ui.ListRow) {
+		n := ab.notices[i]
+		row := ui.Row().Style(s.Padding(spaceS, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill), s.Radius(radiusControl), s.Cursor(s.CursorPointer),
+			s.Hover(s.Background(s.Palette.SurfaceHover))).Role(ui.RoleButton).Focusable()
+		row.Children(func() {
+			// Not grown: what grows starts from nothing, and the
+			// license's name would take its room before the name.
+			ui.Row().Style(s.Gap(spaceS), s.Align(s.Baseline), s.Shrink(1)).Children(func() {
+				ui.Text(n.Name).Style(s.SingleLine(true), s.Shrink(1)).TruncateMiddle()
+				if n.Version != "" {
+					ui.Text(n.Version).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
+				}
+			})
+			ui.Spacer()
+			if n.Kind != "" {
+				// The name is read whole before the license's is.
+				ui.Text(n.Kind).Style(s.FontSize(textCaption), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.TextAlign(s.End), s.Shrink(100), s.MinWidth(space3XL))
+			}
+			ui.Icon(glyphs().chevronRight).Style(s.FontSize(iconSmall), s.TextColor(s.Palette.TextMuted.Alpha(0.6)))
+		})
+		row.OnClick(ab.on(func() {
+			ab.chosen = i
+		}))
+	}).RowLabel(func(i int) string { return ab.notices[i].Name }).
+		Label(locales.AboutLicenses()).Style(s.Grow(1), s.Padding(spaceS, spaceS))
+}
+
+// aboutLive is a binding of fn to the About window's state, as live is
+// of the app's: fn runs again whenever the state changes.
+func aboutLive[T any](ab *About, fn func() T) func() T {
+	return func() T {
+		ab.rev.Get()
+		return fn()
+	}
+}
+
+// when is aboutLive for a condition.
+func (ab *About) when(fn func() bool) func() bool { return aboutLive(ab, fn) }
+
+// on is a handler that changes the About window's state: fn, then
+// changed.
+func (ab *About) on(fn func()) func() {
+	return func() {
+		fn()
+		ab.changed()
+	}
+}
+
+// changed is called after the About window's state changed, on the main
+// thread: what its view shows of it runs again.
+func (ab *About) changed() { ab.rev.Update(func(n uint64) uint64 { return n + 1 }) }
+
+// update runs fn on the main thread through Update, as a change of the
+// state.
+func (ab *About) update(fn func()) {
+	ab.Update(func() {
+		fn()
+		ab.changed()
+	})
 }
 
 // reflow joins the lines of each paragraph of a license, which its file

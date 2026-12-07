@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync/atomic"
 
 	"ramus/internal/git/status"
 	"ramus/internal/session"
@@ -59,18 +60,23 @@ const (
 // changeRow is one row of the list, pointer-free: for a file, idx is its
 // status entry; for a folder, its node in the section's tree; for a file
 // in an untracked folder, idx is the folder's entry and sub the file's
-// place among those listed.
+// place among those listed. model is the gen of the model it is of: the
+// list makes a row anew as its item changes, and a row of another model
+// shows another status, though its key and place be the same.
 type changeRow struct {
 	kind  rowKind
 	sec   section
 	depth uint16
 	idx   int32
 	sub   int32
+	model uint32
 }
 
 // changeModel is the changes list built from one status, off the main
 // thread: per section, the entries in path order, and the rows shown.
 type changeModel struct {
+	// gen tells this model from the others, in its rows.
+	gen    uint32
 	st     *status.Status
 	filter string
 	// q is filter in lower case.
@@ -242,8 +248,15 @@ func buildChanges(st *status.Status, filter string, tree bool, closed map[openKe
 		}
 	}
 	m.layout(closed, q)
+	m.gen = modelGens.Add(1)
+	for i := range m.rows {
+		m.rows[i].model = m.gen
+	}
 	return m
 }
+
+// modelGens counts the models built, for their gen.
+var modelGens atomic.Uint32
 
 // untracked is folders without the files st now lists as tracked: those
 // of a count of an earlier status, from before one was staged, which
@@ -421,6 +434,41 @@ func (m *changeModel) key(r changeRow) rowKey {
 	return rowKey{sec: r.sec}
 }
 
+// find is the index of the row of key k, -1 for none: looked for from
+// near outward, as a row moves little as the rows change, and compared
+// without making each row's key, as a status can list hundreds of
+// thousands of files.
+func (m *changeModel) find(k rowKey, near int) int {
+	n := len(m.rows)
+	from := max(0, min(near, n-1))
+	for d := 0; from-d >= 0 || from+d < n; d++ {
+		if j := from + d; j < n && m.is(m.rows[j], k) {
+			return j
+		}
+		if j := from - d; d > 0 && j >= 0 && m.is(m.rows[j], k) {
+			return j
+		}
+	}
+	return -1
+}
+
+// is reports whether r is the row of key k.
+func (m *changeModel) is(r changeRow, k rowKey) bool {
+	if r.sec != k.sec || r.kind != k.kind {
+		return false
+	}
+	switch r.kind {
+	case rowFile, rowMore:
+		return string(m.st.Path(int(r.idx))) == k.path
+	case rowDir:
+		d := m.dirs[r.sec][r.idx]
+		return string(m.dirBuf[d.start:d.end]) == k.path
+	case rowInner:
+		return m.innerPath(r) == k.path
+	}
+	return k.path == ""
+}
+
 // name is what a row shows: the whole path in a flat list, the last
 // part in a tree.
 func (m *changeModel) name(r changeRow) string {
@@ -478,8 +526,8 @@ func (m *changeModel) under(sec section, path string, dir bool) []int32 {
 func (m *changeModel) folderRange(sec section, path string) (lo, hi int) {
 	f := m.files[sec]
 	// The paths in it run from "path/" up to "path0", '0' following '/':
-	// both ends are found by a search, for a folder of the tree shown
-	// each frame.
+	// both ends are found by a search, for a folder of the tree shown,
+	// counted again as the state changes.
 	prefix := []byte(path + "/")
 	end := []byte(path + "0")
 	lo = sort.Search(len(f), func(i int) bool { return bytes.Compare(m.st.Path(int(f[i])), prefix) >= 0 })

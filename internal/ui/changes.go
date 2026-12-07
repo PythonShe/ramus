@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/conflict"
@@ -21,8 +21,6 @@ import (
 	"ramus/locales"
 )
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-// TODO(mygo 1.0): ui.Selection is gone: a multiple selection is a *ui.Set[K] (ui.NewSet[K]()) given to the collection's .SelectMany, one row a *ui.Signal[K] given to .Select
 // changesState is a tab's changes list.
 type changesState struct {
 	model *changeModel
@@ -41,16 +39,25 @@ type changesState struct {
 	// are open. openGen counts its changes.
 	closed  map[openKey]bool
 	openGen int
-	list    ui.ListState
-	chosen  int
+	// chosen is the index of the row chosen in the model's rows, -1 none;
+	// scroll is where the list is to scroll once it shows, as a file
+	// found or chosen in place of one staged asks.
+	chosen int
+	scroll struct {
+		i     int
+		align s.Alignment
+		set   bool
+	}
 	// want is the path of a file to choose once the list is built: one
 	// chosen when the app last ran.
 	want string
 	// keep is the place of the file chosen when it was staged, unstaged
 	// or resolved: once it has left its section, the file now in its
 	// place there is chosen, so the next can be staged in turn.
-	keep    keptPlace
-	picked  ui.Selection[rowKey]
+	keep keptPlace
+	// picked are the rows picked, by key: those an action from one of
+	// them acts on.
+	picked  *ui.Set[rowKey]
 	confirm confirmState
 	diff    diffState
 	// lines are the lines each change adds and deletes, counted for the
@@ -230,7 +237,7 @@ type confirmState struct {
 }
 
 func newChangesState() changesState {
-	return changesState{chosen: -1, closed: map[openKey]bool{}, diff: newDiffState()}
+	return changesState{chosen: -1, closed: map[openKey]bool{}, picked: ui.NewSet[rowKey](), diff: newDiffState()}
 }
 
 // rebuildChanges makes the model again, off the main thread, when the
@@ -255,9 +262,19 @@ func (a *App) rebuildChanges(t *tab) {
 		update(func() {
 			cv.building = false
 			old := cv.model
+			was, chosen := rowKey{}, cv.chosen
+			if old != nil && chosen >= 0 && chosen < len(old.rows) {
+				was = old.key(old.rows[chosen])
+			}
 			cv.model, cv.builtFor, cv.builtFilter, cv.builtTree, cv.builtOpen, cv.builtFolders = m, st, filter, tree, gen, listing
 			cv.findWanted()
 			cv.placeKept(old)
+			// The choice follows its row, and is gone with it, as the list
+			// keeps it: while the row is picked, the user's choice, not one
+			// the app made in a place.
+			if cv.chosen == chosen && was != (rowKey{}) && cv.picked.PeekHas(was) {
+				cv.chosen = m.find(was, chosen)
+			}
 		})
 	})
 }
@@ -367,9 +384,13 @@ func (cv *changesState) placeKept(old *changeModel) {
 	*k = keptPlace{}
 	if choose >= 0 {
 		cv.chosen = choose
-		cv.list.Choose(choose)
-		cv.list.ScrollIntoView(choose)
+		cv.scrollTo(choose, 0)
 	}
+}
+
+// scrollTo has the list scroll to row i at align once it shows.
+func (cv *changesState) scrollTo(i int, align s.Alignment) {
+	cv.scroll.i, cv.scroll.align, cv.scroll.set = i, align, true
 }
 
 // findWanted chooses the wanted file in a model just built, if it is
@@ -382,7 +403,7 @@ func (cv *changesState) findWanted() {
 	for i, r := range m.rows {
 		if fileRow(r) && m.path(r) == cv.want {
 			cv.chosen = i
-			cv.list.ScrollTo(i, style.Center)
+			cv.scrollTo(i, s.Center)
 			cv.want = ""
 			return
 		}
@@ -406,18 +427,27 @@ func fileRow(r changeRow) bool { return r.kind == rowFile || r.kind == rowInner 
 
 func (a *App) changesList(t *tab) {
 	cv := &t.cv
-	a.rebuildChanges(t)
-	cv.countLines(t)
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
+	a.keep(func() {
+		a.rebuildChanges(t)
+		cv.countLines(t)
+		// With nothing chosen, as on opening or once the file chosen is
+		// gone, the first file is, so the patch's pane is never blank.
+		if m := cv.model; m != nil && cv.chosen < 0 && cv.want == "" && !cv.keep.set {
+			if i := slices.IndexFunc(m.rows, func(r changeRow) bool { return r.kind == rowFile }); i >= 0 {
+				cv.chosen = i
+			}
+		}
+	})
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		ui.Row().Style(s.Padding(barPadY, insetX), s.MinHeight(barHeight), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
 			// The modes lead the bar here as in the review, so they stay
 			// in place as the mode changes.
-			changesModes(cv)
-			// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep cv.filter in a *ui.Signal and pass it
-			// TODO(mygo 1.0): Bind is gone: keep the element with .Ref(&el)
-			ui.SearchField(&cv.filter).Placeholder(locales.ChangesFilterPlaceholder()).Label(locales.ChangesFilterLabel()).Style(style.Grow(1)).Bind(&a.find.changes)
-			ro := t.s.Queue == nil
+			a.changesModes(cv)
+			f := ui.SearchField(field(a, &cv.filter)).Placeholder(locales.ChangesFilterPlaceholder())
+			a.find.changes = f
+			f.Label(locales.ChangesFilterLabel()).Style(s.Grow(1))
 			iconButton(glyphs().more, locales.ChangesMore()).Menu(func(m *ui.Menu) {
+				ro := t.s.Queue == nil
 				// What there is to act on, the filter aside.
 				st := t.s.State.Status
 				var staged, unstaged []int32
@@ -432,90 +462,140 @@ func (a *App) changesList(t *tab) {
 					}
 				}
 				changed := len(staged) > 0 || len(unstaged) > 0
-				if m.Item(locales.ChangesStashChanges()).Disabled(ro || !changed).Chosen() {
-					a.openStash(t)
-				}
+				m.Item(locales.ChangesStashChanges()).Disabled(ro || !changed).OnClick(a.on(func() { a.openStash(t) }))
 				// Clean stays: it may delete ignored files, which status
 				// does not list.
-				if m.Item(locales.ChangesCleanUntracked()).Disabled(ro).Chosen() {
-					a.openClean(t)
-				}
-				if m.Item(locales.ChangesApplyPatchFile()).Disabled(ro || a.PickFile == nil).Chosen() {
-					a.applyPatchFile(t)
-				}
+				m.Item(locales.ChangesCleanUntracked()).Disabled(ro).OnClick(a.on(func() { a.openClean(t) }))
+				m.Item(locales.ChangesApplyPatchFile()).Disabled(ro || a.PickFile == nil).OnClick(a.on(func() { a.applyPatchFile(t) }))
 				m.Separator()
-				if m.Item(locales.ChangesDiscardAll()).Disabled(ro || !changed).Danger().Chosen() {
-					a.askDiscard(t, st, unstaged, staged)
-				}
+				m.Item(locales.ChangesDiscardAll()).Disabled(ro || !changed).Danger().OnClick(a.on(func() { a.askDiscard(t, st, unstaged, staged) }))
 			})
 		})
-		m := cv.model
-		if m == nil {
-			loading("")
-			return
-		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if len(m.rows) == 0 {
-			// A clean tree is said so once, by the patch's pane, beside
-			// what there is to do next.
-			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-				if m.filter != "" {
-					ui.Text(locales.ChangesNoneMatch(m.filter)).Style(style.TextColor(style.Palette.TextMuted))
-				}
-			})
-			return
-		}
-		rows := m.rows
-		// With nothing chosen, as on opening or once the file chosen is
-		// gone, the first file is, so the patch's pane is never blank.
-		if cv.chosen < 0 && cv.want == "" && !cv.keep.set {
-			if i := slices.IndexFunc(rows, func(r changeRow) bool { return r.kind == rowFile }); i >= 0 {
-				cv.chosen = i
-				cv.list.Choose(i)
-			}
-		}
-		cv.list.Key = func(i int) any { return m.key(rows[i]) }
-		cv.list.Selected = &cv.chosen
-		cv.list.Selection = &cv.picked
-		cv.list.Header = func(i int) bool { return rows[i].kind == rowHeader }
-		cv.list.Label = func(i int) string { return rowLabel(cv, m, rows[i], t.s.State.Folders) }
-		var act func()
-		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-		// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
-		l := ui.List(&cv.list, len(rows)).Rows(func(r ui.ListRow) { a.changeRow(t, m, rows[r.Index], rowInk(r), &act) }).Label(locales.ChangesListLabel()).Style(style.Grow(1))
-		if cv.chosen >= 0 && cv.chosen < len(rows) {
-			r := rows[cv.chosen]
-			// A folder opens and closes as a tree's does: by Right and
-			// Left, and by Enter or a double click, which stage a file.
-			// Its menu stages it; an untracked folder's pane does too.
-			// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
-			if r.kind == rowDir || m.isFolder(r) {
-				key := cv.openKey(m, r)
-				open := !cv.closed[key]
-				// TODO(mygo 1.0): an element's shortcuts are .OnShortcut(mods, key, fn) in 1.0, or .OnKey(func(ev ui.KeyEvent) bool { … }) returning whether it took the key; window-wide, ui.Shortcut(mods, key, fn)
-				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
-				if !open && l.Shortcut(0, ui.KeyRight) || open && l.Shortcut(0, ui.KeyLeft) || l.Submitted() {
-					act = func() { cv.toggleFolder(key) }
-				}
-			} else if l.Submitted() && r.kind != rowMore {
-				// Enter acts on every row picked, as Delete and the menu do.
-				rows := cv.chosenRows(m, r)
-				act = func() { a.toggleStage(t, m, rows) }
-			}
-		}
-		// Delete asks to discard what is chosen, as the menu's Discard
-		// does, with its snapshot to undo it.
-		if (cv.list.Shortcut(0, ui.KeyDelete) || cv.list.Shortcut(0, ui.KeyBackspace)) && cv.chosen >= 0 && cv.chosen < len(rows) && t.s.Queue != nil {
-			if r := rows[cv.chosen]; r.kind != rowHeader && r.kind != rowMore && r.sec != secConflicts {
-				rows := cv.chosenRows(m, r)
-				act = func() { a.discardRows(t, m, r.sec, rows) }
-			}
-		}
-		if act != nil {
-			act()
-		}
+		model := ui.NewMemo(live(a, func() *changeModel { return cv.model }))
+		ui.Show(func() bool { return model.Get() == nil }, func() { loading("") }, func() {
+			ui.Show(func() bool { m := model.Get(); return m != nil && len(m.rows) == 0 }, func() {
+				// A clean tree is said so once, by the patch's pane, beside
+				// what there is to do next.
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+					filter := func() string {
+						if m := model.Get(); m != nil {
+							return m.filter
+						}
+						return ""
+					}
+					ui.Show(func() bool { return filter() != "" }, func() {
+						ui.Text(func() string { return locales.ChangesNoneMatch(filter()) }).Style(s.TextColor(s.Palette.TextMuted))
+					})
+				})
+			}, func() { a.changesRows(t, model) })
+		})
 	})
 	a.confirmView(&cv.confirm)
+}
+
+// changesRows is the list of the rows of the model, which a status can
+// make hundreds of thousands: only those in view are made.
+func (a *App) changesRows(t *tab, model *ui.Memo[*changeModel]) {
+	cv := &t.cv
+	// shown is the model whose rows the list holds, which its keys, its
+	// labels and its rows read: set with them.
+	var shown *changeModel
+	rows := func() []changeRow {
+		if shown = model.Get(); shown == nil {
+			return nil
+		}
+		return shown.rows
+	}
+	var el ui.Element
+	l := ui.List(rows, func(r changeRow) rowKey { return shown.key(r) }, func(r changeRow, row ui.ListRow) {
+		a.changeRow(t, shown, r, rowInk(row, &el))
+	}).Select(a.chosenRow(cv)).SelectMany(cv.picked).
+		Header(func(r changeRow) bool { return r.kind == rowHeader }).
+		RowLabel(func(r changeRow) string { return rowLabel(cv, shown, r, t.s.State.Folders) }).
+		// A folder opens and closes as a tree's does: by Right and Left,
+		// and by Enter or a double click, which stage a file. Its menu
+		// stages it; an untracked folder's pane does too.
+		OnActivate(func(r changeRow) {
+			m := shown
+			switch {
+			case r.kind == rowDir || m.isFolder(r):
+				cv.toggleFolder(cv.openKey(m, r))
+			case r.kind != rowMore:
+				// Enter acts on every row picked, as Delete and the menu do.
+				a.toggleStage(t, m, cv.chosenRows(m, r))
+			}
+			a.changed()
+		}).
+		Label(locales.ChangesListLabel()).Style(s.Grow(1))
+	el = l.Element
+	l.OnKey(func(k ui.KeyEvent) bool {
+		m := cv.model
+		if k.Mods != 0 || m == nil || cv.chosen < 0 || cv.chosen >= len(m.rows) {
+			return false
+		}
+		r := m.rows[cv.chosen]
+		switch k.Key {
+		case ui.KeyRight, ui.KeyLeft:
+			if r.kind != rowDir && !m.isFolder(r) {
+				return false
+			}
+			key := cv.openKey(m, r)
+			if open := !cv.closed[key]; open != (k.Key == ui.KeyLeft) {
+				return false
+			}
+			cv.toggleFolder(key)
+		case ui.KeyDelete, ui.KeyBackspace:
+			// Delete asks to discard what is chosen, as the menu's Discard
+			// does, with its snapshot to undo it.
+			if r.kind == rowHeader || r.kind == rowMore || r.sec == secConflicts || t.s.Queue == nil {
+				return true
+			}
+			a.discardRows(t, m, r.sec, cv.chosenRows(m, r))
+		default:
+			return false
+		}
+		a.changed()
+		return true
+	})
+	a.keep(func() {
+		if cv.scroll.set && l.Valid() {
+			cv.scroll.set = false
+			l.ScrollTo(cv.scroll.i, cv.scroll.align)
+		}
+	})
+}
+
+// chosenRow is a signal of the key of the row chosen, for the list's
+// Select, kept in step with cv.chosen as chosenKey does: a row chosen
+// sets cv.chosen, and the signal follows cv.chosen as the state changes
+// it. A key is looked for among the rows only as one is chosen, not
+// listed for every row, as a status can list hundreds of thousands.
+func (a *App) chosenRow(cv *changesState) *ui.Signal[rowKey] {
+	keyAt := func() rowKey {
+		if m := cv.model; m != nil && cv.chosen >= 0 && cv.chosen < len(m.rows) {
+			return m.key(m.rows[cv.chosen])
+		}
+		return rowKey{}
+	}
+	sig := ui.NewSignal(keyAt())
+	ui.Watch(sig.Get, func(k, _ rowKey) {
+		m := cv.model
+		if m == nil {
+			return
+		}
+		// The zero key is the conflicts' header's, which is not chosen:
+		// none.
+		n := -1
+		if k != (rowKey{}) {
+			n = m.find(k, cv.chosen)
+		}
+		if n != cv.chosen && (n >= 0 || keyAt() != k) {
+			cv.chosen = n
+			a.changed()
+		}
+	})
+	ui.Watch(live(a, keyAt), func(k, _ rowKey) { sig.Set(k) })
+	return sig
 }
 
 // changesPane is the changes list with the commit editor under it.
@@ -531,46 +611,32 @@ const (
 // changesModes chooses among them, at the top of each: as glyphs, which
 // leave the filter beside them room to type in a narrow pane. It draws
 // mygo's Segmented with a glyph in each segment, named by its mode.
-func changesModes(cv *changesState) {
-	c := ui.Current()
-	th := c.Theme()
+func (a *App) changesModes(cv *changesState) {
 	modes := []struct {
 		g    *ui.SVG
 		name string
 	}{{glyphs().list, locales.ChangesList()}, {glyphs().tree, locales.ChangesTree()}, {glyphs().eye, locales.ChangesReview()}}
-	// TODO(mygo 1.0): ui.SegmentedBase takes a signal in 1.0, not a pointer: keep cv.mode in a *ui.Signal and pass it
-	parts := ui.SegmentedBase(&cv.mode)
-	parts.Track.AlignItems(style.Stretch).Padding(th.Space(0.5)).Gap(th.Space(0.5)).Radius(th.Radius).Background(style.Palette.Surface).Border(1, style.Palette.Border).Shrink(0)
-	parts.Track.Children(func() {
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		for i, m := range modes {
-			// TODO(mygo 1.0): .Segment() takes no index in 1.0: the first call makes segment 0, the next segment 1, so call it in their order (it was i)
-			// TODO(mygo 1.0): .Cursor is an attribute now: put s.Cursor(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-			s := parts.Segment().Label(m.name).Tooltip(m.name).Padding(th.Space(1), th.Space(2)).Radius(max(th.Radius-th.Space(0.5), 0)).Cursor(style.CursorPointer)
-			switch {
-			case i == cv.mode:
+	parts := ui.SegmentedBase(field(a, &cv.mode))
+	// The theme's spacing, half a step and one, and its radius.
+	parts.Group.Style(s.Align(s.Stretch), s.Padding(space2XS), s.Gap(space2XS), s.Radius(radiusControl), s.Background(s.Palette.Surface),
+		s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.NoShrink(true))
+	parts.Group.Children(func() {
+		for _, m := range modes {
+			seg := parts.Segment().Label(m.name).Tooltip(m.name).Style(s.Padding(spaceXS, spaceM), s.Radius(max(radiusControl-space2XS, 0)), s.Cursor(s.CursorPointer),
+				s.Hover(s.Background(s.Palette.SurfaceHover)),
+				s.Pressed(s.Background(s.Palette.SurfacePressed)),
 				// Raised from the track, as mygo draws the chosen segment.
-				face := style.Palette.Background
-				if th.Dark {
-					face = style.Palette.SurfacePressed
-				}
-				s.Background(face).Shadow(0, 1, 2, 0, style.RGBA(0, 0, 0, 0.12))
-			case s.Pressed():
-				s.Background(style.Palette.SurfacePressed)
-			case s.Hovered():
-				s.Background(style.Palette.SurfaceHover)
-			}
-			s.Children(func() { ui.Icon(m.g).Style(style.FontSize(iconMedium)) })
+				s.Checked(s.Background(s.LightDark(s.Palette.Background, s.Palette.SurfacePressed)),
+					s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(0, 0, 0, 0.12)})))
+			seg.Children(func() { ui.Icon(m.g).Style(s.FontSize(iconMedium)) })
 		}
 	})
 }
 
 func (a *App) changesPane(t *tab) {
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		a.monitorOffer(t)
-		ui.Column().Style(style.Grow(1)).Children(func() { a.changesList(t) })
+		ui.Column().Style(s.Grow(1)).Children(func() { a.changesList(t) })
 		a.commitBox(t)
 	})
 }
@@ -613,115 +679,105 @@ func (m *changeModel) innerLines(r changeRow) diff.Lines {
 	return diff.Lines{}
 }
 
-func (a *App) changeRow(t *tab, m *changeModel, r changeRow, k ink, act *func()) {
+// changeRow makes the row of r, of model m, as it comes into view: what
+// changes while m is shown, the counts, a folder opening and the ink of
+// the row chosen, it follows; a row of another model is another row.
+func (a *App) changeRow(t *tab, m *changeModel, r changeRow, k ink) {
 	cv := &t.cv
-	ro := t.s.Queue == nil
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+	ro := a.when(func() bool { return t.s.Queue == nil })
 	if r.kind == rowHeader {
-		ui.Row().Style(style.Padding(barPadY, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill), style.Background(style.Palette.Surface)).Children(func() {
-			n := m.fileCount(r.sec, t.s.State.Folders)
-			ui.Text(r.sec.header(n)).Style(style.FontWeight(style.Bold), style.Grow(1))
-			tot := cv.sectionLines(m, r.sec)
-			lineCounts(int(tot.Added), int(tot.Deleted))
+		ui.Row().Style(s.Padding(barPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill), s.Background(s.Palette.Surface)).Children(func() {
+			n := func() int { return m.fileCount(r.sec, t.s.State.Folders) }
+			ui.Text(a.text(func() string { return r.sec.header(n()) })).Style(s.FontWeight(s.Bold), s.Grow(1))
+			ui.DynamicOn(live(a, func() diff.Lines { return cv.sectionLines(m, r.sec) }), func(tot diff.Lines) {
+				lineCounts(int(tot.Added), int(tot.Deleted))
+			})
+			if r.sec == secConflicts {
+				return
+			}
 			// With a filter typed, the files hidden are left as they are,
 			// and the button says so.
-			var label string
-			switch {
-			case r.sec == secStaged && m.filter != "":
-				label = locales.ChangesUnstageShown(n)
-			case r.sec == secStaged:
-				label = locales.ChangesUnstageAll()
-			case r.sec == secUnstaged && m.filter != "":
-				label = locales.ChangesStageShown(n)
-			case r.sec == secUnstaged:
-				label = locales.ChangesStageAll()
-			}
-			// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-			if label != "" && ui.Button(label).Disabled(ro).Clicked() {
-				sec := r.sec
-				*act = func() {
-					es, files := m.sectionTargets(sec)
-					a.stagePaths(t, sec, slices.Concat(paths(m.st, es), files))
+			label := func() string {
+				switch {
+				case r.sec == secStaged && m.filter != "":
+					return locales.ChangesUnstageShown(n())
+				case r.sec == secStaged:
+					return locales.ChangesUnstageAll()
+				case m.filter != "":
+					return locales.ChangesStageShown(n())
 				}
+				return locales.ChangesStageAll()
 			}
+			sec := r.sec
+			ui.Button(a.text(label)).Disabled(ro).OnClick(a.on(func() {
+				es, files := m.sectionTargets(sec)
+				a.stagePaths(t, sec, slices.Concat(paths(m.st, es), files))
+			}))
 		})
 		return
 	}
-	indent := float32(r.depth) * treeIndent
-	row := ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceS), style.Align(style.Center), style.Width(style.Fill)).Children(func() {
-		// TODO(mygo 1.0): .Width(indent) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Box().Style(style.Width(indent))
-		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+	// lines shows the count lines gives, as it changes.
+	lines := func(lines func() diff.Lines) {
+		ui.DynamicOn(live(a, lines), func(l diff.Lines) { inkFileLines(k, l) })
+	}
+	// chevron opens and closes the folder of key.
+	chevron := func(key openKey) {
+		ui.Icon(live(a, func() *ui.SVG { return disclosure(!cv.closed[key]) })).
+			Style(s.FontSize(iconSmall), s.Width(statusLetterW), s.TextColor(k.Muted)).
+			OnClick(a.on(func() { cv.toggleFolder(key) }))
+	}
+	row := ui.Row().Style(s.Padding(rowPadY, insetX), s.Gap(spaceS), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+		ui.Box().Style(s.Width(float32(r.depth) * treeIndent))
 		switch {
 		case r.kind == rowMore:
 			// Under the letters, where the names of the files start.
-			ui.Box().Style(style.Width(statusLetterW))
+			ui.Box().Style(s.Width(statusLetterW))
 			f, _ := m.listed(r.idx)
-			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(locales.ChangesFolderMore(f.More)).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true))
+			ui.Text(locales.ChangesFolderMore(f.More)).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true))
 			return
 		case r.kind == rowInner:
 			p := m.innerPath(r)
-			// TODO(mygo 1.0): .TextColor(k.Success) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text("U").Style(style.Font("monospace"), style.TextColor(k.Success), style.Width(statusLetterW)).Description(locales.ChangesState("untracked"))
+			ui.Text("U").Style(s.Font("monospace"), s.TextColor(k.Success), s.Width(statusLetterW)).Description(locales.ChangesState("untracked"))
 			if strings.HasSuffix(p, "/") {
-				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Icon(glyphs().folder).Style(style.FontSize(iconLarge), style.Width(iconLarge), style.TextColor(k.Muted))
+				ui.Icon(glyphs().folder).Style(s.FontSize(iconLarge), s.Width(iconLarge), s.TextColor(k.Muted))
 			} else {
 				fileIcon(p, k)
 			}
 			shown, why := showPath(m.name(r))
-			name := pathLabel(shown).Style(style.Grow(1))
+			name := pathLabel(shown).Style(s.Grow(1))
 			if why != "" {
-				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-				name.TextColor(k.Warning).Description(why)
+				name.Style(s.TextColor(k.Warning)).Description(why)
 			}
 			inkFileLines(k, m.innerLines(r))
 			return
 		case m.isFolder(r):
 			// As a tree's folder, but new: its files' letters say how.
-			key := m.folderKey(r.sec, r.idx)
-			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): RowClicked() is gone: use the collection's OnActivate or a row's OnClick
-			if ui.Icon(disclosure(!cv.closed[key])).Style(style.FontSize(iconSmall), style.Width(statusLetterW), style.TextColor(k.Muted)).RowClicked() {
-				*act = func() { cv.toggleFolder(key) }
-			}
-			// TODO(mygo 1.0): .TextColor(k.Success) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Icon(glyphs().folder).Style(style.FontSize(iconLarge), style.Width(iconLarge), style.TextColor(k.Success)).Description(entryWords(m.st, int(r.idx), r.sec))
+			chevron(m.folderKey(r.sec, r.idx))
+			ui.Icon(glyphs().folder).Style(s.FontSize(iconLarge), s.Width(iconLarge), s.TextColor(k.Success)).Description(entryWords(m.st, int(r.idx), r.sec))
 			shown, why := showPath(m.name(r))
-			name := pathLabel(shown).Style(style.Grow(1))
+			name := pathLabel(shown).Style(s.Grow(1))
 			if why != "" {
-				// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-				name.TextColor(k.Warning).Description(why)
+				name.Style(s.TextColor(k.Warning)).Description(why)
 			}
-			inkFileLines(k, cv.entryLines(m.st, int(r.idx), r.sec))
+			lines(func() diff.Lines { return cv.entryLines(m.st, int(r.idx), r.sec) })
 			return
-		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if r.kind == rowDir {
+		case r.kind == rowDir:
 			// The chevron takes the status letter's column and the folder
 			// the file icon's, so names line up with the files'.
 			key := openKey{r.sec, m.dir(r.sec, r.idx)}
-			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): RowClicked() is gone: use the collection's OnActivate or a row's OnClick
-			if ui.Icon(disclosure(!cv.closed[key])).Style(style.FontSize(iconSmall), style.Width(statusLetterW), style.TextColor(k.Muted)).RowClicked() {
-				*act = func() { cv.toggleFolder(key) }
-			}
-			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Icon(glyphs().folder).Style(style.FontSize(iconLarge), style.Width(iconLarge), style.TextColor(k.Muted))
-			ui.Text(m.name(r)).Style(style.SingleLine(true), style.Grow(1))
-			tot := cv.folderLines(m, r.sec, key.path)
-			inkLineCounts(k, int(tot.added), int(tot.deleted))
+			chevron(key)
+			ui.Icon(glyphs().folder).Style(s.FontSize(iconLarge), s.Width(iconLarge), s.TextColor(k.Muted))
+			ui.Text(m.name(r)).Style(s.SingleLine(true), s.Grow(1))
+			ui.DynamicOn(live(a, func() lineSum { return cv.folderLines(m, r.sec, key.path) }), func(tot lineSum) {
+				inkLineCounts(k, int(tot.added), int(tot.deleted))
+			})
 			return
 		}
 		i := int(r.idx)
 		letter := entryLetter(m.st, i, r.sec)
-		// TODO(mygo 1.0): .TextColor(entryColor(k, m.st, i, letter)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text(letter).Style(style.Font("monospace"), style.TextColor(entryColor(k, m.st, i, letter)), style.Width(statusLetterW)).Description(entryWords(m.st, i, r.sec))
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		ui.Text(letter).Style(s.Font("monospace"), s.TextColor(entryColor(k, m.st, i, letter)), s.Width(statusLetterW)).Description(entryWords(m.st, i, r.sec))
 		if untrackedFolder(m.st, i) {
-			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Icon(glyphs().folder).Style(style.FontSize(iconLarge), style.Width(iconLarge), style.TextColor(k.Muted))
+			ui.Icon(glyphs().folder).Style(s.FontSize(iconLarge), s.Width(iconLarge), s.TextColor(k.Muted))
 		} else {
 			fileIcon(string(m.st.Path(i)), k)
 		}
@@ -729,25 +785,17 @@ func (a *App) changeRow(t *tab, m *changeModel, r changeRow, k ink, act *func())
 		if f, why := showPath(string(m.st.Path(i))); why != "" {
 			shown, flagged = f, why
 		}
-		name := pathLabel(shown).Style(style.Grow(1))
+		name := pathLabel(shown).Style(s.Grow(1))
 		if flagged != "" {
-			// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-			name.TextColor(k.Warning).Description(flagged)
+			name.Style(s.TextColor(k.Warning)).Description(flagged)
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if note := entryNote(m.st, i, r.sec); note != "" {
-			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(note).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true))
+			ui.Text(note).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true))
 		}
-		inkFileLines(k, cv.entryLines(m.st, i, r.sec))
+		lines(func() diff.Lines { return cv.entryLines(m.st, i, r.sec) })
 	})
-	// TODO(mygo 1.0): RowDoubleClicked is gone: the collection's .OnActivate(func(item T) { … }) runs on a double click and on Enter
-	if fileRow(r) && !m.isFolder(r) && row.RowDoubleClicked() {
-		rows := cv.chosenRows(m, r)
-		*act = func() { a.toggleStage(t, m, rows) }
-	}
 	if r.kind != rowMore {
-		row.ContextMenu(func(menu *ui.Menu) { a.changeMenu(menu, t, m, r, act) })
+		row.ContextMenu(func(menu *ui.Menu) { a.changeMenu(menu, t, m, r) })
 	}
 }
 
@@ -988,7 +1036,7 @@ func paths(st *status.Status, entries []int32) []string {
 	return out
 }
 
-func (a *App) changeMenu(menu *ui.Menu, t *tab, m *changeModel, r changeRow, act *func()) {
+func (a *App) changeMenu(menu *ui.Menu, t *tab, m *changeModel, r changeRow) {
 	rows := t.cv.chosenRows(m, r)
 	es, inner := m.targets(rows)
 	ro := t.s.Queue == nil
@@ -996,60 +1044,42 @@ func (a *App) changeMenu(menu *ui.Menu, t *tab, m *changeModel, r changeRow, act
 	n := len(es) + len(inner)
 	switch r.sec {
 	case secStaged:
-		if menu.Item(locales.ChangesUnstageFiles(n)).Disabled(ro || n == 0).Chosen() {
-			*act = func() { a.stagePaths(t, r.sec, ps) }
-		}
-		if menu.Item(locales.ChangesDiscardFiles(n)).Disabled(ro || n == 0).Danger().Chosen() {
-			*act = func() { a.discardRows(t, m, r.sec, rows) }
-		}
+		menu.Item(locales.ChangesUnstageFiles(n)).Disabled(ro || n == 0).OnClick(a.on(func() { a.stagePaths(t, r.sec, ps) }))
+		menu.Item(locales.ChangesDiscardFiles(n)).Disabled(ro || n == 0).Danger().OnClick(a.on(func() { a.discardRows(t, m, r.sec, rows) }))
 	case secUnstaged:
-		if menu.Item(locales.ChangesStageFiles(n)).Disabled(ro || n == 0).Chosen() {
-			*act = func() { a.stagePaths(t, r.sec, ps) }
-		}
-		if menu.Item(locales.ChangesDiscardFiles(n)).Disabled(ro || n == 0).Danger().Chosen() {
-			*act = func() { a.discardRows(t, m, r.sec, rows) }
-		}
+		menu.Item(locales.ChangesStageFiles(n)).Disabled(ro || n == 0).OnClick(a.on(func() { a.stagePaths(t, r.sec, ps) }))
+		menu.Item(locales.ChangesDiscardFiles(n)).Disabled(ro || n == 0).Danger().OnClick(a.on(func() { a.discardRows(t, m, r.sec, rows) }))
 	case secConflicts:
-		a.conflictMenu(menu, t, m, es, act)
-		if menu.Item(locales.ChangesMarkResolved(n)).Disabled(ro || n == 0).Chosen() {
-			*act = func() { a.markResolved(t, m, es) }
-		}
+		a.conflictMenu(menu, t, m, es)
+		menu.Item(locales.ChangesMarkResolved(n)).Disabled(ro || n == 0).OnClick(a.on(func() { a.markResolved(t, m, es) }))
 	}
 	if fileRow(r) && r.sec != secStaged {
 		p := m.path(r)
 		menu.Separator()
-		if menu.Item(locales.ChangesIgnorePath(redact.Control(p))).Disabled(ro).Chosen() {
-			*act = func() { a.ignore(t, write.IgnorePattern(p)) }
-		}
+		menu.Item(locales.ChangesIgnorePath(redact.Control(p))).Disabled(ro).OnClick(a.on(func() { a.ignore(t, write.IgnorePattern(p)) }))
 		if ext := path.Ext(p); ext != "" && !strings.ContainsAny(ext, `*?[\ `) {
-			if menu.Item(locales.ChangesIgnoreExt(redact.Control(ext))).Disabled(ro).Chosen() {
-				*act = func() { a.ignore(t, "*"+ext) }
-			}
+			menu.Item(locales.ChangesIgnoreExt(redact.Control(ext))).Disabled(ro).OnClick(a.on(func() { a.ignore(t, "*"+ext) }))
 		}
 	}
 	if r.sec != secConflicts && n > 0 {
-		if menu.Item(locales.ChangesStashFiles(n)).Disabled(ro).Chosen() {
-			*act = func() { a.openStashPaths(t, ps) }
-		}
-		if r.sec == secStaged && canStashStaged(t) && menu.Item(locales.ChangesStashStaged()).Disabled(ro).Chosen() {
-			*act = func() {
+		menu.Item(locales.ChangesStashFiles(n)).Disabled(ro).OnClick(a.on(func() { a.openStashPaths(t, ps) }))
+		if r.sec == secStaged && canStashStaged(t) {
+			menu.Item(locales.ChangesStashStaged()).Disabled(ro).OnClick(a.on(func() {
 				a.openStash(t)
 				a.stashUI.what = 1
-			}
+			}))
 		}
-		if menu.Item(locales.ChangesSavePatch(n)).Disabled(a.SaveFile == nil).Chosen() {
-			// Both paths of a rename: the patch removes the old one too.
-			req := session.PatchSave{Paths: ps, Cached: r.sec == secStaged}
-			*act = func() { a.savePatch(t, req, "changes.patch") }
-		}
+		// Both paths of a rename: the patch removes the old one too.
+		req := session.PatchSave{Paths: ps, Cached: r.sec == secStaged}
+		menu.Item(locales.ChangesSavePatch(n)).Disabled(a.SaveFile == nil).OnClick(a.on(func() { a.savePatch(t, req, "changes.patch") }))
 	}
 	if fileRow(r) {
 		p := m.path(r)
 		menu.Separator()
 		if !strings.HasSuffix(p, "/") {
-			a.fileLockMenu(menu, t, p, act)
+			a.fileLockMenu(menu, t, p)
 		}
-		a.fileMenu(menu, t, p, act)
+		a.fileMenu(menu, t, p)
 	}
 }
 
@@ -1381,7 +1411,7 @@ func untrackedFolder(st *status.Status, i int) bool {
 
 // entryColor is the colour of entry i's letter: the commit lists' for
 // git's letters, new for what git does not track, danger for a conflict.
-func entryColor(k ink, st *status.Status, i int, letter string) style.Color {
+func entryColor(k ink, st *status.Status, i int, letter string) func() s.Color {
 	switch st.Kind(i) {
 	case status.Untracked:
 		return k.Success

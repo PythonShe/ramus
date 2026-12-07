@@ -2,14 +2,12 @@ package ui
 
 import (
 	"bytes"
-	"encoding/hex"
 	"strconv"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/diff"
-	"ramus/internal/git/redact"
 	"ramus/internal/session"
 	"ramus/locales"
 )
@@ -27,13 +25,15 @@ type lineHistory struct {
 	keyFor  string
 	loading bool
 	log     *session.LineLog
-	err     string
-	list    tableState
-	chosen  int
-	shown   int // the commit whose patch res holds, -1 none
-	res     session.PatchResult
-	pv      patchView
-	detail  float32
+	// keys are the log's commits' keys in the list, as their order.
+	keys   []string
+	err    string
+	list   tableState
+	chosen int
+	shown  int // the commit whose patch res holds, -1 none
+	res    session.PatchResult
+	pv     patchView
+	detail float32
 }
 
 // linesMode is the file view's mode that shows a line history.
@@ -42,11 +42,11 @@ const linesMode = 2
 // lineRange is the run of lines a menu on blame row i acts on: the lines
 // chosen, when i is one of them, else i alone; 1-based.
 func (fs *fileState) lineRange(i int) (from, to int) {
-	if !fs.bpicked.Has(i) {
+	if !fs.bpicked.PeekHas(i) {
 		return i + 1, i + 1
 	}
 	from, to = i, i
-	for k := range fs.bpicked.All() {
+	for _, k := range fs.bpicked.PeekKeys() {
 		from, to = min(from, k), max(to, k)
 	}
 	return from + 1, to + 1
@@ -56,10 +56,10 @@ func (fs *fileState) lineRange(i int) (from, to int) {
 func (a *App) lineHistoryItem(m *ui.Menu, t *tab, i int) {
 	fs := &t.file
 	from, to := fs.lineRange(i)
-	if m.Item(locales.FileHistoryLinesItem(to - from + 1)).Chosen() {
+	m.Item(locales.FileHistoryLinesItem(to - from + 1)).OnClick(a.on(func() {
 		fs.lines = lineHistory{from: from, to: to, chosen: -1, shown: -1, detail: 560}
 		fs.blame = linesMode
-	}
+	}))
 }
 
 // label names the lines a history follows.
@@ -92,12 +92,14 @@ func (a *App) loadLineHistory(t *tab) {
 		if lh.log != nil && lh.chosen >= 0 && lh.chosen < len(lh.log.Commits) {
 			chosen = lh.log.Commits[lh.chosen].OID
 		}
-		lh.log, lh.err, lh.chosen, lh.shown = l, "", -1, -1
+		lh.log, lh.keys, lh.err, lh.chosen, lh.shown = l, nil, "", -1, -1
 		if err != nil {
 			lh.err = errText(err)
 			return
 		}
+		lh.keys = make([]string, len(l.Commits))
 		for i, c := range l.Commits {
+			lh.keys[i] = string(c.OID)
 			if bytes.Equal(c.OID, chosen) {
 				lh.chosen = i
 			}
@@ -108,63 +110,63 @@ func (a *App) loadLineHistory(t *tab) {
 	})
 }
 
-func (a *App) lineHistoryView(t *tab) {
-	fs, lh := &t.file, &t.file.lines
-	a.loadLineHistory(t)
-	switch {
-	case lh.err != "":
-		errorMessage(lh.err)
-		return
-	case lh.log == nil:
-		loading("")
-		return
-	}
+// showLineChange parses the patch of the commit chosen in the line
+// history, once it is another.
+func (a *App) showLineChange(lh *lineHistory) {
 	l := lh.log
-	if lh.chosen != lh.shown && lh.chosen >= 0 && lh.chosen < len(l.Commits) {
-		lh.shown = lh.chosen
-		p, err := diff.Parse(l.Patch(lh.chosen))
-		lh.res = session.PatchResult{Parsed: p, Err: err}
-		if err == nil {
-			a.setPatch(&lh.pv, lh.res)
-		}
+	if l == nil || lh.chosen == lh.shown || lh.chosen < 0 || lh.chosen >= len(l.Commits) {
+		return
 	}
-	// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep lh.detail in a *ui.Signal and pass it
-	// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
-	ui.Split(&lh.detail, func() {
-		ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+	lh.shown = lh.chosen
+	p, err := diff.Parse(l.Patch(lh.chosen))
+	lh.res = session.PatchResult{Parsed: p, Err: err}
+	if err == nil {
+		a.setPatch(&lh.pv, lh.res)
+	}
+}
+
+func (a *App) lineHistoryView(t *tab) {
+	lh := &t.file.lines
+	a.keep(func() {
+		a.loadLineHistory(t)
+		a.showLineChange(lh)
+	})
+	// shown is what the view shows: why there is no history, none yet,
+	// or the history read.
+	type shown struct {
+		err string
+		log *session.LineLog
+	}
+	ui.DynamicOn(live(a, func() shown { return shown{lh.err, lh.log} }), func(sh shown) {
+		switch {
+		case sh.err != "":
+			errorMessage(sh.err)
+		case sh.log == nil:
+			loading("")
+		default:
+			a.lineCommits(t, sh.log)
+		}
+	})
+}
+
+// lineCommits is the line history l, read: its commits beside the change
+// of the one chosen.
+func (a *App) lineCommits(t *tab, l *session.LineLog) {
+	lh := &t.file.lines
+	a.split(&lh.detail, func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			if l.Limited {
-				ui.Text(locales.FileHistoryLatest(session.MaxLineLog)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Padding(0, insetX))
+				ui.Text(locales.FileHistoryLatest(session.MaxLineLog)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(0, insetX))
 			}
-			cs := l.Commits
-			now := a.Now()
-			lh.list.Selected = &lh.chosen
-			// A menu opened on a commit is built again for the item chosen,
-			// by then perhaps at another index as the log was read again.
-			lh.list.Key = func(i int) any { return string(cs[i].OID) }
-			keepTop(&lh.list.ListState)
-			lh.list.Label = func(i int) string {
-				return locales.FileHistoryCommit(redact.Control(cs[i].Subject), redact.Control(cs[i].Author), ago(now, cs[i].Time))
-			}
-			lh.list.CellMenu = func(m *ui.Menu, i, _ int) {
-				fc := cs[i]
-				if m.Item(locales.FileHistoryShowInHistory()).Chosen() {
-					t.sel = "history"
-					a.chooseCommit(t, fc.OID)
-				}
-				if m.Item(locales.CommonCopyHash()).Chosen() {
-					a.clip = hex.EncodeToString(fc.OID)
-				}
-				a.commitItems(m, t, fc.OID, fc.Merges)
-			}
-			a.savedTable("lineHistory", &lh.list, commitColumns(), len(cs), func(i, col int) {
-				fileCommitCell(lh.list.ink(i), cs[i], fs.path, now, col)
-			}).Label(locales.FileHistoryLineCommits()).Style(style.Grow(1))
+			// A menu opened on a commit is built for the commit, at
+			// whatever index the log read again has it.
+			a.fileCommits(t, "lineHistory", &lh.list, &lh.chosen, func() []session.FileCommit { return lh.log.Commits },
+				func() []string { return lh.keys }, false).
+				Label(locales.FileHistoryLineCommits()).Style(s.Grow(1))
 		})
 	}, func() {
-		if lh.shown < 0 {
-			return
-		}
-		a.patchBody(t, &lh.pv, lh.res, nil)
-	}).SplitReset(560).Style(style.Width(style.Fill), style.Height(style.Fill))
+		ui.Show(a.when(func() bool { return lh.shown >= 0 }), func() {
+			a.patchBody(t, &lh.pv, func() session.PatchResult { return lh.res }, nil)
+		})
+	}).Reset(560).Style(s.Width(s.Fill), s.Height(s.Fill))
 }

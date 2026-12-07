@@ -15,7 +15,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	_ "golang.org/x/image/tiff" // registered with image, as MyGo decodes
 
@@ -215,15 +215,15 @@ func decodePicture(data []byte) (ui.ImageSource, string, []string) {
 	}
 	w, h := ui.ImageSize(img)
 	var notDrawn []string
-	switch s := img.(type) {
+	switch src := img.(type) {
 	case *ui.Bitmap:
 		if pictureScale(w, h) > 1 {
 			// Shown larger, a small picture's pixels stay sharp squares,
 			// as an icon's are meant to be seen.
-			s.Pixelated()
+			src.Pixelated()
 		}
 	case *ui.SVG:
-		notDrawn = s.Unsupported()
+		notDrawn = src.Unsupported()
 	}
 	return img, fmt.Sprintf("%d × %d, %s", int(w), int(h), byteSize(int64(len(data)))), notDrawn
 }
@@ -294,77 +294,75 @@ func fitIn(r ui.Rect, w, h float32) ui.Rect {
 }
 
 // pictures shows a picture's change: its sides compared as the user
-// chose, with lead, when set, first in the bar of the choices.
+// chose, with lead, when set, first in the bar of the choices. pv's
+// pictures are decoded.
 func (a *App) pictures(pv *patchView, lead func()) {
 	o, ps := a.diffOpts(), &pv.pics
 	both := ps.images[0] != nil && ps.images[1] != nil
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		if lead != nil || both {
-			ui.Row().Style(style.Wrap(true), style.Gap(spaceM), style.Align(style.Center), style.Padding(spaceM, insetX, 0, insetX)).Children(func() {
+			ui.Row().Style(s.Wrap(true), s.Gap(spaceM), s.Align(s.Center), s.Padding(spaceM, insetX, 0, insetX)).Children(func() {
 				if lead != nil {
 					lead()
 				}
 				if !both {
 					return
 				}
-				// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep o.picture in a *ui.Signal and pass it
-				modes := ui.Segmented(&o.picture, locales.PictureSideBySide(), locales.PictureSwipe(),
-					locales.PictureOnionSkin(), locales.PictureDifference()).Label(locales.PictureCompare())
-				// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-				if modes.Changed() {
-					a.Settings.PictureCompare = o.picture
-					a.keepSettingsOr(locales.DiffSettingsNotSaved)
-				}
+				mode := field(a, &o.picture)
+				ui.Segmented(mode, locales.PictureSideBySide(), locales.PictureSwipe(),
+					locales.PictureOnionSkin(), locales.PictureDifference()).Label(locales.PictureCompare()).
+					OnChange(a.on(func() {
+						o.picture = mode.Peek()
+						a.Settings.PictureCompare = o.picture
+						a.keepSettingsOr(locales.DiffSettingsNotSaved)
+					}))
 			})
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if ps.notDrawn != "" {
-			ui.Text(locales.PictureNotDrawn(ps.notDrawn)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning), style.Padding(spaceM, insetX, 0, insetX))
+			ui.Text(locales.PictureNotDrawn(ps.notDrawn)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Warning), s.Padding(spaceM, insetX, 0, insetX))
 		}
-		switch {
-		case !both || o.picture == pictureSideBySide:
+		if !both {
 			sideBySide(ps)
-		default:
-			a.overlaid(pv)
+			return
 		}
+		ui.DynamicOn(live(a, func() int { return o.picture }), func(mode int) {
+			if mode == pictureSideBySide {
+				sideBySide(ps)
+				return
+			}
+			a.overlaid(pv, mode)
+		})
 	})
 }
 
 // sideBySide shows a picture before and after its change, side by side.
 func sideBySide(ps *pictureState) {
-	c := ui.Current()
-	th := c.Theme()
-	ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Gap(spaceXL), style.Padding(spaceXL)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(spaceXL), s.Padding(spaceXL)).Children(func() {
 		for k, title := range []string{locales.PatchBefore(), locales.PatchAfter()} {
 			if ps.images[k] == nil && ps.about[k] == "" && !ps.notFetched[k] {
 				continue
 			}
-			ui.Column().Key(k).Style(style.Grow(1), style.Basis(0), style.Height(style.Fill), style.Gap(spaceM)).Children(func() {
-				ui.Row().Style(style.Gap(spaceM)).Children(func() {
-					ui.Text(title).Style(style.FontSize(textSmall), style.FontWeight(style.Bold))
-					ui.Text(ps.about[k]).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+			ui.Column().Style(s.Grow(1), s.Basis(0), s.Height(s.Fill), s.Gap(spaceM)).Children(func() {
+				ui.Row().Style(s.Gap(spaceM)).Children(func() {
+					ui.Text(title).Style(s.FontSize(textSmall), s.FontWeight(s.Bold))
+					ui.Text(ps.about[k]).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 				})
-				box := ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Radius(th.Radius))
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				box := ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Radius(radiusControl))
 				if img := ps.images[k]; img != nil {
 					w, h := ui.ImageSize(img)
-					s := pictureScale(w, h)
+					scale := pictureScale(w, h)
 					box.Role(ui.RoleImage).Label(title).Draw(func(p *ui.Painter, r ui.Rect) {
-						fr := fitIn(r, w*s, h*s)
+						fr := fitIn(r, w*scale, h*scale)
 						checkers(p, fr)
 						p.Image(img, fr, ui.FillBox)
 					})
 					return
 				}
-				// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-				// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-				box.Background(style.Palette.Surface).Padding(spaceM).Children(func() {
-					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+				box.Style(s.Background(s.Palette.Surface), s.Padding(spaceM)).Children(func() {
 					if ps.notFetched[k] {
-						ui.Text(locales.PatchNotFetched()).Style(style.TextColor(style.Palette.TextMuted))
+						ui.Text(locales.PatchNotFetched()).Style(s.TextColor(s.Palette.TextMuted))
 					} else {
-						ui.Text(locales.PatchNotAPicture()).Style(style.TextColor(style.Palette.TextMuted))
+						ui.Text(locales.PatchNotAPicture()).Style(s.TextColor(s.Palette.TextMuted))
 					}
 				})
 			})
@@ -375,49 +373,72 @@ func sideBySide(ps *pictureState) {
 // overlaid shows a picture's sides one over the other, in one frame as
 // large as both, from its top-left corner, as their pixels line up: the
 // after side swiped in over the before one, faded in over it, or the
-// difference of the two.
-func (a *App) overlaid(pv *patchView) {
-	c := ui.Current()
-	th, o, ps := c.Theme(), a.diffOpts(), &pv.pics
+// difference of the two, as mode says.
+func (a *App) overlaid(pv *patchView, mode int) {
+	o, ps := a.diffOpts(), &pv.pics
 	before, after := ps.images[0], ps.images[1]
 	w0, h0 := ui.ImageSize(before)
 	w1, h1 := ui.ImageSize(after)
 	w, h := max(w0, w1), max(h0, h1)
-	s := pictureScale(w, h)
-	mode := o.picture
+	scale := pictureScale(w, h)
 	if mode == pictureDifference {
-		a.makeDifference(pv)
+		a.keep(func() { a.makeDifference(pv) })
 	}
 	// frame is where the sides show in r, the box of the frame's element.
-	frame := func(r ui.Rect) ui.Rect { return fitIn(r, w*s, h*s) }
+	frame := func(r ui.Rect) ui.Rect { return fitIn(r, w*scale, h*scale) }
 	side := func(fr ui.Rect, iw, ih float32) ui.Rect {
 		return ui.Rect{X: fr.X, Y: fr.Y, W: fr.W * iw / w, H: fr.H * ih / h}
 	}
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Gap(spaceM), style.Padding(spaceXL)).Children(func() {
-		ui.Row().Style(style.Gap(spaceM)).Children(func() {
-			ui.Text(locales.PatchBefore()).Style(style.FontSize(textSmall), style.FontWeight(style.Bold))
-			ui.Text(ps.about[0]).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+	// Where the slider stands is the view's own, kept in the options for
+	// the next picture: a drag is not a change of the state.
+	at := &o.swipe
+	if mode == pictureOnion {
+		at = &o.onion
+	}
+	v := ui.NewSignal(*at)
+	var box ui.Element
+	ui.Watch(v.Get, func(x, _ float64) {
+		*at = x
+		if box.Valid() {
+			box.Repaint()
+		}
+	})
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(spaceM), s.Padding(spaceXL)).Children(func() {
+		ui.Row().Style(s.Gap(spaceM)).Children(func() {
+			ui.Text(locales.PatchBefore()).Style(s.FontSize(textSmall), s.FontWeight(s.Bold))
+			ui.Text(ps.about[0]).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 			ui.Spacer()
-			ui.Text(locales.PatchAfter()).Style(style.FontSize(textSmall), style.FontWeight(style.Bold))
-			ui.Text(ps.about[1]).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+			ui.Text(locales.PatchAfter()).Style(s.FontSize(textSmall), s.FontWeight(s.Bold))
+			ui.Text(ps.about[1]).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 		})
-		box := ui.Column().Style(style.Grow(1), style.Width(style.Fill)).Role(ui.RoleImage).Label(locales.PictureCompare())
-		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		box = ui.Column().Style(s.Grow(1), s.Width(s.Fill)).Role(ui.RoleImage).Label(locales.PictureCompare())
 		switch mode {
 		case pictureSwipe:
-			// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-			if box.Pressed() {
-				// TODO(mygo 1.0): PointerPosition is gone: .OnPointerMove(func(x, y float32) { … }), or X and Y of .OnPointer's ui.PointerEvent
-				x, _, _ := box.PointerPosition()
+			// A press, and a drag from it, swipe to where the pointer is.
+			pressed := false
+			swipe := func(x float32) {
 				b := box.LayoutBounds()
 				if fr := frame(ui.Rect{W: b.W, H: b.H}); fr.W > 0 {
-					o.swipe = min(max(float64((x-fr.X)/fr.W), 0), 1)
+					v.Set(min(max(float64((x-fr.X)/fr.W), 0), 1))
 				}
 			}
-			// TODO(mygo 1.0): .Cursor is an attribute now: put s.Cursor(…) in the element's Style, given a signal or a function of the state
-			box.Cursor(style.CursorResizeEW).Draw(func(p *ui.Painter, r ui.Rect) {
+			box.Style(s.Cursor(s.CursorResizeEW)).OnPointer(func(ev ui.PointerEvent) {
+				switch ev.Kind {
+				case ui.PointerPress:
+					pressed = ev.Button == 0
+					if pressed {
+						swipe(ev.X)
+					}
+				case ui.PointerMove:
+					if pressed {
+						swipe(ev.X)
+					}
+				default:
+					pressed = false
+				}
+			}).Draw(func(p *ui.Painter, r ui.Rect) {
 				fr := frame(r)
-				x := fr.X + fr.W*float32(o.swipe)
+				x := fr.X + fr.W*float32(v.Peek())
 				p.Clip(ui.Rect{X: fr.X, Y: fr.Y, W: x - fr.X, H: fr.H}, 0, func() {
 					checkers(p, fr)
 					p.Image(before, side(fr, w0, h0), ui.FillBox)
@@ -426,7 +447,7 @@ func (a *App) overlaid(pv *patchView) {
 					checkers(p, fr)
 					p.Image(after, side(fr, w1, h1), ui.FillBox)
 				})
-				p.Line(x, fr.Y, x, fr.Y+fr.H, 2, style.Palette.Accent)
+				p.Line(x, fr.Y, x, fr.Y+fr.H, 2, s.Palette.Accent)
 			})
 		case pictureOnion:
 			box.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -434,49 +455,52 @@ func (a *App) overlaid(pv *patchView) {
 				checkers(p, fr)
 				p.Image(before, side(fr, w0, h0), ui.FillBox)
 			}).Children(func() {
-				// TODO(mygo 1.0): .Opacity(float32(o.onion)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Opacity(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Column().Style(style.Position(style.Absolute), style.Top(0), style.Left(0), style.Right(0), style.Bottom(0), style.Opacity(float32(o.onion))).Draw(func(p *ui.Painter, r ui.Rect) {
+				ui.Column().Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
+					s.Opacity(func() float64 { return v.Get() })).Draw(func(p *ui.Painter, r ui.Rect) {
 					p.Image(after, side(frame(r), w1, h1), ui.FillBox)
 				})
 			})
 		case pictureDifference:
-			switch {
-			case ps.tooLarge:
-				// TODO(mygo 1.0): .Center is an attribute now: put s.Center(…) in the element's Style, given a signal or a function of the state
-				box.Center().Children(func() {
-					ui.Text(locales.PictureTooLargeToCompare()).Style(style.TextColor(style.Palette.TextMuted))
-				})
-			case ps.diff == nil:
-				box.Children(func() { loading("") })
-			default:
-				d := ps.diff
-				box.Draw(func(p *ui.Painter, r ui.Rect) {
-					fr := frame(r)
-					p.Fill(fr, style.RGB(0, 0, 0), 0)
-					p.Image(d, fr, ui.FillBox)
-				})
+			type made struct {
+				diff     ui.ImageSource
+				tooLarge bool
 			}
+			box.Children(func() {
+				ui.DynamicOn(live(a, func() made { return made{ps.diff, ps.tooLarge} }), func(m made) {
+					switch {
+					case m.tooLarge:
+						ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+							ui.Text(locales.PictureTooLargeToCompare()).Style(s.TextColor(s.Palette.TextMuted))
+						})
+					case m.diff == nil:
+						loading("")
+					default:
+						ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Draw(func(p *ui.Painter, r ui.Rect) {
+							fr := frame(r)
+							p.Fill(fr, s.RGB(0, 0, 0), 0)
+							p.Image(m.diff, fr, ui.FillBox)
+						})
+					}
+				})
+			})
 		}
-		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch mode {
 		case pictureSwipe, pictureOnion:
-			v := &o.swipe
-			if mode == pictureOnion {
-				v = &o.onion
-			}
-			ui.Row().Key(mode).Style(style.Gap(spaceM), style.Align(style.Center)).Children(func() {
-				ui.Text(locales.PatchBefore()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
-				ui.Slider(v, 0, 1).Style(style.Grow(1)).Label(locales.PictureCompare())
-				ui.Text(locales.PatchAfter()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+			ui.Row().Style(s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+				ui.Text(locales.PatchBefore()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+				ui.Slider(v, 0, 1).Style(s.Grow(1)).Label(locales.PictureCompare())
+				ui.Text(locales.PatchAfter()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 			})
 		case pictureDifference:
-			if ps.diff != nil {
-				msg := locales.PictureNoPixelsDiffer()
-				if ps.differ > 0 {
-					msg = locales.PicturePixelsDiffer(ps.differ)
+			ui.Text(a.text(func() string {
+				switch {
+				case ps.diff == nil:
+					return ""
+				case ps.differ > 0:
+					return locales.PicturePixelsDiffer(ps.differ)
 				}
-				ui.Text(msg).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
-			}
+				return locales.PictureNoPixelsDiffer()
+			})).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 		}
 	})
 }
@@ -489,7 +513,8 @@ func (a *App) makeDifference(pv *patchView) {
 		return
 	}
 	ps.diffAsked = true
-	t := style.Palette.Text
+	// An SVG side is drawn in the text's color of the theme shown.
+	t := a.ctx.Theme().Text
 	current := color.NRGBA{t.R, t.G, t.B, t.A}
 	gen, update, sides, images, stale, life := pv.gen, a.Update, ps.sides, ps.images, pv.stale, pv.life
 	a.goWork(nil, func() {
@@ -510,7 +535,6 @@ func (a *App) makeDifference(pv *patchView) {
 		// The size the sides say first: an SVG is drawn at the size it
 		// names, however large, and a bitmap decoded again whole.
 		var fw, fh float64
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		for _, img := range images {
 			iw, ih := ui.ImageSize(img)
 			fw, fh = max(fw, math.Ceil(float64(iw))), max(fh, math.Ceil(float64(ih)))
@@ -519,7 +543,6 @@ func (a *App) makeDifference(pv *patchView) {
 		var pics [2]image.Image
 		if fw*fh <= maxDiffPixels {
 			w, h = int(fw), int(fh)
-			// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			for k, img := range images {
 				iw, ih := ui.ImageSize(img)
 				if svg, ok := img.(*ui.SVG); ok {
@@ -602,9 +625,9 @@ func checkers(p *ui.Painter, r ui.Rect) {
 		return
 	}
 	th := p.Theme()
-	tint := style.RGB(255, 255, 255)
+	tint := s.RGB(255, 255, 255)
 	if th.Dark {
-		tint = th.Surface.Mix(style.RGB(255, 255, 255), 0.12)
+		tint = th.Surface.Mix(s.RGB(255, 255, 255), 0.12)
 	}
 	const most = 256 * checkerCell
 	for y := r.Y; y < r.Y+r.H; y += most {

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -18,7 +18,7 @@ import (
 
 // noticeOwner is whom App.notice belongs to. Most of the app raises a
 // notice by setting App.notice where the user acted, in the tab shown;
-// claimNotice gives it to that tab on the next frame, which keeps it as
+// claimNotice gives it to that tab as the change is told, which keeps it as
 // its own, so a notice of one tab never takes another's place. Work that
 // ends later says its tab with tell, and Notify says the window.
 type noticeOwner struct {
@@ -36,7 +36,7 @@ type tabNote struct {
 	after *session.LogEntry
 }
 
-// claimNotice gives a notice set since the last frame to the tab shown.
+// claimNotice gives a notice set since the last change to the tab shown.
 func (a *App) claimNotice() {
 	if a.notice == a.noticeBy.seen {
 		return
@@ -126,33 +126,49 @@ func failedWrite(t *tab) *session.LogEntry {
 // ends well, with what can be done about it where the app knows. It is
 // not there while all is well.
 func (a *App) errorBar(t *tab) {
-	c := ui.Current()
-	notice, failed := a.tabNotice(t), failedWrite(t)
-	var d diagnosis
-	if failed != nil {
-		d = a.diagnose(t, failed)
-		if d.covered {
-			failed = nil
+	// The tab's notice goes once a write ending well made it old.
+	a.keep(func() { a.tabNotice(t) })
+	notes := live(a, func() []noteOf {
+		var out []noteOf
+		for _, n := range a.windowNotes {
+			out = append(out, noteOf{kind: noteWindow, text: n})
 		}
-	}
-	if notice == "" && failed == nil && len(a.windowNotes) == 0 {
-		return
-	}
+		if n := t.note.text; n != "" {
+			out = append(out, noteOf{kind: noteNotice, text: n})
+		}
+		if failed := failedWrite(t); failed != nil {
+			if d := a.diagnose(t, failed); !d.covered {
+				fixes := make([]string, len(d.fixes))
+				for i, f := range d.fixes {
+					fixes[i] = f.label
+				}
+				out = append(out, noteOf{kind: noteFailed, text: d.text + "\x00" + d.full, failed: failed, fixes: strings.Join(fixes, "\x00")})
+			}
+		}
+		return out
+	})
+	ui.For(notes, noteKey, func(n noteOf) {
+		switch n.kind {
+		case noteWindow:
+			a.noteRow(noteLine{text: oneLine(n.text), full: n.text, color: s.Palette.Danger, dismiss: func() { a.dropWindowNote(n.text) }})
+		case noteNotice:
+			a.noteRow(noteLine{text: oneLine(n.text), full: n.text, color: s.Palette.Danger, dismiss: func() { a.dropTabNotice(t) }})
+		case noteFailed:
+			failed := n.failed
+			d := a.diagnose(t, failed)
+			a.noteRow(noteLine{text: d.text, full: d.full, color: s.Palette.Danger, fixes: d.fixes,
+				log: func() { a.showLogEntry(t, failed) }, dismiss: func() { t.failSeen = failed }})
+		}
+	})
+}
 
-	for i, n := range a.windowNotes {
-		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-		c.Key(windowKey(i))
-		a.noteRow(noteLine{text: oneLine(n), full: n, color: style.Palette.Danger, dismiss: func() { a.dropWindowNote(n) }})
+// noteKey keys a message among a bar's rows: by its text, and a failure
+// by its write, whose row is made anew as what it says changes.
+func noteKey(n noteOf) noteOf {
+	if n.kind == noteFailed {
+		return noteOf{kind: n.kind, failed: n.failed}
 	}
-	if notice != "" {
-		c.Key("notice")
-		a.noteRow(noteLine{text: oneLine(notice), full: notice, color: style.Palette.Danger, dismiss: func() { a.dropTabNotice(t) }})
-	}
-	if failed != nil {
-		c.Key("failed")
-		a.noteRow(noteLine{text: d.text, full: d.full, color: style.Palette.Danger, fixes: d.fixes,
-			log: func() { a.showLogEntry(t, failed) }, dismiss: func() { t.failSeen = failed }})
-	}
+	return noteOf{kind: n.kind, text: n.text}
 }
 
 // noteLine is a message in a band: text, one line of it, in color,
@@ -161,7 +177,7 @@ func (a *App) errorBar(t *tab) {
 // dismiss it, where there are.
 type noteLine struct {
 	text, full   string
-	color        style.Color
+	color        s.Color
 	glyph        *ui.SVG
 	fixes        []remedy
 	log, dismiss func()
@@ -170,34 +186,27 @@ type noteLine struct {
 // noteRow is a message of the error bar, and of the welcome window: a
 // line, with Details showing the whole of a message cut to it.
 func (a *App) noteRow(n noteLine) ui.Element {
-	return ui.Row().Style(style.Padding(bannerPadY, insetX), style.Gap(spaceL), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
+	return ui.Row().Style(s.Padding(bannerPadY, insetX), s.Gap(spaceL), s.Align(s.Center), s.Background(s.Palette.Surface)).Children(func() {
 		// A glyph to see it by, as red alone is missed at a glance.
 		g := n.glyph
 		if g == nil {
 			g = glyphs().error
 		}
-		ui.Row().Style(style.Gap(spaceS), style.Align(style.Center), style.Shrink(1), style.Grow(1)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(n.color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Icon(g).Style(style.FontSize(iconMedium), style.TextColor(n.color), style.NoShrink(true))
-			// TODO(mygo 1.0): .TextColor(n.color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(n.text).Style(style.FontSize(textSmall), style.TextColor(n.color), style.SingleLine(true), style.Shrink(1), style.Grow(1)).Tooltip(n.full)
+		ui.Row().Style(s.Gap(spaceS), s.Align(s.Center), s.Shrink(1), s.Grow(1)).Children(func() {
+			ui.Icon(g).Style(s.FontSize(iconMedium), s.TextColor(n.color), s.NoShrink(true))
+			ui.Text(n.text).Style(s.FontSize(textSmall), s.TextColor(n.color), s.SingleLine(true), s.Shrink(1), s.Grow(1)).Tooltip(n.full)
 		})
 		for _, f := range n.fixes {
-			ui.Button(f.label).OnClick(func() {
-				f.run()
-			})
+			ui.Button(f.label).OnClick(a.on(f.run))
 		}
 		if full := strings.TrimSpace(n.full); full != "" && full != strings.TrimSpace(n.text) {
 			a.noteDetails(full)
 		}
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if n.log != nil && ui.Button(locales.RepoShowInLog()).Clicked() {
-			n.log()
+		if n.log != nil {
+			ui.Button(locales.RepoShowInLog()).OnClick(a.on(n.log))
 		}
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		if n.dismiss != nil && closeButton(locales.RepoDismiss()).Clicked() {
-			n.dismiss()
+		if n.dismiss != nil {
+			closeButton(locales.RepoDismiss()).OnClick(a.on(n.dismiss))
 		}
 	})
 }
@@ -206,32 +215,35 @@ func (a *App) noteRow(n noteLine) ui.Element {
 // read, select and copy, which the line of it in a band cuts short.
 func (a *App) noteDetails(full string) {
 	b := ui.Button(locales.RepoNoticeDetails())
-	// TODO(mygo 1.0): this handler changes a.noteShown, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-	b.OnClick(func() {
+	b.OnClick(a.on(func() {
 		if a.noteShown == full {
 			a.noteShown = ""
 		} else {
 			a.noteShown = full
 		}
+	}))
+	// It shows while the app's state says so, which outlasts the row: a
+	// row made anew keeps it open.
+	open := ui.NewSignal(a.noteShown == full)
+	ui.Watch(a.when(func() bool { return a.noteShown == full }), func(v, _ bool) { open.Set(v) })
+	ui.Watch(open.Get, func(v, _ bool) {
+		if !v && a.noteShown == full {
+			a.noteShown = ""
+			a.changed()
+		}
 	})
-	open := a.noteShown == full
-	// TODO(mygo 1.0): ui.Popover takes a signal in 1.0, not a pointer: keep open in a *ui.Signal and pass it
-	ui.Popover(b, &open, func() {
-		ui.Column().Style(style.Gap(spaceM), style.Padding(spaceS), style.MaxWidth(dialogMedium)).Children(func() {
-			ui.ScrollView().Style(style.MaxHeight(320)).Children(func() {
-				ui.Text(full).Style(style.FontSize(textSmall)).Selectable()
+	ui.Popover(b, open, func(ui.Element) {
+		ui.Column().Style(s.Gap(spaceM), s.Padding(spaceS), s.MaxWidth(dialogMedium)).Children(func() {
+			ui.ScrollView().Style(s.MaxHeight(320)).Children(func() {
+				ui.Text(full).Style(s.FontSize(textSmall)).Selectable()
 			})
-			ui.Row().Style(style.Justify(style.End)).Children(func() {
-				// TODO(mygo 1.0): this handler changes a.clip, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-				ui.Button(locales.RepoNoticeCopy()).OnClick(func() {
+			ui.Row().Style(s.Justify(s.End)).Children(func() {
+				ui.Button(locales.RepoNoticeCopy()).OnClick(a.on(func() {
 					a.clip = full
-				})
+				}))
 			})
 		})
 	})
-	if !open && a.noteShown == full {
-		a.noteShown = ""
-	}
 }
 
 // showLogEntry shows entry e in the command log of tab t.
@@ -290,9 +302,6 @@ func oneLine(msg string) string {
 	return ""
 }
 
-// windowKey keys the window's notice i among a bar's rows.
-type windowKey int
-
 // causeMarks are what a line naming a failure's cause holds: the refs a
 // remote rejected, and ssh's and the server's words, which git does not
 // translate.
@@ -307,7 +316,7 @@ var causeMarks = []string{
 	"hook declined",
 }
 
-// toast shows t on the next frame: what went well, briefly, with an
+// toast shows t once the change is told (settle): what went well, briefly, with an
 // action such as Undo. Failures stay in the error bar, which waits for
 // the user.
 func (a *App) toast(t ui.Toast) {

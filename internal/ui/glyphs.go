@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"strings"
 	"sync"
 
 	s "github.com/egoist/mygo/style"
@@ -184,12 +185,22 @@ func aheadBehind(k ink, ahead, behind int, upstream string) ui.Element {
 // describeAheadBehind tells assistive technology through e the commits
 // to push and to pull that aheadBehind draws inside it.
 func describeAheadBehind(e ui.Element, ahead, behind int) {
+	if d := aheadBehindLines(ahead, behind); d != "" {
+		e.Description(d)
+	}
+}
+
+// aheadBehindLines is what describeAheadBehind tells, a line for each
+// count: Description replaces, so the lines are joined first.
+func aheadBehindLines(ahead, behind int) string {
+	var ls []string
 	if ahead > 0 {
-		e.Description(locales.RepoPickerAheadLabel(ahead))
+		ls = append(ls, locales.RepoPickerAheadLabel(ahead))
 	}
 	if behind > 0 {
-		e.Description(locales.RepoPickerBehindLabel(behind))
+		ls = append(ls, locales.RepoPickerBehindLabel(behind))
 	}
+	return strings.Join(ls, "\n")
 }
 
 // pickInk is the colours of a picker's row, in the accent while hi

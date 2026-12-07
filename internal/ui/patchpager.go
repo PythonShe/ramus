@@ -73,34 +73,48 @@ func cut(res session.PatchResult) bool {
 	return res.Truncated || res.Parsed != nil && res.Parsed.Cut
 }
 
-// pagerNotice says what of the patch is shown, with the button that reads
-// all of it; whole runs that read. cutNote, when set, says a patch cut
-// short in place of the usual notice.
-func (a *App) pagerNotice(p *patchPager, res session.PatchResult, loading bool, cutNote string, whole func()) {
-	var msg string
-	offer := false
-	switch {
-	case cut(res) && loading:
-		msg = locales.PatchShowingFirst(sizeText(firstPatchPage))
-	case cut(res):
-		msg = cutNote
-		if msg == "" {
-			msg = locales.PatchShownInPart(sizeText(p.max()))
-		}
-		offer = p.stage != pageWhole
-	case res.SidesTooLarge && !loading:
-		msg = locales.PatchSidesTooLarge()
-		offer = p.stage != pageWhole
-	default:
-		return
+// pagerNotice says what of the patch res gives is shown, with the
+// button that reads all of it while loading reports it is not being
+// read; whole runs that read. cutNote, when set, says a patch cut short
+// in place of the usual notice.
+func (a *App) pagerNotice(p *patchPager, res func() session.PatchResult, loading func() bool, cutNote func() string, whole func()) {
+	type notice struct {
+		msg   string
+		offer bool
 	}
-	ui.Row().Style(s.Padding(barPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
-		ui.Text(msg).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Warning), s.Grow(1))
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if offer && ui.Button(locales.PatchLoadWhole()).Disabled(loading).Clicked() {
-			p.stage = pageWhole
-			whole()
+	ui.DynamicOn(live(a, func() notice {
+		res, loading := res(), loading()
+		switch {
+		case cut(res) && loading:
+			return notice{msg: locales.PatchShowingFirst(sizeText(firstPatchPage))}
+		case cut(res):
+			msg := ""
+			if cutNote != nil {
+				msg = cutNote()
+			}
+			if msg == "" {
+				msg = locales.PatchShownInPart(sizeText(p.max()))
+			}
+			return notice{msg, p.stage != pageWhole}
+		case res.SidesTooLarge && !loading:
+			return notice{locales.PatchSidesTooLarge(), p.stage != pageWhole}
 		}
+		return notice{}
+	}), func(n notice) {
+		if n.msg == "" {
+			return
+		}
+		ui.Row().Style(s.Padding(barPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+			ui.Text(n.msg).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Warning), s.Grow(1))
+			if n.offer {
+				ui.Button(locales.PatchLoadWhole()).Disabled(a.when(loading)).OnClick(a.on(func() {
+					if loading() {
+						return
+					}
+					p.stage = pageWhole
+					whole()
+				}))
+			}
+		})
 	})
 }

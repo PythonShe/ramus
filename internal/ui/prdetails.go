@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/egoist/mygo/ui/markdown/parser"
@@ -25,33 +25,33 @@ import (
 // mergeText says whether the host would merge r now, and in what color;
 // "" for one it has not worked out, and for a draft, which says so
 // already.
-func mergeText(th *ui.Theme, r *forge.Review) (string, style.Color) {
+func mergeText(r *forge.Review) (string, s.Color) {
 	base := redact.Control(r.Base)
 	switch r.Mergeable {
 	case forge.MergeReady:
-		return locales.PrsMergeable("ready", base), th.Success
+		return locales.PrsMergeable("ready", base), s.Palette.Success
 	case forge.MergeConflicts:
-		return locales.PrsMergeable("conflicts", base), th.Danger
+		return locales.PrsMergeable("conflicts", base), s.Palette.Danger
 	case forge.MergeBehind:
-		return locales.PrsMergeable("behind", base), th.Warning
+		return locales.PrsMergeable("behind", base), s.Palette.Warning
 	case forge.MergeBlocked:
-		return locales.PrsMergeable("blocked", base), th.TextMuted
+		return locales.PrsMergeable("blocked", base), s.Palette.TextMuted
 	case forge.MergeUnstable:
-		return locales.PrsMergeable("unstable", base), th.Warning
+		return locales.PrsMergeable("unstable", base), s.Palette.Warning
 	}
-	return "", style.Color{}
+	return "", s.Color{}
 }
 
 // labelColor is a label's color, as six hex digits; ok is false for none.
-func labelColor(hex string) (col style.Color, ok bool) {
+func labelColor(hex string) (col s.Color, ok bool) {
 	if len(hex) != 6 {
-		return style.Color{}, false
+		return s.Color{}, false
 	}
 	n, err := strconv.ParseUint(hex, 16, 32)
 	if err != nil {
-		return style.Color{}, false
+		return s.Color{}, false
 	}
-	return style.RGB(uint8(n>>16), uint8(n>>8), uint8(n)), true
+	return s.RGB(uint8(n>>16), uint8(n>>8), uint8(n)), true
 }
 
 // labelChip shows a label of a pull request: its name on a wash of its
@@ -61,13 +61,11 @@ func labelChip(l forge.Label) {
 	name := redact.Control(l.Name)
 	col, ok := labelColor(l.Color)
 	if !ok {
-		col = style.Palette.TextMuted
+		col = s.Palette.TextMuted
 	}
-	// TODO(mygo 1.0): .Background(col.Alpha(0.16)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Row().Style(style.Gap(spaceXS), style.Align(style.Center), style.Padding(1, spaceS), style.Radius(radiusSmall), style.Background(col.Alpha(0.16))).Tooltip(name).Children(func() {
-		// TODO(mygo 1.0): .Background(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Box().Style(style.Width(labelDot), style.Height(labelDot), style.Radius(labelDot/2), style.Background(col))
-		ui.Text(name).Style(style.FontSize(textCaption), style.SingleLine(true), style.MaxWidth(refChipMax)).TruncateMiddle()
+	ui.Row().Style(s.Gap(spaceXS), s.Align(s.Center), s.Padding(1, spaceS), s.Radius(radiusSmall), s.Background(col.Alpha(0.16))).Tooltip(name).Children(func() {
+		ui.Box().Style(s.Width(labelDot), s.Height(labelDot), s.Radius(labelDot/2), s.Background(col))
+		ui.Text(name).Style(s.FontSize(textCaption), s.SingleLine(true), s.MaxWidth(refChipMax)).TruncateMiddle()
 	})
 }
 
@@ -76,19 +74,19 @@ const labelDot = 7
 
 // reviewerMark is the icon of a reviewer's latest verdict, its color and
 // the word a message selects it by.
-func reviewerMark(th *ui.Theme, s forge.ReviewState) (*ui.SVG, style.Color, string) {
+func reviewerMark(st forge.ReviewState) (*ui.SVG, s.Color, string) {
 	g := glyphs()
-	switch s {
+	switch st {
 	case forge.ReviewApproved:
-		return g.check, th.Success, "approved"
+		return g.check, s.Palette.Success, "approved"
 	case forge.ReviewChangesRequested:
-		return g.x, th.Danger, "changes"
+		return g.x, s.Palette.Danger, "changes"
 	case forge.ReviewCommented:
-		return g.dot, th.TextMuted, "commented"
+		return g.dot, s.Palette.TextMuted, "commented"
 	case forge.ReviewDismissed:
-		return g.dot, th.TextMuted, "dismissed"
+		return g.dot, s.Palette.TextMuted, "dismissed"
 	}
-	return g.history, th.Warning, "awaited"
+	return g.history, s.Palette.Warning, "awaited"
 }
 
 // prPeople is the row under a pull request's title of its labels, its
@@ -97,57 +95,43 @@ func reviewerMark(th *ui.Theme, s forge.ReviewState) (*ui.SVG, style.Color, stri
 // beside the tabs instead, on one line (inline), and beside the
 // conversation (prAside).
 func prPeople(r *forge.Review, inline bool) {
-	c := ui.Current()
 	if len(r.Labels) == 0 && len(r.Reviewers) == 0 && len(r.Assignees) == 0 {
 		return
 	}
-	th := c.Theme()
-	caption := func(s string) {
-		ui.Text(s).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+	caption := func(text string) {
+		ui.Text(text).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 	}
-	row := ui.Row().Style(style.Gap(spaceM), style.Align(style.Center))
+	row := ui.Row().Style(s.Gap(spaceM), s.Align(s.Center))
 	if inline {
 		// What does not fit is cut: a second line would move the tabs.
-		// TODO(mygo 1.0): .Clip is an attribute now: put s.Clip(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Shrink is an attribute now: put s.Shrink(…) in the element's Style, given a signal or a function of the state
-		row.Shrink(1).MinWidth(0).Clip()
+		row.Style(s.Shrink(1), s.MinWidth(0), s.Overflow(s.Clip))
 	} else {
-		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Wrap is an attribute now: put s.Wrap(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		row.Padding(0, insetX, spaceXS, insetX).Wrap().FillWidth()
+		row.Style(s.Padding(0, insetX, spaceXS, insetX), s.Wrap(true), s.Width(s.Fill))
 	}
 	row.Children(func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(r.Reviewers) > 0 {
-			ui.Row().Style(style.Gap(spaceS), style.Align(style.Center)).Label(locales.PrsReviewers()).Children(func() {
+			ui.Row().Style(s.Gap(spaceS), s.Align(s.Center)).Label(locales.PrsReviewers()).Children(func() {
 				caption(locales.PrsReviewers())
 				for _, rv := range r.Reviewers {
-					icon, col, word := reviewerMark(th, rv.State)
+					icon, col, word := reviewerMark(rv.State)
 					says := locales.PrsReviewer(redact.Control(rv.Name), word)
-					// A team may have the name of a user who reviewed.
-					ui.Row().Key(forge.Reviewer{Name: rv.Name, Team: rv.Team}).Style(style.Gap(space2XS), style.Align(style.Center)).Label(says).Tooltip(says).Children(func() {
-						// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Icon(icon).Style(style.FontSize(iconSmall), style.TextColor(col))
-						ui.Text(redact.Control(rv.Name)).Style(style.FontSize(textSmall), style.SingleLine(true))
+					ui.Row().Style(s.Gap(space2XS), s.Align(s.Center)).Label(says).Tooltip(says).Children(func() {
+						ui.Icon(icon).Style(s.FontSize(iconSmall), s.TextColor(col))
+						ui.Text(redact.Control(rv.Name)).Style(s.FontSize(textSmall), s.SingleLine(true))
 					})
 				}
 			})
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(r.Assignees) > 0 {
-			ui.Row().Style(style.Gap(spaceS), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(s.Gap(spaceS), s.Align(s.Center)).Children(func() {
 				caption(locales.PrsAssignees())
-				ui.Text(redact.Control(strings.Join(r.Assignees, ", "))).Style(style.FontSize(textSmall), style.SingleLine(true))
+				ui.Text(redact.Control(strings.Join(r.Assignees, ", "))).Style(s.FontSize(textSmall), s.SingleLine(true))
 			})
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if len(r.Labels) > 0 {
-			labels := ui.Row().Style(style.Gap(spaceXS), style.Align(style.Center)).Label(locales.PrsLabels())
+			labels := ui.Row().Style(s.Gap(spaceXS), s.Align(s.Center)).Label(locales.PrsLabels())
 			if !inline {
-				// TODO(mygo 1.0): .Wrap is an attribute now: put s.Wrap(…) in the element's Style, given a signal or a function of the state
-				labels.Wrap()
+				labels.Style(s.Wrap(true))
 			}
 			labels.Children(func() {
 				for _, l := range r.Labels {
@@ -217,9 +201,9 @@ func sortChecks(list []forge.Check) []forge.Check {
 
 // checkMark is the icon of where a check stands, its color and the word
 // a message selects it by.
-func checkMark(k ink, s forge.CheckState) (*ui.SVG, style.Color, string) {
+func checkMark(k ink, st forge.CheckState) (*ui.SVG, func() s.Color, string) {
 	g := glyphs()
-	switch s {
+	switch st {
 	case forge.CheckPassed:
 		return g.check, k.Success, "passed"
 	case forge.CheckFailed:
@@ -255,72 +239,64 @@ func checkTook(ch forge.Check, now time.Time) string {
 	return d.String()
 }
 
+// checkRow is a check as its row shows it.
+type checkRow struct {
+	key checkKey
+	ch  forge.Check
+}
+
 // prChecks lists the checks of the pull request's latest commit; one
 // opens its page in the browser.
 func (a *App) prChecks(rv *prReview) {
-	c := ui.Current()
-	th := c.Theme()
-	list := rv.checks
-	if len(list) == 0 {
+	ui.Show(a.when(func() bool { return len(rv.checks) == 0 }), func() {
 		emptyState(locales.PrsNoChecks())
-		return
-	}
-	now := a.Now()
-	open := ""
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if rv.r.ChecksMore {
-			ui.Text(locales.PrsChecksMore(kindName(rv.repo.Kind))).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning), style.Padding(0, insetX, spaceS, insetX))
-		}
-		keys := rv.checkKeys
-		// Sorted again as they end: the list stays where it is scrolled.
-		rv.checkList.Key, rv.checkList.KeepOffset = func(i int) any { return keys[i] }, true
-		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-		ui.List(&rv.checkList, len(list), func(i int) {
-			ch := list[i]
-			k := plainInk(th)
-			icon, col, word := checkMark(k, ch.State)
-			row := ui.Row().Style(style.Height(rowHeight), style.Padding(0, insetX), style.Gap(spaceM), style.Align(style.Center), style.Width(style.Fill)).
-				Label(locales.PrsCheckRow(redact.Control(ch.Name), locales.PrsCheckState(word)))
-			if ch.URL != "" {
-				// TODO(mygo 1.0): .Cursor is an attribute now: put s.Cursor(…) in the element's Style, given a signal or a function of the state
-				row.Role(ui.RoleButton).Cursor(style.CursorPointer).Tooltip(ch.URL)
-				row.ContextMenu(func(m *ui.Menu) {
-					if m.Item(locales.PrsOpenInBrowser()).Chosen() {
-						open = ch.URL
-					}
-				})
-				// TODO(mygo 1.0): this handler changes open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-				row.OnClick(func() {
-					open = ch.URL
-				})
-			}
-			row.Children(func() {
-				says := locales.PrsCheckState(word)
-				// TODO(mygo 1.0): .TextColor(col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Icon(icon).Style(style.FontSize(iconMedium), style.TextColor(col)).Label(says).Tooltip(says)
-				ui.Text(redact.Control(ch.Name)).Style(style.SingleLine(true), style.Shrink(1)).TruncateMiddle()
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if ch.Group != "" {
-					// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Text(redact.Control(ch.Group)).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true), style.Shrink(2))
-				}
-				ui.Spacer()
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if ch.Required {
-					// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Text(locales.PrsCheckRequired()).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true))
-				}
-				// Its room is kept for one that did not run, so that what is
-				// before it lines up.
-				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(checkTook(ch, now)).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true), style.Width(checkTookW), style.TextAlign(style.End))
+	}, func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Show(a.when(func() bool { return rv.r.ChecksMore }), func() {
+				ui.Text(locales.PrsChecksMore(kindName(rv.repo.Kind))).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Warning), s.Padding(0, insetX, spaceS, insetX))
 			})
-		}).Label(locales.PrsChecksLabel()).Style(style.Grow(1))
+			rows := func() []checkRow {
+				rs := make([]checkRow, len(rv.checks))
+				for i, ch := range rv.checks {
+					rs[i] = checkRow{rv.checkKeys[i], ch}
+				}
+				return rs
+			}
+			// Sorted again as they end: a row keeps its key, and the list
+			// stays on its rows.
+			key := func(r checkRow) checkKey { return r.key }
+			list := ui.List(live(a, rows), key, func(r checkRow, _ ui.ListRow) {
+				ch := r.ch
+				k := plainInk()
+				icon, col, word := checkMark(k, ch.State)
+				row := ui.Row().Style(s.Height(rowHeight), s.Padding(0, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).
+					Label(locales.PrsCheckRow(redact.Control(ch.Name), locales.PrsCheckState(word)))
+				if ch.URL != "" {
+					row.Role(ui.RoleButton).Style(s.Cursor(s.CursorPointer)).Tooltip(ch.URL)
+					row.ContextMenu(func(m *ui.Menu) {
+						m.Item(locales.PrsOpenInBrowser()).OnClick(a.on(func() { a.openURL = ch.URL }))
+					})
+					row.OnClick(a.on(func() { a.openURL = ch.URL }))
+				}
+				row.Children(func() {
+					says := locales.PrsCheckState(word)
+					ui.Icon(icon).Style(s.FontSize(iconMedium), s.TextColor(col)).Label(says).Tooltip(says)
+					ui.Text(redact.Control(ch.Name)).Style(s.SingleLine(true), s.Shrink(1)).TruncateMiddle()
+					if ch.Group != "" {
+						ui.Text(redact.Control(ch.Group)).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true), s.Shrink(2))
+					}
+					ui.Spacer()
+					if ch.Required {
+						ui.Text(locales.PrsCheckRequired()).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true))
+					}
+					// Its room is kept for one that did not run, so that what is
+					// before it lines up.
+					ui.Text(func() string { return checkTook(ch, a.clock()) }).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true), s.Width(checkTookW), s.TextAlign(s.End))
+				})
+			}).Label(locales.PrsChecksLabel()).Style(s.Grow(1))
+			rv.checksShown = rowsShown(list, rows, key)
+		})
 	})
-	if open != "" {
-		a.openURL = open
-	}
 }
 
 // checkTookW is the room of a check's time, so that the times line up.
@@ -357,11 +333,10 @@ func eventText(e *forge.Event) string {
 
 // eventCommits lists the commits an event added, under it.
 func eventCommits(e *forge.Event) {
-	// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	for _, cm := range e.Commits {
-		ui.Row().Key(cm.ID).Style(style.Gap(spaceM)).Children(func() {
-			ui.Text(redact.Control(cm.ID)).Style(style.Font("monospace"), style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
-			ui.Text(redact.Control(cm.Subject)).Style(style.FontSize(textSmall), style.SingleLine(true), style.Shrink(1)).Selectable()
+		ui.Row().Style(s.Gap(spaceM)).Children(func() {
+			ui.Text(redact.Control(cm.ID)).Style(s.Font("monospace"), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			ui.Text(redact.Control(cm.Subject)).Style(s.FontSize(textSmall), s.SingleLine(true), s.Shrink(1)).Selectable()
 		})
 	}
 }
@@ -388,6 +363,7 @@ func (a *App) markdownOptions(rv *prReview) *markdown.Options {
 		OnLink: func(dest string) {
 			if webLink(dest) {
 				a.openURL = dest
+				a.changed()
 			}
 		},
 		Resolve: func(in parser.Inline) (string, bool) {

@@ -20,7 +20,6 @@ import (
 // changes of a comparison.
 const maxCompareSide = 4 << 20
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // compareState is a comparison of two files or folders outside any
 // repository, as ramus diff asks for.
 type compareState struct {
@@ -37,7 +36,6 @@ type compareState struct {
 	pending bool
 	err     string
 	list    *diff.Compared
-	rows    ui.ListState
 	chosen  int
 	split   float32
 	key     compareKey
@@ -234,56 +232,86 @@ func readSide(path string, max int) ([]byte, bool) {
 
 func (a *App) compareView() {
 	cs := &a.compareUI
-	if !cs.open {
-		if cs.cancel != nil || cs.closed != nil {
-			a.stopCompare()
+	a.keep(func() {
+		if !cs.open {
+			if cs.cancel != nil || cs.closed != nil {
+				a.stopCompare()
+			}
+			return
 		}
-		return
-	}
-
-	a.loadComparePatch(cs)
+		a.loadComparePatch(cs)
+	})
 	a.toolFrame(&cs.open, func(box ui.Element) {
-		box.Gap(spaceL).Padding(dialogPad, 0).Children(func() {
-			ui.Column().Style(s.Padding(0, dialogPad), s.Gap(space2XS)).Children(func() {
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if cs.name != "" {
-					ui.Text(redact.Control(cs.name)).Style(s.FontWeight(s.Bold), s.SingleLine(true)).Selectable()
-					if cs.labels != nil {
-						ui.Text(locales.CompareSides(redact.Control(cs.labels[0]), redact.Control(cs.labels[1]))).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+		box.Style(s.Gap(spaceL), s.Padding(dialogPad, 0)).Children(func() {
+			// What the comparison is of, made again as another is asked
+			// for while it shows.
+			type names struct {
+				name, from, to, old, new string
+				labels                   bool
+			}
+			ui.DynamicOn(live(a, func() names {
+				n := names{name: cs.name, old: cs.old, new: cs.new, labels: cs.labels != nil}
+				if n.labels {
+					n.from, n.to = cs.labels[0], cs.labels[1]
+				}
+				return n
+			}), func(n names) {
+				ui.Column().Style(s.Padding(0, dialogPad), s.Gap(space2XS)).Children(func() {
+					if n.name != "" {
+						ui.Text(redact.Control(n.name)).Style(s.FontWeight(s.Bold), s.SingleLine(true)).Selectable()
+						if n.labels {
+							ui.Text(locales.CompareSides(redact.Control(n.from), redact.Control(n.to))).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+						}
+						return
 					}
-					return
-				}
-				ui.Text(locales.CompareTitle()).Style(s.FontWeight(s.Bold))
-				// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				for _, p := range []string{cs.old, cs.new} {
-					ui.Text(redact.Control(p)).Style(s.Font("monospace"), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)).Selectable()
-				}
-			})
-			a.diffBar(false, func() {
-				// TODO(mygo 1.0): this handler changes cs.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-				ui.PrimaryButton(locales.CommonClose()).OnClick(func() {
-					cs.open = false
+					ui.Text(locales.CompareTitle()).Style(s.FontWeight(s.Bold))
+					for _, p := range []string{n.old, n.new} {
+						ui.Text(redact.Control(p)).Style(s.Font("monospace"), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)).Selectable()
+					}
 				})
 			})
-			// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			switch {
-			case cs.err != "":
-				ui.Text(cs.err).Style(s.TextColor(s.Palette.Danger), s.Padding(spaceL, dialogPad)).Selectable()
-			case cs.loading:
-				loading("")
-			case cs.dir:
-				// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep cs.split in a *ui.Signal and pass it
-				// TODO(mygo 1.0): SplitReset is a split's .Reset in 1.0, called before Style
-				ui.Split(&cs.split, func() { a.comparedList(cs) }, func() { a.comparedPatch(cs) }).SplitReset(320).Style(s.Width(s.Fill), s.Height(s.Fill))
-			default:
-				a.comparedPatch(cs)
+			a.diffBar(false, func() {
+				ui.PrimaryButton(locales.CommonClose()).OnClick(a.on(func() {
+					cs.open = false
+				}))
+			})
+			// What shows: why it failed, the wait, the files that differ
+			// beside the patch of the one chosen, or the patch of the two
+			// files; and the folders' list, which a comparison asked anew
+			// replaces.
+			type shown struct {
+				what int
+				list *diff.Compared
 			}
+			ui.DynamicOn(live(a, func() shown {
+				switch {
+				case cs.err != "":
+					return shown{what: 0}
+				case cs.loading:
+					return shown{what: 1}
+				case cs.dir:
+					return shown{what: 2, list: cs.list}
+				}
+				return shown{what: 3}
+			}), func(sh shown) {
+				switch sh.what {
+				case 0:
+					ui.Text(a.text(func() string { return cs.err })).Style(s.TextColor(s.Palette.Danger), s.Padding(spaceL, dialogPad)).Selectable()
+				case 1:
+					loading("")
+				case 2:
+					a.split(&cs.split, func() { a.comparedList(cs, sh.list) }, func() { a.comparedPatch(cs) }).Reset(320).Style(s.Width(s.Fill), s.Height(s.Fill))
+				default:
+					a.comparedPatch(cs)
+				}
+			})
 		})
 	})
 }
 
-func (a *App) comparedList(cs *compareState) {
-	l := cs.list
+// comparedList is the files that differ between the folders, l, of
+// which the one chosen shows its patch.
+func (a *App) comparedList(cs *compareState, l *diff.Compared) {
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		if l.Len() == 0 {
 			emptyState(locales.CompareNoDifferences())
@@ -303,14 +331,17 @@ func (a *App) comparedList(cs *compareState) {
 			}
 			return l.Old(i) + " → " + l.New(i)
 		}
-		cs.rows.Selected = &cs.chosen
-		cs.rows.Label = func(i int) string { return locales.CompareFileLabel(fileStatusWord(l.Status(i)), name(i)) }
-		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-		// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
-		ui.List(&cs.rows, l.Len()).Rows(func(r ui.ListRow) {
-			i, k := r.Index, rowInk(r)
+		// The list is the comparison's, which does not change while it
+		// shows: its rows are its indexes.
+		rows := make([]int, l.Len())
+		for i := range rows {
+			rows[i] = i
+		}
+		sel := chosenKey(a, &cs.chosen, func() []int { return rows })
+		var list ui.Element
+		list = ui.List(rows, func(i int) int { return i }, func(i int, r ui.ListRow) {
+			k := rowInk(r, &list)
 			ui.Row().Style(s.Padding(rowPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(fileStatusColor(k, l.Status(i))) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(string(l.Status(i))).Style(s.Font("monospace"), s.FontSize(textSmall), s.Width(statusLetterSmallW), s.TextColor(fileStatusColor(k, l.Status(i))))
 				p := l.New(i)
 				if p == "" {
@@ -320,21 +351,20 @@ func (a *App) comparedList(cs *compareState) {
 				shown, why := showPath(name(i))
 				txt := pathLabel(shown).Style(s.Grow(1))
 				if why != "" {
-					// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-					txt.TextColor(k.Warning).Tooltip(why)
+					txt.Style(s.TextColor(k.Warning)).Tooltip(why)
 				}
 			})
-		}).Label(locales.CompareDifferingFiles()).Style(s.Grow(1))
+		}).Select(sel).RowLabel(func(i int) string { return locales.CompareFileLabel(fileStatusWord(l.Status(i)), name(i)) }).
+			Label(locales.CompareDifferingFiles()).Style(s.Grow(1)).Element
 	})
 }
 
 func (a *App) comparedPatch(cs *compareState) {
-	if _, _, ok := cs.comparedFiles(); !ok {
-		emptyPane()
-		return
-	}
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		a.pagerNotice(&cs.pager, cs.patch, cs.patchLoading, "", func() { a.readComparePatch(cs, cs.key) })
-		a.patchBody(nil, &cs.pv, cs.patch, nil)
-	})
+	ui.Show(a.when(func() bool { _, _, ok := cs.comparedFiles(); return ok }), func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			patch := live(a, func() session.PatchResult { return cs.patch })
+			a.pagerNotice(&cs.pager, patch, a.when(func() bool { return cs.patchLoading }), nil, func() { a.readComparePatch(cs, cs.key) })
+			a.patchBody(nil, &cs.pv, patch, nil)
+		})
+	}, emptyPane)
 }

@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/diff"
@@ -12,23 +12,55 @@ import (
 // whose files the list shows under it: what is in it, and what can be
 // done with it whole. A repository inside the work tree, which git lists
 // as such a folder, holds nothing listed.
-func (a *App) folderPane(t *tab, m *changeModel, r changeRow) {
-	ro := t.s.Queue == nil
-	shown, _ := showPath(m.path(r))
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-		ui.Row().Style(style.Padding(barPadY, insetX), style.MinHeight(barHeight), style.Gap(spaceM), style.Align(style.Center)).Children(func() {
-			pathLabel(shown).Style(style.FontWeight(style.Bold), style.Grow(1))
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if f, ok := m.listed(r.idx); ok && m.isFolder(r) {
-				ui.Text(locales.ChangesFolderFiles(len(f.Paths)+f.More)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
-				fileLines(t.cv.rowLines(m, r))
-			}
-			ui.Button(locales.ChangesDiscardFolder()).Disabled(ro).OnClick(func() {
-				a.discardRows(t, m, r.sec, []changeRow{r})
+func (a *App) folderPane(t *tab) {
+	cv := &t.cv
+	ro := a.when(func() bool { return t.s.Queue == nil })
+	// The row chosen is read as it is shown and as the buttons are
+	// pressed: a new status makes another of the same folder.
+	row := func() (*changeModel, changeRow, bool) {
+		r, ok := cv.chosenFile()
+		return cv.model, r, ok
+	}
+	// listed is the count of the folder's files, -1 for a repository.
+	type listed struct {
+		files int
+		lines diff.Lines
+	}
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		ui.Row().Style(s.Padding(barPadY, insetX), s.MinHeight(barHeight), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+			ui.DynamicOn(live(a, func() string {
+				if m, r, ok := row(); ok {
+					shown, _ := showPath(m.path(r))
+					return shown
+				}
+				return ""
+			}), func(shown string) {
+				pathLabel(shown).Style(s.FontWeight(s.Bold), s.Grow(1))
 			})
-			ui.Button(locales.ChangesStageFolder()).Disabled(ro).OnClick(func() {
-				a.toggleStage(t, m, []changeRow{r})
+			ui.DynamicOn(live(a, func() listed {
+				if m, r, ok := row(); ok {
+					if f, ok := m.listed(r.idx); ok && m.isFolder(r) {
+						return listed{len(f.Paths) + f.More, cv.rowLines(m, r)}
+					}
+				}
+				return listed{files: -1}
+			}), func(l listed) {
+				if l.files < 0 {
+					return
+				}
+				ui.Text(locales.ChangesFolderFiles(l.files)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+				fileLines(l.lines)
 			})
+			ui.Button(locales.ChangesDiscardFolder()).Disabled(ro).OnClick(a.on(func() {
+				if m, r, ok := row(); ok {
+					a.discardRows(t, m, r.sec, []changeRow{r})
+				}
+			}))
+			ui.Button(locales.ChangesStageFolder()).Disabled(ro).OnClick(a.on(func() {
+				if m, r, ok := row(); ok {
+					a.toggleStage(t, m, []changeRow{r})
+				}
+			}))
 		})
 		emptyPane()
 	})

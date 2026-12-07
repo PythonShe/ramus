@@ -26,15 +26,15 @@ func submoduleLabel(m repo.Submodule) string {
 
 // submodulesMenu is what can be done with every submodule at once, from
 // the section's header.
-func (a *App) submodulesMenu(t *tab) func(*ui.Menu, *func()) {
-	return func(m *ui.Menu, act *func()) {
+func (a *App) submodulesMenu(t *tab) func(*ui.Menu) {
+	return func(m *ui.Menu) {
 		ro := t.s.Queue == nil
-		if m.Item(locales.SubmoduleUpdateAll()).Disabled(ro).Chosen() {
-			*act = func() { a.submit(t, write.SubmoduleUpdate(t.s.Where(), nil, true, true), nil) }
-		}
-		if m.Item(locales.SubmoduleSyncAll()).Disabled(ro).Chosen() {
-			*act = func() { a.submit(t, write.SubmoduleSync(t.s.Where(), nil, true), nil) }
-		}
+		m.Item(locales.SubmoduleUpdateAll()).Disabled(ro).OnClick(a.on(func() {
+			a.submit(t, write.SubmoduleUpdate(t.s.Where(), nil, true, true), nil)
+		}))
+		m.Item(locales.SubmoduleSyncAll()).Disabled(ro).OnClick(a.on(func() {
+			a.submit(t, write.SubmoduleSync(t.s.Where(), nil, true), nil)
+		}))
 		m.Separator()
 	}
 }
@@ -45,34 +45,26 @@ func (a *App) submoduleMenu(it ui.Element, t *tab, sm repo.Submodule) {
 		ro := t.s.Queue == nil
 		dir := submoduleDir(t, sm.Path)
 		paths := []string{sm.Path}
-		var act func()
-		if m.Item(locales.SubmoduleOpenInNewTab()).Disabled(!sm.Present).Chosen() {
-			act = func() { a.Open(dir) }
-		}
-		if a.NewWindow != nil && m.Item(locales.SubmoduleOpenInNewWindow()).Disabled(!sm.Present).Chosen() {
-			act = func() { a.NewWindow([]string{dir}) }
+		m.Item(locales.SubmoduleOpenInNewTab()).Disabled(!sm.Present).OnClick(a.on(func() { a.Open(dir) }))
+		if a.NewWindow != nil {
+			m.Item(locales.SubmoduleOpenInNewWindow()).Disabled(!sm.Present).OnClick(a.on(func() { a.NewWindow([]string{dir}) }))
 		}
 		m.Separator()
 		label := locales.SubmoduleUpdate()
 		if !sm.Present {
 			label = locales.RefsCheckOut()
 		}
-		if m.Item(label).Disabled(ro).Chosen() {
-			act = func() { a.submit(t, write.SubmoduleUpdate(t.s.Where(), paths, true, true), nil) }
-		}
-		if m.Item(locales.SubmoduleInitialize()).Disabled(ro).Chosen() {
-			act = func() { a.submit(t, write.SubmoduleInit(t.s.Where(), paths), nil) }
-		}
-		if m.Item(locales.SubmoduleSyncURL()).Disabled(ro).Chosen() {
-			act = func() { a.submit(t, write.SubmoduleSync(t.s.Where(), paths, true), nil) }
-		}
+		m.Item(label).Disabled(ro).OnClick(a.on(func() {
+			a.submit(t, write.SubmoduleUpdate(t.s.Where(), paths, true, true), nil)
+		}))
+		m.Item(locales.SubmoduleInitialize()).Disabled(ro).OnClick(a.on(func() {
+			a.submit(t, write.SubmoduleInit(t.s.Where(), paths), nil)
+		}))
+		m.Item(locales.SubmoduleSyncURL()).Disabled(ro).OnClick(a.on(func() {
+			a.submit(t, write.SubmoduleSync(t.s.Where(), paths, true), nil)
+		}))
 		m.Separator()
-		if m.Item(locales.SubmoduleCopyPath()).Chosen() {
-			act = func() { a.clip = dir }
-		}
-		if act != nil {
-			act()
-		}
+		m.Item(locales.SubmoduleCopyPath()).OnClick(a.on(func() { a.clip = dir }))
 	})
 }
 

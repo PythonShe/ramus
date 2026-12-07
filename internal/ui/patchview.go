@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
@@ -63,49 +63,57 @@ func (a *App) diffOpts() *diffOptions {
 
 // diffBar is a row of the options of the patch shown: white space,
 // wrapping and layout, the review's or the others', then what more
-// builds. A change of layout or wrapping is saved in the settings.
+// makes. A change of layout or wrapping is saved in the settings.
 func (a *App) diffBar(review bool, more func()) {
-	a.patchBar(review, true, more)
+	a.patchBar(review, nil, more)
 }
 
-// patchBar is diffBar, with the options of text left out unless text: a
-// binary file's patch has no lines for them to change.
-func (a *App) patchBar(review, text bool, more func()) {
+// patchBar is diffBar, with the options of text left out while text
+// reports false: a binary file's patch has no lines for them to change.
+// A nil text is always true.
+func (a *App) patchBar(review bool, text func() bool, more func()) {
 	c := ui.Current()
 	o := a.diffOpts()
+	if text == nil {
+		text = func() bool { return true }
+	}
 	// A toolbar: what does not fit a narrow patch goes into its menu. Its
 	// buttons pad their text by the theme's 2.5 steps, so that the first
 	// one's text starts at insetX, under the file's name above it.
-	// TODO(mygo 1.0): .Padding(insetX - c.Theme().Space(2.5)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Toolbar(func() {
-		if !text {
+		ui.Show(a.when(text), func() {
+			ws := []string{locales.DiffAllWhiteSpace(), locales.DiffIgnoreSpaceChanges(), locales.DiffIgnoreAllSpace()}
+			// The button's label is the choice: made again as it changes.
+			ui.DynamicOn(live(a, func() int { return o.ws }), func(chosen int) {
+				ui.PopoverMenuButton(ws[chosen], func(m *ui.Menu) {
+					for i, label := range ws {
+						m.Item(label).Checked(o.ws == i).OnClick(a.on(func() { o.ws = i }))
+					}
+				})
+			})
+			wrap := field(a, &o.noWrap)
+			layout := field(a, o.layout(review))
+			// What the user chose, not what another window set, is saved.
+			save := a.on(func() {
+				o.noWrap, *o.layout(review) = wrap.Peek(), layout.Peek()
+				a.Settings.DiffSplit, a.Settings.ReviewUnified, a.Settings.DiffNoWrap = o.split == 1, o.reviewSplit == 0, o.noWrap
+				a.keepSettingsOr(locales.DiffSettingsNotSaved)
+			})
+			ui.Checkbox(wrap, locales.DiffNoWrap()).OnChange(save)
+			ui.Segmented(layout, locales.DiffUnified(), locales.DiffSplit()).OnChange(save)
 			ui.Spacer()
 			if more != nil {
 				more()
 			}
-			return
-		}
-		ws := []string{locales.DiffAllWhiteSpace(), locales.DiffIgnoreSpaceChanges(), locales.DiffIgnoreAllSpace()}
-		ui.PopoverMenuButton(ws[o.ws], func(m *ui.Menu) {
-			for i, label := range ws {
-				if m.Item(label).Checked(o.ws == i).Chosen() {
-					o.ws = i
-				}
+		}, func() {
+			ui.Spacer()
+			if more != nil {
+				more()
 			}
 		})
-		// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep o.noWrap in a *ui.Signal and pass it
-		wrap := ui.Checkbox(&o.noWrap, locales.DiffNoWrap())
-		layout := ui.Segmented(o.layout(review), locales.DiffUnified(), locales.DiffSplit())
-		ui.Spacer()
-		if more != nil {
-			more()
-		}
-		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-		if wrap.Changed() || layout.Changed() {
-			a.Settings.DiffSplit, a.Settings.ReviewUnified, a.Settings.DiffNoWrap = o.split == 1, o.reviewSplit == 0, o.noWrap
-			a.keepSettingsOr(locales.DiffSettingsNotSaved)
-		}
-	}).Label(locales.DiffOptions()).Style(style.Padding(0, insetX, spaceS, insetX-c.Theme().Space(2.5)))
+	}).Label(locales.DiffOptions()).Style(s.Padding(func() s.Edges {
+		return s.Pad(0, insetX, spaceS, insetX-c.Theme().Space(2.5))
+	}))
 }
 
 // patchView is one file's patch in mygo's diff viewer, with what maps the
@@ -134,14 +142,13 @@ type patchView struct {
 	// file read again, which the viewer takes once it has laid out its
 	// lines; -1 for none.
 	scrollTo float64
-	shown    bool
 	// pics is the file's sides as pictures, for a picture.
 	pics pictureState
 	// sub is a submodule's change, shown as the commits it moves over.
 	sub *subChange
 	// picked is selectedLines as of the viewer's selection it was worked
-	// out for: the header asks for it every frame, and a selection can
-	// hold a whole patch's lines.
+	// out for: what the header shows asks for it at each change of the
+	// state, and a selection can hold a whole patch's lines.
 	picked pickedLines
 }
 
@@ -189,7 +196,6 @@ type pickedLines struct {
 	n      int
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // subChange is a submodule's change: its commits before and after, and
 // the commits between them once read.
 type subChange struct {
@@ -198,7 +204,6 @@ type subChange struct {
 	dirty    bool
 	asked    bool
 	rng      *session.SubmoduleRange
-	list     ui.ListState
 }
 
 // setPatch builds the viewer of res off the main thread: with the whole
@@ -327,118 +332,194 @@ func (pv *patchView) clearSelection() {
 	}
 }
 
-// patchBody shows the viewer, or why there is none. actions, when set,
-// builds the buttons on the change under the pointer, and lets lines be
-// selected.
-func (a *App) patchBody(t *tab, pv *patchView, res session.PatchResult, actions func(c *ui.Context, change int)) {
+// patchBody shows the viewer of the patch res gives, or why there is
+// none, following it. actions, when set, makes the buttons on the change
+// under the pointer, and lets lines be selected.
+func (a *App) patchBody(t *tab, pv *patchView, res func() session.PatchResult, actions func(change int)) {
 	a.patchBodyWith(t, pv, res, actions, nil)
 }
 
+// bodyKey is what patchBodyWith shows, and what it is made of.
+type bodyKey struct {
+	shows bodyShows
+	// text is the error or the message shown.
+	text string
+	// gen is the patch's whose pictures show; d its viewer, and sub its
+	// submodule's change.
+	gen int
+	d   *editor.DiffState
+	sub *subChange
+	// textPicture offers to show the picture git diffs as text as one;
+	// endings is the change of line endings said above the viewer.
+	textPicture bool
+	endings     string
+}
+
+type bodyShows int
+
+const (
+	bodyLoading bodyShows = iota
+	bodyError
+	bodyEmpty
+	bodySubmodule
+	bodyPictures
+	bodyNotPicture
+	bodyFailed
+	bodyViewer
+)
+
 // patchBodyWith is patchBody with decorate, when set, given the viewer
-// before it is built, to add what a review shows on its lines; it
-// returns the viewer's element, or none while there is no viewer.
-func (a *App) patchBodyWith(t *tab, pv *patchView, res session.PatchResult, actions func(c *ui.Context, change int),
+// before it is made, and again at each change of the state, to add what
+// a review shows on its lines. It returns the element of the body, as
+// wide as the viewer it holds.
+func (a *App) patchBodyWith(t *tab, pv *patchView, res func() session.PatchResult, actions func(change int),
 	decorate func(d *editor.DiffState)) ui.Element {
-	c := ui.Current()
-	p := res.Parsed
-	pv.life = nil
-	if t != nil {
-		pv.life = t.s.Done()
-	}
-	if pv.pics.binary {
-		a.decodePictures(pv)
-	}
-	switch {
-	case res.Err != nil:
-		errorMessage(errText(res.Err))
-		return ui.Element{}
-	case p == nil:
-		loading("")
-		return ui.Element{}
-	case len(p.Files) == 0 || len(p.Hunks) == 0 && !p.Files[0].Binary:
-		emptyState(locales.PatchNoDifferences())
-		return ui.Element{}
-	case pv.sub != nil && t != nil:
-		a.submoduleChange(t, pv.sub)
-		return ui.Element{}
-	case p.Files[0].Binary && (pv.pics.images[0] != nil || pv.pics.images[1] != nil), pv.pics.lfs && pv.pics.pictured:
-		a.pictures(pv, nil)
-		return ui.Element{}
-	case pv.pics.lfs:
-		loading("")
-		return ui.Element{}
-	case p.Files[0].Binary:
-		emptyState(binarySizes(res))
-		return ui.Element{}
-	}
 	// A picture git diffs as text shows as its text or as a picture, as
 	// the user chooses; not in a review, whose threads are on its lines.
-	textPicture := pv.pics.text && decorate == nil
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+	textPicture := func() bool { return pv.pics.text && decorate == nil }
+	a.keep(func() {
+		pv.life = nil
+		if t != nil {
+			pv.life = t.s.Done()
+		}
+		if pv.pics.binary || textPicture() && a.diffOpts().svg == 1 {
+			a.decodePictures(pv)
+		}
+	})
+	body := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill))
+	body.Children(func() {
+		ui.DynamicOn(live(a, func() bodyKey { return a.patchShows(t, pv, res(), textPicture()) }), func(k bodyKey) {
+			switch k.shows {
+			case bodyLoading:
+				if k.textPicture {
+					a.textOrPictureRow()
+				}
+				loading("")
+			case bodyError:
+				errorMessage(k.text)
+			case bodyEmpty:
+				emptyState(k.text)
+			case bodySubmodule:
+				a.submoduleChange(t, k.sub)
+			case bodyPictures:
+				var lead func()
+				if k.textPicture {
+					lead = a.textOrPicture
+				}
+				a.pictures(pv, lead)
+			case bodyNotPicture:
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+					a.textOrPicture()
+					emptyState(locales.PatchNotAPicture())
+				})
+			case bodyFailed:
+				if k.textPicture {
+					a.textOrPictureRow()
+				}
+				emptyState(locales.PatchCannotShow())
+			default:
+				if k.textPicture {
+					a.textOrPictureRow()
+				}
+				a.patchViewer(pv, k, actions, decorate)
+			}
+		})
+	})
+	return body
+}
+
+// patchShows is what patchBodyWith shows of res, whose viewer is pv's.
+func (a *App) patchShows(t *tab, pv *patchView, res session.PatchResult, textPicture bool) bodyKey {
+	p := res.Parsed
+	switch {
+	case res.Err != nil:
+		return bodyKey{shows: bodyError, text: errText(res.Err)}
+	case p == nil:
+		return bodyKey{shows: bodyLoading}
+	case len(p.Files) == 0 || len(p.Hunks) == 0 && !p.Files[0].Binary:
+		return bodyKey{shows: bodyEmpty, text: locales.PatchNoDifferences()}
+	case pv.sub != nil && t != nil:
+		return bodyKey{shows: bodySubmodule, sub: pv.sub}
+	case p.Files[0].Binary && (pv.pics.images[0] != nil || pv.pics.images[1] != nil), pv.pics.lfs && pv.pics.pictured:
+		return bodyKey{shows: bodyPictures, gen: pv.gen}
+	case pv.pics.lfs:
+		return bodyKey{shows: bodyLoading}
+	case p.Files[0].Binary:
+		return bodyKey{shows: bodyEmpty, text: binarySizes(res)}
+	}
 	if textPicture && a.diffOpts().svg == 1 {
-		a.decodePictures(pv)
 		switch ps := &pv.pics; {
 		case !ps.pictured:
-			loading("")
+			return bodyKey{shows: bodyLoading}
 		case ps.images[0] == nil && ps.images[1] == nil:
-			ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-				a.textOrPicture()
-				emptyState(locales.PatchNotAPicture())
-			})
-		default:
-			a.pictures(pv, func() { a.textOrPicture() })
+			return bodyKey{shows: bodyNotPicture}
 		}
-		return ui.Element{}
-	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if textPicture {
-		ui.Row().Style(style.Padding(spaceM, insetX, rowPadY, insetX)).Children(func() { a.textOrPicture() })
+		return bodyKey{shows: bodyPictures, gen: pv.gen, textPicture: true}
 	}
 	switch {
 	case pv.failed:
-		emptyState(locales.PatchCannotShow())
-		return ui.Element{}
+		return bodyKey{shows: bodyFailed, textPicture: textPicture}
 	case pv.d == nil:
-		loading("")
-		return ui.Element{}
+		return bodyKey{shows: bodyLoading, textPicture: textPicture}
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if pv.endings != "" {
+	return bodyKey{shows: bodyViewer, d: pv.d, textPicture: textPicture, endings: pv.endings}
+}
+
+// viewerOptions are what the viewer of a patch is set to from the
+// state: the layout and wrapping chosen, and the theme's colors.
+type viewerOptions struct {
+	split  int
+	noWrap bool
+	theme  *editor.Theme
+}
+
+// patchViewer shows k.d, pv's viewer, set to the options chosen and to
+// what decorate adds, followed as they change.
+func (a *App) patchViewer(pv *patchView, k bodyKey, actions func(change int), decorate func(d *editor.DiffState)) {
+	if k.endings != "" {
 		// The engine names the change as "CRLF to LF" or "LF to CRLF".
 		msg := locales.PatchEndingsToCRLF()
-		if pv.endings == "CRLF to LF" {
+		if k.endings == "CRLF to LF" {
 			msg = locales.PatchEndingsToLF()
 		}
-		ui.Text(msg).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning), style.Padding(rowPadY, insetX))
+		ui.Text(msg).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Warning), s.Padding(rowPadY, insetX))
 	}
-	d := pv.d
-	a.setDiffView(d, false, actions)
-	if wholeFile(p) {
-		d.Layout = editor.DiffUnified
-	}
-	d.Annotations, d.RenderAnnotation, d.OnGutterButton = nil, nil, nil
-	if decorate != nil {
-		decorate(d)
-	}
-	el := editor.DiffView(d).Fill()
-	switch {
-	case !pv.shown:
-		pv.shown = true
-		if pv.scrollTo >= 0 {
-			// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
-			c.AnimationFrame()
+	d := k.d
+	set := func() {
+		a.setDiffView(d, false, actions)
+		if wholeFile(pv.p) {
+			d.Layout = editor.DiffUnified
 		}
-	case pv.scrollTo >= 0:
-		d.SetScrollY(pv.scrollTo)
-		pv.scrollTo = -1
+		d.Annotations, d.RenderAnnotation, d.OnGutterButton = nil, nil, nil
+		if decorate != nil {
+			decorate(d)
+		}
+		d.Refresh()
 	}
-	return el
+	// The viewer is set again as the options change; what decorate adds
+	// as its own state changes is the caller's to follow.
+	o := a.diffOpts()
+	ui.Watch(live(a, func() viewerOptions { return viewerOptions{o.split, o.noWrap, a.themes.code} }),
+		func(viewerOptions, viewerOptions) { set() })
+	el := editor.DiffView(d).Style(s.Width(s.Fill), s.Height(s.Fill))
+	if pv.scrollTo >= 0 {
+		// The viewer takes where the one it replaced was scrolled once it
+		// has laid out its lines.
+		ui.Watch(func() bool { return el.Size().Get().Height > 0 }, func(laid, _ bool) {
+			if laid && pv.d == d && pv.scrollTo >= 0 {
+				d.SetScrollY(pv.scrollTo)
+				pv.scrollTo = -1
+			}
+		})
+	}
 }
 
 // setDiffView sets the viewer to the options chosen, the review's or
 // the others', with actions, when set, on the change under the pointer
-// and lines that can be selected.
-func (a *App) setDiffView(d *editor.DiffState, review bool, actions func(c *ui.Context, change int)) {
+// and lines that can be selected. It does not refresh the viewer: the
+// caller does, once it set what more it sets, and only when what it set
+// changed, as a refresh lays out every line again.
+func (a *App) setDiffView(d *editor.DiffState, review bool, actions func(change int)) {
 	o := a.diffOpts()
 	d.Theme = a.themes.code
 	d.Layout = editor.DiffUnified
@@ -449,12 +530,15 @@ func (a *App) setDiffView(d *editor.DiffState, review bool, actions func(c *ui.C
 	d.LineSelection = actions != nil
 	d.HunkActions = actions != nil
 	d.RenderHunkActions = nil
+	d.OnLineSelection = nil
 	if actions != nil {
 		d.RenderHunkActions = func(bar ui.Element, h *editor.DiffHunkActions) {
-			bar.Row().Gap(spaceXS)
+			bar.Style(s.Direction(s.Horizontal), s.Gap(spaceXS))
 			i := h.Index
 			bar.Children(func() { actions(i) })
 		}
+		// What acts on the lines selected shows beside the viewer.
+		d.OnLineSelection = func(editor.DiffLineRange) { a.changed() }
 	}
 }
 
@@ -483,13 +567,17 @@ func wholeFile(p *diff.Parsed) bool {
 // for every such picture.
 func (a *App) textOrPicture() {
 	o := a.diffOpts()
-	// TODO(mygo 1.0): ui.Segmented takes a signal in 1.0, not a pointer: keep o.svg in a *ui.Signal and pass it
-	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if ui.Segmented(&o.svg, locales.PictureAsText(), locales.PictureAsPicture()).Label(locales.PictureShowAs()).Changed() {
+	svg := field(a, &o.svg)
+	ui.Segmented(svg, locales.PictureAsText(), locales.PictureAsPicture()).Label(locales.PictureShowAs()).OnChange(a.on(func() {
+		o.svg = svg.Peek()
 		a.Settings.SVGAsPicture = o.svg == 1
 		a.keepSettingsOr(locales.DiffSettingsNotSaved)
-	}
+	}))
+}
+
+// textOrPictureRow is textOrPicture on a row of its own, above the text.
+func (a *App) textOrPictureRow() {
+	ui.Row().Style(s.Padding(spaceM, insetX, rowPadY, insetX)).Children(func() { a.textOrPicture() })
 }
 
 // submoduleChange shows a submodule's change as a range of its commits,
@@ -507,81 +595,88 @@ func (a *App) submoduleChange(t *tab, sc *subChange) {
 	default:
 		what = locales.PatchSubmoduleMoves(short(sc.old), short(sc.new))
 	}
-	if sc.old != nil && sc.new != nil && !bytes.Equal(sc.old, sc.new) && !sc.asked {
-		sc.asked = true
-		t.s.LoadSubmoduleRange(sc.path, sc.old, sc.new, func(r session.SubmoduleRange) {
-			if reopened(r.Err) {
-				sc.asked = false // asked again as shown next
+	a.keep(func() {
+		if sc.old != nil && sc.new != nil && !bytes.Equal(sc.old, sc.new) && !sc.asked {
+			sc.asked = true
+			t.s.LoadSubmoduleRange(sc.path, sc.old, sc.new, func(r session.SubmoduleRange) {
+				if reopened(r.Err) {
+					sc.asked = false // asked again as shown next
+					return
+				}
+				sc.rng = &r
+			})
+		}
+	})
+	type shows struct {
+		asked bool
+		rng   *session.SubmoduleRange
+	}
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(spaceM), s.Padding(spaceL)).Children(func() {
+		ui.Text(what).Style(s.FontWeight(s.Bold)).Selectable()
+		if sc.dirty {
+			ui.Text(locales.PatchSubmoduleDirty()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Warning))
+		}
+		ui.DynamicOn(live(a, func() shows { return shows{sc.asked, sc.rng} }), func(k shows) {
+			r := k.rng
+			switch {
+			case k.asked && r == nil:
+				ui.Spinner().Label(locales.CommonLoading())
+				return
+			case r == nil:
+				return
+			case r.Err != nil:
+				ui.Text(errText(r.Err)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted)).Selectable()
 				return
 			}
-			sc.rng = &r
+			submoduleCommits(r)
 		})
-	}
+	})
+}
+
+// submoduleCommits lists the commits a submodule's change adds and
+// removes, as r says.
+func submoduleCommits(r *session.SubmoduleRange) {
 	type row struct {
 		c       session.RangeCommit
 		removed bool
 	}
 	var rows []row
-	if r := sc.rng; r != nil {
-		for _, rc := range r.Added {
-			rows = append(rows, row{rc, false})
-		}
-		for _, rc := range r.Removed {
-			rows = append(rows, row{rc, true})
-		}
+	for _, rc := range r.Added {
+		rows = append(rows, row{rc, false})
 	}
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Gap(spaceM), style.Padding(spaceL)).Children(func() {
-		ui.Text(what).Style(style.FontWeight(style.Bold)).Selectable()
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if sc.dirty {
-			ui.Text(locales.PatchSubmoduleDirty()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Warning))
-		}
-		r := sc.rng
-		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		switch {
-		case sc.asked && r == nil:
-			ui.Spinner().Label(locales.CommonLoading())
-			return
-		case r == nil:
-			return
-		case r.Err != nil:
-			ui.Text(errText(r.Err)).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted)).Selectable()
-			return
-		}
-		added, removed := len(r.Added), len(r.Removed)
-		var summary string
-		switch {
-		case removed > 0 && r.More:
-			summary = locales.PatchSubmoduleSummaryRemovedMore(added, removed)
-		case removed > 0:
-			summary = locales.PatchSubmoduleSummaryRemoved(added, removed)
-		case r.More:
-			summary = locales.PatchSubmoduleSummaryMore(added)
-		default:
-			summary = locales.PatchSubmoduleSummary(added)
-		}
-		ui.Text(summary).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
-		sc.list.Label = func(i int) string {
-			subject := redact.Control(rows[i].c.Subject)
-			if rows[i].removed {
-				return locales.PatchSubmoduleCommitRemoved(subject)
+	for _, rc := range r.Removed {
+		rows = append(rows, row{rc, true})
+	}
+	added, removed := len(r.Added), len(r.Removed)
+	var summary string
+	switch {
+	case removed > 0 && r.More:
+		summary = locales.PatchSubmoduleSummaryRemovedMore(added, removed)
+	case removed > 0:
+		summary = locales.PatchSubmoduleSummaryRemoved(added, removed)
+	case r.More:
+		summary = locales.PatchSubmoduleSummaryMore(added)
+	default:
+		summary = locales.PatchSubmoduleSummary(added)
+	}
+	ui.Text(summary).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+	ui.List(rows, func(rc row) row { return rc }, func(rc row, _ ui.ListRow) {
+		ui.Row().Style(s.Padding(rowPadY, insetX), s.Gap(spaceM), s.Width(s.Fill)).Children(func() {
+			sign, col := "+", s.Palette.Success
+			if rc.removed {
+				sign, col = "-", s.Palette.Danger
 			}
-			return locales.PatchSubmoduleCommitAdded(subject)
+			ui.Text(sign).Style(s.Font("monospace"), s.FontSize(textSmall), s.TextColor(col), s.Width(12))
+			ui.Text(rc.c.ID[:min(10, len(rc.c.ID))]).Style(s.Font("monospace"), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+			ui.Text(redact.Control(rc.c.Subject)).Style(s.SingleLine(true), s.Grow(1))
+		})
+	}).RowLabel(func(rc row) string {
+		subject := redact.Control(rc.c.Subject)
+		if rc.removed {
+			return locales.PatchSubmoduleCommitRemoved(subject)
 		}
-		// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-		ui.List(&sc.list, len(rows), func(i int) {
-			rc := rows[i]
-			ui.Row().Style(style.Padding(rowPadY, insetX), style.Gap(spaceM), style.Width(style.Fill)).Children(func() {
-				sign, col := "+", style.Palette.Success
-				if rc.removed {
-					sign, col = "-", style.Palette.Danger
-				}
-				ui.Text(sign).Style(style.Font("monospace"), style.FontSize(textSmall), style.TextColor(col), style.Width(12))
-				ui.Text(rc.c.ID[:min(10, len(rc.c.ID))]).Style(style.Font("monospace"), style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
-				ui.Text(redact.Control(rc.c.Subject)).Style(style.SingleLine(true), style.Grow(1))
-			})
-		}).Label(locales.PatchSubmoduleCommits()).Style(style.Grow(1))
-	})
+		return locales.PatchSubmoduleCommitAdded(subject)
+	}).Label(locales.PatchSubmoduleCommits()).Style(s.Grow(1))
 }
 
 // fileLine is the line of the file, from 1, that line i of the viewer's

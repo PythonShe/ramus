@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -19,10 +19,11 @@ import (
 	"ramus/locales"
 )
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // branchPick is the branch picker of a tab: the button in the tab bar
 // naming the branch checked out, and the panel below it that switches.
 type branchPick struct {
+	// shown is what its list last showed.
+	shown shownRows
 	open  bool
 	query string
 	// hi is the row the arrows and the pointer are on, which Enter
@@ -32,7 +33,8 @@ type branchPick struct {
 	// onto a row takes hi there, but resting on one leaves hi to the
 	// arrows.
 	hover int
-	list  ui.ListState
+	// reveal asks for the row hi to be brought into view.
+	reveal bool
 	// fetchErr is why the fetch the picker started failed, "" when it
 	// did not.
 	fetchErr string
@@ -75,185 +77,168 @@ const (
 
 // branchButton names the branch checked out and opens the picker.
 func (a *App) branchButton(t *tab) {
-	c := ui.Current()
-	th := c.Theme()
-	head := t.s.State.Head
-	name := redact.Control(strings.TrimPrefix(head.Target, "refs/heads/"))
-	if head.Detached {
-		name = locales.BranchPickerDetached()
-	}
 	p := &t.pick
-	label := locales.BranchPickerLabel(name)
+	name := a.text(func() string {
+		head := t.s.State.Head
+		if head.Detached {
+			return locales.BranchPickerDetached()
+		}
+		return redact.Control(strings.TrimPrefix(head.Target, "refs/heads/"))
+	})
+	label := a.text(func() string { return locales.BranchPickerLabel(name()) })
 	var b ui.Element
 	ui.Toolbar(func() {
 		b = ui.Button("").Label(label).Tooltip(locales.BranchPickerTooltip())
 		b.Children(func() {
-			ui.Row().Style(style.Gap(spaceS), style.Align(style.Center)).Children(func() {
-				ui.Icon(glyphs().branch).Style(style.FontSize(iconMedium), style.TextColor(style.Palette.TextMuted))
-				ui.Text(name).Style(style.SingleLine(true), style.MaxWidth(220)).TruncateMiddle()
-				ui.Icon(glyphs().chevronDown).Style(style.FontSize(iconSmall), style.TextColor(style.Palette.TextMuted))
+			ui.Row().Style(s.Gap(spaceS), s.Align(s.Center)).Children(func() {
+				ui.Icon(glyphs().branch).Style(s.FontSize(iconMedium), s.TextColor(s.Palette.TextMuted))
+				ui.Text(name).Style(s.SingleLine(true), s.MaxWidth(220)).TruncateMiddle()
+				ui.Icon(glyphs().chevronDown).Style(s.FontSize(iconSmall), s.TextColor(s.Palette.TextMuted))
 			})
 		})
-		if b.Clicked() {
+		b.OnClick(a.on(func() {
 			if p.open {
 				p.open = false
 			} else {
 				a.openPicker(t)
 			}
-		}
+		}))
 	}).Label(label)
-	if !p.open {
-		return
-	}
+	ui.Popover(b, field(a, &p.open), func(ui.Element) { a.pickerPanel(t) })
+}
+
+// pickerPanel is what the branch picker of tab t shows while open: the
+// query, and the branches matching it.
+func (a *App) pickerPanel(t *tab) {
+	p := &t.pick
 	// The branches' state read again as the refs change, as the fetch
 	// the picker started lands: their counts against their upstreams.
-	a.loadRefs(t)
-	var chosen *pickRow
-	var act func()
-	newBranch := false
-	// TODO(mygo 1.0): ui.Popover takes a signal in 1.0, not a pointer: keep p.open in a *ui.Signal and pass it
-	ui.Popover(b, &p.open, func() {
-		ui.Column().Style(style.Width(pickWidth), style.Gap(spaceS)).Children(func() {
-			var f ui.Element
-			ui.Row().Style(style.Gap(spaceS), style.Align(style.Center)).Children(func() {
-				// TODO(mygo 1.0): ui.SearchField takes a signal in 1.0, not a pointer: keep p.query in a *ui.Signal and pass it
-				f = ui.SearchField(&p.query).Placeholder(locales.BranchPickerSearch()).Label(locales.BranchPickerSearch()).AutoFocus().Style(style.Grow(1))
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if t.s.Fetching() {
-					ui.Spinner().Style(style.FontSize(textSmall)).Label(locales.BranchPickerFetching())
-				}
-			})
-			rows := p.build(t)
-			move := func(d int) {
-				for i := p.hi + d; i >= 0 && i < len(rows); i += d {
-					if rows[i].heading == "" {
-						p.hi = i
-						p.list.ScrollIntoView(i)
-						return
-					}
-				}
-			}
-			switch {
-			case f.Shortcut(0, ui.KeyDown):
-				move(1)
-			case f.Shortcut(0, ui.KeyUp):
-				move(-1)
-			}
-			canCreate := !t.s.State.Head.Unborn && len(t.s.State.Head.OID) > 0
-			switch {
-			case f.Submitted() && p.hi >= 0 && p.hi < len(rows):
-				chosen = &rows[p.hi]
-			case f.Submitted() && len(rows) == 0 && strings.TrimSpace(p.query) != "" && canCreate:
-				// A name no branch has: make it, as New Branch would.
-				newBranch = true
-			}
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if len(rows) == 0 {
-				if q := strings.TrimSpace(p.query); q != "" && canCreate {
-					// What Enter does with a name no branch has, in view.
-					nb := ui.ButtonBase().Style(style.Padding(rowPadY, spaceS), style.Radius(th.Radius), style.Width(style.Fill), style.Justify(style.Start)).Label(locales.BranchPickerCreate(q))
-					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-					if nb.Hovered() {
-						// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-						nb.Background(style.Palette.SurfaceHover)
-					}
-					nb.Children(func() { ui.Text(locales.BranchPickerCreate(q)).Style(style.SingleLine(true)).TruncateMiddle() })
-					// TODO(mygo 1.0): this handler changes newBranch, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-					nb.OnClick(func() {
-						newBranch = true
-					})
-				} else {
-					ui.Text(locales.BranchPickerNone()).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted), style.Padding(spaceM, spaceS))
-				}
-			} else {
-				now := a.Now()
-				hover := -1
-				// A menu opened on a branch is built again for the item
-				// chosen, by then perhaps at another index as the fetch
-				// landed or the branches were sorted.
-				p.list.Key = func(i int) any { return rows[i] }
-				// The rows are sorted again as the branches' state lands,
-				// and filtered as the user types: the list stays where it
-				// is scrolled, not with the branch at its top.
-				p.list.KeepOffset = true
-				// TODO(mygo 1.0): ui.List takes the items and a key in 1.0, not a *ListState: ui.List(items, func(it T) K { … }, func(it T, r ui.ListRow) { … }); what ListState held are the list's methods (.Select, .SelectMany, .FollowEnd, .RowHeight…)
-				// TODO(mygo 1.0): .Height(float32(min(len(rows), pickRows) * rowHeight)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.List(&p.list, len(rows), func(i int) {
-					r := pickRowView(t, p, rows[i], i == p.hi, now)
-					if rows[i].heading != "" {
-						return
-					}
-					ref := rows[i].ref
-					r.ContextMenu(func(m *ui.Menu) {
-						var pick func()
-						if strings.HasPrefix(ref, "refs/remotes/") {
-							a.remoteBranchMenu(m, t, ref, &pick)
-						} else if b, ok := p.info[ref]; ok {
-							a.branchMenu(m, t, b, &pick)
-						}
-						if pick != nil {
-							act = pick
-						}
-					})
-					// TODO(mygo 1.0): this handler changes chosen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-					r.OnClick(func() {
-						chosen = &rows[i]
-					})
-					// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-					if r.Hovered() {
-						hover = i
-					}
-				}).Label(locales.BranchPickerList()).Style(style.Width(style.Fill), style.Height(float32(min(len(rows), pickRows)*rowHeight)))
-				if hover != p.hover {
-					p.hover = hover
-					if hover >= 0 && hover != p.hi {
-						// The rows are drawn: draw them again with the
-						// highlight under the pointer, or it shows a move late.
-						p.hi = hover
-						// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
-						c.AnimationFrame()
-					}
-				}
-			}
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if p.fetchErr != "" {
-				ui.Row().Style(style.Gap(spaceM), style.Align(style.Center), style.Padding(0, spaceS)).Children(func() {
-					ui.Text(p.fetchErr).Style(style.FontSize(textSmall), style.TextColor(style.Palette.Danger), style.Grow(1), style.Shrink(1))
-					ui.Button(locales.BranchPickerRetry()).Style(style.FontSize(textSmall)).OnClick(func() {
-						a.fetchForPicker(t)
-					})
-				})
-			}
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if canCreate {
-				ui.Divider()
-				// Its text starts where the branches' names do, past the check.
-				nb := ui.ButtonBase().Style(style.Padding(rowPadY, spaceS, rowPadY, spaceS+markW+spaceS), style.Radius(th.Radius), style.Width(style.Fill), style.Justify(style.Start))
-				// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-				if nb.Hovered() {
-					// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-					nb.Background(style.Palette.SurfaceHover)
-				}
-				nb.Children(func() { ui.Text(locales.KeysNewBranch()) })
-				nb.OnClick(func() {
-					newBranch = true
-				})
-			}
-		})
+	a.keep(func() {
+		if p.open {
+			a.loadRefs(t)
+			p.build(t)
+		}
 	})
-	if act != nil {
+	var list *ui.ListElement[pickRow, pickRow]
+	canCreate := func() bool { return !t.s.State.Head.Unborn && len(t.s.State.Head.OID) > 0 }
+	choose := func(r pickRow) {
 		p.open = false
-		act()
-		return
+		a.switchTo(t, r.ref)
 	}
-	switch {
-	case chosen != nil:
-		p.open = false
-		a.switchTo(t, chosen.ref)
-	case newBranch:
+	newBranch := func() {
 		p.open = false
 		a.branchUI = branchDialog{open: true, t: t, commit: hex.EncodeToString(t.s.State.Head.OID), name: strings.TrimSpace(p.query), checkout: true}
 	}
+	move := func(d int) {
+		for i := p.hi + d; i >= 0 && i < len(p.rows); i += d {
+			if p.rows[i].heading == "" {
+				p.hi = i
+				if list != nil {
+					list.ScrollTo(i, 0)
+				}
+				return
+			}
+		}
+	}
+	// What a branch's menu does, which closes the picker first.
+	closing := func(fn func()) func() {
+		return a.on(func() {
+			p.open = false
+			fn()
+		})
+	}
+	hover := s.Hover(s.Background(s.Palette.SurfaceHover))
+	ui.Column().Style(s.Width(pickWidth), s.Gap(spaceS)).Children(func() {
+		ui.Row().Style(s.Gap(spaceS), s.Align(s.Center)).Children(func() {
+			f := ui.SearchField(field(a, &p.query)).Placeholder(locales.BranchPickerSearch()).OnSubmit(a.on(func() {
+				switch {
+				case p.hi >= 0 && p.hi < len(p.rows):
+					choose(p.rows[p.hi])
+				case len(p.rows) == 0 && strings.TrimSpace(p.query) != "" && canCreate():
+					// A name no branch has: make it, as New Branch would.
+					newBranch()
+				}
+			}))
+			f.Label(locales.BranchPickerSearch()).AutoFocus().Style(s.Grow(1)).
+				OnShortcut(0, ui.KeyDown, a.on(func() { move(1) })).
+				OnShortcut(0, ui.KeyUp, a.on(func() { move(-1) }))
+			ui.Show(a.when(t.s.Fetching), func() {
+				ui.Spinner().Style(s.FontSize(textSmall)).Label(locales.BranchPickerFetching())
+			})
+		})
+		ui.Show(a.when(func() bool { return len(p.rows) == 0 }), func() {
+			query := func() string { return strings.TrimSpace(p.query) }
+			ui.Show(a.when(func() bool { return query() != "" && canCreate() }), func() {
+				// What Enter does with a name no branch has, in view.
+				create := a.text(func() string { return locales.BranchPickerCreate(query()) })
+				nb := ui.ButtonBase().Style(s.Padding(rowPadY, spaceS), s.Radius(radiusControl), s.Width(s.Fill), s.Justify(s.Start), hover).Label(create)
+				nb.Children(func() { ui.Text(create).Style(s.SingleLine(true)).TruncateMiddle() })
+				nb.OnClick(a.on(newBranch))
+			}, func() {
+				ui.Text(locales.BranchPickerNone()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(spaceM, spaceS))
+			})
+		}, func() {
+			rows := live(a, func() []pickRow { return p.rows })
+			// A branch is known by its row: a menu opened on it acts on it,
+			// by then perhaps at another index as the fetch landed or the
+			// branches were sorted.
+			list = ui.List(rows, func(r pickRow) pickRow { return r }, func(r pickRow, lr ui.ListRow) {
+				row := a.pickRowView(t, p, r, func() bool { a.track(); return p.hi == lr.Index() })
+				if r.heading != "" {
+					return
+				}
+				ref := r.ref
+				row.ContextMenu(func(m *ui.Menu) {
+					if strings.HasPrefix(ref, "refs/remotes/") {
+						a.remoteBranchMenu(m, t, ref, closing)
+					} else if b, ok := p.info[ref]; ok {
+						a.branchMenu(m, t, b, closing)
+					}
+				})
+				row.OnClick(a.on(func() { choose(r) }))
+				// The pointer moving onto a row takes the arrows' row there;
+				// resting on one leaves it to the arrows.
+				row.OnHover(func(in bool) {
+					i := lr.Index()
+					switch {
+					case in:
+						p.hover = i
+						if i != p.hi {
+							p.hi = i
+							a.changed()
+						}
+					case p.hover == i:
+						p.hover = -1
+					}
+				})
+			}).RowHeight(rowHeight).Label(locales.BranchPickerList()).
+				Style(s.Width(s.Fill), s.Height(func() float32 { return float32(min(len(rows()), pickRows) * rowHeight) }))
+			p.shown = rowsShown(list, func() []pickRow { return p.rows }, func(r pickRow) pickRow { return r })
+			ui.Watch(live(a, func() bool { return p.reveal }), func(reveal, _ bool) {
+				if reveal {
+					p.reveal = false
+					if p.hi >= 0 {
+						list.ScrollTo(p.hi, 0)
+					}
+				}
+			})
+		})
+		ui.Show(a.when(func() bool { return p.fetchErr != "" }), func() {
+			ui.Row().Style(s.Gap(spaceM), s.Align(s.Center), s.Padding(0, spaceS)).Children(func() {
+				ui.Text(a.text(func() string { return p.fetchErr })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger), s.Grow(1), s.Shrink(1))
+				ui.Button(locales.BranchPickerRetry()).Style(s.FontSize(textSmall)).OnClick(a.on(func() {
+					a.fetchForPicker(t)
+				}))
+			})
+		})
+		ui.Show(a.when(canCreate), func() {
+			ui.Divider()
+			// Its text starts where the branches' names do, past the check.
+			nb := ui.ButtonBase().Style(s.Padding(rowPadY, spaceS, rowPadY, spaceS+markW+spaceS), s.Radius(radiusControl), s.Width(s.Fill), s.Justify(s.Start), hover)
+			nb.Children(func() { ui.Text(locales.KeysNewBranch()) })
+			nb.OnClick(a.on(newBranch))
+		})
+	})
 }
 
 // openPicker opens the branch picker of tab t, empty of a query.
@@ -302,49 +287,80 @@ func (p *branchPick) indexInfo(t *tab) {
 }
 
 // pickRowView builds a row of the picker: a heading, or a branch with a
-// check by the one checked out.
-func pickRowView(t *tab, p *branchPick, r pickRow, hi bool, now time.Time) ui.Element {
-	c := ui.Current()
-	th := c.Theme()
+// check by the one checked out, in the accent while hi reports so.
+func (a *App) pickRowView(t *tab, p *branchPick, r pickRow, hi func() bool) ui.Element {
 	if r.heading != "" {
-		return ui.Text(r.heading).Style(style.FontSize(textCaption), style.TextColor(style.Palette.TextMuted), style.Height(rowHeight), style.Padding(spaceS+2, spaceS, 0, spaceS))
+		return ui.Text(r.heading).Style(s.FontSize(textCaption), s.TextColor(s.Palette.TextMuted), s.Height(rowHeight), s.Padding(spaceS+2, spaceS, 0, spaceS))
 	}
-	row := ui.Row().Style(style.Height(rowHeight), style.Padding(0, spaceS), style.Gap(spaceS), style.Align(style.Center), style.Radius(th.Radius), style.Cursor(style.CursorPointer)).Role(ui.RoleButton).Label(redact.Control(shortRef(r.ref)))
-	fg, k := style.Palette.Text, pickInk(th, hi)
-	if hi {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(style.Palette.Accent)
-		fg = style.Palette.AccentText
-	}
-	row.Children(func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if r.ref == t.s.State.Head.Target && !t.s.State.Head.Detached {
-			row.Description(locales.BranchPickerCurrent())
-			ui.Icon(glyphs().check).Style(style.FontSize(iconMedium), style.Width(markW), style.TextColor(fg))
-		} else {
-			ui.Box().Style(style.Width(markW))
+	k := pickInk(hi)
+	fg := func() s.Color {
+		if hi() {
+			return s.Palette.AccentText
 		}
-		ui.Text(redact.Control(shortRef(r.ref))).Style(style.SingleLine(true), style.Shrink(1), style.Grow(1), style.TextColor(fg)).TruncateMiddle()
+		return s.Palette.Text
+	}
+	current := func() bool {
+		head := t.s.State.Head
+		return r.ref == head.Target && !head.Detached
+	}
+	type state struct {
+		b  session.BranchInfo
+		ok bool
+	}
+	info := live(a, func() state {
 		b, ok := p.info[r.ref]
-		if !ok {
-			return
+		return state{b, ok}
+	})
+	row := ui.Row().Style(s.Height(rowHeight), s.Padding(0, spaceS), s.Gap(spaceS), s.Align(s.Center), s.Radius(radiusControl), s.Cursor(s.CursorPointer),
+		s.Background(func() s.Color {
+			if hi() {
+				return s.Palette.Accent
+			}
+			return s.Transparent
+		})).Role(ui.RoleButton).Label(redact.Control(shortRef(r.ref)))
+	// Whether it is checked out, and the commits to push and to pull that
+	// the row draws, each said in a line of its own.
+	row.Description(func() string {
+		a.track()
+		var says []string
+		if current() {
+			says = append(says, locales.BranchPickerCurrent())
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if b.Worktree != "" {
-			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(locales.RefsInWorktree(redact.Control(filepath.Base(b.Worktree)))).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true)).Description(locales.RefsCheckedOutIn(redact.Control(b.Worktree)))
+		if st := info(); st.ok && st.b.Upstream != "" && !st.b.Gone {
+			if st.b.Ahead > 0 {
+				says = append(says, locales.RepoPickerAheadLabel(st.b.Ahead))
+			}
+			if st.b.Behind > 0 {
+				says = append(says, locales.RepoPickerBehindLabel(st.b.Behind))
+			}
 		}
-		if b.Upstream != "" && !b.Gone {
-			describeAheadBehind(row, b.Ahead, b.Behind)
-			aheadBehind(k, b.Ahead, b.Behind, "")
-		}
-		// When it last moved, which the local branches are listed by.
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if b.Time > 0 {
-			when := time.Unix(b.Time, 0)
-			// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(shortAgo(now, when)).Style(style.FontSize(textSmall), style.TextColor(k.Muted), style.SingleLine(true)).Description(since(now, when))
-		}
+		return strings.Join(says, "\n")
+	})
+	row.Children(func() {
+		ui.Show(a.when(current), func() {
+			ui.Icon(glyphs().check).Style(s.FontSize(iconMedium), s.Width(markW), s.TextColor(fg))
+		}, func() {
+			ui.Box().Style(s.Width(markW))
+		})
+		ui.Text(redact.Control(shortRef(r.ref))).Style(s.SingleLine(true), s.Shrink(1), s.Grow(1), s.TextColor(fg)).TruncateMiddle()
+		ui.DynamicOn(info, func(st state) {
+			if !st.ok {
+				return
+			}
+			b := st.b
+			if b.Worktree != "" {
+				ui.Text(locales.RefsInWorktree(redact.Control(filepath.Base(b.Worktree)))).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true)).Description(locales.RefsCheckedOutIn(redact.Control(b.Worktree)))
+			}
+			if b.Upstream != "" && !b.Gone {
+				aheadBehind(k, b.Ahead, b.Behind, "")
+			}
+			// When it last moved, which the local branches are listed by.
+			if b.Time > 0 {
+				when := time.Unix(b.Time, 0)
+				ui.Text(func() string { return shortAgo(a.clock(), when) }).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true)).
+					Description(func() string { return since(a.clock(), when) })
+			}
+		})
 	})
 	return row
 }
@@ -431,7 +447,7 @@ func (p *branchPick) build(t *tab) []pickRow {
 	if queried && p.hi >= 0 {
 		// The list stays where it is scrolled as a query filters it: the
 		// row Enter takes is brought into view.
-		p.list.ScrollIntoView(p.hi)
+		p.reveal = true
 	}
 	return p.rows
 }

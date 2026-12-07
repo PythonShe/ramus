@@ -8,33 +8,45 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // avatar draws a person as a circle size across: their picture once the
 // forge gave one, otherwise the initials of name on a color taken from
 // email, so that one person keeps one color whatever name they commit
-// under. ui.Avatar draws the same at one size only.
+// under. ui.Avatar draws the same at one size only. The picture shows as
+// it comes.
 func (a *App) avatar(t *tab, name, email string, size float32) ui.Element {
-	box := ui.Box().Size(size, size).Style(style.Radius(size/2), style.Overflow(style.Clip), style.NoShrink(true), style.Align(style.Center), style.Justify(style.Center)).Role(ui.RoleImage).Label(name)
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-	if bmp := a.picture(t, email); bmp != nil {
-		return box.Children(func() { ui.Image(bmp).Fit(ui.Cover).Size(size, size) })
-	}
+	picture := live(a, func() ui.ImageSource {
+		if bmp := a.picture(t, email); bmp != nil {
+			return bmp
+		}
+		return nil
+	})
 	h := fnv.New32a()
 	h.Write([]byte(strings.ToLower(strings.TrimSpace(email))))
-	// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-	box.Background(hsl(float64(h.Sum32()%360), 0.45, 0.55)).TextColor(style.RGB(255, 255, 255))
-	if size < avatarSmall {
-		// Letters this small are a smudge; the color still tells people
-		// apart, and the name sits beside it.
-		return box
-	}
+	color := hsl(float64(h.Sum32()%360), 0.45, 0.55)
+	box := ui.Box().Style(s.Width(size), s.Height(size), s.Radius(size/2), s.Overflow(s.Clip), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+		s.TextColor(s.RGB(255, 255, 255)),
+		s.Background(func() s.Color {
+			if picture() != nil {
+				return s.Transparent
+			}
+			return color
+		})).Role(ui.RoleImage).Label(name)
 	return box.Children(func() {
-		// The circle names the person; its letters would say less.
-		ui.Text(initials(name)).Style(style.FontWeight(600), style.FontSize(size*0.42), style.SingleLine(true)).Role(ui.RoleNone)
+		ui.Show(func() bool { return picture() != nil }, func() {
+			ui.Image(picture).Fit(ui.Cover).Style(s.Width(size), s.Height(size))
+		}, func() {
+			if size < avatarSmall {
+				// Letters this small are a smudge; the color still tells
+				// people apart, and the name sits beside it.
+				return
+			}
+			// The circle names the person; its letters would say less.
+			ui.Text(initials(name)).Style(s.FontWeight(600), s.FontSize(size*0.42), s.SingleLine(true)).Role(ui.RoleNone)
+		})
 	})
 }
 
@@ -63,8 +75,8 @@ func initials(name string) string {
 }
 
 // hsl returns the color of hue h in degrees, saturation s and lightness l.
-func hsl(h, s, l float64) style.Color {
-	c := (1 - math.Abs(2*l-1)) * s
+func hsl(h, sat, l float64) s.Color {
+	c := (1 - math.Abs(2*l-1)) * sat
 	x := c * (1 - math.Abs(math.Mod(h/60, 2)-1))
 	m := l - c/2
 	var r, g, b float64
@@ -83,14 +95,14 @@ func hsl(h, s, l float64) style.Color {
 		r, b = c, x
 	}
 	u := func(v float64) uint8 { return uint8(math.Round((v + m) * 255)) }
-	return style.RGB(u(r), u(g), u(b))
+	return s.RGB(u(r), u(g), u(b))
 }
 
 // picture is the picture of the person with email, decoded once, nil
 // while the forge has given none.
 func (a *App) picture(t *tab, email string) *ui.Bitmap {
-	s := t.s
-	if gen := s.AvatarsChanged(); gen != t.picsGen || len(t.pics) > picsKept {
+	ss := t.s
+	if gen := ss.AvatarsChanged(); gen != t.picsGen || len(t.pics) > picsKept {
 		// Pictures dropped or come: decoded again as they are shown.
 		t.pics, t.picsGen = nil, gen
 	}
@@ -98,7 +110,7 @@ func (a *App) picture(t *tab, email string) *ui.Bitmap {
 	if bmp, ok := t.pics[key]; ok {
 		return bmp
 	}
-	data, ok := s.Avatar(email)
+	data, ok := ss.Avatar(email)
 	if !ok {
 		return nil
 	}

@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -14,8 +15,9 @@ import (
 // A tab's pages go through a router, which keeps them for Back and
 // Forward: the toolbar's buttons, Cmd+[ and Cmd+] (Alt+Left and
 // Alt+Right elsewhere) and a mouse's side buttons. The tab's own state
-// stays what chooses the page; each frame the router hears of a page the
-// tab went to, and the tab of one the router went back or forward to.
+// stays what chooses the page; as it changes the router hears of a page
+// the tab went to, and the tab of one the router went back or forward
+// to.
 
 // tabNav is a tab's history of pages.
 type tabNav struct {
@@ -138,17 +140,23 @@ func shortRef(name string) string {
 func (a *App) navBar(t *tab) {
 	// In a toolbar the buttons have no face until hovered.
 	ui.Toolbar(func() {
-		label := locales.HidingHideSidebar()
-		if a.Settings.NoSidebar {
-			label = locales.HidingShowSidebar()
-		}
-		iconButton(glyphs().sidebar, label).OnClick(func() {
-			a.setSidebar(a.Settings.NoSidebar)
+		label := a.text(func() string {
+			if a.Settings.NoSidebar {
+				return locales.HidingShowSidebar()
+			}
+			return locales.HidingHideSidebar()
 		})
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-		if r := t.nav.router; r != nil {
-			ui.BackButton(r)
-			ui.ForwardButton(r)
-		}
+		b := ui.Button("").Label(label).Tooltip(label)
+		b.Children(func() { ui.Icon(glyphs().sidebar).Style(s.FontSize(iconLarge)) })
+		b.OnClick(a.on(func() {
+			a.setSidebar(a.Settings.NoSidebar)
+		}))
+		// The router is the tab's once its repository opened (syncNav).
+		ui.DynamicOn(live(a, func() *ui.Router { return t.nav.router }), func(r *ui.Router) {
+			if r != nil {
+				ui.BackButton(r)
+				ui.ForwardButton(r)
+			}
+		})
 	}).Label(locales.NavToolbar())
 }

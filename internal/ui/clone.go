@@ -30,96 +30,95 @@ type cloneState struct {
 	// gen tells a start that was stopped meanwhile.
 	starting bool
 	gen      int
-	job      *write.Job
-	progress string
-	percent  int
-	err      string
+	// reopening is set while the dialog, closed during a clone, waits
+	// to open again.
+	reopening bool
+	job       *write.Job
+	progress  string
+	percent   int
+	err       string
 }
 
 // cloneDialog asks for a URL and a folder, runs the clone with its
 // progress shown, and opens the result.
 func (a *App) cloneDialog() {
 	cs := &a.clone
-	if !cs.open {
-		return
-	}
-	a.findCloneParent()
-	busy := cs.job != nil || cs.starting
-	if !busy && cs.dir == cs.auto && cs.parent != "" {
-		// The folder follows the URL until the user types one.
-		cs.dir = filepath.Join(cs.parent, defaultCloneDir(cs.url))
-		cs.auto = cs.dir
-	}
-	ready := strings.TrimSpace(cs.url) != "" && strings.TrimSpace(cs.dir) != ""
-
-	a.modal(&cs.open, func() {
+	busy := func() bool { return cs.job != nil || cs.starting }
+	a.keep(func() {
+		if !cs.open {
+			if busy() && !cs.reopening && a.ctx != nil {
+				// Escape or a click outside would hide a clone still
+				// running, with nothing left to show its progress or stop
+				// it: Stop does. mygo's dialog cannot refuse to close, so
+				// it opens again.
+				cs.reopening = true
+				a.ctx.After(0, a.on(func() {
+					cs.reopening = false
+					if busy() {
+						cs.open = true
+					}
+				}))
+			}
+			return
+		}
+		a.findCloneParent()
+		if !busy() && cs.dir == cs.auto && cs.parent != "" {
+			// The folder follows the URL until the user types one.
+			cs.dir = filepath.Join(cs.parent, defaultCloneDir(cs.url))
+			cs.auto = cs.dir
+		}
+	})
+	a.modal(&cs.open, func(ui.Element) {
+		busy := a.when(busy)
+		ready := a.when(func() bool { return strings.TrimSpace(cs.url) != "" && strings.TrimSpace(cs.dir) != "" })
+		submit := a.on(func() {
+			if ready() && !busy() {
+				a.startClone()
+			}
+		})
 		dialogBox().Style(s.Width(dialogMedium)).Children(func() {
 			ui.Text(locales.CloneTitle()).Style(s.FontWeight(s.Bold))
 			ui.Field(locales.CommonURL(), func() {
-				// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep cs.url in a *ui.Signal and pass it
-				// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if ui.TextInput(&cs.url).Placeholder(locales.CloneURLExample()).AutoFocus().Disabled(busy).Submitted() && ready {
-					a.startClone()
-				}
+				ui.TextInput(field(a, &cs.url)).Placeholder(locales.CloneURLExample()).OnSubmit(submit).AutoFocus().Disabled(busy)
 			})
 			ui.Field(locales.CommonFolder(), func() {
 				ui.Row().Style(s.Gap(spaceM)).Children(func() {
-					// TODO(mygo 1.0): ui.TextInput takes a signal in 1.0, not a pointer: keep cs.dir in a *ui.Signal and pass it
-					// TODO(mygo 1.0): Submitted() is gone: run the code in .OnSubmit(func() { … })
-					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-					if ui.TextInput(&cs.dir).Style(s.Grow(1)).Disabled(busy).Submitted() && ready {
-						a.startClone()
-					}
-					ui.Button(locales.CommonChoose()).Disabled(busy).OnClick(func() {
-						a.pickCloneParent()
-					})
+					ui.TextInput(field(a, &cs.dir)).OnSubmit(submit).Style(s.Grow(1)).Disabled(busy)
+					ui.Button(locales.CommonChoose()).Disabled(busy).OnClick(a.on(a.pickCloneParent))
 				})
 			})
-			// TODO(mygo 1.0): ui.Checkbox takes a signal in 1.0, not a pointer: keep cs.submodules in a *ui.Signal and pass it
-			ui.Checkbox(&cs.submodules, locales.CloneSubmodules()).Disabled(busy)
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if busy {
+			ui.Checkbox(field(a, &cs.submodules), locales.CloneSubmodules()).Disabled(busy)
+			ui.Show(busy, func() {
 				// Of unknown length until git tells how far it is.
-				done := -1.0
-				if cs.percent >= 0 {
-					done = float64(cs.percent) / 100
-				}
-				ui.ProgressBar(done).Label(locales.CloneProgress())
-				ui.Text(cs.progress).Style(s.SingleLine(true), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
-			}
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if cs.err != "" {
-				ui.Text(cs.err).Style(s.TextColor(s.Palette.Danger)).Selectable()
-			}
+				ui.ProgressBar(live(a, func() float64 {
+					if cs.percent >= 0 {
+						return float64(cs.percent) / 100
+					}
+					return -1
+				})).Label(locales.CloneProgress())
+				ui.Text(a.text(func() string { return cs.progress })).Style(s.SingleLine(true), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+			})
+			ui.Show(a.when(func() bool { return cs.err != "" }), func() {
+				ui.Text(a.text(func() string { return cs.err })).Style(s.TextColor(s.Palette.Danger)).Selectable()
+			})
 			ui.Row().Style(s.Gap(spaceM), s.Justify(s.End)).Children(func() {
-				// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-				if busy {
-					// TODO(mygo 1.0): this handler changes cs.starting, cs.gen, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-					ui.Button(locales.CloneStop()).OnClick(func() {
+				ui.Show(busy, func() {
+					ui.Button(locales.CloneStop()).OnClick(a.on(func() {
 						if cs.job != nil {
 							cs.job.Cancel()
 						}
 						cs.starting = false
 						cs.gen++
-					})
-					return
-				}
-				// TODO(mygo 1.0): this handler changes cs.open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-				ui.Button(locales.CommonCancel()).OnClick(func() {
-					cs.open = false
-				})
-				ui.PrimaryButton(locales.CloneClone()).Disabled(!ready).OnClick(func() {
-					a.startClone()
+					}))
+				}, func() {
+					ui.Button(locales.CommonCancel()).OnClick(a.on(func() {
+						cs.open = false
+					}))
+					ui.PrimaryButton(locales.CloneClone()).Disabled(func() bool { return !ready() }).OnClick(submit)
 				})
 			})
 		})
 	})
-	if busy && !cs.open {
-		// Escape or a click outside would hide a clone still running,
-		// with nothing left to show its progress or stop it: Stop does.
-		cs.open = true
-	}
 }
 
 // defaultCloneDir is the folder a URL clones into, named as git would;

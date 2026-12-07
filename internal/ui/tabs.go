@@ -1,11 +1,18 @@
 package ui
 
 import (
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/locales"
 )
+
+// barOf is what the bar over a repository is made of: the tab shown, by
+// id, 0 none, and whether its repository is open.
+type barOf struct {
+	id    int
+	ready bool
+}
 
 // tabBar is the bar over a repository: the sidebar and the way back and
 // forward, the switch between Changes and History, the repository shown,
@@ -14,24 +21,37 @@ import (
 // the one shown, in tabs that the strip under the bar shows while there
 // are several (tabsStrip).
 func (a *App) tabBar() {
-	ui.Row().Style(style.Gap(spaceM), style.Padding(spaceXS, insetX), style.Align(style.Center), style.Background(style.Palette.Surface)).Children(func() {
+	bar := live(a, func() barOf {
 		t := a.current()
-		if t != nil {
-			a.navBar(t)
-			a.viewSwitch(t)
+		if t == nil {
+			return barOf{}
 		}
-		a.repoButton(t)
-		ready := t != nil && !t.s.State.Opening && t.s.State.Err == nil
-		if ready {
-			a.branchButton(t)
-			// The sync button last: it is the one whose width changes.
-			a.worktreeButton(t)
-			a.syncButton(t)
-		}
+		return barOf{id: t.id, ready: !t.s.State.Opening && t.s.State.Err == nil}
+	})
+	ui.Row().Style(s.Gap(spaceM), s.Padding(spaceXS, insetX), s.Align(s.Center), s.Background(s.Palette.Surface)).Children(func() {
+		// What acts on the tab shown is made anew as another shows, or as
+		// its repository opens.
+		ui.DynamicOn(func() int { return bar().id }, func(id int) {
+			if t := a.tabByID(id); t != nil {
+				a.navBar(t)
+				a.viewSwitch(t)
+			}
+		})
+		a.repoButton()
+		ui.DynamicOn(bar, func(k barOf) {
+			if t := a.tabByID(k.id); t != nil && k.ready {
+				a.branchButton(t)
+				// The sync button last: it is the one whose width changes.
+				a.worktreeButton(t)
+				a.syncButton(t)
+			}
+		})
 		ui.Spacer()
-		if ready {
-			a.activity(t)
-		}
+		ui.DynamicOn(bar, func(k barOf) {
+			if t := a.tabByID(k.id); t != nil && k.ready {
+				a.activity(t)
+			}
+		})
 		a.appButton()
 	})
 }
@@ -49,28 +69,23 @@ func (a *App) indexOf(id int) int {
 // the end of the bar, named by what it opens.
 func (a *App) appButton() {
 	label := locales.TabsApp()
-	km := a.keys()
 	item := func(m *ui.Menu, name, id string) *ui.MenuItem {
 		it := m.Item(name)
-		if ks := km.byID[id]; len(ks) > 0 {
+		if ks := a.keys().byID[id]; len(ks) > 0 {
 			it.Shortcut(ks[0].mods, ks[0].key)
 		}
 		return it
 	}
 	ui.Toolbar(func() {
 		b := ui.Button("").Label(label).Tooltip(label)
-		b.Children(func() { ui.Icon(glyphs().gear).Style(style.FontSize(iconLarge)) })
+		b.Children(func() { ui.Icon(glyphs().gear).Style(s.FontSize(iconLarge)) })
 		b.Menu(func(m *ui.Menu) {
-			if item(m, locales.KeysSettings(), "settings").Chosen() {
-				a.openSettings()
-			}
+			item(m, locales.KeysSettings(), "settings").OnClick(a.on(a.openSettings))
 			if a.ShowAbout == nil {
 				return
 			}
 			m.Separator()
-			if item(m, locales.MenuAbout(), "about").Chosen() {
-				a.ShowAbout()
-			}
+			item(m, locales.MenuAbout(), "about").OnClick(a.on(a.ShowAbout))
 		})
 	}).Label(label)
 }

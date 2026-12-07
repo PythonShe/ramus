@@ -274,13 +274,14 @@ func (a *App) stashTable(t *tab) {
 		}
 		return rs
 	}
-	sel := choice(a, &ss.chosen, live(a, func() []reflogKey { return ss.keys }))
+	sel := chosenKey(a, &ss.chosen, live(a, func() []reflogKey { return ss.keys }))
 	cols := []ui.TableColumn{
 		{Title: locales.ColumnEntry(), ID: "entry", Width: 100, MinWidth: 60},
 		{Title: locales.ColumnMessage(), ID: "message", MinWidth: 80},
 		dateColumn(),
 	}
-	savedTable(a, "stashes", &ss.list, rows, func(r stashRow) reflogKey { return r.key }, cols, func(r stashRow, col int) {
+	key := func(r stashRow) reflogKey { return r.key }
+	tbl := savedTable(a, "stashes", &ss.list, rows, key, cols, func(r stashRow, col int) {
 		k := ss.list.ink(func() bool { return sel.Get() == r.key })
 		switch col {
 		case 0:
@@ -304,6 +305,10 @@ func (a *App) stashTable(t *tab) {
 			}
 		}).
 		Label(locales.StashEntriesLabel()).Style(s.Grow(1))
+	keepTop(tbl.Rows, live(a, rows), key)
+	// The table is made anew as a stash is chosen or none is: the detail
+	// gives it back the focus it had.
+	ss.detail.list = ss.list.el
 }
 
 // popStash applies stash entry n, e, and drops it.
