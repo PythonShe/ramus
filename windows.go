@@ -405,6 +405,7 @@ func (ws *windows) add() *window {
 			}
 		}
 	}
+	d.LibraryWritten = func() { ws.libraryWritten(w) }
 	d.ShowOpen = func(p string) bool {
 		for _, o := range ws.list {
 			if o != w && o.app.Has(p) {
@@ -442,6 +443,21 @@ func (ws *windows) add() *window {
 		ws.focused = w
 	}
 	return w
+}
+
+// libraryWritten has the windows but from show the library as from just
+// changed it: they share it, and each shows it only as it is told.
+func (ws *windows) libraryWritten(from *window) {
+	for _, o := range ws.list {
+		if o == from {
+			continue
+		}
+		if o.win == nil {
+			o.app.LibraryChanged() // no view yet to rebuild
+			continue
+		}
+		o.win.Update(o.app.LibraryChanged)
+	}
 }
 
 // The least size of a window: room for the sidebar beside a list, a

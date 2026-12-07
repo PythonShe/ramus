@@ -160,11 +160,30 @@ func (a *App) libraryWrite(fn func(*library.Library) error) {
 		err := fn(lib)
 		return func() {
 			update(func() {
-				a.manager.dirty = true
 				if err != nil {
 					a.notice = errText(err)
 				}
+				// A write that failed may still have changed the library
+				// read in memory.
+				a.libraryWritten()
 			})
 		}
 	})
+}
+
+// libraryWritten has this window and the others show the library as this
+// window just changed it.
+func (a *App) libraryWritten() {
+	a.manager.dirty = true
+	if a.LibraryWritten != nil {
+		a.LibraryWritten()
+	}
+}
+
+// LibraryChanged tells the app that another window changed the library:
+// what shows it reads it again. Call it on the main thread, in the
+// window's Update.
+func (a *App) LibraryChanged() {
+	a.manager.dirty = true
+	a.changed()
 }

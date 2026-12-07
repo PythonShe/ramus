@@ -237,18 +237,24 @@ func closeApp(a *App) {
 
 func TestWelcome(t *testing.T) {
 	h := newHarness(t)
+	told := 0
+	h.app.LibraryWritten = func() { told++ }
 	h.tt.Frame()
 	for _, s := range []string{"Ramus", "Open Repository…", "Clone Repository…"} {
 		if !h.tt.HasText(s) {
 			t.Fatalf("missing %q in %q", s, h.tt.Texts())
 		}
 	}
+	// Recorded by another window, which tells this one as windows.go
+	// does.
 	r := h.repoWith()
 	h.lib.Opened(r.Dir, time.Unix(1_700_000_000, 0))
-	h.app.Changed()
+	h.app.LibraryChanged()
 	h.until("the recent repository", h.shows(filepath.Base(r.Dir)))
 	h.click(filepath.Base(r.Dir))
 	h.until("the opened repository", h.shows("No local changes"))
+	// Opening records it, and the other windows are told.
+	h.until("the other windows told", func() bool { return told == 1 })
 }
 
 // Typing in the welcome window searches the repositories at once; Down
@@ -258,7 +264,7 @@ func TestWelcomeKeys(t *testing.T) {
 	one, two := h.repoWith(), h.repoWith()
 	h.lib.Opened(one.Dir, time.Unix(1_700_000_000, 0))
 	h.lib.Opened(two.Dir, time.Unix(1_700_000_100, 0))
-	h.app.Changed()
+	h.app.LibraryChanged()
 	h.until("the recent repositories", h.shows(filepath.Base(one.Dir)))
 	h.tt.Frame()
 	h.tt.Key(0, ui.KeyDown)

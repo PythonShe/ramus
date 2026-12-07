@@ -108,6 +108,10 @@ type Deps struct {
 	// SettingsChanged is called on the main thread with the settings this
 	// window changed, for the other windows to use them.
 	SettingsChanged func(settings.Settings)
+	// LibraryWritten is called on the main thread once this window
+	// changed the library, for the other windows to show it
+	// (LibraryChanged); nil tells none.
+	LibraryWritten func()
 	// Drafts keeps each repository's unfinished commit message; nil
 	// keeps none.
 	Drafts *drafts.Store
@@ -508,7 +512,7 @@ func (a *App) Open(path string) {
 	// Reopened at launch is not opened by the user: the library's order
 	// stays.
 	if a.Library != nil && !restored {
-		lib, now, runner := a.Library, a.Now(), a.Runner
+		lib, now, runner, update := a.Library, a.Now(), a.Runner, a.Update
 		// It reads and writes files: never on the main thread.
 		a.goWrite(func() func() {
 			// What is no repository (a plain folder, a file, a typo) stays
@@ -521,7 +525,7 @@ func (a *App) Open(path string) {
 				return nil
 			}
 			lib.Opened(top, now)
-			return nil
+			return func() { update(a.libraryWritten) }
 		})
 	}
 }
