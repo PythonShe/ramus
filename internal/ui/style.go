@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/locales"
@@ -91,15 +91,18 @@ const treeIndent = spaceXL
 // Corner radii beside the theme's Radius, which controls and rows take:
 // a small label's, as a ref's, and a panel's that holds controls.
 const (
-	radiusSmall = 4
-	radiusLarge = 10
+	// radiusControl is the theme's Radius, which mygo's controls take,
+	// for controls of the app's own beside them.
+	radiusControl = 6
+	radiusSmall   = 4
+	radiusLarge   = 10
 	// radiusPanel rounds a dialog that holds panels, a step over theirs.
 	radiusPanel = 14
 )
 
 // hairline is the color of a line between rows of one box, or panes of
 // one dialog: fainter than the theme's Border, which outlines controls.
-func hairline(th *ui.Theme) style.Color { return th.Text.Alpha(0.08) }
+func hairline() s.Color { return s.Palette.Text.Alpha(0.08) }
 
 // Dialog widths. A dialog whose content sets its size, a chart or a
 // table, gives its own.
@@ -134,66 +137,59 @@ const (
 // as a tag's.
 const textAreaH = 96
 
-// fitPane is the width the first pane of a split takes of room, the
-// split's width as last laid out: size, as the user set it, cut for the
-// second pane to keep keep, but never under least. Before the split was
-// laid out, room is 0 and size is taken as it is.
-func fitPane(size, room, least, keep float32) float32 {
-	if room <= 0 {
-		return size
-	}
-	// The divider between them is a point wide.
-	return max(least, min(size, room-1-keep))
+// split is ui.Split over a width kept in the app's state, *size, which
+// a drag of the divider sets and which the split follows as the state
+// changes it.
+func (a *App) split(size *float32, first, second func()) *ui.SplitElement {
+	return ui.Split(a.sizeOf(size), first, second)
 }
 
-// keptSplit is ui.Split with its first pane given way, as the room
-// narrows, for the second to keep keep: *size stays as the user set it,
-// for when there is room again, and a drag sets it. *room keeps the
-// split's width as last laid out.
-func keptSplit(size, room *float32, least, keep float32, first, second func()) ui.Element {
-	c := ui.Current()
-	v := fitPane(*size, *room, least, keep)
-	// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep v in a *ui.Signal and pass it
-	sp := ui.Split(&v, first, second)
-	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-	if sp.Changed() {
-		*size = v
-	}
-	if w := sp.LayoutBounds().W; w != *room {
-		// The panes take the new room in the next frame.
-		*room = w
-		// TODO(mygo 1.0): c.AnimationFrame is gone: an animated value (ui.NewAnimated, ui.Spring) or ui.OnFrame asks for frames while it moves; in a Draw, p.RepaintNext()
-		c.AnimationFrame()
-	}
-	return sp
+// sizeOf is a signal of *size, a pane's size in the app's state: the
+// split writing it writes *size, and it follows *size as the state
+// changes. A drag does not count as a change of the state (changed),
+// which it would at every move: what keeps the layout reads *size.
+func (a *App) sizeOf(size *float32) *ui.Signal[float32] {
+	sig := ui.NewSignal(*size)
+	ui.Watch(sig.Get, func(v, _ float32) { *size = v })
+	ui.Watch(live(a, func() float32 { return *size }), func(v, _ float32) { sig.Set(v) })
+	return sig
+}
+
+// keptSplit is a.split with its first pane given way, as the room
+// narrows, down to least, for the second to keep keep: *size stays as
+// the user set it, for when there is room again, and a drag sets it.
+func (a *App) keptSplit(size *float32, least, keep float32, first, second func()) *ui.SplitElement {
+	return a.split(size, first, second).Limits(ui.SplitLimits{FirstMin: least, SecondMin: keep})
 }
 
 // dialogBox is the frame inside every dialog; the caller sets its width
-// and builds its children. ui.Modal pads its panel already.
+// and builds its children. ui.Dialog pads its panel already.
 func dialogBox() ui.Element {
-	return ui.Column().Style(style.Gap(dialogGap))
+	return ui.Column().Style(s.Gap(dialogGap))
+}
+
+// darkened is the color of token on the app's light and dark themes,
+// mixed toward black by f, for a button's hover and press: palette
+// tokens cannot be mixed, as they are colors only as a frame paints.
+func darkened(token func(*ui.Theme) s.Color, f float32) s.Color {
+	black := s.RGB(0, 0, 0)
+	return s.LightDark(token(ivoryTheme()).Mix(black, f), token(ui.DarkTheme()).Mix(black, f))
 }
 
 // dangerButton is the button of an action that deletes or throws work
 // away, in the theme's Danger color, so that it looks unlike one that
-// makes something. Disabled, it is a plain button disabled.
-func dangerButton(label string, disabled bool) ui.Element {
-	b := ui.Button(label).Disabled(disabled)
-	bg := style.Palette.Danger
-	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	switch {
-	case disabled:
-		return b
-	case b.Pressed():
-		bg = bg.Mix(style.RGBA(0, 0, 0, 1), 0.24)
-	case b.Hovered():
-		bg = bg.Mix(style.RGBA(0, 0, 0, 1), 0.12)
-	}
-	// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-	return b.Background(bg).TextColor(style.Palette.AccentText).Border(1, bg)
+// makes something. Disabled, it is a plain button disabled. disabled is
+// a bool, or a function or signal of one.
+func dangerButton[V ui.BoolValue](label string, disabled V) ui.Element {
+	danger := func(t *ui.Theme) s.Color { return t.Danger }
+	bg := s.Palette.Danger
+	return ui.Button(label).Disabled(disabled).Style(
+		s.Background(bg), s.TextColor(s.Palette.AccentText), s.BorderWidth(1), s.BorderColor(bg),
+		s.Hover(s.Background(darkened(danger, 0.12)), s.BorderColor(darkened(danger, 0.12))),
+		s.Pressed(s.Background(darkened(danger, 0.24)), s.BorderColor(darkened(danger, 0.24))),
+		// Disabled, it is a plain button: the state's look over this one.
+		s.Disabled(s.Background(s.Palette.Surface), s.TextColor(s.Palette.Text), s.BorderColor(s.Palette.Border)),
+	)
 }
 
 // leastNamedW is the least a control whose label holds a name narrows
@@ -212,20 +208,21 @@ const leastBesideNamedW = 120
 // the row has room it is ui.Button, and where it has not it gives way
 // with the other controls that do, each in proportion to its width and
 // down to leastNamedW, its label cut in the middle. Its accessible name
-// stays whole, and the dialog's text says the name in full.
-func nameButton(label string) ui.Element {
+// stays whole, and the dialog's text says the name in full. label is a
+// string, or a function or signal of one.
+func nameButton[V ui.StringValue](label V) ui.Element {
 	return namedLabel(ui.Button(""), label)
 }
 
 // primaryNameButton is nameButton for ui.PrimaryButton.
-func primaryNameButton(label string) ui.Element {
+func primaryNameButton[V ui.StringValue](label V) ui.Element {
 	return namedLabel(ui.PrimaryButton(""), label)
 }
 
-// namedLabel gives b, a button built with no label, label as ui.Button
+// namedLabel gives b, a button made with no label, label as ui.Button
 // does, cut in the middle where b gives way.
-func namedLabel(b ui.Element, label string) ui.Element {
-	b.Children(func() { ui.Text(label).Style(style.SingleLine(true)).TruncateMiddle() })
+func namedLabel[V ui.StringValue](b ui.Element, label V) ui.Element {
+	b.Label(label).Children(func() { ui.Text(label).Style(s.SingleLine(true)).TruncateMiddle() })
 	return givesWay(b)
 }
 
@@ -233,35 +230,37 @@ func namedLabel(b ui.Element, label string) ui.Element {
 // label where it narrows, as a menu button does, narrow where its row
 // has no room: in proportion to its width, as its siblings that also
 // give way, and down to leastNamedW.
-func givesWay(e ui.Element) ui.Element { return e.Shrink(1).MinWidth(leastNamedW) }
+func givesWay(e ui.Element) ui.Element { return e.Style(s.Shrink(1), s.MinWidth(leastNamedW)) }
 
 // loading fills the space with a spinner, above what is being read when
 // it can take long enough to wonder.
 func loading(what string) {
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center), style.Gap(spaceM)).Children(func() {
-		s := ui.Spinner().Label(locales.CommonLoading())
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(spaceM)).Children(func() {
+		sp := ui.Spinner().Label(locales.CommonLoading())
 		if what != "" {
-			s.Label(what)
-			ui.Text(what).Style(style.FontSize(textSmall), style.TextColor(style.Palette.TextMuted))
+			sp.Label(what)
+			ui.Text(what).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 		}
 	})
 }
 
-// emptyState fills the space with why there is nothing to show.
-func emptyState(msg string) {
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-		ui.Text(msg).Style(style.TextColor(style.Palette.TextMuted)).Selectable()
+// emptyState fills the space with why there is nothing to show. msg is
+// a string, or a function or signal of one.
+func emptyState[V ui.StringValue](msg V) {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		ui.Text(msg).Style(s.TextColor(s.Palette.TextMuted)).Selectable()
 	})
 }
 
 // emptyPane fills the space of a pane with nothing chosen to show.
 func emptyPane() {
-	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill))
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill))
 }
 
-// errorMessage shows what went wrong where the content would be.
-func errorMessage(msg string) {
-	ui.Text(msg).Style(style.TextColor(style.Palette.Danger), style.Padding(spaceL)).Selectable()
+// errorMessage shows what went wrong where the content would be. msg is
+// a string, or a function or signal of one.
+func errorMessage[V ui.StringValue](msg V) {
+	ui.Text(msg).Style(s.TextColor(s.Palette.Danger), s.Padding(spaceL)).Selectable()
 }
 
 // clickable makes a text act when clicked, as a link does: the pointer
@@ -269,32 +268,21 @@ func errorMessage(msg string) {
 // for Enter and Space. The underline sits below the descenders, so the
 // line that skips their ink runs whole.
 func clickable(e ui.Element) ui.Element {
-	e = e.Cursor(style.CursorPointer).Focusable().Role(ui.RoleButton)
-	if e.Hovered() {
-		e = e.Underline().UnderlineOffset(3)
-	}
-	return e
+	return e.Focusable().Role(ui.RoleButton).Style(s.Cursor(s.CursorPointer),
+		s.Hover(s.Underline(true), s.UnderlineOffset(3)))
 }
 
 // infoButton is a small icon, in color, that opens more to say in a
 // popover: what would crowd a row as a line of text, as git's reason a
-// signature could not be checked. *open keeps the popover open.
-func infoButton(open *bool, label, text string, color style.Color) {
-	c := ui.Current()
-	th := c.Theme()
-	b := ui.ButtonBase().Label(label).Tooltip(label).Style(style.Radius(th.Radius), style.Padding(space2XS))
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(style.Palette.SurfaceHover)
-	}
-	b.Children(func() { ui.Icon(glyphs().info).Style(style.FontSize(iconMedium), style.TextColor(color)) })
-	// TODO(mygo 1.0): this handler changes *open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-	b.OnClick(func() {
-		*open = !*open
-	})
-	ui.Popover(b, open, func() {
-		ui.Text(text).Style(style.FontSize(textSmall), style.MaxWidth(320)).Selectable()
+// signature could not be checked.
+func infoButton(label, text string, color s.Color) {
+	open := ui.NewSignal(false)
+	b := ui.ButtonBase().Label(label).Tooltip(label).Style(s.Radius(radiusControl), s.Padding(space2XS),
+		s.Hover(s.Background(s.Palette.SurfaceHover)))
+	b.Children(func() { ui.Icon(glyphs().info).Style(s.FontSize(iconMedium), s.TextColor(color)) })
+	b.OnClick(func() { open.Set(!open.Peek()) })
+	ui.Popover(b, open, func(ui.Element) {
+		ui.Text(text).Style(s.FontSize(textSmall), s.MaxWidth(320)).Selectable()
 	})
 }
 
@@ -302,20 +290,13 @@ func infoButton(open *bool, label, text string, color style.Color) {
 // own, named label for assistive technology: in a disc, as a sheet's on
 // the system, so that it is found at a corner with nothing beside it.
 func dismissButton(label string) ui.Element {
-	b := ui.ButtonBase().Label(label).Tooltip(label).Size(controlHeight-spaceXS, controlHeight-spaceXS).Style(style.Radius(controlHeight), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true))
-	wash := float32(0.07)
-	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	switch {
-	case b.Pressed():
-		wash = 0.18
-	case b.Hovered():
-		wash = 0.12
-	}
-	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-	b.Background(style.Palette.Text.Alpha(wash))
+	b := ui.ButtonBase().Label(label).Tooltip(label).Style(s.Width(controlHeight-spaceXS), s.Height(controlHeight-spaceXS),
+		s.Radius(controlHeight), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		s.Background(s.Palette.Text.Alpha(0.07)),
+		s.Hover(s.Background(s.Palette.Text.Alpha(0.12))),
+		s.Pressed(s.Background(s.Palette.Text.Alpha(0.18))))
 	b.Children(func() {
-		ui.Icon(glyphs().xThick).Style(style.FontSize(iconSmall), style.TextColor(style.Palette.TextMuted))
+		ui.Icon(glyphs().xThick).Style(s.FontSize(iconSmall), s.TextColor(s.Palette.TextMuted))
 	})
 	return b
 }
@@ -324,16 +305,12 @@ func dismissButton(label string) ui.Element {
 // assistive technology: without a face until hovered, so that it does not
 // box in what it sits on.
 func closeButton(label string) ui.Element {
-	b := ui.ButtonBase().Label(label).Tooltip(label).Style(style.Radius(radiusSmall), style.Padding(spaceXS))
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() {
-		// A wash of the text's color shows on whatever it sits on: a tab
-		// hovered or chosen, or a pane's header.
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(style.Palette.Text.Alpha(0.12))
-	}
+	// A wash of the text's color shows on whatever it sits on: a tab
+	// hovered or chosen, or a pane's header.
+	b := ui.ButtonBase().Label(label).Tooltip(label).Style(s.Radius(radiusSmall), s.Padding(spaceXS),
+		s.Hover(s.Background(s.Palette.Text.Alpha(0.12))))
 	b.Children(func() {
-		ui.Icon(glyphs().xThick).Style(style.FontSize(iconSmall), style.TextColor(style.Palette.TextMuted))
+		ui.Icon(glyphs().xThick).Style(s.FontSize(iconSmall), s.TextColor(s.Palette.TextMuted))
 	})
 	return b
 }

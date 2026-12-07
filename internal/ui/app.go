@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/crashlog"
@@ -186,10 +186,21 @@ type App struct {
 	// RepoCommandsChanged was last told.
 	find   findFields
 	repoOn bool
-	// modals counts the dialogs this frame shows, modalUp whether the
-	// last one showed any (DialogOpen).
-	modals     int
-	modalUp    bool
+	// modals counts the dialogs that show (DialogOpen).
+	modals int
+	// rev counts the changes of the state, which what the views show of
+	// it follows (live.go); changing and rerun keep changed from running
+	// inside itself, and keepers are what the views shown keep in step
+	// with the state.
+	rev *ui.Signal[uint64]
+	// minute counts the minutes, for what shows how long ago (clock).
+	minute   *ui.Signal[uint64]
+	changing bool
+	rerun    bool
+	keepers  []*keeper
+	// ctx is the window's context, once its view is made: for what the
+	// state asks of the window as it changes, as the clipboard.
+	ctx        *ui.Context
 	welcome    welcomeState
 	repoPick   repoPick
 	clone      cloneState
@@ -323,7 +334,15 @@ func NewApp(d Deps) *App {
 	if d.Update == nil {
 		d.Update = func(fn func()) { fn() }
 	}
-	a := &App{Deps: d, active: -1}
+	a := &App{Deps: d, active: -1, rev: ui.NewSignal[uint64](0), minute: ui.NewSignal[uint64](0)}
+	// What comes back from work off the main thread changes the state.
+	update := d.Update
+	a.Update = func(fn func()) {
+		update(func() {
+			fn()
+			a.changed()
+		})
+	}
 	a.findTools()
 	loadZones()
 	return a
@@ -678,62 +697,41 @@ func (a *App) initAndOpen() {
 	})
 }
 
-// View builds the main window.
+// View makes the main window's view, once, as the window opens.
 func (a *App) View() {
-	// Before the theme: a setting changed since the last frame is in
-	// force in this one.
-	c := ui.Current()
-	a.applySettings()
-	a.themes.apply(a.Settings.Theme)
-	a.claimNotice()
-	a.find.expire()
+	a.ctx = ui.Current()
+	a.tickMinutes(a.ctx)
+	a.themes.follow(a)
 	a.shortcuts()
-	if a.clip != "" {
-		c.WriteClipboard(a.clip)
-		a.clip = ""
-		c.AddToast(ui.Toast{ID: "copied", Title: locales.CommonCopied()})
-	}
-	for _, t := range a.toasts {
-		c.AddToast(t)
-	}
-	a.toasts = a.toasts[:0]
-	if a.openURL != "" {
-		c.OpenURL(a.openURL)
-		a.openURL = ""
-	}
-	root := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Background(style.Palette.Background))
-	// TODO(mygo 1.0): DroppedFiles() is gone: use .OnFileDrop(func(files []string) { … })
-	if files := root.DroppedFiles(); files != nil {
-		for _, f := range files {
-			a.Open(f)
-		}
-	}
-	// TODO(mygo 1.0): FileDragOver() is gone: use .OnFileDragOver(func(over bool) { … })
-	if root.FileDragOver() {
-		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
-		root.Border(2, style.Palette.Accent)
-	}
-	for _, t := range a.tabs {
-		a.keepFetching(t)
-		a.keepPanel(t)
-	}
-	root.Children(func() {
-		if len(a.tabs) > 0 {
-			a.tabBar()
-			a.tabsStrip()
-		}
-		if t := a.current(); t != a.shownTab {
-			if a.shownTab != nil && slices.Contains(a.tabs, a.shownTab) {
-				a.hideTab(a.shownTab)
+	dragOver := ui.NewSignal(false)
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background),
+		s.When(dragOver, s.BorderWidth(2), s.BorderColor(s.Palette.Accent))).
+		OnFileDrop(a.onFiles(func(files []string) {
+			for _, f := range files {
+				a.Open(f)
 			}
-			a.shownTab = t
-		}
-		if t := a.current(); t != nil {
-			a.repoView(t)
-		} else {
-			a.welcomeView()
-		}
-	})
+		})).
+		OnFileDragOver(func(over bool) { dragOver.Set(over) }).
+		Children(func() {
+			ui.Show(a.when(func() bool { return len(a.tabs) > 0 }), func() {
+				a.tabBar()
+				a.tabsStrip()
+			})
+			// A tab's view is made as it is chosen and goes as another is:
+			// what it keeps across that is its state's.
+			ui.DynamicOn(live(a, func() int {
+				if t := a.current(); t != nil {
+					return t.id
+				}
+				return 0
+			}), func(id int) {
+				if t := a.tabByID(id); t != nil {
+					a.repoView(t)
+				} else {
+					a.welcomeView()
+				}
+			})
+		})
 	a.cloneDialog()
 	a.settingsView()
 	a.managerView()
@@ -749,14 +747,21 @@ func (a *App) View() {
 	a.askView() // last: over any other dialog
 	a.messageView()
 	a.historyEditView()
-	if t := a.current(); t != nil {
-		// Opened from the branches view or a commit's menu, and the
-		// questions of a branch's menu, which the branch picker and the
-		// sidebar open over any page.
-		a.refDialogView(&t.refs.dlg, t)
-		a.confirmView(&t.refs.ask)
-		a.switchAsk(t)
-	}
+	// Opened from the branches view or a commit's menu, and the questions
+	// of a branch's menu, which the branch picker and the sidebar open over
+	// any page: those of the tab shown.
+	ui.DynamicOn(live(a, func() int {
+		if t := a.current(); t != nil {
+			return t.id
+		}
+		return 0
+	}), func(id int) {
+		if t := a.tabByID(id); t != nil {
+			a.refDialogView(&t.refs.dlg, t)
+			a.confirmView(&t.refs.ask)
+			a.switchAsk(t)
+		}
+	})
 	a.stashDialogView()
 	a.cleanView()
 	a.mergeDialogView()
@@ -766,9 +771,63 @@ func (a *App) View() {
 	a.keysView()
 	a.diagnosticsView()
 	a.paletteView()
+	// What a frame did before it built the view, done once for the state
+	// as it is: changed does it for every change after.
+	a.settle()
+}
+
+// settle keeps the app's own state in step with itself, before what the
+// views show of it runs again: what the start of every frame did before
+// the view ran once.
+func (a *App) settle() {
+	a.applySettings()
+	a.claimNotice()
+	a.find.expire()
+	if c := a.ctx; c != nil {
+		if a.clip != "" {
+			c.WriteClipboard(a.clip)
+			a.clip = ""
+			c.AddToast(ui.Toast{ID: "copied", Title: locales.CommonCopied()})
+		}
+		for _, t := range a.toasts {
+			c.AddToast(t)
+		}
+		a.toasts = a.toasts[:0]
+		if a.openURL != "" {
+			c.OpenURL(a.openURL)
+			a.openURL = ""
+		}
+	}
+	for _, t := range a.tabs {
+		a.keepFetching(t)
+		a.keepPanel(t)
+	}
+	if t := a.current(); t != a.shownTab {
+		if a.shownTab != nil && slices.Contains(a.tabs, a.shownTab) {
+			a.hideTab(a.shownTab)
+		}
+		a.shownTab = t
+	}
 	a.noteLayout()
-	a.countDialogs()
 	a.tellRepoCommands()
+}
+
+// onFiles is a handler of files dropped that changes the state.
+func (a *App) onFiles(fn func([]string)) func([]string) {
+	return func(files []string) {
+		fn(files)
+		a.changed()
+	}
+}
+
+// tabByID is the tab of id, nil when none is open.
+func (a *App) tabByID(id int) *tab {
+	for _, t := range a.tabs {
+		if t.id == id {
+			return t
+		}
+	}
+	return nil
 }
 
 // title is what a tab and the window call a repository.

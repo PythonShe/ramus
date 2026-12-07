@@ -137,14 +137,8 @@ func glyphMenuButton(g *ui.SVG, label string, build func(m *ui.Menu)) ui.Element
 // smallIconButton is a small muted icon beside text that acts when
 // clicked, as Copy beside a hash, named label, which its tooltip says.
 func smallIconButton(g *ui.SVG, label string) ui.Element {
-	c := ui.Current()
-	th := c.Theme()
-	b := ui.ButtonBase().Label(label).Tooltip(label).Style(s.Radius(th.Radius), s.Padding(space2XS), s.NoShrink(true))
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if b.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(s.Palette.SurfaceHover)
-	}
+	b := ui.ButtonBase().Label(label).Tooltip(label).Style(s.Radius(radiusControl), s.Padding(space2XS), s.NoShrink(true),
+		s.Hover(s.Background(s.Palette.SurfaceHover)))
 	b.Children(func() { ui.Icon(g).Style(s.FontSize(iconMedium), s.TextColor(s.Palette.TextMuted)) })
 	return b
 }
@@ -165,13 +159,13 @@ func disclosure(open bool) *ui.SVG {
 // inside a control, as a picker's row, which assistive technology reads
 // as one: the control then says the counts with describeAheadBehind.
 func aheadBehind(k ink, ahead, behind int, upstream string) ui.Element {
-	c := ui.Current()
 	row := ui.Row().Style(s.Gap(spaceM), s.Align(s.Center))
 	if upstream != "" {
 		row.Description(locales.WorktreeAheadBehind(ahead, behind, redact.Control(upstream)))
 	}
 	return row.Children(func() {
-		// TODO(mygo 1.0): this loop runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		// Of the counts given: a caller following counts that change makes
+		// it anew with them (ui.DynamicOn).
 		for _, p := range []struct {
 			n int
 			g *ui.SVG
@@ -179,12 +173,8 @@ func aheadBehind(k ink, ahead, behind int, upstream string) ui.Element {
 			if p.n == 0 {
 				continue
 			}
-			// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-			c.Key(p.g)
 			ui.Row().Style(s.Gap(space2XS), s.Align(s.Center)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Icon(p.g).Style(s.FontSize(iconMedium), s.TextColor(k.Muted))
-				// TODO(mygo 1.0): .TextColor(k.Muted) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(locales.SyncCount(p.n)).Style(s.FontFeatures("tnum"), s.TextColor(k.Muted))
 			})
 		}
@@ -202,10 +192,6 @@ func describeAheadBehind(e ui.Element, ahead, behind int) {
 	}
 }
 
-// pickInk is the colours of a picker's row, in the accent while hi.
-func pickInk(th *ui.Theme, hi bool) ink {
-	if hi {
-		return chosenInk(th)
-	}
-	return plainInk(th)
-}
+// pickInk is the colours of a picker's row, in the accent while hi
+// reports so.
+func pickInk(hi func() bool) ink { return inkWhen(hi) }
