@@ -68,12 +68,12 @@ func TestColumnsKept(t *testing.T) {
 	h2 := newHarness(t)
 	t.Cleanup(h2.closeAll) // before the repository's folder goes
 	h2.app.Settings = saved
-	h.app.Changed()
+	h2.app.Changed()
 	h2.trust.Set(r.GitDir(), true)
 	h2.app.Open(r.Dir)
 	h2.until("the repository", h2.shows("No local changes"))
 	h2.app.current().sel = "refs"
-	h.app.Changed()
+	h2.app.Changed()
 	h2.until("the branches", func() bool { return hasExact(h2, "other") })
 	if w := header(h2, "Upstream").W; w != want {
 		t.Fatalf("Upstream restored at %v, want %v", w, want)
