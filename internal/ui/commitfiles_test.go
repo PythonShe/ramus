@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"testing"
+	"time"
 )
 
 // commitOfManyFiles opens a repository whose last commit changed n files
@@ -40,5 +41,41 @@ func TestCommitFilesStayAsTheAppChanges(t *testing.T) {
 		if n := h.tt.Stats().Frames - before; n != 0 {
 			t.Fatalf("change %d: %d frames laid out and painted, with nothing changed", i, n)
 		}
+	}
+}
+
+// The commit's files show where they were scrolled to as History shows
+// again, its content made anew.
+func TestCommitFilesKeepTheirScroll(t *testing.T) {
+	h := newHarness(t)
+	tb := commitOfManyFiles(t, h, 300)
+	at, ok := h.tt.Find("Files of the commit")
+	if !ok {
+		t.Fatal("no list of the commit's files")
+	}
+	// The first of the files the list shows.
+	first := func() int {
+		for i := range 300 {
+			if h.tt.HasText(fmt.Sprintf("f%03d.txt", i)) {
+				return i
+			}
+		}
+		return -1
+	}
+	h.tt.Wheel(pt(at.X+at.W/2, at.Y+at.H/2), 0, 2000, false, 0)
+	h.tt.Advance(time.Second)
+	was := first()
+	if was <= 0 {
+		t.Fatalf("the files did not scroll: the first shown is %d", was)
+	}
+	h.click("Changes")
+	h.until("Changes", func() bool { return !h.tt.HasText("many files") })
+	// Back to the page History was, which the router kept, hidden.
+	tb.nav.router.Back()
+	h.app.Changed()
+	h.until("the files again", h.shows("many files"))
+	h.tt.Advance(time.Second)
+	if now := first(); now != was {
+		t.Fatalf("shown again, the files show from f%03d.txt, not f%03d.txt", now, was)
 	}
 }

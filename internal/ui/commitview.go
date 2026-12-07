@@ -44,10 +44,13 @@ type commitView struct {
 	wholeFocus bool
 	// filesEl is the list of the files, made anew as the patch opens or
 	// closes, and file the one chosen; filesFocus is whether the files
-	// have the focus, which they keep as they move.
-	filesEl    ui.Element
-	file       int
-	filesFocus bool
+	// have the focus, which they keep as they move. filesScroll is where
+	// the list shows them, which a list made anew, as the page shows
+	// again, shows them at; a commit read anew starts at its top.
+	filesEl     ui.Element
+	file        int
+	filesFocus  bool
+	filesScroll *ui.ScrollState
 	// infoW is the width of the commit beside its patch, and listW the
 	// list's beside them, while a patch is open; both are kept from commit
 	// to commit. listRoom is the room of the list and the commit as last
@@ -1079,6 +1082,10 @@ func (a *App) commitFileList(t *tab, cv *commitView, d func() *session.CommitDet
 		Label(locales.CommitFilesLabel()).Style(s.Grow(1))
 	el = files.Element
 	cv.filesEl = el
+	if cv.filesScroll == nil {
+		cv.filesScroll = ui.NewScrollState()
+	}
+	files.TrackScroll(cv.filesScroll)
 	ui.Watch(el.FocusWithin, func(v, _ bool) { cv.filesFocus = v })
 }
 
