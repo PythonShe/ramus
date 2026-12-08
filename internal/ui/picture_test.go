@@ -168,7 +168,7 @@ func TestDifferenceTooLargeAllocatesNothing(t *testing.T) {
 		var before, after runtime.MemStats
 		runtime.GC()
 		runtime.ReadMemStats(&before)
-		tt := ui.NewTester(func() { h.app.makeDifference(pv) }, 200, 200)
+		tt := ui.NewTester(func() { h.app.keep(func() { h.app.makeDifference(pv) }) }, 200, 200)
 		tt.Frame()
 		// The difference's answer, whatever else is posted before it.
 		for deadline := time.After(time.Minute); !pv.pics.tooLarge && pv.pics.diff == nil; {
