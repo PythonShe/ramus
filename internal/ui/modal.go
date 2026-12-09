@@ -14,11 +14,17 @@ import (
 //
 // A dialog shows while its open, a plain field of the app's state, is
 // set: made anew as it opens, from the state as it is then, and gone as
-// it closes. A press outside it or Escape closes it, as mygo's do.
+// it closes. A press outside it or Escape closes it, as mygo's do, unless
+// it is held (heldModal).
 
 // modal shows a dialog as ui.Dialog does while *open, counting it.
-func (a *App) modal(open *bool, fn func(panel ui.Element)) {
-	a.dialogOf(open, func(sig *ui.Signal[bool]) {
+func (a *App) modal(open *bool, fn func(panel ui.Element)) { a.heldModal(open, nil, fn) }
+
+// heldModal is modal for a dialog that Escape and a press outside do not
+// close while held reports true: one showing work that only its own
+// button stops.
+func (a *App) heldModal(open *bool, held func() bool, fn func(panel ui.Element)) {
+	a.dialogOf(open, held, func(sig *ui.Signal[bool]) {
 		size := ui.Current().Size()
 		ui.Dialog(sig, func(panel ui.Element) {
 			// The theme's panel is at most 560 wide, under what a
@@ -33,12 +39,13 @@ func (a *App) modal(open *bool, fn func(panel ui.Element)) {
 // dialogBase shows a dialog as ui.DialogBase does while *open, counting
 // it.
 func (a *App) dialogBase(open *bool, fn func(backdrop, panel ui.Element)) {
-	a.dialogOf(open, func(sig *ui.Signal[bool]) { ui.DialogBase(sig, fn) })
+	a.dialogOf(open, nil, func(sig *ui.Signal[bool]) { ui.DialogBase(sig, fn) })
 }
 
 // dialogOf makes a dialog with show while *open, giving it a signal of
-// its own that closing it clears, which clears *open.
-func (a *App) dialogOf(open *bool, show func(*ui.Signal[bool])) {
+// its own that closing it clears, which clears *open, unless held (if
+// any) reports true.
+func (a *App) dialogOf(open *bool, held func() bool, show func(*ui.Signal[bool])) {
 	ui.Show(a.when(func() bool { return *open }), func() {
 		// The app menu's commands wait while it shows: told as the count
 		// moves, which settle, run before it, does not see.
@@ -50,10 +57,16 @@ func (a *App) dialogOf(open *bool, show func(*ui.Signal[bool])) {
 		})
 		sig := ui.NewSignal(true)
 		ui.Watch(sig.Get, func(v, _ bool) {
-			if !v && *open {
-				*open = false
-				a.changed()
+			if v || !*open {
+				return
 			}
+			if held != nil && held() {
+				// Set back as it is cleared, the dialog stays as it was.
+				sig.Set(true)
+				return
+			}
+			*open = false
+			a.changed()
 		})
 		show(sig)
 	})

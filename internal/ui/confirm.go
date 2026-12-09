@@ -11,7 +11,7 @@ import (
 // is destructive, in the Danger color with Cancel the default. Escape
 // answers Cancel.
 func (a *App) confirmView(q *confirmState) {
-	a.dialogOf(&q.open, func(open *ui.Signal[bool]) {
+	a.dialogOf(&q.open, nil, func(open *ui.Signal[bool]) {
 		ui.AlertDialog(open, q.title, q.message,
 			ui.AlertButton{Label: locales.CommonCancel()},
 			ui.AlertButton{Label: q.button, Destructive: !q.safe, OnClick: func() {

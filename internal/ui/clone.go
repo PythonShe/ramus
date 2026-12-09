@@ -30,13 +30,10 @@ type cloneState struct {
 	// gen tells a start that was stopped meanwhile.
 	starting bool
 	gen      int
-	// reopening is set while the dialog, closed during a clone, waits
-	// to open again.
-	reopening bool
-	job       *write.Job
-	progress  string
-	percent   int
-	err       string
+	job      *write.Job
+	progress string
+	percent  int
+	err      string
 }
 
 // cloneDialog asks for a URL and a folder, runs the clone with its
@@ -46,19 +43,6 @@ func (a *App) cloneDialog() {
 	busy := func() bool { return cs.job != nil || cs.starting }
 	a.keep(func() {
 		if !cs.open {
-			if busy() && !cs.reopening && a.ctx != nil {
-				// Escape or a click outside would hide a clone still
-				// running, with nothing left to show its progress or stop
-				// it: Stop does. mygo's dialog cannot refuse to close, so
-				// it opens again.
-				cs.reopening = true
-				a.ctx.After(0, a.on(func() {
-					cs.reopening = false
-					if busy() {
-						cs.open = true
-					}
-				}))
-			}
 			return
 		}
 		a.findCloneParent()
@@ -68,7 +52,9 @@ func (a *App) cloneDialog() {
 			cs.auto = cs.dir
 		}
 	})
-	a.modal(&cs.open, func(ui.Element) {
+	// Escape or a click outside would hide a clone still running, with
+	// nothing left to show its progress or stop it: Stop does.
+	a.heldModal(&cs.open, busy, func(ui.Element) {
 		busy := a.when(busy)
 		ready := a.when(func() bool { return strings.TrimSpace(cs.url) != "" && strings.TrimSpace(cs.dir) != "" })
 		submit := a.on(func() {
