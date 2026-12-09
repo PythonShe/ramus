@@ -127,7 +127,7 @@ func (a *App) gitLogView(t *tab) {
 			Label(locales.GitLogCommandsRun()).Style(s.Width(s.Fill), s.Height(s.Fill))
 		list = l.Element
 		l.TrackScroll(gl.scroll)
-		keepTop(l, items, keyOfRecord)
+		keepTop(l, items)
 	}, func() {
 		ui.DynamicOn(live(a, func() run.Record {
 			k := len(gl.recs) - 1 - gl.chosen

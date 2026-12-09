@@ -204,7 +204,7 @@ func (a *App) worktreeDashboard(t *tab) {
 				a.changed()
 			}).
 			Label(locales.WorktreeTableLabel()).Style(s.Grow(1))
-		keepTop(tbl.Rows, rows, key)
+		keepTop(tbl.Rows, rows)
 	})
 }
 

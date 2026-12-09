@@ -238,7 +238,7 @@ func (a *App) reflogTable(t *tab) {
 		// by then as entries came on top.
 		CellMenu(func(m *ui.Menu, r reflogRow, _ int) { a.commitItems(m, t, r.e.OID, r.e.Merges) }).
 		Label(locales.ReflogEntries()).Style(s.Grow(1))
-	keepTop(tbl.Rows, items, keyOf)
+	keepTop(tbl.Rows, items)
 	// Given back the focus as a commit is chosen in it or none is.
 	pointWhileMade(&rs.detail.list, tbl.Rows.Element)
 }
@@ -338,7 +338,7 @@ func (a *App) lostTable(t *tab) {
 		RowLabel(func(l session.LostCommit) string { return locales.ReflogLost(redact.Control(l.Subject), l.Author) }).
 		CellMenu(func(m *ui.Menu, l session.LostCommit, _ int) { a.commitItems(m, t, l.OID, l.Merges) }).
 		Label(locales.ReflogLostList()).Style(s.Grow(1))
-	keepTop(tbl.Rows, items, keyOf)
+	keepTop(tbl.Rows, items)
 	pointWhileMade(&rs.detail.list, tbl.Rows.Element)
 }
 

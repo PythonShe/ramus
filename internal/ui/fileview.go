@@ -450,7 +450,7 @@ func (a *App) fileCommits(t *tab, key string, ts *tableState, chosen *int, items
 			}
 			a.commitItems(m, t, fc.OID, fc.Merges)
 		})
-	keepTop(tbl.Rows, live(a, items), oid)
+	keepTop(tbl.Rows, live(a, items))
 	return tbl
 }
 

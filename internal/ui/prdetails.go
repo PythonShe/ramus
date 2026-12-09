@@ -296,7 +296,7 @@ func (a *App) prChecks(rv *prReview) {
 				})
 			}).Label(locales.PrsChecksLabel()).Style(s.Grow(1))
 			// Failed ones sort first: a list showing its top shows them.
-			keepTop(list, items, key)
+			keepTop(list, items)
 			rv.checksShown = rowsShown(list, rows, key)
 		})
 	})

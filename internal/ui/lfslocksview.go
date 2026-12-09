@@ -180,7 +180,7 @@ func (a *App) locksTable(t *tab) {
 		RowLabel(func(l lfs.Lock) string { return locales.LocksRow(l.Path, lockOwner(l)) }).
 		CellMenu(func(m *ui.Menu, l lfs.Lock, _ int) { a.lockMenu(m, t, l) }).
 		Label(locales.LocksList()).Style(s.Grow(1))
-	keepTop(tbl.Rows, live(a, locks), lockKey)
+	keepTop(tbl.Rows, live(a, locks))
 }
 
 // lockOwner names who holds l, the user as themselves.

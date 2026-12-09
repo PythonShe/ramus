@@ -306,7 +306,7 @@ func (a *App) stashTable(t *tab) {
 			}
 		}).
 		Label(locales.StashEntriesLabel()).Style(s.Grow(1))
-	keepTop(tbl.Rows, live(a, rows), key)
+	keepTop(tbl.Rows, live(a, rows))
 	// The table is made anew as a stash is chosen or none is: the detail
 	// gives it back the focus it had.
 	pointWhileMade(&ss.detail.list, tbl.Rows.Element)

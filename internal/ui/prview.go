@@ -432,7 +432,7 @@ func (a *App) prTable(t *tab) {
 		}).
 		Label(a.text(func() string { return locales.PrsList(kind()) })).Style(s.Grow(1))
 	// Newer ones come in at the top: a list showing its top shows them.
-	keepTop(tbl.Rows, live(a, items), number)
+	keepTop(tbl.Rows, live(a, items))
 }
 
 // prStatus says what the reviews and checks of a pull request add up to.

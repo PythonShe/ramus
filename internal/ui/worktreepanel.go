@@ -274,7 +274,7 @@ func (a *App) wtList(t *tab, p *wtPanel) {
 		}))
 	}).RowHeight(rowHeight).Label(locales.WorktreePanelList()).
 		Style(s.Width(s.Fill), s.Height(func() float32 { return float32(min(len(rows.Get()), wtPanelRows) * rowHeight) }))
-	keepTop(list, rows.Get, key)
+	keepTop(list, rows.Get)
 	p.shown = rowsShown(list, rows.Peek, key)
 }
 
