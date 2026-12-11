@@ -86,9 +86,11 @@ RAMUS_FIXTURES=~/Projects/ramus-fixtures go run ./bench -runs 5 -out bench.json 
   mygo showcase among them: pages of HTML over screenshots that
   `TestScreenshot` in `internal/ui` draws, rendered by `render.sh`. Their
   figures are those of `docs/benchmarks.md`; see its README.
-- `.agents/skills/`: mygo's own agent skills, written by
+- `.agents/skills/`: mygo's own agent skill, written by
   `go tool mygo install-skills .`; rerun it after a mygo bump instead of
-  editing them. Read `mygo-maintenance` before changing a view.
+  editing it. It points to the guides of the pinned mygo, `go tool mygo
+  skills`; read `go tool mygo skills get maintenance` before changing a
+  view.
 
 ## Rules
 

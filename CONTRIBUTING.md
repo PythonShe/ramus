@@ -81,7 +81,7 @@ Run `scripts/check.sh` before sending a change; it must pass.
 - Keep the interface quiet: let layout and controls carry the meaning, and
   add explanatory text only where Ramus does something a user would not
   expect.
-- Read `.agents/skills/mygo-maintenance` before changing a view.
+- Read `go tool mygo skills get maintenance` before changing a view.
 
 ## Dependencies
 
