@@ -49,6 +49,10 @@ type windows struct {
 	quitting bool
 	// quitAnyway is set when the user said to quit, a write running.
 	quitAnyway bool
+	// relaunching is set as a restart is asked, which beforeQuit may
+	// hold: mygo forgets a held restart, and the user's answer makes it
+	// again.
+	relaunching bool
 	// watching is set once the settings file is watched for edits.
 	watching bool
 	// roleKeys are the shortcuts of the app menu's items with a role, as
@@ -391,7 +395,10 @@ func (ws *windows) add() *window {
 	if ws.probe == "" {
 		d.NewWindow = ws.open
 		d.CheckUpdate = checkUpdate
-		d.Relaunch = func() { mygo.App.Relaunch() }
+		d.Relaunch = func() {
+			ws.relaunching = true
+			mygo.App.Relaunch()
+		}
 	}
 	d.SettingsChanged = func(s settings.Settings) {
 		ws.deps.Settings = s
@@ -536,8 +543,14 @@ func (ws *windows) show(w *window) {
 // and quit, and reports whether it asked; the quit then waits for the
 // answer. The OS ending the session is not asked about.
 func (ws *windows) beforeQuit(e *mygo.QuitEvent) bool {
+	relaunch := ws.relaunching
+	ws.relaunching = false
 	if e.SessionEnding || ws.quitAnyway {
 		return false
+	}
+	end := mygo.App.Quit
+	if relaunch {
+		end = func() { mygo.App.Relaunch() }
 	}
 	for _, w := range ws.list {
 		if w.win != nil && w.app.AskToClose(true, func() {
@@ -546,7 +559,7 @@ func (ws *windows) beforeQuit(e *mygo.QuitEvent) bool {
 			for i, o := range ws.list {
 				apps[i] = o.app
 			}
-			stopThen(apps, mygo.App.Quit)
+			stopThen(apps, end)
 		}) {
 			ws.raise(w)
 			return true
