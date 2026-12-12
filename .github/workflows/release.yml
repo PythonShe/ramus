@@ -17,7 +17,7 @@ name: Release
 #
 # The build job runs in the environment "release", and reads the signing
 # secrets, which are the repository's. A dry run signs no update: the
-# updater's key is passed only when a tag is released.
+# updater's keys are passed only when a tag is released.
 
 on:
   push:
@@ -221,6 +221,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # The key every installed app trusts signs only what is uploaded.
           MYGO_UPDATER_PRIVATE_KEY: ${{ needs.prepare.outputs.tag != '' && secrets.MYGO_UPDATER_PRIVATE_KEY || '' }}
+          # Apps check the ML-DSA-87 signature too, so it goes with it.
+          MYGO_UPDATER_PRIVATE_KEY_ML_DSA_87: ${{ needs.prepare.outputs.tag != '' && secrets.MYGO_UPDATER_PRIVATE_KEY_ML_DSA_87 || '' }}
           PLATFORM: ${{ matrix.platform }}
         run: |
           set -euo pipefail

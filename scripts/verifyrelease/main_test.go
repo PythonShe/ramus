@@ -267,6 +267,22 @@ func TestVerifyFindsWhatIsWrongWithARelease(t *testing.T) {
 	}
 }
 
+func TestLoadReadsTheKeysOfMygoJSON(t *testing.T) {
+	r, err := load("../../mygo.json", "v1.2.3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.app != "com.zheng-she.ramus" || r.version != "1.2.3" || len(r.pq) != 1 || r.pq[0].algorithm != "ml-dsa-87" {
+		t.Fatalf("read app %q, version %q, post-quantum keys %v", r.app, r.version, r.pq)
+	}
+
+	path := filepath.Join(t.TempDir(), "mygo.json")
+	os.WriteFile(path, []byte(`{"name": "Ramus", "identifier": "a.b", "updates": {"publicKey": "sCbNnINA6mFoBIE1MHNF8e3LJ94e2WjvIoUuu0fagqk=", "publicKeys": {"slh-dsa-sha2-128s": "AAAA"}}}`), 0o644)
+	if _, err := load(path, "v1.2.3"); err == nil || !strings.Contains(err.Error(), "slh-dsa-sha2-128s key, which this does not check") {
+		t.Fatalf("a key of an algorithm it does not check: %v", err)
+	}
+}
+
 func TestPackageNamesOfAPreRelease(t *testing.T) {
 	r := release{slug: "ramus", version: "1.0.0-rc.1"}
 	got := r.files(target{"linux", "amd64"})

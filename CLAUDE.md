@@ -34,9 +34,11 @@ RAMUS_FIXTURES=~/Projects/ramus-fixtures go run ./bench -runs 5 -out bench.json 
   `.github/workflows/ci.yml` runs both. `about.go` is the About window and
   the update check, the app's one use of the network of its own, made
   when the user asks: mygo's updater reads the releases of
-  PythonShe/ramus, signed with the key whose public half is in
-  `mygo.json`; the secret half is the repository's
-  `MYGO_UPDATER_PRIVATE_KEY` secret and never goes in it.
+  PythonShe/ramus, signed with an Ed25519 key and an ML-DSA-87 key, whose
+  public halves are in `mygo.json`; installed apps require both
+  signatures. The secret halves are the repository's
+  `MYGO_UPDATER_PRIVATE_KEY` and `MYGO_UPDATER_PRIVATE_KEY_ML_DSA_87`
+  secrets and never go in it.
 - `.github/workflows/release.yml`: on a `vX.Y.Z` tag, runs CI and
   builds the macOS app, signed with the Developer ID of
   `APPLE_CERTIFICATE` and notarized with the App Store Connect key of
