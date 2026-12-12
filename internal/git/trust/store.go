@@ -158,12 +158,16 @@ func (s *Store) Trusted(commonDir string) bool {
 	if !ok {
 		return false
 	}
-	got, err := identity(d)
+	got, byDevice, err := identities(d)
 	if err != nil {
 		return false
 	}
 	s.mu.Lock()
-	adopted := s.ids[d] == ""
+	want = s.ids[d]
+	// An entry from before identities takes the folder's; one a version
+	// before 1.1.1 saved by device number takes its identity by volume,
+	// which holds when the device is numbered anew.
+	adopted := want == "" || want != got && (want == byDevice || sameByDevice(want, got))
 	if adopted {
 		s.ids[d] = got
 	}
@@ -178,8 +182,9 @@ func (s *Store) Trusted(commonDir string) bool {
 	return got == want
 }
 
-// adopt saves the identities an entry trusted before they were kept
-// took from its folder. One whose save fails is saved again by the next
+// adopt saves the identities an entry took from its folder: one trusted
+// before identities were kept, or saved by its device number by a
+// version before 1.1.1. One whose save fails is saved again by the next
 // Trusted or Wait; until then, at a launch, it is taken again from the
 // folder there then, which is the trust of before.
 func (s *Store) adopt() {

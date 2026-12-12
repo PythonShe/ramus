@@ -3,9 +3,11 @@
 package trust
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -90,6 +92,59 @@ func TestAdoptionNotSavedIsSavedAgain(t *testing.T) {
 			}
 			if again.Trusted(repo) {
 				t.Error("the folder put at the path is trusted at the next launch")
+			}
+		})
+	}
+}
+
+// Versions before 1.1.1 named a folder's volume by its device number,
+// which macOS gives anew at a restart, even to the startup disk: an
+// entry they saved holds for the same folder (its inode, made at the same
+// moment) under another device number, and is saved again by volume.
+// Another folder, or one with no birth time to tell it by, is asked
+// about again.
+func TestTrustHoldsWhenTheDeviceIsNumberedAnew(t *testing.T) {
+	dir := t.TempDir()
+	repo := filepath.Join(dir, "project", ".git")
+	os.MkdirAll(repo, 0o755)
+	repo = clean(repo)
+	id, byDevice, err := identities(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := strings.Split(byDevice, ":")
+	if id == byDevice || len(parts) != 3 {
+		t.Skipf("no volume ID or birth time here: %s, %s", id, byDevice)
+	}
+	dev, _ := strconv.ParseUint(parts[0], 10, 64)
+	renumbered := fmt.Sprintf("%d:%s:%s", dev+5, parts[1], parts[2])
+	for _, c := range []struct {
+		name, saved string
+		trusted     bool
+	}{
+		{"saved by device", byDevice, true},
+		{"the device numbered anew", renumbered, true},
+		{"another folder", fmt.Sprintf("%d:%s:%s", dev+5, parts[1], "1.000000001"), false},
+		{"another inode", fmt.Sprintf("%d:1%s:%s", dev+5, parts[1], parts[2]), false},
+		{"no birth time", fmt.Sprintf("%d:%s", dev+5, parts[1]), false},
+		{"no birth time, same device", fmt.Sprintf("%d:%s", dev, parts[1]), false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "trust.json")
+			os.WriteFile(path, []byte(`{"trusted": [`+strconv.Quote(repo)+`], "folders": {`+
+				strconv.Quote(repo)+`: {"id": `+strconv.Quote(c.saved)+`}}}`), 0o600)
+			s, err := Load(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := s.Trusted(repo); got != c.trusted {
+				t.Fatalf("trusted %v, want %v", got, c.trusted)
+			}
+			s.Wait(time.Second)
+			b, _ := os.ReadFile(path)
+			saved := strings.Contains(string(b), strconv.Quote(id))
+			if saved != c.trusted {
+				t.Errorf("saved by volume %v: %s", saved, b)
 			}
 		})
 	}

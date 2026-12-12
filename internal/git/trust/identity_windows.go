@@ -34,3 +34,13 @@ func identity(path string) (string, error) {
 	}
 	return fmt.Sprintf("%x:%x:%x", fi.VolumeSerialNumber, fi.FileIndexHigh, fi.FileIndexLow), nil
 }
+
+// identities is identity, which the volume's serial number has kept the
+// same from the first version that kept one.
+func identities(path string) (id, byDevice string, err error) {
+	id, err = identity(path)
+	return id, id, err
+}
+
+// sameByDevice is false: Windows identities were never by device.
+func sameByDevice(want, got string) bool { return false }
