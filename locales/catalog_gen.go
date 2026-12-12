@@ -12705,6 +12705,60 @@ func (msgs Messages) SettingsAppearance() string {
 	return Catalog.Format(msgs.locale, "settingsAppearance", nil)
 }
 
+// SettingsSplitDiffs says "Split Diffs"
+// in the language the app shows.
+//
+// A row of the General settings: how a patch shown side by side pairs its
+// two sides.
+func SettingsSplitDiffs() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsSplitDiffs() })
+}
+
+// SettingsSplitDiffs says "Split Diffs"
+// in the language of msgs.
+//
+// A row of the General settings: how a patch shown side by side pairs its
+// two sides.
+func (msgs Messages) SettingsSplitDiffs() string {
+	return Catalog.Format(msgs.locale, "settingsSplitDiffs", nil)
+}
+
+// SettingsSplitAligned says "Aligned"
+// in the language the app shows.
+//
+// Split Diffs: the rows of the two sides line up, with blank rows where a
+// side has fewer lines.
+func SettingsSplitAligned() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsSplitAligned() })
+}
+
+// SettingsSplitAligned says "Aligned"
+// in the language of msgs.
+//
+// Split Diffs: the rows of the two sides line up, with blank rows where a
+// side has fewer lines.
+func (msgs Messages) SettingsSplitAligned() string {
+	return Catalog.Format(msgs.locale, "settingsSplitAligned", nil)
+}
+
+// SettingsSplitConnected says "Connected"
+// in the language the app shows.
+//
+// Split Diffs: each side is as high as its own lines, and a band between
+// the sides joins each change to its place on the other.
+func SettingsSplitConnected() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsSplitConnected() })
+}
+
+// SettingsSplitConnected says "Connected"
+// in the language of msgs.
+//
+// Split Diffs: each side is as high as its own lines, and a band between
+// the sides joins each change to its place on the other.
+func (msgs Messages) SettingsSplitConnected() string {
+	return Catalog.Format(msgs.locale, "settingsSplitConnected", nil)
+}
+
 // SettingsLanguage says "Language"
 // in the language the app shows.
 func SettingsLanguage() string {

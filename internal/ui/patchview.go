@@ -488,7 +488,7 @@ func (a *App) patchViewer(pv *patchView, k bodyKey, actions func(change int), de
 	set := func() {
 		a.setDiffView(d, false, actions)
 		if wholeFile(pv.p) {
-			d.Layout = editor.DiffUnified
+			d.Layout, d.Connectors = editor.DiffUnified, false
 		}
 		d.Annotations, d.RenderAnnotation, d.OnGutterButton = nil, nil, nil
 		if decorate != nil {
@@ -518,18 +518,23 @@ func (a *App) patchViewer(pv *patchView, k bodyKey, actions func(change int), de
 }
 
 // diffViewer makes d's viewer, and makes it again as the layout chosen
-// changes, a file shown whole always unified: a viewer reads its layout
-// only as it is made, and one told of another later keeps the sides it
-// was made with. made styles the viewer.
+// or the Split Diffs setting changes, a file shown whole always
+// unified: a viewer reads its layout only as it is made, and one told of
+// another later keeps the sides it was made with. made styles the
+// viewer.
 func (a *App) diffViewer(d *editor.DiffState, review bool, whole func() bool, made func(el ui.Element)) {
-	layout := live(a, func() editor.DiffLayout {
-		if whole() {
-			return editor.DiffUnified
+	type shape struct {
+		layout     editor.DiffLayout
+		connectors bool
+	}
+	ui.DynamicOn(live(a, func() shape {
+		l := editor.DiffUnified
+		if !whole() {
+			l = a.diffLayout(review)
 		}
-		return a.diffLayout(review)
-	})
-	ui.DynamicOn(layout, func(l editor.DiffLayout) {
-		d.Layout = l
+		return shape{l, l == editor.DiffSplit && a.Settings.DiffConnectors}
+	}), func(sh shape) {
+		d.Layout, d.Connectors = sh.layout, sh.connectors
 		made(editor.DiffView(d))
 	})
 }
@@ -552,6 +557,7 @@ func (a *App) setDiffView(d *editor.DiffState, review bool, actions func(change 
 	o := a.diffOpts()
 	d.Theme = a.themes.code
 	d.Layout = a.diffLayout(review)
+	d.Connectors = d.Layout == editor.DiffSplit && a.Settings.DiffConnectors
 	d.Wrap = !o.noWrap
 	d.LineSelection = actions != nil
 	d.HunkActions = actions != nil

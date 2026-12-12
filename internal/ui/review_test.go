@@ -128,3 +128,54 @@ func TestReviewLayoutOfItsOwn(t *testing.T) {
 	h.click("Split")
 	h.until("the old side in the review", h.showsOldSide(true))
 }
+
+// Split Diffs in Settings joins the sides of a patch with bands, and
+// Aligned lines them up again; a unified patch has neither.
+func TestSplitDiffsConnected(t *testing.T) {
+	h := newHarness(t)
+	h.app.Settings.DiffSplit = true
+	r := h.repoWith()
+	r.Write("a.txt", "1\n2\n3\n")
+	r.Commit("a")
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.app.Changed()
+	h.until("the repository", h.shows("No local changes"))
+	r.Write("a.txt", "1\ntwo\n3\n")
+	tb := h.app.current()
+	h.until("the change", h.shows("a.txt"))
+	h.click("a.txt")
+	h.until("its patch, side by side", func() bool { d := tb.cv.diff.pv.d; return d != nil && d.Layout == editor.DiffSplit })
+	h.until("the old side", h.showsOldSide(true))
+	if tb.cv.diff.pv.d.Connectors {
+		t.Fatal("the sides are connected by default")
+	}
+
+	choose := func(name string) {
+		h.app.openSettings()
+		h.app.settingsUI.pane = paneGeneral
+		h.app.Changed()
+		h.until(name, h.shows(name))
+		h.click(name)
+		h.app.settingsUI.open = false
+		h.app.Changed()
+	}
+	choose("Connected")
+	if !h.app.Settings.DiffConnectors {
+		t.Fatal("Connected changed no setting")
+	}
+	h.until("the sides connected", func() bool { return tb.cv.diff.pv.d.Connectors })
+	h.until("the old side, connected", h.showsOldSide(true))
+
+	h.click("Unified")
+	h.until("unified, without bands", func() bool {
+		d := tb.cv.diff.pv.d
+		return d.Layout == editor.DiffUnified && !d.Connectors
+	})
+	h.click("Split")
+	h.until("connected again", func() bool { return tb.cv.diff.pv.d.Connectors })
+
+	choose("Aligned")
+	h.until("the sides aligned", func() bool { return !h.app.Settings.DiffConnectors && !tb.cv.diff.pv.d.Connectors })
+	h.until("the old side, aligned", h.showsOldSide(true))
+}

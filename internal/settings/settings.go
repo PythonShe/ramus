@@ -43,6 +43,10 @@ type Settings struct {
 	DiffSplit     bool `json:"diffSplit,omitempty"`
 	DiffNoWrap    bool `json:"diffNoWrap,omitempty"`
 	ReviewUnified bool `json:"reviewUnified,omitempty"`
+	// DiffConnectors joins each change of a patch side by side to its
+	// place on the other side with a band, each side as high as its own
+	// lines, rather than lining the sides' rows up with blank ones.
+	DiffConnectors bool `json:"diffConnectors,omitempty"`
 	// PictureCompare is how a picture's two sides compare: side by side
 	// (0), swiped (1), faded one over the other (2) or by their
 	// difference (3). SVGAsPicture shows a picture git diffs as text, as

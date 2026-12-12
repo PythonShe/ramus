@@ -510,7 +510,7 @@ func (a *App) reviewPatch(t *tab, it *reviewItem, path string, look reviewLook, 
 		was := diffLookOf(d)
 		a.setDiffView(d, true, actions)
 		if look.whole {
-			d.Layout = editor.DiffUnified
+			d.Layout, d.Connectors = editor.DiffUnified, false
 		}
 		d.FitContent = true
 		if d.OnLineSelection == nil {
@@ -526,13 +526,13 @@ func (a *App) reviewPatch(t *tab, it *reviewItem, path string, look reviewLook, 
 // diffLook is what the review sets of a viewer, to refresh it as it
 // changes.
 type diffLook struct {
-	layout                  editor.DiffLayout
-	wrap, fit, lines, hunks bool
-	theme                   *editor.Theme
+	layout                              editor.DiffLayout
+	wrap, fit, lines, hunks, connectors bool
+	theme                               *editor.Theme
 }
 
 func diffLookOf(d *editor.DiffState) diffLook {
-	return diffLook{d.Layout, d.Wrap, d.FitContent, d.LineSelection, d.HunkActions, d.Theme}
+	return diffLook{d.Layout, d.Wrap, d.FitContent, d.LineSelection, d.HunkActions, d.Connectors, d.Theme}
 }
 
 // loadReview reads the patch a file shown wants, one at a time.

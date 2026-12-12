@@ -51,6 +51,8 @@ type settingsState struct {
 	// fetchMinutes is 0 for no fetching in the background.
 	fetchMinutes int
 	pulls        bool
+	// connectors is the Split Diffs choice: 0 aligned, 1 connected.
+	connectors int
 	// difftool is whether git's global config makes the app its difftool
 	// and mergetool: as read, in difftoolWas, once difftoolRead.
 	difftool, difftoolWas, difftoolRead bool
@@ -108,6 +110,10 @@ func (a *App) loadSettingsForm() {
 	s.hideDeps = !s.edit.ShowDependencyFolders
 	s.fetchMinutes = s.edit.FetchEvery()
 	s.pulls = s.edit.PullRequests
+	s.connectors = 0
+	if s.edit.DiffConnectors {
+		s.connectors = 1
+	}
 	if a.ChosenLocale != nil {
 		tags, names := a.languageChoices()
 		s.lang = names[max(0, indexOf(tags, a.ChosenLocale()))]
@@ -283,6 +289,9 @@ func (a *App) settingsPane() {
 			settingsGroup(func(row settingsRow) {
 				row(locales.SettingsAppearance(), func() ui.Element {
 					return ui.Segmented(field(a, &sv.theme), locales.SettingsThemeSystem(), locales.SettingsThemeLight(), locales.SettingsThemeDark()).Element
+				})
+				row(locales.SettingsSplitDiffs(), func() ui.Element {
+					return ui.Segmented(field(a, &sv.connectors), locales.SettingsSplitAligned(), locales.SettingsSplitConnected()).Element
 				})
 				if a.SetLocale != nil {
 					row(locales.SettingsLanguage(), func() ui.Element {
@@ -873,6 +882,7 @@ func (a *App) formSettings() settings.Settings {
 	next.NoFocusRefresh = !s.focusRefresh
 	next.ShowDependencyFolders = !s.hideDeps
 	next.PullRequests = s.pulls
+	next.DiffConnectors = s.connectors == 1
 	// The minutes stay as they were while fetching is off, and at the
 	// default they are left out, to follow it.
 	next.NoFetch = s.fetchMinutes == 0
