@@ -161,7 +161,8 @@ func (a *App) openRepoView(t *tab) {
 		}).Reset(220).Style(s.Grow(1), s.MarginLeft(func() float32 {
 			// mygo's Split keeps a pane 40 DIPs wide however small its
 			// size: the hidden sidebar's empty pane goes past the window's
-			// edge, its divider at it, as 0.11 laid it out.
+			// edge, its divider at it, as 0.11 laid it out. Until a pane
+			// can collapse (egoist/mygo#3559): then this margin goes.
 			if hidden() {
 				return -splitPaneMin
 			}
