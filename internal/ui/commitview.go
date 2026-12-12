@@ -654,21 +654,38 @@ func (a *App) commitMetaRows(t *tab, cv *commitView, k metaKey) {
 		})
 	}
 	// The time goes under the person it is theirs, rather than beside
-	// them, where a narrow panel would break it over lines.
+	// them, where a narrow panel would break it over lines. Wide, the
+	// picture goes under the role, for the name to start where the
+	// other rows' values do.
 	person := func(role string, p object.Signature) {
-		row(role, s.Start, func() {
-			a.personLine(t, string(p.Name), string(p.Email), avatarMeta, func() {
-				at := signatureTime(p)
-				when := zoneTime(at)
-				if stacked {
-					// Narrow, the offset alone says the zone: the places
-					// at it would be cut.
-					_, off := at.Zone()
-					when = locales.CommitTimeZone(at.Format("2006-01-02 15:04:05"), utcOffset(off))
-				}
-				ui.Text(when).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1), s.MinWidth(0)).
-					Tooltip(func() string { return since(a.clock(), at) })
+		when := func() {
+			at := signatureTime(p)
+			when := zoneTime(at)
+			if stacked {
+				// Narrow, the offset alone says the zone: the places
+				// at it would be cut.
+				_, off := at.Zone()
+				when = locales.CommitTimeZone(at.Format("2006-01-02 15:04:05"), utcOffset(off))
+			}
+			ui.Text(when).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1), s.MinWidth(0)).
+				Tooltip(func() string { return since(a.clock(), at) })
+		}
+		name, email := string(p.Name), string(p.Email)
+		if stacked {
+			row(role, s.Start, func() {
+				ui.Row().Style(s.Gap(spaceM), s.Align(s.Center), s.Grow(1), s.Shrink(1), s.MinWidth(0)).Children(func() {
+					a.personAvatar(t, name, email, avatarMeta)
+					a.personText(t, name, email, true, when)
+				})
 			})
+			return
+		}
+		ui.Row().Style(s.Gap(metaGap), s.Align(s.Start)).Children(func() {
+			ui.Column().Style(s.Gap(spaceS), s.NoShrink(true)).Children(func() {
+				label(role)
+				a.personAvatar(t, name, email, avatarMeta)
+			})
+			a.personText(t, name, email, true, when)
 		})
 	}
 	person(locales.CommitAuthor(), cm.Author)
@@ -868,22 +885,47 @@ const (
 // history of their commits, their email, and under them what more is
 // given.
 func (a *App) personLine(t *tab, name, email string, size float32, more func()) {
-	name, email = redact.Control(name), redact.Control(email)
 	ui.Row().Style(s.Gap(spaceM), s.Align(s.Center), s.Grow(1), s.Shrink(1), s.MinWidth(0)).Children(func() {
-		a.avatar(t, name, email, size).Style(s.Cursor(s.CursorPointer)).Tooltip(locales.CommitShowPersonHistory(name)).OnClick(a.on(func() {
-			a.showPersonHistory(t, name, email)
-		}))
-		ui.Column().Style(s.Gap(spaceXS), s.Grow(1), s.Shrink(1), s.MinWidth(0)).Children(func() {
+		a.personAvatar(t, name, email, size)
+		a.personText(t, name, email, false, more)
+	})
+}
+
+// personAvatar is a person's picture, which shows the history of their
+// commits.
+func (a *App) personAvatar(t *tab, name, email string, size float32) {
+	name, email = redact.Control(name), redact.Control(email)
+	a.avatar(t, name, email, size).Style(s.Cursor(s.CursorPointer)).Tooltip(locales.CommitShowPersonHistory(name)).OnClick(a.on(func() {
+		a.showPersonHistory(t, name, email)
+	}))
+}
+
+// personText is a person's name, which shows the history of their
+// commits, their email, beside the name or under it, and under them what
+// more is given.
+func (a *App) personText(t *tab, name, email string, emailUnder bool, more func()) {
+	name, email = redact.Control(name), redact.Control(email)
+	ui.Column().Style(s.Gap(spaceXS), s.Grow(1), s.Shrink(1), s.MinWidth(0)).Children(func() {
+		nameText := func() {
+			clickable(ui.Text(name).Style(s.FontSize(textSmall), s.FontWeight(600))).Tooltip(locales.CommitShowPersonHistory(name)).OnClick(a.on(func() {
+				a.showPersonHistory(t, name, email)
+			}))
+		}
+		emailText := func() {
+			ui.Text(email).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1), s.MinWidth(0)).Selectable()
+		}
+		if emailUnder {
+			nameText()
+			emailText()
+		} else {
 			ui.Row().Style(s.Gap(spaceS), s.Wrap(true), s.Align(s.Center)).Children(func() {
-				clickable(ui.Text(name).Style(s.FontSize(textSmall), s.FontWeight(600))).Tooltip(locales.CommitShowPersonHistory(name)).OnClick(a.on(func() {
-					a.showPersonHistory(t, name, email)
-				}))
-				ui.Text(email).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1), s.MinWidth(0)).Selectable()
+				nameText()
+				emailText()
 			})
-			if more != nil {
-				more()
-			}
-		})
+		}
+		if more != nil {
+			more()
+		}
 	})
 }
 
