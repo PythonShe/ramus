@@ -226,6 +226,23 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: |
           set -euo pipefail
+          # Both builds upload install.sh, and GitHub refuses one of two
+          # uploads of a name made at once ("ReleaseAsset.name already
+          # exists"), which ends the build: mygo's gh retries a refused
+          # upload, which --clobber then lets replace the other's.
+          real=$(command -v gh)
+          mkdir -p "$RUNNER_TEMP/gh"
+          cat > "$RUNNER_TEMP/gh/gh" <<EOF
+          #!/usr/bin/env bash
+          [ "\$1 \$2" = "release upload" ] || exec "$real" "\$@"
+          for wait in 5 15 30; do
+            "$real" "\$@" && exit 0
+            sleep "\$wait"
+          done
+          exec "$real" "\$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/gh/gh"
+          export PATH="$RUNNER_TEMP/gh:$PATH"
           args=(-platform "$PLATFORM")
           if [ -n "${SIGNING_IDENTITY:-}" ]; then args+=(-sign "$SIGNING_IDENTITY"); fi
           if [ -n "$TAG" ]; then args+=(-upload); fi
