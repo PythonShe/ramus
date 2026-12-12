@@ -24,6 +24,7 @@ func TestLFSLocksView(t *testing.T) {
 	r.Git("config", "lfs.url", srv.URL)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.until("the locks in the sidebar", h.shows("LFS Locks"))
 	h.click("LFS Locks")
@@ -85,6 +86,7 @@ func TestLFSLocksView(t *testing.T) {
 	h.until("the second change", h.shows("bobs.psd"))
 	tb := h.app.current()
 	tb.locks = newLockState()
+	h.app.Changed()
 	if err := h.tt.RightClick("bobs.psd"); err != nil {
 		t.Fatal(err)
 	}
@@ -99,6 +101,7 @@ func TestLFSLocksView(t *testing.T) {
 			t.Fatal("the locks left reading")
 		}
 		tb.sel = "changes"
+		h.app.Changed()
 		h.until("the changes again", h.shows("bobs.psd"))
 		if err := h.tt.RightClick("bobs.psd"); err != nil {
 			t.Fatal(err)

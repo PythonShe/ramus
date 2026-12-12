@@ -20,6 +20,7 @@ func TestReviewAll(t *testing.T) {
 	r.Commit("a")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("a.txt", "one\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\ntwelve\n")
 	r.Write("b.txt", "bee\n")
@@ -50,7 +51,7 @@ func TestReviewAll(t *testing.T) {
 	if !ok {
 		t.Fatalf("no viewer; texts %q", h.tt.Texts())
 	}
-	h.tt.Move(at.X+at.W/2, at.Y+8)
+	h.tt.MoveTo(pt(at.X+at.W/2, at.Y+8))
 	h.until("the change's buttons", h.shows("Keep"))
 	h.click("Keep")
 	h.until("the first change kept", func() bool { return strings.HasPrefix(index(), "one\n") })
@@ -88,6 +89,7 @@ func TestReviewLayoutOfItsOwn(t *testing.T) {
 	r.Commit("a")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("a.txt", "1\ntwo\n3\n")
 	tb := h.app.current()
@@ -104,17 +106,76 @@ func TestReviewLayoutOfItsOwn(t *testing.T) {
 		t.Fatal("the review is not side by side")
 	}
 
+	h.until("the old side", h.showsOldSide(true))
 	h.click("Unified")
 	if tb.rev.items["a.txt"].pv.d.Layout != editor.DiffUnified {
 		t.Fatal("the review did not take the layout chosen")
 	}
+	h.until("no old side", h.showsOldSide(false))
 	if !h.app.Settings.ReviewUnified || h.app.Settings.DiffSplit {
 		t.Fatalf("settings %+v", h.app.Settings)
 	}
 	h.click("List")
 	h.click("Split")
 	h.until("the patch in Changes", func() bool { return tb.cv.diff.pv.d != nil && tb.cv.diff.pv.d.Layout == editor.DiffSplit })
+	// A viewer shown unified is made again side by side: one only told
+	// of the layout draws no old side.
+	h.until("the old side in Changes", h.showsOldSide(true))
 	if !h.app.Settings.ReviewUnified || !h.app.Settings.DiffSplit {
 		t.Fatalf("settings %+v", h.app.Settings)
 	}
+	h.click("Review")
+	h.click("Split")
+	h.until("the old side in the review", h.showsOldSide(true))
+}
+
+// Split Diffs in Settings joins the sides of a patch with bands, and
+// Aligned lines them up again; a unified patch has neither.
+func TestSplitDiffsConnected(t *testing.T) {
+	h := newHarness(t)
+	h.app.Settings.DiffSplit = true
+	r := h.repoWith()
+	r.Write("a.txt", "1\n2\n3\n")
+	r.Commit("a")
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.app.Changed()
+	h.until("the repository", h.shows("No local changes"))
+	r.Write("a.txt", "1\ntwo\n3\n")
+	tb := h.app.current()
+	h.until("the change", h.shows("a.txt"))
+	h.click("a.txt")
+	h.until("its patch, side by side", func() bool { d := tb.cv.diff.pv.d; return d != nil && d.Layout == editor.DiffSplit })
+	h.until("the old side", h.showsOldSide(true))
+	if tb.cv.diff.pv.d.Connectors {
+		t.Fatal("the sides are connected by default")
+	}
+
+	choose := func(name string) {
+		h.app.openSettings()
+		h.app.settingsUI.pane = paneGeneral
+		h.app.Changed()
+		h.until(name, h.shows(name))
+		h.click(name)
+		h.app.settingsUI.open = false
+		h.app.Changed()
+	}
+	choose("Connected")
+	if !h.app.Settings.DiffConnectors {
+		t.Fatal("Connected changed no setting")
+	}
+	h.until("the sides connected", func() bool { return tb.cv.diff.pv.d.Connectors })
+	h.until("the old side, connected", h.showsOldSide(true))
+
+	h.click("Unified")
+	h.until("unified, without bands", func() bool {
+		d := tb.cv.diff.pv.d
+		return d.Layout == editor.DiffUnified && !d.Connectors
+	})
+	h.click("Split")
+	h.until("connected again", func() bool { return tb.cv.diff.pv.d.Connectors })
+
+	choose("Aligned")
+	h.until("the sides aligned", func() bool { return !h.app.Settings.DiffConnectors && !tb.cv.diff.pv.d.Connectors })
+	h.until("the old side, aligned", h.showsOldSide(true))
 }

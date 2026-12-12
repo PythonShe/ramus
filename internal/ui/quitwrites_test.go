@@ -22,14 +22,17 @@ func TestQuitWaitsForRefsAndLinks(t *testing.T) {
 	r.Git("branch", "side")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.app.toggleRef(tb, &tb.prefs.pinned, "refs/heads/side")
 	h.app.toggleRef(tb, &tb.prefs.hidden, "refs/heads/main")
 	h.app.openLinks(tb)
+	h.app.Changed()
 	h.tt.Frame()
 	h.app.links.rules[0] = issuelink.Rule{Pattern: `\bPROJ-(\d+)\b`, URL: "https://jira.example.com/browse/PROJ-$1"}
 	h.app.saveLinks()
+	h.app.Changed()
 	if !h.app.WaitWrites(time.Minute) {
 		t.Fatal("the library was not written in time")
 	}
@@ -53,7 +56,8 @@ func blockMain(h *harness) (release func()) {
 	updates := h.updates
 	h.app.Update = func(fn func()) {
 		<-held
-		updates <- fn
+		// As the app's own Update does: what lands is told to the views.
+		updates <- func() { fn(); h.app.Changed() }
 	}
 	var once sync.Once
 	release = func() { once.Do(func() { close(held) }) }
@@ -73,6 +77,7 @@ func TestQuitWaitsNotOnALibraryNotice(t *testing.T) {
 	}
 	release := blockMain(h)
 	h.app.libraryWrite(func(l *library.Library) error { return l.SetFavourite(r.Dir, true) })
+	h.app.Changed()
 	if !h.app.WaitWrites(time.Minute) {
 		t.Fatal("the write waited for the main thread")
 	}
@@ -94,11 +99,14 @@ func TestQuitWaitsNotOnAnIdentityFailure(t *testing.T) {
 	h, _ := identityHarness(t)
 	h.tt.Frame()
 	h.app.openSettings()
+	h.app.Changed()
 	s := &h.app.settingsUI
 	h.until("the identity", func() bool { return s.identRead })
 	s.ident.DefaultBranch = "two words"
+	h.app.Changed()
 	release := blockMain(h)
 	h.app.SaveIdentity()
+	h.app.Changed()
 	waited := make(chan struct{})
 	go func() {
 		// Longer than the test waits for it: one waiting for the main
@@ -122,9 +130,11 @@ func TestQuitWaitsLeaveNothingBehind(t *testing.T) {
 	h := newHarness(t)
 	release := make(chan struct{})
 	h.app.goWrite(func() func() { <-release; return nil })
+	h.app.Changed()
 	is := newIdentSaver()
 	is.running, is.idle = true, make(chan struct{}) // a write that hangs
 	h.app.settingsUI.identSaver = is
+	h.app.Changed()
 	before := runtime.NumGoroutine()
 	const waits = 50
 	for range waits {
@@ -143,6 +153,7 @@ func TestQuitWaitsLeaveNothingBehind(t *testing.T) {
 	close(release)
 	is.mu.Lock()
 	is.running = false
+	h.app.Changed()
 	close(is.idle)
 	is.mu.Unlock()
 	if !h.app.WaitWrites(time.Minute) || !h.app.WaitIdentity(time.Minute) {

@@ -6,9 +6,7 @@ package fileicon
 import (
 	"archive/tar"
 	"bytes"
-	"compress/gzip"
 	_ "embed"
-	"io"
 	"path"
 	"strings"
 	"sync"
@@ -16,10 +14,10 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The icons, packed by generate.go: unpacked once a file first needs one,
+// The icons, packed by generate.go: indexed once a file first needs one,
 // so that a window without a file list never does.
 //
-//go:embed icons.tar.gz
+//go:embed icons.tar
 var packed []byte
 
 var (
@@ -83,21 +81,21 @@ func icon(name string) *ui.SVG {
 	return s
 }
 
-// read unpacks the icons, none when they cannot be read.
+// read indexes the icons, none when they cannot be read. Each is a slice
+// of b, not a copy: b is the embedded archive, never written.
 func read(b []byte) map[string][]byte {
 	m := map[string][]byte{}
-	zr, err := gzip.NewReader(bytes.NewReader(b))
-	if err != nil {
-		return m
-	}
-	tr := tar.NewReader(zr)
+	r := bytes.NewReader(b)
+	tr := tar.NewReader(r)
 	for {
 		h, err := tr.Next()
 		if err != nil {
 			return m
 		}
-		if data, err := io.ReadAll(tr); err == nil {
-			m[h.Name] = data
+		// The reader stops at the start of the entry's data.
+		at := int64(len(b)) - int64(r.Len())
+		if h.Typeflag == tar.TypeReg && h.Size >= 0 && at+h.Size <= int64(len(b)) {
+			m[h.Name] = b[at : at+h.Size : at+h.Size]
 		}
 	}
 }

@@ -13,44 +13,43 @@ package ime
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
 func TestTextInput(t *testing.T) {
-	var value string
+	value := ui.NewSignal("")
 	submits := 0
-	composing := false
-	tt := ui.NewTester(func(c *ui.Context) {
-		in := ui.TextInput(c, &value).AutoFocus()
-		composing = in.Composing()
-		if in.Submitted() {
-			submits++
-		}
+	var in *ui.TextInputElement
+	tt := ui.NewTester(func() {
+		in = ui.TextInput(value)
+		in.OnSubmit(func() { submits++ }).AutoFocus()
 	}, 400, 200)
 	tt.Frame()
 	tt.Compose("にほ", 2)
 	tt.Frame()
-	t.Logf("while composing: value %q, Composing()=%v", value, composing)
+	composing := in.Composing()
+	t.Logf("while composing: value %q, Composing()=%v", value.Peek(), composing)
 	if !composing {
 		t.Error("Composing() false while marked text shows")
 	}
 	tt.Type("日本")
 	tt.Frame()
-	if value != "日本" {
-		t.Fatalf("committed %q", value)
+	if v := value.Peek(); v != "日本" {
+		t.Fatalf("committed %q", v)
 	}
 	tt.Compose("ご", 1)
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	tt.Frame()
-	t.Logf("Enter delivered while composing: value %q, submits %d", value, submits)
+	t.Logf("Enter delivered while composing: value %q, submits %d", value.Peek(), submits)
 }
 
 func TestCodeEditor(t *testing.T) {
 	st := &editor.State{Buffer: editor.NewBuffer("")}
-	tt := ui.NewTester(func(c *ui.Context) {
-		editor.View(c, st).Fill().AutoFocus()
+	tt := ui.NewTester(func() {
+		editor.View(st).Style(s.Width(s.Fill), s.Height(s.Fill)).AutoFocus()
 	}, 600, 400)
 	tt.Frame()
 	tt.Compose("한", 1)
@@ -69,8 +68,8 @@ func TestCodeEditor(t *testing.T) {
 
 func TestDiffFind(t *testing.T) {
 	d := &editor.DiffState{Old: editor.NewBuffer("猫 dog\n猫\n"), New: editor.NewBuffer("猫 cat\n猫\n")}
-	tt := ui.NewTester(func(c *ui.Context) {
-		editor.DiffView(c, d).Grow(1).FillWidth()
+	tt := ui.NewTester(func() {
+		editor.DiffView(d).Style(s.Grow(1), s.Width(s.Fill))
 	}, 800, 400)
 	tt.Frame()
 	d.Find("")

@@ -23,21 +23,26 @@ func TestLayoutRestore(t *testing.T) {
 	h.app.LayoutChanged = func() { changed++ }
 	h.app.Open(one.Dir)
 	h.app.Open(two.Dir)
+	h.app.Changed()
 	h.until("both tabs", func() bool { return len(h.app.tabs) == 2 && h.tt.HasText("No local changes") })
 
 	// The first tab: its history, an older commit, a changed file.
 	h.app.active = 0
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("its changes", func() bool { return tb.cv.model != nil && len(tb.cv.model.rows) > 0 })
 	for i, r := range tb.cv.model.rows {
 		if r.kind == rowFile && string(tb.cv.model.st.Path(int(r.idx))) == "b.txt" {
 			tb.cv.chosen = i
+			h.app.Changed()
 		}
 	}
 	id, _ := hex.DecodeString(first)
+	// Told as the state changes, which the frame then shows.
+	before := changed
 	h.app.chooseCommit(tb, id)
 	tb.sel = "history"
-	before := changed
+	h.app.Changed()
 	h.tt.Frame()
 	if changed == before {
 		t.Fatal("not told of a change")
@@ -60,15 +65,18 @@ func TestLayoutRestore(t *testing.T) {
 	h.closeAll()
 	for len(h.app.tabs) > 0 {
 		h.app.Close(0)
+		h.app.Changed()
 	}
 	runner := h.app.Runner
 	h.app.Runner = nil
 	l.Active = 0
 	h.app.Restore(l)
+	h.app.Changed()
 	if len(h.app.tabs) != 0 {
 		t.Fatal("tabs before git")
 	}
 	h.app.SetRunner(runner, nil)
+	h.app.Changed()
 	if len(h.app.tabs) != 2 || h.app.active != 0 {
 		t.Fatalf("%d tabs, %d shown", len(h.app.tabs), h.app.active)
 	}
@@ -78,6 +86,7 @@ func TestLayoutRestore(t *testing.T) {
 	}
 	h.until("the commit chosen", func() bool { return tb.hist.chosen >= 0 && hex.EncodeToString(tb.hist.chosenID) == first })
 	tb.sel = "changes"
+	h.app.Changed()
 	h.until("the file chosen", func() bool {
 		r, ok := tb.cv.chosenFile()
 		return ok && string(tb.cv.model.st.Path(int(r.idx))) == "b.txt"

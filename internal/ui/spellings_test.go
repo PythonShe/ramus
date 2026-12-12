@@ -54,6 +54,7 @@ func TestOneFolderUnderTwoSpellings(t *testing.T) {
 			h := newHarness(t)
 			store := drafts.New(t.TempDir())
 			h.app.Drafts = store
+			h.app.Changed()
 			r := h.repoWith()
 			real := library.Clean(r.Dir)
 			other := sp.spell(t, real)
@@ -63,6 +64,7 @@ func TestOneFolderUnderTwoSpellings(t *testing.T) {
 			// Trusted under the one, opened under the other.
 			h.trust.Set(r.GitDir(), true)
 			h.app.Open(other)
+			h.app.Changed()
 			h.until("the commit box", h.shows("Commit to main"))
 			tb := h.app.current()
 			if tb.s.State.Restricted {
@@ -71,6 +73,7 @@ func TestOneFolderUnderTwoSpellings(t *testing.T) {
 			cs := &tb.commit
 			h.until("the draft read", func() bool { return cs.draftRead })
 			cs.subject = "typed under " + sp.name
+			h.app.Changed()
 			h.tt.Frame()
 			h.until("the draft kept", func() bool { d, _ := store.Load(real); return d.Subject == cs.subject })
 			h.closeAll()
@@ -78,6 +81,7 @@ func TestOneFolderUnderTwoSpellings(t *testing.T) {
 
 			// By the real path: the same draft.
 			h.app.Open(real)
+			h.app.Changed()
 			h.until("the commit box again", h.shows("Commit to main"))
 			tb = h.app.current()
 			h.until("the draft read again", func() bool { return tb.commit.draftRead })
@@ -87,11 +91,13 @@ func TestOneFolderUnderTwoSpellings(t *testing.T) {
 
 			// By the other again while open: one tab, one session.
 			h.app.Open(other)
+			h.app.Changed()
 			h.until("one tab", func() bool { return len(h.app.tabs) == 1 })
 			if h.app.current() != tb {
 				t.Fatal("the tab opened first is not shown")
 			}
 			h.app.WaitWrites(60e9)
+			h.app.Changed()
 			n := 0
 			for _, e := range h.lib.Recent(10) {
 				if strings.EqualFold(e.Path, real) {
@@ -114,6 +120,7 @@ func TestDraftOfAnEarlierVersionIsFound(t *testing.T) {
 			h := newHarness(t)
 			store := drafts.New(t.TempDir())
 			h.app.Drafts = store
+			h.app.Changed()
 			r := h.repoWith()
 			real := library.Clean(r.Dir)
 			other := sp.spell(t, real)
@@ -127,6 +134,7 @@ func TestDraftOfAnEarlierVersionIsFound(t *testing.T) {
 			}
 			h.trust.Set(r.GitDir(), true)
 			h.app.Open(other)
+			h.app.Changed()
 			h.until("the commit box", h.shows("Commit to main"))
 			cs := &h.app.current().commit
 			h.until("the draft read", func() bool { return cs.draftRead })
@@ -134,6 +142,7 @@ func TestDraftOfAnEarlierVersionIsFound(t *testing.T) {
 				t.Fatalf("the draft is %q", cs.subject)
 			}
 			cs.subject = "left by 0.6, edited"
+			h.app.Changed()
 			h.tt.Frame()
 			h.until("kept under the tab's key", func() bool { d, _ := store.Load(real); return d.Subject == cs.subject })
 			h.until("gone from the old key", func() bool { d, _ := store.Load(old); return d.Empty() })

@@ -3,6 +3,7 @@
 package graph
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/lanes"
@@ -23,13 +24,13 @@ var DefaultStyle = Style{LaneWidth: 12, Line: 1.5, Node: 3.5}
 // the greens under 2.5:1, and the deeper ones a light background takes
 // are lost on a dark one.
 var (
-	darkLanes = [...]ui.Color{
-		ui.Hex("#3b82f6"), ui.Hex("#ef4444"), ui.Hex("#10b981"), ui.Hex("#f59e0b"),
-		ui.Hex("#8b5cf6"), ui.Hex("#ec4899"), ui.Hex("#14b8a6"), ui.Hex("#f97316"),
+	darkLanes = [...]style.Color{
+		style.Hex("#3b82f6"), style.Hex("#ef4444"), style.Hex("#10b981"), style.Hex("#f59e0b"),
+		style.Hex("#8b5cf6"), style.Hex("#ec4899"), style.Hex("#14b8a6"), style.Hex("#f97316"),
 	}
-	lightLanes = [...]ui.Color{
-		ui.Hex("#2563eb"), ui.Hex("#dc2626"), ui.Hex("#047857"), ui.Hex("#b45309"),
-		ui.Hex("#7c3aed"), ui.Hex("#be185d"), ui.Hex("#0f766e"), ui.Hex("#c2410c"),
+	lightLanes = [...]style.Color{
+		style.Hex("#2563eb"), style.Hex("#dc2626"), style.Hex("#047857"), style.Hex("#b45309"),
+		style.Hex("#7c3aed"), style.Hex("#be185d"), style.Hex("#0f766e"), style.Hex("#c2410c"),
 	}
 )
 
@@ -39,13 +40,13 @@ var (
 // shares, the lanes' own colors vanish or clash.
 type Ink struct {
 	Dark   bool
-	Cut    ui.Color
+	Cut    style.Color
 	Chosen bool
-	Solid  ui.Color
+	Solid  style.Color
 }
 
 // Color returns the color of a lane's color index.
-func (k Ink) Color(i uint16) ui.Color {
+func (k Ink) Color(i uint16) style.Color {
 	switch {
 	case k.Chosen:
 		return k.Solid

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -114,12 +115,101 @@ func (a *App) compareFrom(t *tab, cc *commitCompare) []byte {
 // shortID names a commit by the start of its hash.
 func shortID(id []byte) string { return hex.EncodeToString(id)[:10] }
 
-func (a *App) commitCompareView(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) commitCompareView(t *tab) {
 	cc := &t.cmp
-	if !cc.shown() {
-		return
+	a.keepShown(t, "compare", func() {
+		if !cc.shown() {
+			return
+		}
+		a.readComparison(t, cc)
+		// The comparison has nothing else to show: a file stays chosen. A
+		// file is restored as the newer side has it.
+		cc.cv.stay, cc.cv.asOf = true, cc.toName
+	})
+	// side names one side by its name, its subject under it.
+	side := func(k int) {
+		ui.Column().Style(s.Gap(space2XS), s.Shrink(1), s.MinWidth(0)).Children(func() {
+			ui.Text(a.text(func() string {
+				if k == 0 {
+					return redact.Control(cc.fromName)
+				}
+				return redact.Control(cc.toName)
+			})).Style(s.SingleLine(true), s.MinWidth(0),
+				s.When(a.when(func() bool { return k == 0 || !cc.workTree }), s.Font("monospace")))
+			ui.Show(a.when(func() bool { return k < len(cc.subjects) && cc.subjects[k] != "" }), func() {
+				ui.Text(a.text(func() string {
+					if k < len(cc.subjects) {
+						return redact.Control(cc.subjects[k])
+					}
+					return ""
+				})).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.MinWidth(0))
+			})
+		})
 	}
+	ui.Show(a.when(cc.shown), func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Row().Style(s.Padding(bannerPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+				side(0)
+				ui.Text("→").Style(s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+				side(1)
+				ui.Spacer()
+				ui.Show(a.when(func() bool { return cc.branches }), func() {
+					tips := ui.NewSignal(cc.tips)
+					ui.Watch(tips.Get, func(v, _ int) {
+						if v != cc.tips {
+							a.compareBranches(t, cc.from, cc.to, cc.fromName, cc.toName, v)
+							a.changed()
+						}
+					})
+					ui.Watch(live(a, func() int { return cc.tips }), func(v, _ int) { tips.Set(v) })
+					ui.Segmented(tips, locales.CompareSinceSplit(), locales.CompareTipToTip())
+				})
+				ui.Show(a.when(func() bool { return !cc.workTree }), func() {
+					ui.Button(locales.CompareSwap()).OnClick(a.on(func() {
+						if cc.branches {
+							a.compareBranches(t, cc.to, cc.from, cc.toName, cc.fromName, cc.tips)
+						} else {
+							a.compareCommits(t, cc.to, cc.from, cc.toName, cc.fromName)
+						}
+					}))
+				})
+			})
+			ui.Show(a.when(func() bool { return cc.note != "" && cc.tips == 0 }), func() {
+				ui.Text(a.text(func() string { return cc.note })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(0, insetX, spaceS, insetX)).Selectable()
+			})
+			// 0 while the comparison is read, 1 when it failed, 2 once read.
+			ui.DynamicOn(live(a, func() int {
+				switch d := cc.d; {
+				case d == nil:
+					return 0
+				case d.Err != nil:
+					return 1
+				}
+				return 2
+			}), func(state int) {
+				switch state {
+				case 0:
+					loading("")
+				case 1:
+					errorMessage(a.text(func() string {
+						if cc.d != nil && cc.d.Err != nil {
+							return errText(cc.d.Err)
+						}
+						return ""
+					}))
+				default:
+					d := live(a, func() *session.CommitDetail { return cc.d })
+					a.split(&cc.split, func() { a.commitFiles(t, &cc.cv, d, nil) }, func() { a.commitPatch(t, &cc.cv, d) }).Reset(360).Style(s.Width(s.Fill), s.Height(s.Fill))
+				}
+			})
+		})
+	})
+}
+
+// readComparison reads the comparison, and the subjects of its sides,
+// when it is not read for what it compares: the work tree read again as
+// it changes.
+func (a *App) readComparison(t *tab, cc *commitCompare) {
 	switch from := a.compareFrom(t, cc); {
 	case cc.workTree && !cc.loading && cc.readFor != t.s.State.Status:
 		// Read again as the work tree changes, the files read before
@@ -166,54 +256,4 @@ func (a *App) commitCompareView(c *ui.Context, t *tab) {
 			}
 		})
 	}
-	// side names one side by its name, its subject under it.
-	side := func(name string, k int) {
-		ui.Column(c).Gap(space2XS).Shrink(1).MinWidth(0).Children(func() {
-			n := ui.Text(c, redact.Control(name)).SingleLine().MinWidth(0)
-			if k == 0 || !cc.workTree {
-				n.Font("monospace")
-			}
-			if k < len(cc.subjects) && cc.subjects[k] != "" {
-				ui.Text(c, redact.Control(cc.subjects[k])).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().MinWidth(0)
-			}
-		})
-	}
-	// The comparison has nothing else to show: a file stays chosen. A
-	// file is restored as the newer side has it.
-	cc.cv.stay, cc.cv.asOf = true, cc.toName
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-			side(cc.fromName, 0)
-			ui.Text(c, "→").TextColor(th.TextMuted).Shrink(0)
-			side(cc.toName, 1)
-			ui.Spacer(c)
-			if cc.branches {
-				was := cc.tips
-				ui.Segmented(c, &cc.tips, locales.CompareSinceSplit(), locales.CompareTipToTip())
-				if cc.tips != was {
-					a.compareBranches(t, cc.from, cc.to, cc.fromName, cc.toName, cc.tips)
-				}
-			}
-			if !cc.workTree && ui.Button(c, locales.CompareSwap()).Clicked() {
-				if cc.branches {
-					a.compareBranches(t, cc.to, cc.from, cc.toName, cc.fromName, cc.tips)
-				} else {
-					a.compareCommits(t, cc.to, cc.from, cc.toName, cc.fromName)
-				}
-			}
-		})
-		if cc.note != "" && cc.tips == 0 {
-			ui.Text(c, cc.note).FontSize(textSmall).TextColor(th.TextMuted).Padding(0, insetX, spaceS, insetX).Selectable()
-		}
-		d := cc.d
-		if d == nil {
-			loading(c, "")
-			return
-		}
-		if d.Err != nil {
-			errorMessage(c, errText(d.Err))
-			return
-		}
-		ui.Split(c, &cc.split, func() { a.commitFiles(c, t, &cc.cv, d, nil) }, func() { a.commitPatch(c, t, &cc.cv, d) }).SplitReset(360).Fill()
-	})
 }

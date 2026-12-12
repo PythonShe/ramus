@@ -1,6 +1,7 @@
 package ui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/diff"
@@ -10,39 +11,39 @@ import (
 
 // lineCounts shows the lines added and deleted, as a diff stat does,
 // leaving out a count of none.
-func lineCounts(c *ui.Context, added, deleted int) {
-	inkLineCounts(c, plainInk(c.Theme()), added, deleted)
+func lineCounts(added, deleted int) {
+	inkLineCounts(plainInk(), added, deleted)
 }
 
 // inkLineCounts is lineCounts in k, as on a row chosen.
-func inkLineCounts(c *ui.Context, k ink, added, deleted int) {
+func inkLineCounts(k ink, added, deleted int) {
 	if added <= 0 && deleted <= 0 {
 		return
 	}
-	ui.Row(c).Gap(spaceXS).AlignItems(ui.Center).Description(locales.LinesChanged(added, deleted)).Children(func() {
+	ui.Row().Style(s.Gap(spaceXS), s.Align(s.Center)).Description(locales.LinesChanged(added, deleted)).Children(func() {
 		if added > 0 {
-			ui.Text(c, locales.LinesAdded(added)).FontSize(textSmall).TextColor(k.Success).SingleLine()
+			ui.Text(locales.LinesAdded(added)).Style(s.FontSize(textSmall), s.TextColor(k.Success), s.SingleLine(true))
 		}
 		if deleted > 0 {
-			ui.Text(c, locales.LinesDeleted(deleted)).FontSize(textSmall).TextColor(k.Danger).SingleLine()
+			ui.Text(locales.LinesDeleted(deleted)).Style(s.FontSize(textSmall), s.TextColor(k.Danger), s.SingleLine(true))
 		}
 	})
 }
 
 // fileLines shows what git counted of a file's change: its lines, or
 // that it is binary; nothing while it is not counted.
-func fileLines(c *ui.Context, l diff.Lines) {
-	inkFileLines(c, plainInk(c.Theme()), l)
+func fileLines(l diff.Lines) {
+	inkFileLines(plainInk(), l)
 }
 
 // inkFileLines is fileLines in k, as on a row chosen.
-func inkFileLines(c *ui.Context, k ink, l diff.Lines) {
+func inkFileLines(k ink, l diff.Lines) {
 	switch {
 	case !l.Known:
 	case l.Binary:
-		ui.Text(c, locales.PatchBinary()).FontSize(textSmall).TextColor(k.Muted).SingleLine()
+		ui.Text(locales.PatchBinary()).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true))
 	default:
-		inkLineCounts(c, k, int(l.Added), int(l.Deleted))
+		inkLineCounts(k, int(l.Added), int(l.Deleted))
 	}
 }
 

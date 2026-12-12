@@ -1,10 +1,12 @@
 package ui
 
 import (
+	"bytes"
 	"encoding/hex"
 	"strconv"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/gitexe"
@@ -89,59 +91,77 @@ func canStashStaged(t *tab) bool {
 	return t.s.Repo != nil && t.s.Repo.Runner.Git().Version.Has(gitexe.StashStaged)
 }
 
-func (a *App) stashDialogView(c *ui.Context) {
+func (a *App) stashDialogView() {
 	d := &a.stashUI
-	if !d.open || d.t == nil {
-		// Closed: let go of the tab, and of the status counted, which can
-		// list hundreds of thousands of files. Opening starts afresh.
-		if d.t != nil {
+	a.keep(func() {
+		if !d.open && d.t != nil {
+			// Closed: let go of the tab, and of the status counted, which
+			// can list hundreds of thousands of files. Opening starts
+			// afresh.
 			*d = stashDialog{}
 		}
-		return
-	}
-	th := c.Theme()
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			staged := len(d.paths) == 0 && d.what == 1
-			title := locales.StashTitle()
-			// none is a stash of no file, which git refuses.
-			none := false
-			if st := d.t.s.State.Status; len(d.paths) == 0 && st != nil {
-				n := d.count(st, staged, d.untracked)
-				title, none = locales.StashFilesTitle(n), n == 0
+	})
+	a.modal(&d.open, func(ui.Element) {
+		t := d.t
+		if t == nil {
+			return
+		}
+		message := field(a, &d.message)
+		what := field(a, &d.what)
+		untracked := field(a, &d.untracked)
+		keepIndex := field(a, &d.keepIndex)
+		staged := func() bool { return len(d.paths) == 0 && what.Get() == 1 }
+		// count is how many files the stash takes, -1 for the files of
+		// the paths: none is a stash of no file, which git refuses.
+		count := ui.NewMemo(live(a, func() int {
+			if st := t.s.State.Status; len(d.paths) == 0 && st != nil {
+				return d.count(st, staged(), untracked.Get())
 			}
-			if n := len(d.paths); n > 0 {
-				title = locales.StashFilesTitle(n)
-				if n == 1 {
-					title = locales.StashFileTitle(d.paths[0])
+			return -1
+		}))
+		none := func() bool { return count.Get() == 0 }
+		stash := func() {
+			if none() || t.s.Queue == nil {
+				return
+			}
+			op := write.Stash(t.s.Where(), write.StashOptions{Message: message.Peek(), Untracked: untracked.Peek(), KeepIndex: keepIndex.Peek(),
+				Paths: d.paths, Staged: ui.Untrack(staged)})
+			if _, err := t.s.Submit(op); err != nil {
+				d.err = errText(err)
+				return
+			}
+			d.open = false
+		}
+		dialogBox().Style(s.Width(dialogNarrow)).Children(func() {
+			ui.Text(func() string {
+				switch n := len(d.paths); {
+				case n == 1:
+					return locales.StashFileTitle(d.paths[0])
+				case n > 0:
+					return locales.StashFilesTitle(n)
+				case count.Get() >= 0:
+					return locales.StashFilesTitle(count.Get())
 				}
+				return locales.StashTitle()
+			}).Style(s.FontWeight(s.Bold))
+			ui.TextInput(message).Placeholder(locales.CommonMessage()).OnSubmit(a.on(stash)).
+				Label(locales.CommonMessage()).AutoFocus()
+			if len(d.paths) == 0 && canStashStaged(t) {
+				ui.Segmented(what, locales.StashAllChanges(), locales.StashStagedOnly())
 			}
-			ui.Text(c, title).Bold()
-			in := ui.TextInput(c, &d.message).Placeholder(locales.CommonMessage()).Label(locales.CommonMessage()).AutoFocus()
-			if len(d.paths) == 0 && canStashStaged(d.t) {
-				ui.Segmented(c, &d.what, locales.StashAllChanges(), locales.StashStagedOnly())
-			}
-			if !staged {
-				ui.Checkbox(c, &d.untracked, locales.StashIncludeUntracked())
-				ui.Checkbox(c, &d.keepIndex, locales.StashKeepIndex())
-			}
-			if d.err != "" {
-				ui.Text(c, d.err).FontSize(textSmall).TextColor(th.Danger)
-			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
-					d.open = false
-				}
-				if (ui.PrimaryButton(c, locales.StashStash()).Disabled(d.t.s.Queue == nil || none).Clicked() || in.Submitted()) && !none {
-					op := write.Stash(d.t.s.Where(), write.StashOptions{Message: d.message, Untracked: d.untracked, KeepIndex: d.keepIndex,
-						Paths: d.paths, Staged: staged})
-					if _, err := d.t.s.Submit(op); err != nil {
-						d.err = errText(err)
-						return
-					}
-					d.open = false
-				}
+			ui.Show(func() bool { return !staged() }, func() {
+				ui.Checkbox(untracked, locales.StashIncludeUntracked())
+				ui.Checkbox(keepIndex, locales.StashKeepIndex())
+			})
+			ui.Show(a.when(func() bool { return d.err != "" }), func() {
+				ui.Text(a.text(func() string { return d.err })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger))
+			})
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				ui.Button(locales.CommonCancel()).OnClick(a.on(func() { d.open = false }))
+				ui.PrimaryButton(locales.StashStash()).
+					Disabled(a.when(func() bool { return t.s.Queue == nil || none() })).
+					OnClick(a.on(stash))
 			})
 		})
 	})
@@ -168,10 +188,20 @@ func stashCount(st *status.Status, staged, untracked bool) int {
 	return n
 }
 
-func (a *App) stashView(c *ui.Context, t *tab) {
-	th := c.Theme()
+// stashRow is a row of the stashes' table: entry e, stash@{n}.
+type stashRow struct {
+	n   int
+	e   session.ReflogEntry
+	key reflogKey
+}
+
+func (a *App) stashView(t *tab) {
 	ss := &t.stash
-	if refs := t.s.State.Refs; (refs != ss.readFor || t.s.Writes != ss.readW) && !ss.loading {
+	a.keep(func() {
+		refs := t.s.State.Refs
+		if (refs == ss.readFor && t.s.Writes == ss.readW) || ss.loading {
+			return
+		}
 		ss.readFor, ss.readW, ss.loading = refs, t.s.Writes, true
 		t.s.Reflog("refs/stash", func(es []session.ReflogEntry, err error) {
 			if reopened(err) {
@@ -188,83 +218,98 @@ func (a *App) stashView(c *ui.Context, t *tab) {
 				ss.chosen = len(es) - 1
 			}
 		})
-	}
-	listBesideCommit(c, &ss.detailW, 560, &ss.detail, ss.chosen >= 0 && ss.chosen < len(ss.entries), &ss.list.ListState, func() {
-		ui.Column(c).Fill().Children(func() {
-			ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				if d := ss.dropped; d != nil {
-					ui.Text(c, locales.StashDropped(hex.EncodeToString(d.OID)[:10])).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Grow(1)
-					if ui.Button(c, locales.StashRestore()).Disabled(t.s.Queue == nil).Clicked() {
+	})
+	chosen := func() bool { return ss.chosen >= 0 && ss.chosen < len(ss.entries) }
+	a.listBesideCommit(&ss.detailW, 560, &ss.detail, a.when(chosen), func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Row().Style(s.Padding(barPadY, insetX), s.MinHeight(barHeight), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+				ui.DynamicOn(live(a, func() *session.ReflogEntry { return ss.dropped }), func(d *session.ReflogEntry) {
+					if d == nil {
+						ui.Spacer()
+						return
+					}
+					ui.Text(locales.StashDropped(hex.EncodeToString(d.OID)[:10])).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1))
+					ui.Button(locales.StashRestore()).Disabled(a.when(func() bool { return t.s.Queue == nil })).OnClick(a.on(func() {
 						op, err := write.StashRestore(t.s.Where(), hex.EncodeToString(d.OID), d.Message)
 						a.submit(t, op, err)
 						ss.dropped = nil
-					}
-				} else {
-					ui.Spacer(c)
-				}
-				if ui.Button(c, locales.StashChangesEllipsis()).Disabled(t.s.Queue == nil).Clicked() {
-					a.openStash(t)
-				}
-			})
-			switch {
-			case ss.err != "":
-				errorMessage(c, ss.err)
-				return
-			case len(ss.entries) == 0:
-				ui.Column(c).Fill().Center().Children(func() {
-					if ss.loading {
-						ui.Spinner(c).Label(locales.CommonLoading())
-						return
-					}
-					ui.Text(c, locales.StashNone()).TextColor(th.TextMuted)
+					}))
 				})
-				return
-			}
-			entries, keys := ss.entries, ss.keys
-			ss.list.Selected = &ss.chosen
-			ss.list.Key = func(i int) any { return keys[i] }
-			keepTop(&ss.list.ListState)
-			ss.list.Label = func(i int) string { return locales.StashEntryLabel(stashName(i), redact.Control(entries[i].Message)) }
-			now := a.Now()
-			var act func()
-			ss.list.CellMenu = func(m *ui.Menu, i, _ int) { a.stashMenu(m, t, i, entries[i], &act) }
-			cols := []ui.TableColumn{
-				{Title: locales.ColumnEntry(), ID: "entry", Width: 100, MinWidth: 60},
-				{Title: locales.ColumnMessage(), ID: "message", MinWidth: 80},
-				dateColumn(),
-			}
-			tbl := a.savedTable(c, "stashes", &ss.list, cols, len(entries), func(i, col int) {
-				e := entries[i]
-				k := ss.list.ink(c, i)
-				switch col {
-				case 0:
-					mutedCell(c, k, stashName(i)).Font("monospace")
-				case 1:
-					ui.Text(c, redact.Control(e.Message)).SingleLine()
-				case 2:
-					mutedCell(c, k, ago(now, e.Time))
-				}
-			}).Label(locales.StashEntriesLabel()).Grow(1)
-			// A double click or Enter pops the stash, as its menu's Pop
-			// does, which keeps it when it does not apply.
-			if tbl.Submitted() && t.s.Queue != nil && ss.chosen >= 0 && ss.chosen < len(entries) {
-				n, e := ss.chosen, entries[ss.chosen]
-				act = func() { a.popStash(t, n, e) }
-			}
-			if act != nil {
-				act()
-			}
+				ui.Button(locales.StashChangesEllipsis()).Disabled(a.when(func() bool { return t.s.Queue == nil })).
+					OnClick(a.on(func() { a.openStash(t) }))
+			})
+			ui.Show(a.when(func() bool { return ss.err != "" }), func() {
+				errorMessage(a.text(func() string { return ss.err }))
+			}, func() {
+				ui.Show(a.when(func() bool { return len(ss.entries) == 0 }), func() {
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+						ui.Show(a.when(func() bool { return ss.loading }), func() {
+							ui.Spinner().Label(locales.CommonLoading())
+						}, func() {
+							ui.Text(locales.StashNone()).Style(s.TextColor(s.Palette.TextMuted))
+						})
+					})
+				}, func() { a.stashTable(t) })
+			})
 		})
 	}, func() {
-		var id []byte
-		if ss.chosen >= 0 && ss.chosen < len(ss.entries) {
-			id = ss.entries[ss.chosen].OID
-		}
 		ss.detail.noPull = true
-		a.commitDetail(c, t, id, &ss.detail)
-	}).Fill()
-	a.confirmView(c, &ss.ask)
-	a.refDialogView(c, &ss.branch, t)
+		a.commitDetail(t, live(a, func() []byte {
+			if chosen() {
+				return ss.entries[ss.chosen].OID
+			}
+			return nil
+		}), &ss.detail)
+	}).Style(s.Width(s.Fill), s.Height(s.Fill))
+	a.confirmView(&ss.ask)
+	a.refDialogView(&ss.branch, t)
+}
+
+// stashTable is the table of tab t's stashes.
+func (a *App) stashTable(t *tab) {
+	ss := &t.stash
+	rows := func() []stashRow {
+		rs := make([]stashRow, len(ss.entries))
+		for i, e := range ss.entries {
+			rs[i] = stashRow{i, e, ss.keys[i]}
+		}
+		return rs
+	}
+	sel := chosenKey(a, &ss.chosen, live(a, func() []reflogKey { return ss.keys }))
+	cols := []ui.TableColumn{
+		{Title: locales.ColumnEntry(), ID: "entry", Width: 100, MinWidth: 60},
+		{Title: locales.ColumnMessage(), ID: "message", MinWidth: 80},
+		dateColumn(),
+	}
+	key := func(r stashRow) reflogKey { return r.key }
+	tbl := savedTable(a, "stashes", &ss.list, rows, key, cols, func(r stashRow, col int) {
+		k := ss.list.ink(func() bool { return sel.Get() == r.key })
+		switch col {
+		case 0:
+			mutedCell(k, stashName(r.n)).Style(s.Font("monospace"))
+		case 1:
+			ui.Text(redact.Control(r.e.Message)).Style(s.SingleLine(true))
+		case 2:
+			mutedCell(k, func() string { return ago(a.clock(), r.e.Time) })
+		}
+	}).Select(sel).
+		RowLabel(func(r stashRow) string {
+			return locales.StashEntryLabel(stashName(r.n), redact.Control(r.e.Message))
+		}).
+		CellMenu(func(m *ui.Menu, r stashRow, _ int) { a.stashMenu(m, t, r.e) }).
+		// A double click or Enter pops the stash, as its menu's Pop does,
+		// which keeps it when it does not apply.
+		OnActivate(func(r stashRow) {
+			if t.s.Queue != nil {
+				a.popStash(t, r.n, r.e)
+				a.changed()
+			}
+		}).
+		Label(locales.StashEntriesLabel()).Style(s.Grow(1))
+	keepTop(tbl.Rows, live(a, rows))
+	// The table is made anew as a stash is chosen or none is: the detail
+	// gives it back the focus it had.
+	pointWhileMade(&ss.detail.list, tbl.Rows.Element)
 }
 
 // popStash applies stash entry n, e, and drops it.
@@ -276,61 +321,60 @@ func (a *App) popStash(t *tab, n int, e session.ReflogEntry) {
 // stashName is git's name of the stash entry n.
 func stashName(n int) string { return "stash@{" + strconv.Itoa(n) + "}" }
 
-func (a *App) stashMenu(m *ui.Menu, t *tab, n int, e session.ReflogEntry, act *func()) {
+func (a *App) stashMenu(m *ui.Menu, t *tab, e session.ReflogEntry) {
 	ss := &t.stash
 	ro := t.s.Queue == nil
-	entry := write.StashEntry{N: n, Commit: hex.EncodeToString(e.OID)}
 	w := t.s.Where()
-	if m.Item(locales.StashApply()).Disabled(ro).Chosen() {
-		*act = func() {
-			op, err := write.StashApply(w, entry, false)
-			a.submit(t, op, err)
-		}
+	// at runs fn on e where it is as an item is chosen: a stash pushed
+	// while the menu was open moves it down. One dropped since is left.
+	at := func(fn func(n int, entry write.StashEntry)) func() {
+		return a.on(func() {
+			for n, o := range ss.entries {
+				if bytes.Equal(o.OID, e.OID) {
+					fn(n, write.StashEntry{N: n, Commit: hex.EncodeToString(e.OID)})
+					return
+				}
+			}
+		})
 	}
-	if m.Item(locales.StashApplyStaged()).Disabled(ro).Chosen() {
-		*act = func() {
-			op, err := write.StashApply(w, entry, true)
-			a.submit(t, op, err)
-		}
-	}
-	if m.Item(locales.StashPop()).Disabled(ro).Chosen() {
-		*act = func() { a.popStash(t, n, e) }
-	}
-	if m.Item(locales.StashCreateBranch()).Disabled(ro).Chosen() {
-		*act = func() {
-			seen := t.s.Seen()
-			ss.branch = refDialog{open: true, title: locales.StashBranchTitle(stashName(n)), labels: []string{locales.CommonBranchName()}, values: []string{""}, button: locales.CommonCreate(),
-				run: func(d *refDialog) (write.Op, error) {
-					return write.StashBranch(w, entry, strings.TrimSpace(d.values[0]), seen)
-				}}
-		}
-	}
+	m.Item(locales.StashApply()).Disabled(ro).OnClick(at(func(_ int, entry write.StashEntry) {
+		op, err := write.StashApply(w, entry, false)
+		a.submit(t, op, err)
+	}))
+	m.Item(locales.StashApplyStaged()).Disabled(ro).OnClick(at(func(_ int, entry write.StashEntry) {
+		op, err := write.StashApply(w, entry, true)
+		a.submit(t, op, err)
+	}))
+	m.Item(locales.StashPop()).Disabled(ro).OnClick(at(func(n int, _ write.StashEntry) { a.popStash(t, n, e) }))
+	m.Item(locales.StashCreateBranch()).Disabled(ro).OnClick(at(func(n int, entry write.StashEntry) {
+		seen := t.s.Seen()
+		ss.branch = refDialog{open: true, title: locales.StashBranchTitle(stashName(n)), labels: []string{locales.CommonBranchName()}, values: []string{""}, button: locales.CommonCreate(),
+			run: func(d *refDialog) (write.Op, error) {
+				return write.StashBranch(w, entry, strings.TrimSpace(d.values[0]), seen)
+			}}
+	}))
 	m.Separator()
-	if m.Item(locales.StashDropEllipsis()).Disabled(ro).Danger().Chosen() {
-		*act = func() {
-			ss.ask = confirmState{open: true, title: locales.StashDropTitle(stashName(n), entry.Commit[:10]),
-				message: locales.StashDropMessage(redact.Control(e.Message)), button: locales.StashDrop(),
-				run: func() {
-					op, err := write.StashDrop(w, entry)
-					var j *write.Job
+	m.Item(locales.StashDropEllipsis()).Disabled(ro).Danger().OnClick(at(func(n int, entry write.StashEntry) {
+		ss.ask = confirmState{open: true, title: locales.StashDropTitle(stashName(n), entry.Commit[:10]),
+			message: locales.StashDropMessage(redact.Control(e.Message)), button: locales.StashDrop(),
+			run: func() {
+				op, err := write.StashDrop(w, entry)
+				var j *write.Job
+				if err == nil {
+					j, err = t.s.Submit(op)
+				}
+				if err != nil {
+					a.notice = errText(err)
+					return
+				}
+				// Restore is offered for a stash dropped, not one asked to
+				// be.
+				t.s.Then(j, func(err error) {
 					if err == nil {
-						j, err = t.s.Submit(op)
+						ss.dropped = &e
 					}
-					if err != nil {
-						a.notice = errText(err)
-						return
-					}
-					// Restore is offered for a stash dropped, not one
-					// asked to be.
-					t.s.Then(j, func(err error) {
-						if err == nil {
-							ss.dropped = &e
-						}
-					})
-				}}
-		}
-	}
-	if m.Item(locales.CommonCopyHash()).Chosen() {
-		a.clip = entry.Commit
-	}
+				})
+			}}
+	}))
+	m.Item(locales.CommonCopyHash()).OnClick(a.on(func() { a.clip = hex.EncodeToString(e.OID) }))
 }

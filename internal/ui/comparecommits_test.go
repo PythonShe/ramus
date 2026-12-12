@@ -22,6 +22,7 @@ func TestCompareCommits(t *testing.T) {
 	r.Commit("add c")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("History")
 	h.until("history", h.shows("add a"))
@@ -60,6 +61,7 @@ func TestCompareWithWorkTree(t *testing.T) {
 	r.Write("a.txt", "a2\n")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("Changes (1)"))
 	h.click("History")
 	h.until("history", h.shows("add a"))
@@ -70,7 +72,7 @@ func TestCompareWithWorkTree(t *testing.T) {
 		return d != nil && d.Done && d.Files.Len() == 2 && h.tt.HasText("Working Tree")
 	})
 	h.until("a's patch", patchHas(&tb.cmp.cv.pv, "a2", "a1"))
-	if _, ok := h.tt.Access("Swap"); ok {
+	if _, ok := h.tt.AccessNamed("Swap"); ok {
 		t.Fatal("the work tree can be swapped")
 	}
 	if err := h.tt.RightClick("b.txt"); err != nil {
@@ -110,6 +112,7 @@ func TestCompareBranches(t *testing.T) {
 	r.Git("checkout", "-q", "-f", "main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("Branches and Tags")
@@ -136,6 +139,7 @@ func TestCompareBranches(t *testing.T) {
 		t.Fatal("the merge base not being read")
 	}
 	h.app.hideTab(tb)
+	h.app.Changed()
 	h.until("topic's own change", files("t.txt"))
 	h.click("Tip to Tip")
 	h.until("the tips, main's change reversed", files("m.txt", "t.txt"))

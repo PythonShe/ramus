@@ -22,6 +22,7 @@ func TestWorktreeDashboard(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the worktrees", h.shows("All Worktrees"))
 	h.click("All Worktrees")
 	h.until("the dashboard", h.shows("2 worktrees"))
@@ -51,8 +52,10 @@ func TestWorktreeDashboard(t *testing.T) {
 	h.until("the comparison", func() bool { return tb.sel == "compare" })
 
 	tb.sel = "worktrees"
+	h.app.Changed()
 	h.tt.Frame()
 	tb.dash.chosen = 1
+	h.app.Changed()
 	h.click("Compare Folders")
 	h.until("the folder comparison", func() bool { return h.app.compareUI.open })
 	h.click("Close")

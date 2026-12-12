@@ -3,9 +3,11 @@ package ui
 import (
 	"slices"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/library"
+	"ramus/internal/session"
 	"ramus/locales"
 )
 
@@ -14,110 +16,190 @@ const welcomeIconSize = 64
 
 type welcomeState struct {
 	query  string
-	list   ui.ListState
 	chosen int
 }
 
 // welcomeView is the window with no repository open: open, clone, and
 // the known repositories, searchable.
-func (a *App) welcomeView(c *ui.Context) {
-	ui.Column(c).Fill().Children(func() {
+func (a *App) welcomeView() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		// The app's button where the tab bar has it once a repository is
 		// open.
-		ui.Row(c).FillWidth().Padding(spaceXS, insetX).AlignItems(ui.Center).Children(func() {
-			ui.Spacer(c)
-			a.appButton(c)
+		ui.Row().Style(s.Width(s.Fill), s.Padding(spaceXS, insetX), s.Align(s.Center)).Children(func() {
+			ui.Spacer()
+			a.appButton()
 		})
-		a.welcomeBody(c)
+		a.welcomeBody()
 	})
 }
 
-func (a *App) welcomeBody(c *ui.Context) {
-	th := c.Theme()
-	ui.Column(c).Grow(1).FillWidth().Center().Children(func() {
-		ui.Column(c).Width(560).Gap(spaceXL).Children(func() {
-			icon := a.Icon
-			if th.Dark && a.IconDark != nil {
-				icon = a.IconDark
+// noteOf is a message the welcome or a tab's error bar shows: of the
+// window, its notice, or the warning about git; failed, in a tab, is
+// the write that failed, and text and fixes what its diagnosis says, so
+// that its row is made anew as they change.
+type noteOf struct {
+	kind   noteKind
+	text   string
+	failed *session.LogEntry
+	fixes  string
+}
+
+type noteKind int
+
+const (
+	noteWindow noteKind = iota
+	noteNotice
+	noteGit
+	noteFailed
+)
+
+// welcomeRow is a known repository as the welcome lists it.
+type welcomeRow struct{ name, path string }
+
+func (a *App) welcomeBody() {
+	c := ui.Current()
+	w := &a.welcome
+	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		ui.Column().Style(s.Width(560), s.Gap(spaceXL)).Children(func() {
+			if a.Icon != nil {
+				ui.Image(func() ui.ImageSource {
+					if c.Theme().Dark && a.IconDark != nil {
+						return a.IconDark
+					}
+					return a.Icon
+				}).Style(s.Width(welcomeIconSize), s.Height(welcomeIconSize)).Role(ui.RoleNone)
 			}
-			if icon != nil {
-				ui.Image(c, icon).Width(welcomeIconSize).Height(welcomeIconSize).Role(ui.RoleNone)
-			}
-			ui.Text(c, locales.AboutName()).FontSize(textDisplay).Bold()
-			ui.Row(c).Gap(spaceM).Children(func() {
-				if ui.PrimaryButton(c, locales.WelcomeOpen()).Clicked() {
-					a.pickAndOpen()
-				}
-				if ui.Button(c, locales.WelcomeClone()).Clicked() {
+			ui.Text(locales.AboutName()).Style(s.FontSize(textDisplay), s.FontWeight(s.Bold))
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.PrimaryButton(locales.WelcomeOpen()).OnClick(a.on(a.pickAndOpen))
+				ui.Button(locales.WelcomeClone()).OnClick(a.on(func() {
 					a.clone.open = true
-				}
-				if ui.Button(c, locales.WelcomeNew()).Clicked() {
-					a.initAndOpen()
-				}
+				}))
+				ui.Button(locales.WelcomeNew()).OnClick(a.on(a.initAndOpen))
 			})
 			// The messages of the error bar a repository has, in its look.
-			note := func(n noteLine) {
-				a.noteRow(c, n).Radius(th.Radius)
-			}
-			for i, n := range a.windowNotes {
-				c.Key(windowKey(i))
-				note(noteLine{text: oneLine(n), full: n, color: th.Danger, dismiss: func() { a.dropWindowNote(n) }})
-			}
-			if a.notice != "" && a.noticeBy.tab == nil && !slices.Contains(a.windowNotes, a.notice) {
-				c.Key("notice")
-				note(noteLine{text: oneLine(a.notice), full: a.notice, color: th.Danger, dismiss: a.dropNotice})
-			}
-			if a.gitWarning != "" {
-				c.Key("git")
-				note(noteLine{text: a.gitWarning, full: a.gitWarning, color: th.Warning, glyph: glyphs().warning, dismiss: func() { a.gitWarning = "" }})
-			}
-			repos := a.known()
-			if a.Library == nil || (len(repos) == 0 && a.welcome.query == "") {
-				return
-			}
-			w := &a.welcome
-			// Typing searches at once, unless a dialog has the keys.
-			f := ui.SearchField(c, &w.query).Label(locales.WelcomeFind()).Placeholder(locales.WelcomeFind()).Bind(&a.find.welcome)
-			if !a.DialogOpen() {
-				f.AutoFocus()
-			}
-			if f.Changed() {
-				w.chosen = 0
-			}
-			if len(repos) == 0 {
-				ui.Text(c, locales.WelcomeNoMatch()).TextColor(th.TextMuted)
-				return
-			}
-			w.chosen = min(max(w.chosen, 0), len(repos)-1)
-			switch {
-			case f.Shortcut(0, ui.KeyDown):
-				w.chosen = min(w.chosen+1, len(repos)-1)
-				w.list.ScrollIntoView(w.chosen)
-			case f.Shortcut(0, ui.KeyUp):
-				w.chosen = max(w.chosen-1, 0)
-				w.list.ScrollIntoView(w.chosen)
-			}
-			open := ""
-			if f.Submitted() {
-				open = repos[w.chosen].Path
-			}
-			w.list.Label = func(i int) string { return locales.WelcomeRepoLabel(repos[i].Name, repos[i].Path) }
-			w.list.Selected = &w.chosen
-			l := ui.List(c, &w.list, len(repos)).Rows(func(row ui.ListRow) {
-				r := repos[row.Index]
-				if ui.Column(c).Padding(rowTallPadY, insetX).FillWidth().Children(func() {
-					ui.Text(c, r.Name).SingleLine()
-					ui.Text(c, r.Path).SingleLine().FontSize(textSmall).TextColor(rowInk(row).Muted)
-				}).RowClicked() {
-					open = r.Path
+			notes := live(a, func() []noteOf {
+				var out []noteOf
+				for _, n := range a.windowNotes {
+					out = append(out, noteOf{kind: noteWindow, text: n})
 				}
-			}).Label(locales.WelcomeRecent()).Height(360)
-			if l.Submitted() && a.welcome.chosen >= 0 && a.welcome.chosen < len(repos) {
-				open = repos[a.welcome.chosen].Path
+				if a.notice != "" && a.noticeBy.tab == nil && !slices.Contains(a.windowNotes, a.notice) {
+					out = append(out, noteOf{kind: noteNotice, text: a.notice})
+				}
+				if a.gitWarning != "" {
+					out = append(out, noteOf{kind: noteGit, text: a.gitWarning})
+				}
+				return out
+			})
+			ui.For(notes, noteKey, func(n noteOf) {
+				line := noteLine{text: oneLine(n.text), full: n.text, color: s.Palette.Danger}
+				switch n.kind {
+				case noteWindow:
+					line.dismiss = func() { a.dropWindowNote(n.text) }
+				case noteNotice:
+					line.dismiss = a.dropNotice
+				case noteGit:
+					line = noteLine{text: n.text, full: n.text, color: s.Palette.Warning, glyph: glyphs().warning, dismiss: func() { a.gitWarning = "" }}
+				}
+				a.noteRow(line).Style(s.Radius(radiusControl))
+			})
+			if a.Library == nil {
+				return
 			}
-			if open != "" {
-				a.Open(open)
-			}
+			repos := ui.NewMemoFunc(live(a, func() []welcomeRow {
+				rs := a.known()
+				out := make([]welcomeRow, len(rs))
+				for i, r := range rs {
+					out[i] = welcomeRow{r.Name, r.Path}
+				}
+				return out
+			}), slices.Equal[[]welcomeRow])
+			ui.Show(a.when(func() bool { return len(repos.Get()) > 0 || w.query != "" }), func() {
+				// One repository is chosen, for Enter, as they change: told
+				// as a change once the view is made.
+				made := false
+				ui.Watch(func() int { return len(repos.Get()) }, func(n, _ int) {
+					if c := min(max(w.chosen, 0), n-1); c != w.chosen {
+						w.chosen = c
+						if made {
+							a.changed()
+						}
+					}
+					made = true
+				})
+				var list *ui.ListElement[welcomeRow, string]
+				var listEl ui.Element
+				move := func(d int) {
+					rs := repos.Peek()
+					if len(rs) == 0 {
+						return
+					}
+					w.chosen = min(max(w.chosen+d, 0), len(rs)-1)
+					list.ScrollTo(w.chosen, 0)
+					a.changed()
+				}
+				open := func() {
+					if rs := repos.Peek(); w.chosen >= 0 && w.chosen < len(rs) {
+						a.Open(rs[w.chosen].path)
+						a.changed()
+					}
+				}
+				// Typing searches at once, unless a dialog has the keys.
+				f := ui.SearchField(field(a, &w.query)).Placeholder(locales.WelcomeFind()).
+					OnChange(func() {
+						w.chosen = 0
+						a.changed()
+					}).
+					OnTextKey(func(k ui.TextKey) bool {
+						if k.Mods != 0 || len(repos.Peek()) == 0 {
+							return false
+						}
+						switch k.Key {
+						case ui.KeyDown:
+							move(1)
+						case ui.KeyUp:
+							move(-1)
+						default:
+							return false
+						}
+						return true
+					}).
+					OnSubmit(open)
+				a.find.welcome = f
+				f.Label(locales.WelcomeFind())
+				if !a.DialogOpen() {
+					f.AutoFocus()
+				}
+				ui.Show(func() bool { return len(repos.Get()) == 0 }, func() {
+					ui.Text(locales.WelcomeNoMatch()).Style(s.TextColor(s.Palette.TextMuted))
+				}, func() {
+					sel := chosenKey(a, &w.chosen, func() []string {
+						rs := repos.Get()
+						keys := make([]string, len(rs))
+						for i, r := range rs {
+							keys[i] = r.path
+						}
+						return keys
+					})
+					list = ui.List(repos, func(r welcomeRow) string { return r.path }, func(r welcomeRow, row ui.ListRow) {
+						k := rowInk(row, &listEl)
+						ui.Column().Style(s.Padding(rowTallPadY, insetX), s.Width(s.Fill)).Children(func() {
+							ui.Text(r.name).Style(s.SingleLine(true))
+							ui.Text(r.path).Style(s.SingleLine(true), s.FontSize(textSmall), s.TextColor(k.Muted))
+						}).OnClick(func() {
+							a.Open(r.path)
+							a.changed()
+						})
+					}).Select(sel).
+						RowLabel(func(r welcomeRow) string { return locales.WelcomeRepoLabel(r.name, r.path) }).
+						OnActivate(func(r welcomeRow) {
+							a.Open(r.path)
+							a.changed()
+						}).
+						Label(locales.WelcomeRecent()).Style(s.Height(360))
+					listEl = list.Element
+				})
+			})
 		})
 	})
 }

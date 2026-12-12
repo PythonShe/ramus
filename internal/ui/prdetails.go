@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/egoist/mygo/ui/markdown/parser"
@@ -24,48 +25,47 @@ import (
 // mergeText says whether the host would merge r now, and in what color;
 // "" for one it has not worked out, and for a draft, which says so
 // already.
-func mergeText(th *ui.Theme, r *forge.Review) (string, ui.Color) {
+func mergeText(r *forge.Review) (string, s.Color) {
 	base := redact.Control(r.Base)
 	switch r.Mergeable {
 	case forge.MergeReady:
-		return locales.PrsMergeable("ready", base), th.Success
+		return locales.PrsMergeable("ready", base), s.Palette.Success
 	case forge.MergeConflicts:
-		return locales.PrsMergeable("conflicts", base), th.Danger
+		return locales.PrsMergeable("conflicts", base), s.Palette.Danger
 	case forge.MergeBehind:
-		return locales.PrsMergeable("behind", base), th.Warning
+		return locales.PrsMergeable("behind", base), s.Palette.Warning
 	case forge.MergeBlocked:
-		return locales.PrsMergeable("blocked", base), th.TextMuted
+		return locales.PrsMergeable("blocked", base), s.Palette.TextMuted
 	case forge.MergeUnstable:
-		return locales.PrsMergeable("unstable", base), th.Warning
+		return locales.PrsMergeable("unstable", base), s.Palette.Warning
 	}
-	return "", ui.Color{}
+	return "", s.Color{}
 }
 
 // labelColor is a label's color, as six hex digits; ok is false for none.
-func labelColor(hex string) (col ui.Color, ok bool) {
+func labelColor(hex string) (col s.Color, ok bool) {
 	if len(hex) != 6 {
-		return ui.Color{}, false
+		return s.Color{}, false
 	}
 	n, err := strconv.ParseUint(hex, 16, 32)
 	if err != nil {
-		return ui.Color{}, false
+		return s.Color{}, false
 	}
-	return ui.RGB(uint8(n>>16), uint8(n>>8), uint8(n)), true
+	return s.RGB(uint8(n>>16), uint8(n>>8), uint8(n)), true
 }
 
 // labelChip shows a label of a pull request: its name on a wash of its
 // color, with a dot of the color itself, which a wash alone loses for
 // the pale ones.
-func labelChip(c *ui.Context, l forge.Label) {
-	th := c.Theme()
+func labelChip(l forge.Label) {
 	name := redact.Control(l.Name)
 	col, ok := labelColor(l.Color)
 	if !ok {
-		col = th.TextMuted
+		col = s.Palette.TextMuted
 	}
-	ui.Row(c).Gap(spaceXS).AlignItems(ui.Center).Padding(1, spaceS).Radius(radiusSmall).Background(col.Alpha(0.16)).Tooltip(name).Children(func() {
-		ui.Box(c).Width(labelDot).Height(labelDot).Radius(labelDot / 2).Background(col)
-		ui.Text(c, name).FontSize(textCaption).SingleLine().TruncateMiddle().MaxWidth(refChipMax)
+	ui.Row().Style(s.Gap(spaceXS), s.Align(s.Center), s.Padding(1, spaceS), s.Radius(radiusSmall), s.Background(col.Alpha(0.16))).Tooltip(name).Children(func() {
+		ui.Box().Style(s.Width(labelDot), s.Height(labelDot), s.Radius(labelDot/2), s.Background(col))
+		ui.Text(name).Style(s.FontSize(textCaption), s.SingleLine(true), s.MaxWidth(refChipMax)).TruncateMiddle()
 	})
 }
 
@@ -74,19 +74,19 @@ const labelDot = 7
 
 // reviewerMark is the icon of a reviewer's latest verdict, its color and
 // the word a message selects it by.
-func reviewerMark(th *ui.Theme, s forge.ReviewState) (*ui.SVG, ui.Color, string) {
+func reviewerMark(st forge.ReviewState) (*ui.SVG, s.Color, string) {
 	g := glyphs()
-	switch s {
+	switch st {
 	case forge.ReviewApproved:
-		return g.check, th.Success, "approved"
+		return g.check, s.Palette.Success, "approved"
 	case forge.ReviewChangesRequested:
-		return g.x, th.Danger, "changes"
+		return g.x, s.Palette.Danger, "changes"
 	case forge.ReviewCommented:
-		return g.dot, th.TextMuted, "commented"
+		return g.dot, s.Palette.TextMuted, "commented"
 	case forge.ReviewDismissed:
-		return g.dot, th.TextMuted, "dismissed"
+		return g.dot, s.Palette.TextMuted, "dismissed"
 	}
-	return g.history, th.Warning, "awaited"
+	return g.history, s.Palette.Warning, "awaited"
 }
 
 // prPeople is the row under a pull request's title of its labels, its
@@ -94,50 +94,48 @@ func reviewerMark(th *ui.Theme, s forge.ReviewState) (*ui.SVG, ui.Color, string)
 // to; nothing when it has none. A pane with room to spare has them
 // beside the tabs instead, on one line (inline), and beside the
 // conversation (prAside).
-func prPeople(c *ui.Context, r *forge.Review, inline bool) {
+func prPeople(r *forge.Review, inline bool) {
 	if len(r.Labels) == 0 && len(r.Reviewers) == 0 && len(r.Assignees) == 0 {
 		return
 	}
-	th := c.Theme()
-	caption := func(s string) {
-		ui.Text(c, s).FontSize(textSmall).TextColor(th.TextMuted).SingleLine()
+	caption := func(text string) {
+		ui.Text(text).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 	}
-	row := ui.Row(c).Gap(spaceM).AlignItems(ui.Center)
+	row := ui.Row().Style(s.Gap(spaceM), s.Align(s.Center))
 	if inline {
 		// What does not fit is cut: a second line would move the tabs.
-		row.Shrink(1).MinWidth(0).Clip()
+		row.Style(s.Shrink(1), s.MinWidth(0), s.Overflow(s.Clip))
 	} else {
-		row.Padding(0, insetX, spaceXS, insetX).Wrap().FillWidth()
+		row.Style(s.Padding(0, insetX, spaceXS, insetX), s.Wrap(true), s.Width(s.Fill))
 	}
 	row.Children(func() {
 		if len(r.Reviewers) > 0 {
-			ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Label(locales.PrsReviewers()).Children(func() {
+			ui.Row().Style(s.Gap(spaceS), s.Align(s.Center)).Label(locales.PrsReviewers()).Children(func() {
 				caption(locales.PrsReviewers())
 				for _, rv := range r.Reviewers {
-					icon, col, word := reviewerMark(th, rv.State)
+					icon, col, word := reviewerMark(rv.State)
 					says := locales.PrsReviewer(redact.Control(rv.Name), word)
-					// A team may have the name of a user who reviewed.
-					ui.Row(c.Key(forge.Reviewer{Name: rv.Name, Team: rv.Team})).Gap(space2XS).AlignItems(ui.Center).Label(says).Tooltip(says).Children(func() {
-						ui.Icon(c, icon).FontSize(iconSmall).TextColor(col)
-						ui.Text(c, redact.Control(rv.Name)).FontSize(textSmall).SingleLine()
+					ui.Row().Style(s.Gap(space2XS), s.Align(s.Center)).Label(says).Tooltip(says).Children(func() {
+						ui.Icon(icon).Style(s.FontSize(iconSmall), s.TextColor(col))
+						ui.Text(redact.Control(rv.Name)).Style(s.FontSize(textSmall), s.SingleLine(true))
 					})
 				}
 			})
 		}
 		if len(r.Assignees) > 0 {
-			ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Children(func() {
+			ui.Row().Style(s.Gap(spaceS), s.Align(s.Center)).Children(func() {
 				caption(locales.PrsAssignees())
-				ui.Text(c, redact.Control(strings.Join(r.Assignees, ", "))).FontSize(textSmall).SingleLine()
+				ui.Text(redact.Control(strings.Join(r.Assignees, ", "))).Style(s.FontSize(textSmall), s.SingleLine(true))
 			})
 		}
 		if len(r.Labels) > 0 {
-			labels := ui.Row(c).Gap(spaceXS).AlignItems(ui.Center).Label(locales.PrsLabels())
+			labels := ui.Row().Style(s.Gap(spaceXS), s.Align(s.Center)).Label(locales.PrsLabels())
 			if !inline {
-				labels.Wrap()
+				labels.Style(s.Wrap(true))
 			}
 			labels.Children(func() {
 				for _, l := range r.Labels {
-					labelChip(c, l)
+					labelChip(l)
 				}
 			})
 		}
@@ -203,9 +201,9 @@ func sortChecks(list []forge.Check) []forge.Check {
 
 // checkMark is the icon of where a check stands, its color and the word
 // a message selects it by.
-func checkMark(k ink, s forge.CheckState) (*ui.SVG, ui.Color, string) {
+func checkMark(k ink, st forge.CheckState) (*ui.SVG, func() s.Color, string) {
 	g := glyphs()
-	switch s {
+	switch st {
 	case forge.CheckPassed:
 		return g.check, k.Success, "passed"
 	case forge.CheckFailed:
@@ -241,61 +239,67 @@ func checkTook(ch forge.Check, now time.Time) string {
 	return d.String()
 }
 
+// checkRow is a check as its row shows it.
+type checkRow struct {
+	key checkKey
+	ch  forge.Check
+}
+
 // prChecks lists the checks of the pull request's latest commit; one
 // opens its page in the browser.
-func (a *App) prChecks(c *ui.Context, rv *prReview) {
-	th := c.Theme()
-	list := rv.checks
-	if len(list) == 0 {
-		emptyState(c, locales.PrsNoChecks())
-		return
-	}
-	now := a.Now()
-	open := ""
-	ui.Column(c).Fill().Children(func() {
-		if rv.r.ChecksMore {
-			ui.Text(c, locales.PrsChecksMore(kindName(rv.repo.Kind))).FontSize(textSmall).TextColor(th.Warning).Padding(0, insetX, spaceS, insetX)
-		}
-		keys := rv.checkKeys
-		// Sorted again as they end: the list stays where it is scrolled.
-		rv.checkList.Key, rv.checkList.KeepOffset = func(i int) any { return keys[i] }, true
-		ui.List(c, &rv.checkList, len(list), func(i int) {
-			ch := list[i]
-			k := plainInk(th)
-			icon, col, word := checkMark(k, ch.State)
-			row := ui.Row(c).Height(rowHeight).Padding(0, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().
-				Label(locales.PrsCheckRow(redact.Control(ch.Name), locales.PrsCheckState(word)))
-			if ch.URL != "" {
-				row.Role(ui.RoleButton).Cursor(ui.CursorPointer).Tooltip(ch.URL)
-				row.ContextMenu(func(m *ui.Menu) {
-					if m.Item(locales.PrsOpenInBrowser()).Chosen() {
-						open = ch.URL
-					}
-				})
-				if row.Clicked() {
-					open = ch.URL
-				}
-			}
-			row.Children(func() {
-				says := locales.PrsCheckState(word)
-				ui.Icon(c, icon).FontSize(iconMedium).TextColor(col).Label(says).Tooltip(says)
-				ui.Text(c, redact.Control(ch.Name)).SingleLine().TruncateMiddle().Shrink(1)
-				if ch.Group != "" {
-					ui.Text(c, redact.Control(ch.Group)).FontSize(textSmall).TextColor(k.Muted).SingleLine().Shrink(2)
-				}
-				ui.Spacer(c)
-				if ch.Required {
-					ui.Text(c, locales.PrsCheckRequired()).FontSize(textSmall).TextColor(k.Muted).SingleLine()
-				}
-				// Its room is kept for one that did not run, so that what is
-				// before it lines up.
-				ui.Text(c, checkTook(ch, now)).FontSize(textSmall).TextColor(k.Muted).SingleLine().Width(checkTookW).TextAlign(ui.End)
+func (a *App) prChecks(rv *prReview) {
+	ui.Show(a.when(func() bool { return len(rv.checks) == 0 }), func() {
+		emptyState(locales.PrsNoChecks())
+	}, func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Show(a.when(func() bool { return rv.r.ChecksMore }), func() {
+				ui.Text(locales.PrsChecksMore(kindName(rv.repo.Kind))).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Warning), s.Padding(0, insetX, spaceS, insetX))
 			})
-		}).Label(locales.PrsChecksLabel()).Grow(1)
+			rows := func() []checkRow {
+				rs := make([]checkRow, len(rv.checks))
+				for i, ch := range rv.checks {
+					rs[i] = checkRow{rv.checkKeys[i], ch}
+				}
+				return rs
+			}
+			// Sorted again as they end: a row keeps its key, and the list
+			// stays on its rows.
+			key := func(r checkRow) checkKey { return r.key }
+			items := live(a, rows)
+			list := ui.List(items, key, func(r checkRow, _ ui.ListRow) {
+				ch := r.ch
+				k := plainInk()
+				icon, col, word := checkMark(k, ch.State)
+				row := ui.Row().Style(s.Height(rowHeight), s.Padding(0, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).
+					Label(locales.PrsCheckRow(redact.Control(ch.Name), locales.PrsCheckState(word)))
+				if ch.URL != "" {
+					row.Role(ui.RoleButton).Style(s.Cursor(s.CursorPointer)).Tooltip(ch.URL)
+					row.ContextMenu(func(m *ui.Menu) {
+						m.Item(locales.PrsOpenInBrowser()).OnClick(a.on(func() { a.openURL = ch.URL }))
+					})
+					row.OnClick(a.on(func() { a.openURL = ch.URL }))
+				}
+				row.Children(func() {
+					says := locales.PrsCheckState(word)
+					ui.Icon(icon).Style(s.FontSize(iconMedium), s.TextColor(col)).Label(says).Tooltip(says)
+					ui.Text(redact.Control(ch.Name)).Style(s.SingleLine(true), s.Shrink(1)).TruncateMiddle()
+					if ch.Group != "" {
+						ui.Text(redact.Control(ch.Group)).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true), s.Shrink(2))
+					}
+					ui.Spacer()
+					if ch.Required {
+						ui.Text(locales.PrsCheckRequired()).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true))
+					}
+					// Its room is kept for one that did not run, so that what is
+					// before it lines up.
+					ui.Text(func() string { return checkTook(ch, a.clock()) }).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true), s.Width(checkTookW), s.TextAlign(s.End))
+				})
+			}).Label(locales.PrsChecksLabel()).Style(s.Grow(1))
+			// Failed ones sort first: a list showing its top shows them.
+			keepTop(list, items)
+			rv.checksShown = rowsShown(list, rows, key)
+		})
 	})
-	if open != "" {
-		a.openURL = open
-	}
 }
 
 // checkTookW is the room of a check's time, so that the times line up.
@@ -331,12 +335,11 @@ func eventText(e *forge.Event) string {
 }
 
 // eventCommits lists the commits an event added, under it.
-func eventCommits(c *ui.Context, e *forge.Event) {
-	th := c.Theme()
+func eventCommits(e *forge.Event) {
 	for _, cm := range e.Commits {
-		ui.Row(c.Key(cm.ID)).Gap(spaceM).Children(func() {
-			ui.Text(c, redact.Control(cm.ID)).Font("monospace").FontSize(textSmall).TextColor(th.TextMuted).SingleLine()
-			ui.Text(c, redact.Control(cm.Subject)).FontSize(textSmall).SingleLine().Shrink(1).Selectable()
+		ui.Row().Style(s.Gap(spaceM)).Children(func() {
+			ui.Text(redact.Control(cm.ID)).Style(s.Font("monospace"), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			ui.Text(redact.Control(cm.Subject)).Style(s.FontSize(textSmall), s.SingleLine(true), s.Shrink(1)).Selectable()
 		})
 	}
 }
@@ -363,6 +366,7 @@ func (a *App) markdownOptions(rv *prReview) *markdown.Options {
 		OnLink: func(dest string) {
 			if webLink(dest) {
 				a.openURL = dest
+				a.changed()
 			}
 		},
 		Resolve: func(in parser.Inline) (string, bool) {

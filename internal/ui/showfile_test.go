@@ -17,12 +17,14 @@ func TestShowFileLooksOffTheMainThread(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith("a.txt", "b.txt")
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	tmp, _ := filepath.EvalSymlinks(t.TempDir())
 	link := filepath.Join(tmp, "link")
 	if err := os.Symlink(r.Dir, link); err != nil {
 		t.Skip(err)
 	}
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", func() bool { tb := h.app.current(); return tb.s.Repo != nil && tb.real != "" })
 	tb := h.app.current()
 
@@ -33,9 +35,11 @@ func TestShowFileLooksOffTheMainThread(t *testing.T) {
 		}
 		return library.Clean(p)
 	}
+	h.app.Changed()
 	// The slow ask's answer, once it lands.
 	orig, landed := h.app.Update, make(chan struct{})
 	h.app.Update = func(fn func()) { orig(func() { fn(); close(landed) }) }
+	h.app.Changed()
 	done := make(chan struct{})
 	go func() {
 		h.app.ShowFile(filepath.Join(link, "a.txt"), false)
@@ -50,6 +54,7 @@ func TestShowFileLooksOffTheMainThread(t *testing.T) {
 	h.app.Update = orig
 
 	h.app.ShowFile(filepath.Join(r.Dir, "b.txt"), false)
+	h.app.Changed()
 	h.until("b.txt", func() bool { return tb.sel == "file" && tb.file.path == "b.txt" })
 	close(release)
 	h.until("the slow answer", func() bool {
@@ -68,6 +73,7 @@ func TestShowFileLooksOffTheMainThread(t *testing.T) {
 	// Through the link alone: found once resolved.
 	h.app.resolve = nil
 	h.app.ShowFile(filepath.Join(link, "a.txt"), true)
+	h.app.Changed()
 	h.until("a.txt", func() bool { return tb.file.path == "a.txt" && tb.file.blame == 1 })
 	if len(h.app.tabs) != 1 {
 		t.Fatalf("%d tabs", len(h.app.tabs))
@@ -138,18 +144,23 @@ func TestShowFileInAFolderOfATabStillOpening(t *testing.T) {
 			h := newHarness(t)
 			r := h.repoWith("src/b.go")
 			h.trust.Set(r.GitDir(), true)
+			h.app.Changed()
 			runner := h.app.Runner
 			if beforeGit {
 				h.app.Runner = nil
+				h.app.Changed()
 			}
 			h.app.Open(r.Dir)
+			h.app.Changed()
 			if tb := h.app.current(); tb != nil && tb.s.Repo != nil {
 				t.Skip("the repository opened at once")
 			}
 			h.app.ShowFile(filepath.Join(r.Dir, "src", "b.go"), false)
+			h.app.Changed()
 			if beforeGit {
 				h.until("the repository asked for", func() bool { return len(h.app.pending) > 1 })
 				h.app.SetRunner(runner, nil)
+				h.app.Changed()
 			}
 			h.until("the file", func() bool {
 				tb := h.app.current()
@@ -169,6 +180,7 @@ func TestShowFileALaterAskReplacesOneWaiting(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith("a.txt", "b.txt")
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	orig := h.app.Update
 	pump := func(what string, ok func() bool) {
 		t.Helper()
@@ -183,6 +195,7 @@ func TestShowFileALaterAskReplacesOneWaiting(t *testing.T) {
 		}
 	}
 	h.app.ShowFile(filepath.Join(r.Dir, "a.txt"), false)
+	h.app.Changed()
 	pump("a.txt waiting", func() bool { return h.app.pendingFile.abs != "" })
 	if len(h.app.tabs) != 1 || h.app.tabs[0].s.Repo != nil {
 		t.Skipf("the repository opened before the second ask: %d tabs", len(h.app.tabs))
@@ -192,6 +205,7 @@ func TestShowFileALaterAskReplacesOneWaiting(t *testing.T) {
 	heldB := make(chan func(), 1)
 	h.app.Update = func(fn func()) { heldB <- fn }
 	h.app.ShowFile(filepath.Join(r.Dir, "b.txt"), false)
+	h.app.Changed()
 	var landB func()
 	select {
 	case landB = <-heldB:
@@ -209,6 +223,7 @@ func TestShowFileALaterAskReplacesOneWaiting(t *testing.T) {
 		}
 		orig(fn)
 	}
+	h.app.Changed()
 	h.until("the repository", func() bool { return tb.s.Repo != nil })
 	h.tt.Frame()
 	time.Sleep(300 * time.Millisecond)

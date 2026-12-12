@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/locales"
@@ -105,34 +106,32 @@ func repoDiagnostics(t *tab) string {
 	return strings.Join(parts, "; ")
 }
 
-func (a *App) diagnosticsView(c *ui.Context) {
+func (a *App) diagnosticsView() {
 	d := &a.diag
-	if !d.open {
-		return
-	}
-	text := a.diagnostics()
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogWide).Children(func() {
-			ui.Text(c, locales.DiagnosticsTitle()).Bold()
-			ui.Text(c, locales.DiagnosticsNote()).FontSize(textSmall).TextColor(c.Theme().TextMuted)
-			ui.Scroll(c).MaxHeight(380).FillWidth().Background(c.Theme().Surface).Children(func() {
-				ui.Text(c, text).Font("monospace").FontSize(textSmall).Selectable().Padding(spaceM)
+	a.modal(&d.open, func(ui.Element) {
+		dialogBox().Style(s.Width(dialogWide)).Children(func() {
+			ui.Text(locales.DiagnosticsTitle()).Style(s.FontWeight(s.Bold))
+			ui.Text(locales.DiagnosticsNote()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+			ui.ScrollView().Style(s.MaxHeight(380), s.Width(s.Fill), s.Background(s.Palette.Surface)).Children(func() {
+				ui.Text(a.text(a.diagnostics)).Style(s.Font("monospace"), s.FontSize(textSmall), s.Padding(spaceM)).Selectable()
 			})
-			if d.crashName != "" {
-				ui.Checkbox(c, &d.withCrash, locales.DiagnosticsIncludeCrash(d.crashName))
-			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				if ui.Button(c, locales.DiagnosticsOpenIssue()).Clicked() {
+			// The crash report is read once, as the dialog opens: its name
+			// is set once.
+			ui.Show(a.when(func() bool { return d.crashName != "" }), func() {
+				ui.Checkbox(field(a, &d.withCrash), locales.DiagnosticsIncludeCrash(d.crashName))
+			})
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.Button(locales.DiagnosticsOpenIssue()).OnClick(a.on(func() {
 					// A web page, for the browser: tools open files.
 					a.openURL = issueURL
-				}
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonClose()).Clicked() {
+				}))
+				ui.Spacer()
+				ui.Button(locales.CommonClose()).OnClick(a.on(func() {
 					d.open = false
-				}
-				if ui.PrimaryButton(c, locales.DiagnosticsCopy()).Clicked() {
-					a.clip = text
-				}
+				}))
+				ui.PrimaryButton(locales.DiagnosticsCopy()).OnClick(a.on(func() {
+					a.clip = a.diagnostics()
+				}))
 			})
 		})
 	})

@@ -3,8 +3,10 @@ package ui
 import (
 	"encoding/hex"
 	"net/url"
+	"strconv"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -14,8 +16,9 @@ import (
 // A tab's pages go through a router, which keeps them for Back and
 // Forward: the toolbar's buttons, Cmd+[ and Cmd+] (Alt+Left and
 // Alt+Right elsewhere) and a mouse's side buttons. The tab's own state
-// stays what chooses the page; each frame the router hears of a page the
-// tab went to, and the tab of one the router went back or forward to.
+// stays what chooses the page; as it changes the router hears of a page
+// the tab went to, and the tab of one the router went back or forward
+// to.
 
 // tabNav is a tab's history of pages.
 type tabNav struct {
@@ -25,6 +28,43 @@ type tabNav struct {
 	// jump is set when a commit was gone to, rather than moved to in the
 	// list: it is a page of its own, which Back returns from.
 	jump bool
+	// pages numbers the router's pages (entryKey), the last given.
+	pages int
+}
+
+// entryKey is the query parameter numbering the page of a router entry:
+// the router keeps the pages of the entries near the one shown, and two
+// of them can be at one location, as Changes, History, then Changes
+// again; the page shown is the one whose number the entry shown has
+// (repoview.go). An entry pushed at the path of the one shown shares its
+// page, as the router does (Router.Push): it keeps the number.
+const entryKey = "p"
+
+// withEntry is loc numbered n.
+func withEntry(loc string, n int) string {
+	u, err := url.Parse(loc)
+	if err != nil {
+		return loc
+	}
+	q := u.Query()
+	q.Set(entryKey, strconv.Itoa(n))
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
+// withoutEntry is loc without its entry's number: the page the tab shows.
+func withoutEntry(loc string) string {
+	u, err := url.Parse(loc)
+	if err != nil {
+		return loc
+	}
+	q := u.Query()
+	if !q.Has(entryKey) {
+		return loc
+	}
+	q.Del(entryKey)
+	u.RawQuery = q.Encode()
+	return u.String()
 }
 
 // location is the page tab t shows: its sidebar item, the commit chosen
@@ -58,24 +98,47 @@ func (a *App) syncNav(t *tab) {
 	jump := n.jump
 	n.jump = false
 	if n.router == nil {
-		n.router = ui.NewRouter(t.location())
-		// Pages come at once: a section built twice as one fades into
-		// the other would load twice.
-		n.router.Transition = ui.TransitionNone
-		n.at = n.router.Location()
+		t.makeRouter()
 		return
 	}
 	r := n.router
 	if loc := r.Location(); loc != n.at {
-		a.goTo(t, loc)
-	} else if loc := t.location(); loc != n.at {
-		if jump || pagePath(loc) != pagePath(n.at) {
-			r.Push(loc)
-		} else {
-			r.Replace(loc)
+		a.goTo(t, withoutEntry(loc))
+	} else if loc := t.location(); loc != withoutEntry(n.at) {
+		page := ui.Untrack(func() int { return entryOf(r) })
+		switch {
+		case pagePath(loc) != pagePath(n.at):
+			n.pages++
+			r.Push(withEntry(loc, n.pages))
+		case jump:
+			r.Push(withEntry(loc, page))
+		default:
+			// The same page, moved on.
+			r.Replace(withEntry(loc, page))
 		}
 	}
 	n.at = r.Location()
+}
+
+// entryOf is the number of the page router r shows.
+func entryOf(r *ui.Router) int {
+	n, _ := strconv.Atoi(r.Query(entryKey))
+	return n
+}
+
+// makeRouter gives tab t its router, at the page it shows, unless it
+// has one: as the bar is made, for Back and Forward to be there from the
+// start, as the content beside them must not move once shown.
+func (t *tab) makeRouter() *ui.Router {
+	n := &t.nav
+	if n.router == nil {
+		n.router = ui.NewRouter(withEntry(t.location(), n.pages))
+		// Pages come at once: a section built twice as one fades into
+		// the other would load twice.
+		n.router.Transition = ui.PageNone
+		n.at = ui.Untrack(n.router.Location)
+	}
+	return n.router
 }
 
 func pagePath(loc string) string { p, _, _ := strings.Cut(loc, "?"); return p }
@@ -135,19 +198,25 @@ func shortRef(name string) string {
 
 // navBar holds what goes through the pages of tab t: the sidebar's
 // toggle, Back and Forward.
-func (a *App) navBar(c *ui.Context, t *tab) {
+func (a *App) navBar(t *tab) {
 	// In a toolbar the buttons have no face until hovered.
-	ui.Toolbar(c, func() {
-		label := locales.HidingHideSidebar()
-		if a.Settings.NoSidebar {
-			label = locales.HidingShowSidebar()
-		}
-		if iconButton(c, glyphs().sidebar, label).Clicked() {
+	ui.Toolbar(func() {
+		label := a.text(func() string {
+			if a.Settings.NoSidebar {
+				return locales.HidingShowSidebar()
+			}
+			return locales.HidingHideSidebar()
+		})
+		b := ui.Button("").Label(label).Tooltip(label)
+		b.Children(func() { ui.Icon(glyphs().sidebar).Style(s.FontSize(iconLarge)) })
+		b.OnClick(a.on(func() {
 			a.setSidebar(a.Settings.NoSidebar)
-		}
-		if r := t.nav.router; r != nil {
-			ui.BackButton(c, r)
-			ui.ForwardButton(c, r)
-		}
+		}))
+		// Made with the bar, not as the repository opens: made later, they
+		// would push the bar's other buttons along under the pointer, and
+		// the toolbar takes the face off only the buttons made with it.
+		r := t.makeRouter()
+		ui.BackButton(r)
+		ui.ForwardButton(r)
 	}).Label(locales.NavToolbar())
 }

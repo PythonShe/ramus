@@ -45,6 +45,7 @@ func TestIdentityUnknown(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("new.txt", "x")
 	tb := h.app.current()
@@ -71,6 +72,7 @@ func TestIdentityUnknown(t *testing.T) {
 	}
 	h.tt.Type("Some One")
 	s.ident.Email = "some@example.com"
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Close")
 	h.until("the config", func() bool {
@@ -89,10 +91,12 @@ func TestDefaultBranchRefused(t *testing.T) {
 	h, cfg := identityHarness(t)
 	h.tt.Frame()
 	h.app.openSettings()
+	h.app.Changed()
 	s := &h.app.settingsUI
 	h.until("the identity", func() bool { return s.identRead })
 	s.ident.DefaultBranch = "two words"
 	h.app.saveIdentity()
+	h.app.Changed()
 	h.until("the refusal", func() bool { return strings.Contains(s.err, "two words") })
 	if b, _ := os.ReadFile(cfg); strings.Contains(string(b), "defaultBranch") {
 		t.Fatalf("written:\n%s", b)
@@ -107,6 +111,7 @@ func TestIdentityUnreadable(t *testing.T) {
 	}
 	h.tt.Frame()
 	h.app.openSettings()
+	h.app.Changed()
 	s := &h.app.settingsUI
 	h.until("the reason", func() bool { return strings.Contains(s.err, "Could not read git's settings") })
 	if s.identRead {
@@ -121,6 +126,7 @@ func TestIdentitySavesInTurn(t *testing.T) {
 	h, cfg := identityHarness(t)
 	h.tt.Frame()
 	h.app.openSettings()
+	h.app.Changed()
 	s := &h.app.settingsUI
 	h.until("the identity", func() bool { return s.identRead })
 	s.ident.Name = "Some One"
@@ -132,6 +138,7 @@ func TestIdentitySavesInTurn(t *testing.T) {
 	s.ident.Name = "Some Other"
 	h.app.SaveIdentity()
 	h.app.WaitIdentity(time.Minute)
+	h.app.Changed()
 	n := 0
 	h.until("a failure told", func() bool { n++; return n > 5 })
 	if s.err != "" {
@@ -154,6 +161,7 @@ func TestIdentityInRepository(t *testing.T) {
 	h, cfg := identityHarness(t)
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	r.Git("config", "user.name", "Only Here")
 	work := filepath.Join(filepath.Dir(cfg), "work")
 	if err := os.WriteFile(work, []byte("[user]\n\temail = work@example.com\n"), 0o644); err != nil {
@@ -164,10 +172,13 @@ func TestIdentityInRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.openSettings()
+	h.app.Changed()
 	s := &h.app.settingsUI
 	s.pane = paneGit
+	h.app.Changed()
 	h.until("the identity", func() bool { return s.identRead })
 	if s.ident.Name != "Only Here" || s.ident.Email != "work@example.com" {
 		t.Fatalf("read %+v", s.ident)
@@ -178,6 +189,7 @@ func TestIdentityInRepository(t *testing.T) {
 	s.ident.Name, s.ident.Email = "Changed", "job@example.com"
 	h.app.saveIdentity()
 	h.app.WaitIdentity(time.Minute)
+	h.app.Changed()
 	if b, _ := os.ReadFile(work); !strings.Contains(string(b), "email = job@example.com") {
 		t.Fatalf("the included file has:\n%s", b)
 	}
@@ -199,6 +211,7 @@ func TestIdentityReadAfterSave(t *testing.T) {
 	s.identSaver = newIdentSaver()
 	s.identSaver.running, s.identSaver.idle = true, make(chan struct{}) // a write under way
 	h.app.openSettings()
+	h.app.Changed()
 	h.settle()
 	if s.identRead {
 		t.Fatalf("read before the write ended: %+v", s.ident)
@@ -209,6 +222,7 @@ func TestIdentityReadAfterSave(t *testing.T) {
 	is := s.identSaver
 	is.mu.Lock()
 	is.running = false
+	h.app.Changed()
 	close(is.idle)
 	is.mu.Unlock()
 	h.until("the identity", func() bool { return s.identRead })
@@ -227,6 +241,7 @@ func TestIdentityReadOfEarlierOpening(t *testing.T) {
 	h.tt.Frame()
 	s := &h.app.settingsUI
 	h.app.openSettings()
+	h.app.Changed()
 	var earlier func()
 	select {
 	case earlier = <-h.updates:
@@ -234,10 +249,12 @@ func TestIdentityReadOfEarlierOpening(t *testing.T) {
 		t.Fatal("no read")
 	}
 	s.open = false
+	h.app.Changed()
 	if err := os.WriteFile(cfg, []byte("[user]\n\tname = New\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	h.app.openSettings()
+	h.app.Changed()
 	earlier()
 	if s.identRead {
 		t.Fatalf("the earlier read was taken: %+v", s.ident)
@@ -281,6 +298,7 @@ func TestIdentitySaveAfterPartlyFailed(t *testing.T) {
 	first := write.Identity{Name: "N1", Email: "e1@example.com"}
 	is := newIdentSaver()
 	is.running, is.idle = true, make(chan struct{})
+	h.app.Changed()
 	// Asked while the first is written, from the form, which has the
 	// first as written.
 	is.save(h.app, h.runner, &identWrite{was: first, now: write.Identity{Name: "N0", Email: "e2@example.com"}, from: from, failed: failed})

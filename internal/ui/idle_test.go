@@ -54,8 +54,10 @@ func TestIdle(t *testing.T) {
 	h.trust.Set(r.GitDir(), true)
 	h.trust.Set(other.GitDir(), true)
 	h.app.Open(other.Dir)
+	h.app.Changed()
 	h.until("the other repository", h.shows("No local changes"))
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	r.Write("untracked.txt", "x\n")
 	h.until("the repository", h.shows("untracked.txt"))
 	if !strings.Contains(func() string { b, _ := os.ReadFile(logFile); return string(b) }(), "status") {
@@ -78,7 +80,7 @@ func TestIdle(t *testing.T) {
 			case <-time.After(1500 * time.Millisecond):
 			}
 			h.tt.Frame()
-			return !h.tt.FramePending() && running() == 0 && ran() == started
+			return !h.tt.FrameRequested() && running() == 0 && ran() == started
 		})
 		before := ran()
 		posted := 0
@@ -93,11 +95,11 @@ func TestIdle(t *testing.T) {
 			}
 		}
 		h.tt.Frame()
-		if posted > 0 || ran() != before || h.tt.FramePending() {
+		if posted > 0 || ran() != before || h.tt.FrameRequested() {
 			data, _ := os.ReadFile(logFile)
 			lines := strings.Split(strings.TrimSpace(string(data)), "\n")
 			t.Fatalf("%s is not idle: %d updates, %d git runs, frame pending %t; last runs %q",
-				what, posted, ran()-before, h.tt.FramePending(), lines[max(0, len(lines)-5):])
+				what, posted, ran()-before, h.tt.FrameRequested(), lines[max(0, len(lines)-5):])
 		}
 	}
 	for _, section := range []string{"Changes (2)", "History", "Reflog", "Branches and Tags", "Statistics", "Command Log", "Snapshots"} {
@@ -105,6 +107,7 @@ func TestIdle(t *testing.T) {
 		quiet(section)
 	}
 	h.app.ShowFile(filepath.Join(r.Dir, "a.txt"), true)
+	h.app.Changed()
 	h.until("the blame", func() bool { return hasExact(h, "a, changed") && !h.tt.HasText("Blaming") })
 	quiet("the blame")
 }

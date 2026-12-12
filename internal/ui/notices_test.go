@@ -18,6 +18,7 @@ func TestErrorBarShowsFailedWrite(t *testing.T) {
 	r.Git("switch", "-q", "main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("README", "mine")
 	tb := h.app.current()
@@ -56,11 +57,14 @@ func TestErrorBarNoticeBelongsToItsTab(t *testing.T) {
 	h.trust.Set(one.GitDir(), true)
 	h.trust.Set(two.GitDir(), true)
 	h.app.Open(one.Dir)
+	h.app.Changed()
 	h.until("the first", h.shows("a.txt"))
 	first := h.app.current()
 	h.app.notice = "the first broke"
+	h.app.Changed()
 	h.until("its notice", h.shows("the first broke"))
 	h.app.Open(two.Dir)
+	h.app.Changed()
 	h.until("the second", h.shows("b.txt"))
 	if h.tt.HasText("the first broke") {
 		t.Fatal("the other tab shows the notice")
@@ -69,18 +73,22 @@ func TestErrorBarNoticeBelongsToItsTab(t *testing.T) {
 
 	// Work for the first tab that ends while the second is shown.
 	h.app.tell(first, "the first broke later")
+	h.app.Changed()
 	h.tt.Frame()
 	if h.tt.HasText("the first broke later") {
 		t.Fatal("the notice shows in the tab shown, not its own")
 	}
 	h.app.active = 0
+	h.app.Changed()
 	h.until("back in its tab", h.shows("the first broke later"))
 	h.click("Dismiss Message")
 	h.until("dismissed", func() bool { return !h.tt.HasText("the first broke later") && h.app.notice == "" })
 
 	h.app.active = 1
+	h.app.Changed()
 	h.tt.Frame()
 	h.app.notice = "the second broke"
+	h.app.Changed()
 	h.until("the second's notice", h.shows("the second broke"))
 	ok := write.Op{Name: "Look", Cmd: run.Cmd{GitDir: two.GitDir(), WorkTree: two.Dir, Args: []string{"status"}}}
 	if _, err := second.s.Submit(ok); err != nil {
@@ -90,8 +98,10 @@ func TestErrorBarNoticeBelongsToItsTab(t *testing.T) {
 
 	// Notify speaks to the window, which every tab shows.
 	h.app.Notify("for the window")
+	h.app.Changed()
 	h.until("in this tab", h.shows("for the window"))
 	h.app.active = 0
+	h.app.Changed()
 	h.until("and in the other", h.shows("for the window"))
 }
 
@@ -102,6 +112,7 @@ func TestNoticeDetails(t *testing.T) {
 	h.tt.Frame()
 	const msg = "hint: run this first\nfatal: the clone broke"
 	h.app.Notify(msg)
+	h.app.Changed()
 	h.until("the line", h.shows("the clone broke"))
 	h.click("Details")
 	if !h.tt.HasText(msg) {

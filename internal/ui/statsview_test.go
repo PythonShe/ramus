@@ -86,6 +86,7 @@ func TestTreemapDropsAnEarlierRead(t *testing.T) {
 	r.Git("checkout", "-q", "-")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("Statistics")
 	tab := h.app.current()
@@ -98,6 +99,7 @@ func TestTreemapDropsAnEarlierRead(t *testing.T) {
 	held := make(chan func(), 64)
 	h.app.Update = func(fn func()) { held <- fn }
 	tab.stats.mode = 1
+	h.app.Changed()
 	h.tt.Frame()
 	if !ts.loading {
 		t.Fatal("the sizes are not read")
@@ -113,22 +115,26 @@ func TestTreemapDropsAnEarlierRead(t *testing.T) {
 			fn()
 			if ts.data != saved.data {
 				*ts, store = saved, fn
+				h.app.Changed()
 			}
 		case <-time.After(time.Until(deadline)):
 			t.Fatal("HEAD's sizes were never read")
 		}
 	}
 	h.app.Update = orig
+	h.app.Changed()
 	for len(held) > 0 {
 		(<-held)()
 	}
 
 	// Left and shown again, for another branch.
 	tab.sel = "history"
+	h.app.Changed()
 	h.tt.Frame()
 	tab.sel = "stats"
 	tab.stats.branch = "refs/heads/other"
 	h.app.countStats(tab)
+	h.app.Changed()
 	h.tt.Frame()
 	if !ts.loading || ts.For.Branch != "refs/heads/other" {
 		t.Fatalf("other's sizes not asked for: %+v", ts.For)
@@ -153,8 +159,10 @@ func TestStatsCutShortAskedAgainAsAsked(t *testing.T) {
 			r.Commit("add alpha")
 			if cut == "leave" {
 				h.trust.Set(r.GitDir(), true)
+				h.app.Changed()
 			}
 			h.app.Open(r.Dir)
+			h.app.Changed()
 			h.until("the repository", func() bool {
 				return len(h.app.tabs) == 1 && h.app.current().s.State.Status != nil && h.app.current().s.State.Refs != nil
 			})
@@ -170,17 +178,21 @@ func TestStatsCutShortAskedAgainAsAsked(t *testing.T) {
 				}
 			}
 			tb.sel = "stats"
+			h.app.Changed()
 			h.tt.Frame()
 			if ss.asked == nil || !ss.loading {
 				t.Fatal("nothing asked")
 			}
-			ss.from = "2026-" // being typed, not submitted
+			ss.from = "2026-"
+			h.app.Changed() // being typed, not submitted
 			if cut == "trust" {
 				h.until("the repository open again", func() bool { return tb.s.Repo != old && tb.s.Repo != nil })
 			} else {
 				tb.sel = "changes"
+				h.app.Changed()
 				h.tt.Frame()
 				tb.sel = "stats"
+				h.app.Changed()
 			}
 			h.until("counted again", func() bool { return ss.asked != nil && ss.res.Done })
 			if ss.err != "" || ss.res.Err != nil || ss.res.Stats.Commits != 2 || !ss.asked.Since.IsZero() {
@@ -199,6 +211,7 @@ func TestStatsBranchMenuFollowsItsBranch(t *testing.T) {
 	r.Git("branch", "a‮b")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("Statistics")
 	tab := h.app.current()
@@ -219,8 +232,9 @@ func TestStatsBranchMenuFollowsItsBranch(t *testing.T) {
 			t.Fatal("the branch made was never read")
 		}
 	}
-	if err := h.tt.ChooseMenuItem("ab"); err != nil {
-		t.Fatalf("menu %q: %v", h.tt.Menu(), err)
+	// The menu is drawn in the window, as it opened.
+	if err := h.tt.Click("ab"); err != nil {
+		t.Fatalf("texts %q: %v", h.tt.Texts(), err)
 	}
 	h.tt.Frame()
 	if got := tab.stats.branch; got != "refs/heads/a‮b" {

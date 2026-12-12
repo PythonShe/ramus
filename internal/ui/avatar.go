@@ -8,29 +8,45 @@ import (
 	"strings"
 	"unicode"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // avatar draws a person as a circle size across: their picture once the
 // forge gave one, otherwise the initials of name on a color taken from
 // email, so that one person keeps one color whatever name they commit
-// under. ui.Avatar draws the same at one size only.
-func (a *App) avatar(c *ui.Context, t *tab, name, email string, size float32) ui.Element {
-	box := ui.Box(c).Size(size, size).Radius(size / 2).Clip().Shrink(0).Center().Role(ui.RoleImage).Label(name)
-	if bmp := a.picture(t, email); bmp != nil {
-		return box.Children(func() { ui.Image(c, bmp).Fit(ui.Cover).Size(size, size) })
-	}
+// under. ui.Avatar draws the same at one size only. The picture shows as
+// it comes.
+func (a *App) avatar(t *tab, name, email string, size float32) ui.Element {
+	picture := live(a, func() ui.ImageSource {
+		if bmp := a.picture(t, email); bmp != nil {
+			return bmp
+		}
+		return nil
+	})
 	h := fnv.New32a()
 	h.Write([]byte(strings.ToLower(strings.TrimSpace(email))))
-	box.Background(hsl(float64(h.Sum32()%360), 0.45, 0.55)).TextColor(ui.RGB(255, 255, 255))
-	if size < avatarSmall {
-		// Letters this small are a smudge; the color still tells people
-		// apart, and the name sits beside it.
-		return box
-	}
+	color := hsl(float64(h.Sum32()%360), 0.45, 0.55)
+	box := ui.Box().Style(s.Width(size), s.Height(size), s.Radius(size/2), s.Overflow(s.Clip), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+		s.TextColor(s.RGB(255, 255, 255)),
+		s.Background(func() s.Color {
+			if picture() != nil {
+				return s.Transparent
+			}
+			return color
+		})).Role(ui.RoleImage).Label(name)
 	return box.Children(func() {
-		// The circle names the person; its letters would say less.
-		ui.Text(c, initials(name)).FontWeight(600).FontSize(size * 0.42).SingleLine().Role(ui.RoleNone)
+		ui.Show(func() bool { return picture() != nil }, func() {
+			ui.Image(picture).Fit(ui.Cover).Style(s.Width(size), s.Height(size))
+		}, func() {
+			if size < avatarSmall {
+				// Letters this small are a smudge; the color still tells
+				// people apart, and the name sits beside it.
+				return
+			}
+			// The circle names the person; its letters would say less.
+			ui.Text(initials(name)).Style(s.FontWeight(600), s.FontSize(size*0.42), s.SingleLine(true)).Role(ui.RoleNone)
+		})
 	})
 }
 
@@ -59,8 +75,8 @@ func initials(name string) string {
 }
 
 // hsl returns the color of hue h in degrees, saturation s and lightness l.
-func hsl(h, s, l float64) ui.Color {
-	c := (1 - math.Abs(2*l-1)) * s
+func hsl(h, sat, l float64) s.Color {
+	c := (1 - math.Abs(2*l-1)) * sat
 	x := c * (1 - math.Abs(math.Mod(h/60, 2)-1))
 	m := l - c/2
 	var r, g, b float64
@@ -79,14 +95,14 @@ func hsl(h, s, l float64) ui.Color {
 		r, b = c, x
 	}
 	u := func(v float64) uint8 { return uint8(math.Round((v + m) * 255)) }
-	return ui.RGB(u(r), u(g), u(b))
+	return s.RGB(u(r), u(g), u(b))
 }
 
 // picture is the picture of the person with email, decoded once, nil
 // while the forge has given none.
 func (a *App) picture(t *tab, email string) *ui.Bitmap {
-	s := t.s
-	if gen := s.AvatarsChanged(); gen != t.picsGen || len(t.pics) > picsKept {
+	ss := t.s
+	if gen := ss.AvatarsChanged(); gen != t.picsGen || len(t.pics) > picsKept {
 		// Pictures dropped or come: decoded again as they are shown.
 		t.pics, t.picsGen = nil, gen
 	}
@@ -94,7 +110,7 @@ func (a *App) picture(t *tab, email string) *ui.Bitmap {
 	if bmp, ok := t.pics[key]; ok {
 		return bmp
 	}
-	data, ok := s.Avatar(email)
+	data, ok := ss.Avatar(email)
 	if !ok {
 		return nil
 	}

@@ -15,12 +15,15 @@ func TestDiagnostics(t *testing.T) {
 	r := h.repoWith("a.txt")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("a.txt"))
 	h.app.Crash = crashlog.New(t.TempDir(), "9.9.9")
+	h.app.Changed()
 	if _, err := h.app.Crash.Panic(r.Dir, r.GitDir(), lifetime.Panic{Value: "boom", Stack: "goroutine 1"}); err != nil {
 		t.Fatal(err)
 	}
 	h.app.openDiagnostics()
+	h.app.Changed()
 	h.until("the crash report offered", func() bool { return h.app.diag.crashName != "" })
 	text := h.app.diagnostics()
 	for _, want := range []string{"Ramus: 9.9.9", "Git: ", "Open repositories: 1", "1: sha1; files refs"} {
@@ -58,8 +61,10 @@ func TestOpenFailuresShown(t *testing.T) {
 	h.app.Crash = crashlog.New("crashes", "9.9.9")
 	h.app.SettingsPath = "settings.json"
 	h.app.runCommand("crash-reports")
+	h.app.Changed()
 	h.until("the crash reports' failure", func() bool { return h.app.notice != "" })
 	h.app.openSettings()
+	h.app.Changed()
 	h.until("the settings", h.shows("Settings file"))
 	h.click("Open")
 	h.until("the settings file's failure", func() bool { return h.app.settingsUI.err != "" })

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -27,8 +28,11 @@ type statsState struct {
 	res   session.StatsResult
 	// title and bars are res's chart over time, made once per result
 	// rather than in every frame.
-	title   string
-	bars    []bar
+	title string
+	bars  []bar
+	// counted numbers the results shown, for the charts to be made again
+	// as each comes.
+	counted int
 	loading bool
 	err     string
 	authors tableState
@@ -42,93 +46,130 @@ type statsState struct {
 // into months, quarters or years to stay under it.
 const maxBars = 120
 
-func (a *App) statsView(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) statsView(t *tab) {
 	ss := &t.stats
-	if ss.asked == nil && t.s.State.Refs != nil {
-		if ss.again != nil {
-			a.loadStats(t, *ss.again)
-		} else {
-			a.countStats(t)
-		}
-	}
-	ui.Column(c).Fill().Children(func() {
-		// It wraps rather than cut the modes off in a narrow window.
-		ui.Row(c).Padding(barPadY, insetX).Gap(spaceM).Wrap().AlignItems(ui.Center).Children(func() {
-			a.statsBranchMenu(c, t)
-			from := ui.TextInput(c, &ss.from).Placeholder(locales.StatsFromPlaceholder()).Label(locales.StatsFrom()).Width(fieldNarrow)
-			to := ui.TextInput(c, &ss.to).Placeholder(locales.StatsToPlaceholder()).Label(locales.StatsTo()).Width(fieldNarrow)
-			if from.Submitted() || to.Submitted() {
+	a.keepShown(t, "stats", func() {
+		if ss.asked == nil && t.s.State.Refs != nil {
+			if ss.again != nil {
+				a.loadStats(t, *ss.again)
+			} else {
 				a.countStats(t)
 			}
-			if ss.err != "" {
-				ui.Text(c, ss.err).FontSize(textSmall).TextColor(th.Danger).SingleLine()
-			}
-			ui.Spacer(c)
-			ui.Segmented(c, &ss.mode, locales.StatsActivity(), locales.StatsFilesBySize(), locales.StatsFilesByChanges())
-			if r := ss.res; !r.Done && r.Total > 0 {
-				ui.Text(c, locales.StatsReadCommits(r.Read, r.Total)).FontSize(textSmall).TextColor(th.TextMuted)
-			}
-		})
+		}
 		switch ss.mode {
 		case 1:
 			a.loadTreemap(t, &ss.sizes, false)
-			ui.Column(c).Padding(spaceM, insetX).Grow(1).Children(func() { a.treemapView(c, &ss.sizes, byteSize, locales.StatsReadingFileSizes()) })
-			return
 		case 2:
 			a.loadTreemap(t, &ss.changes, true)
-			ui.Column(c).Padding(spaceM, insetX).Grow(1).Children(func() {
-				if d := ss.changes.data; d != nil && !ss.changes.loading && d.pw.Err == nil {
-					what := locales.StatsChangesOver(d.pw.Commits)
-					if d.pw.Limited {
-						what = locales.StatsChangesOverLimited(d.pw.Commits)
-					}
-					ui.Text(c, what).FontSize(textSmall).TextColor(th.TextMuted).Padding(0, 0, spaceS, 0)
-				}
-				a.treemapView(c, &ss.changes, changeCount, locales.StatsCountingChanges())
-			})
-			return
 		}
-		r := ss.res
+	})
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		// It wraps rather than cut the modes off in a narrow window.
+		ui.Row().Style(s.Padding(barPadY, insetX), s.Gap(spaceM), s.Wrap(true), s.Align(s.Center)).Children(func() {
+			a.statsBranchMenu(t)
+			count := a.on(func() { a.countStats(t) })
+			ui.TextInput(field(a, &ss.from)).Placeholder(locales.StatsFromPlaceholder()).OnSubmit(count).Label(locales.StatsFrom()).Style(s.Width(fieldNarrow))
+			ui.TextInput(field(a, &ss.to)).Placeholder(locales.StatsToPlaceholder()).OnSubmit(count).Label(locales.StatsTo()).Style(s.Width(fieldNarrow))
+			ui.Show(a.when(func() bool { return ss.err != "" }), func() {
+				ui.Text(a.text(func() string { return ss.err })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger), s.SingleLine(true))
+			})
+			ui.Spacer()
+			ui.Segmented(field(a, &ss.mode), locales.StatsActivity(), locales.StatsFilesBySize(), locales.StatsFilesByChanges())
+			ui.Show(a.when(func() bool { r := &ss.res; return !r.Done && r.Total > 0 }), func() {
+				ui.Text(a.text(func() string { return locales.StatsReadCommits(ss.res.Read, ss.res.Total) })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+			})
+		})
+		ui.DynamicOn(live(a, func() int { return ss.mode }), func(mode int) {
+			switch mode {
+			case 1:
+				ui.Column().Style(s.Padding(spaceM, insetX), s.Grow(1)).Children(func() { a.treemapView(&ss.sizes, byteSize, locales.StatsReadingFileSizes()) })
+				return
+			case 2:
+				ui.Column().Style(s.Padding(spaceM, insetX), s.Grow(1)).Children(func() {
+					ui.Show(a.when(func() bool { d := ss.changes.data; return d != nil && !ss.changes.loading && d.pw.Err == nil }), func() {
+						ui.Text(a.text(func() string {
+							d := ss.changes.data
+							if d == nil {
+								return ""
+							}
+							if d.pw.Limited {
+								return locales.StatsChangesOverLimited(d.pw.Commits)
+							}
+							return locales.StatsChangesOver(d.pw.Commits)
+						})).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(0, 0, spaceS, 0))
+					})
+					a.treemapView(&ss.changes, changeCount, locales.StatsCountingChanges())
+				})
+				return
+			}
+			a.activityView(t)
+		})
+	})
+}
+
+// activityView is the counts of the commits: when they were made, and
+// by whom.
+func (a *App) activityView(t *tab) {
+	ss := &t.stats
+	// 0 failed, 1 still reading the first commits, 2 none, 3 counted.
+	ui.DynamicOn(live(a, func() int {
+		r := &ss.res
 		switch {
 		case r.Err != nil:
-			errorMessage(c, errText(r.Err))
-			return
+			return 0
 		case r.Stats.Commits == 0 && !r.Done:
-			loading(c, locales.StatsReadingCommits())
-			return
+			return 1
 		case r.Stats.Commits == 0:
-			emptyState(c, locales.StatsNoCommits())
+			return 2
+		}
+		return 3
+	}), func(state int) {
+		switch state {
+		case 0:
+			errorMessage(a.text(func() string {
+				if ss.res.Err == nil {
+					return ""
+				}
+				return errText(ss.res.Err)
+			}))
+			return
+		case 1:
+			loading(locales.StatsReadingCommits())
+			return
+		case 2:
+			emptyState(locales.StatsNoCommits())
 			return
 		}
-		st := r.Stats
 		// The table outside the charts' inset: its cells pad their text to
 		// it already.
-		ui.Column(c).Padding(spaceM, 0).Gap(spaceXL).Grow(1).Children(func() {
-			ui.Column(c).Padding(0, insetX).Gap(spaceXL).FillWidth().Children(func() {
-				statsCharts(c, st, ss.title, ss.bars)
+		ui.Column().Style(s.Padding(spaceM, 0), s.Gap(spaceXL), s.Grow(1)).Children(func() {
+			ui.Column().Style(s.Padding(0, insetX), s.Gap(spaceXL), s.Width(s.Fill)).Children(func() {
+				// Made again with each count that comes, as the counting
+				// goes on.
+				ui.DynamicOn(live(a, func() int { return ss.counted }), func(int) {
+					statsCharts(ss.res.Stats, ss.title, ss.bars)
+				})
 			})
-			a.authorTable(c, t, st)
+			a.authorTable(t)
 		})
 	})
 }
 
 // statsCharts shows the counts of commits and the charts of when they
 // were made, title and bars the one over time.
-func statsCharts(c *ui.Context, st stats.Stats, title string, bars []bar) {
-	th := c.Theme()
-	ui.Row(c).Gap(space3XL).AlignItems(ui.End).Children(func() {
-		ui.Text(c, strconv.Itoa(st.Commits)).FontSize(textDisplay).Bold()
-		ui.Text(c, locales.StatsCommitsBy(st.Commits, len(st.Authors),
-			st.First.Format("2006-01-02"), st.Last.Format("2006-01-02"))).TextColor(th.TextMuted)
+func statsCharts(st stats.Stats, title string, bars []bar) {
+	ui.Row().Style(s.Gap(space3XL), s.Align(s.End)).Children(func() {
+		ui.Text(strconv.Itoa(st.Commits)).Style(s.FontSize(textDisplay), s.FontWeight(s.Bold))
+		ui.Text(locales.StatsCommitsBy(st.Commits, len(st.Authors),
+			st.First.Format("2006-01-02"), st.Last.Format("2006-01-02"))).Style(s.TextColor(s.Palette.TextMuted))
 	})
-	barChart(c, title, bars, 140)
-	ui.Row(c).Gap(space3XL).FillWidth().Children(func() {
-		ui.Column(c).Grow(1).Children(func() {
-			barChart(c, locales.StatsByWeekday(), weekdayBars(st), 100)
+	barChart(title, bars, 140)
+	ui.Row().Style(s.Gap(space3XL), s.Width(s.Fill)).Children(func() {
+		ui.Column().Style(s.Grow(1)).Children(func() {
+			barChart(locales.StatsByWeekday(), weekdayBars(st), 100)
 		})
-		ui.Column(c).Grow(2).Children(func() {
-			barChart(c, locales.StatsByHour(), hourBars(st), 100)
+		ui.Column().Style(s.Grow(2)).Children(func() {
+			barChart(locales.StatsByHour(), hourBars(st), 100)
 		})
 	})
 }
@@ -157,6 +198,7 @@ func (a *App) loadStats(t *tab, req session.StatsRequest) {
 	ss := &t.stats
 	ss.err, ss.asked, ss.again, ss.loading = "", &req, nil, true
 	ss.res, ss.title, ss.bars = session.StatsResult{Req: req}, "", nil
+	ss.counted++
 	now := a.Now()
 	t.s.LoadStats(req, func(r session.StatsResult) {
 		if reopened(r.Err) {
@@ -166,6 +208,7 @@ func (a *App) loadStats(t *tab, req session.StatsRequest) {
 		}
 		ss.res = r
 		ss.title, ss.bars = overTime(r.Stats.Weeks, now)
+		ss.counted++
 		ss.loading = !r.Done
 	})
 }
@@ -228,38 +271,43 @@ func parseDay(s string) (time.Time, error) {
 	return d, nil
 }
 
-func (a *App) statsBranchMenu(c *ui.Context, t *tab) {
+func (a *App) statsBranchMenu(t *tab) {
 	ss := &t.stats
-	label := locales.StatsAllBranches()
-	if ss.branch != "" {
-		label = redact.Control(strings.TrimPrefix(ss.branch, "refs/heads/"))
-	}
-	givesWay(ui.PopoverMenuButton(c, label, func(m *ui.Menu) {
-		// Items by the ref's full name: two names cleaned for showing may
-		// read alike, and branches come and go while the menu is open.
-		if m.Item(locales.StatsAllBranches()).ID("all").Chosen() {
-			ss.branch = ""
-			a.countStats(t)
+	// Made again as the branch counted changes: the button's label is
+	// the one it was made with.
+	ui.DynamicOn(live(a, func() string {
+		if ss.branch != "" {
+			return redact.Control(strings.TrimPrefix(ss.branch, "refs/heads/"))
 		}
-		list := t.s.State.Refs
-		if list == nil {
-			return
-		}
-		n := 0
-		for i := range list.Len() {
-			name := list.Name(i)
-			if !strings.HasPrefix(name, "refs/heads/") {
-				continue
-			}
-			if n++; n > sideLimit {
-				break
-			}
-			if m.Item(redact.Control(strings.TrimPrefix(name, "refs/heads/"))).ID(name).Chosen() {
-				ss.branch = name
+		return locales.StatsAllBranches()
+	}), func(label string) {
+		givesWay(ui.PopoverMenuButton(label, func(m *ui.Menu) {
+			// Items by the ref's full name: two names cleaned for showing may
+			// read alike, and branches come and go while the menu is open.
+			m.Item(locales.StatsAllBranches()).ID("all").OnClick(a.on(func() {
+				ss.branch = ""
 				a.countStats(t)
+			}))
+			list := t.s.State.Refs
+			if list == nil {
+				return
 			}
-		}
-	}))
+			n := 0
+			for i := range list.Len() {
+				name := list.Name(i)
+				if !strings.HasPrefix(name, "refs/heads/") {
+					continue
+				}
+				if n++; n > sideLimit {
+					break
+				}
+				m.Item(redact.Control(strings.TrimPrefix(name, "refs/heads/"))).ID(name).OnClick(a.on(func() {
+					ss.branch = name
+					a.countStats(t)
+				}))
+			}
+		}))
+	})
 }
 
 // bar is one bar of a chart and what its tooltip says.
@@ -375,63 +423,65 @@ func hourBars(st stats.Stats) []bar {
 
 // barChart draws one series of bars on a baseline, the title naming it;
 // each bar's column, taller than the bar, shows its count on hover.
-func barChart(c *ui.Context, title string, bars []bar, height float32) {
-	th := c.Theme()
+func barChart(title string, bars []bar, height float32) {
 	most := 1
 	for _, b := range bars {
 		most = max(most, b.n)
 	}
-	ui.Column(c).Gap(spaceS).FillWidth().Children(func() {
-		ui.Row(c).Gap(spaceM).Children(func() {
-			ui.Text(c, title).FontSize(textSmall).Bold()
-			ui.Text(c, locales.StatsMost(most)).FontSize(textSmall).TextColor(th.TextMuted)
+	ui.Column().Style(s.Gap(spaceS), s.Width(s.Fill)).Children(func() {
+		ui.Row().Style(s.Gap(spaceM)).Children(func() {
+			ui.Text(title).Style(s.FontSize(textSmall), s.FontWeight(s.Bold))
+			ui.Text(locales.StatsMost(most)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 		})
-		ui.Row(c).Gap(space2XS).Height(height).FillWidth().AlignItems(ui.End).Children(func() {
-			for i, b := range bars {
+		ui.Row().Style(s.Gap(space2XS), s.Height(height), s.Width(s.Fill), s.Align(s.End)).Children(func() {
+			for _, b := range bars {
 				tip := locales.StatsBarTip(b.label, b.n)
-				ui.Column(c.Key(i)).Grow(1).FillHeight().Justify(ui.End).Tooltip(tip).Label(tip).Role(ui.RoleImage).Children(func() {
+				ui.Column().Style(s.Grow(1), s.Height(s.Fill), s.Justify(s.End)).Tooltip(tip).Label(tip).Role(ui.RoleImage).Children(func() {
 					if b.n > 0 {
 						h := max(2, height*float32(b.n)/float32(most))
-						ui.Box(c).Height(h).FillWidth().Background(th.Accent).Radius(min(radiusSmall, h/2), min(radiusSmall, h/2), 0, 0)
+						ui.Box().Style(s.Height(h), s.Width(s.Fill), s.Background(s.Palette.Accent), s.Radius(min(radiusSmall, h/2), min(radiusSmall, h/2), 0, 0))
 					}
 				})
 			}
 		})
-		ui.Box(c).Height(1).FillWidth().Background(th.TextMuted.Alpha(0.3))
+		ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(s.Palette.TextMuted.Alpha(0.3)))
 		if len(bars) > 1 {
-			ui.Row(c).FillWidth().Children(func() {
-				ui.Text(c, bars[0].label).FontSize(textCaption).TextColor(th.TextMuted).SingleLine()
-				ui.Spacer(c)
-				ui.Text(c, bars[len(bars)-1].label).FontSize(textCaption).TextColor(th.TextMuted).SingleLine()
+			ui.Row().Style(s.Width(s.Fill)).Children(func() {
+				ui.Text(bars[0].label).Style(s.FontSize(textCaption), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+				ui.Spacer()
+				ui.Text(bars[len(bars)-1].label).Style(s.FontSize(textCaption), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 			})
 		}
 	})
 }
 
-func (a *App) authorTable(c *ui.Context, t *tab, st stats.Stats) {
+// authorTable is the people who made the commits counted, and how many
+// each made, which the counting adds to as it goes.
+func (a *App) authorTable(t *tab) {
 	ss := &t.stats
-	authors := st.Authors
-	ss.authors.Label = func(i int) string {
-		au := authors[i]
-		return locales.StatsNameCommits(redact.Control(au.Name), au.Commits)
-	}
+	type person struct{ name, email string }
 	cols := []ui.TableColumn{
 		{Title: locales.StatsPerson(), ID: "person", MinWidth: 120},
-		{Title: locales.StatsCommits(), ID: "commits", Width: 92, MinWidth: 50, Align: ui.End},
-		{Title: locales.StatsShare(), ID: "share", Width: 76, MinWidth: 50, Align: ui.End},
+		{Title: locales.StatsCommits(), ID: "commits", Width: 92, MinWidth: 50, Align: s.End},
+		{Title: locales.StatsShare(), ID: "share", Width: 76, MinWidth: 50, Align: s.End},
 		{Title: locales.StatsActive(), ID: "active", Width: 210, MinWidth: 80},
 	}
-	a.savedTable(c, "authors", &ss.authors, cols, len(authors), func(i, col int) {
-		au := authors[i]
-		switch col {
-		case 0:
-			ui.Text(c, redact.Control(au.Name)+" <"+redact.Control(au.Email)+">").SingleLine().Selectable()
-		case 1:
-			ui.Text(c, strconv.Itoa(au.Commits))
-		case 2:
-			ui.Text(c, fmt.Sprintf("%.1f%%", 100*float64(au.Commits)/float64(st.Commits))).TextColor(ss.authors.ink(c, i).Muted)
-		case 3:
-			mutedCell(c, ss.authors.ink(c, i), locales.StatsRange(time.Unix(au.First, 0).Format("2006-01-02"), time.Unix(au.Last, 0).Format("2006-01-02")))
-		}
-	}).Label(locales.StatsAuthors()).Grow(1).MinHeight(160)
+	k := plainInk()
+	savedTable(a, "authors", &ss.authors, func() []stats.Author { return ss.res.Stats.Authors },
+		func(au stats.Author) person { return person{au.Name, au.Email} }, cols, func(au stats.Author, col int) {
+			switch col {
+			case 0:
+				ui.Text(redact.Control(au.Name) + " <" + redact.Control(au.Email) + ">").Style(s.SingleLine(true)).Selectable()
+			case 1:
+				ui.Text(strconv.Itoa(au.Commits))
+			case 2:
+				ui.Text(a.text(func() string {
+					return fmt.Sprintf("%.1f%%", 100*float64(au.Commits)/float64(max(1, ss.res.Stats.Commits)))
+				})).Style(s.TextColor(k.Muted))
+			case 3:
+				mutedCell(k, locales.StatsRange(time.Unix(au.First, 0).Format("2006-01-02"), time.Unix(au.Last, 0).Format("2006-01-02")))
+			}
+		}).RowLabel(func(au stats.Author) string {
+		return locales.StatsNameCommits(redact.Control(au.Name), au.Commits)
+	}).Label(locales.StatsAuthors()).Style(s.Grow(1), s.MinHeight(160))
 }

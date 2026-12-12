@@ -27,18 +27,22 @@ func TestFileHistoryLastReadWins(t *testing.T) {
 	r.Commit("only two")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	exists := func(name string) bool { _, err := os.Stat(filepath.Join(dir, name)); return err == nil }
 
 	os.WriteFile(filepath.Join(dir, "ARM"), nil, 0o644)
 	h.app.ShowFile(filepath.Join(r.Dir, "one.txt"), false)
+	h.app.Changed()
 	h.until("the first read held", func() bool { return exists("started") })
 	r.Write("one.txt", "c\n")
 	r.Commit("second one")
 	h.app.ShowFile(filepath.Join(r.Dir, "two.txt"), false)
+	h.app.Changed()
 	h.until("two.txt", func() bool { return tb.file.path == "two.txt" && hasExact(h, "only two") })
 	h.app.ShowFile(filepath.Join(r.Dir, "one.txt"), false)
+	h.app.Changed()
 	h.until("one.txt read again", func() bool { return tb.file.path == "one.txt" && hasExact(h, "second one") })
 
 	reads := func() int {
@@ -66,6 +70,7 @@ func TestBlameStartedBeforeHeadMovedIsRedone(t *testing.T) {
 	r := h.repoWith("a.txt")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", func() bool { tb := h.app.current(); return tb.s.Repo != nil && len(tb.s.State.Head.OID) > 0 })
 	tb := h.app.current()
 	blames := func() int {
@@ -78,6 +83,7 @@ func TestBlameStartedBeforeHeadMovedIsRedone(t *testing.T) {
 		return n
 	}
 	tb.file.path, tb.file.blame, tb.sel = "a.txt", 1, "file"
+	h.app.Changed()
 	h.tt.Frame()
 	fs := &tb.file
 	if fs.blameKey != "a.txt\x00" {
@@ -87,6 +93,7 @@ func TestBlameStartedBeforeHeadMovedIsRedone(t *testing.T) {
 	// stat is asked again, and the blame begun before is not known to
 	// be of what is there now.
 	tb.s.Writes++
+	h.app.Changed()
 	h.tt.Frame()
 	// Begun for the stat asked last, not taken over from the one before.
 	// Not counted in git's runs: the first blame, cancelled, may not have

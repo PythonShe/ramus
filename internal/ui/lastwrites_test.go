@@ -70,11 +70,13 @@ func TestRefPrefsLastToggleKept(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	for i := range 40 {
 		h.app.toggleRef(tb, &tb.prefs.pinned, fmt.Sprintf("refs/heads/b%d", i%3))
 		h.app.toggleRef(tb, &tb.prefs.hidden, fmt.Sprintf("refs/heads/h%d", i%5))
+		h.app.Changed()
 	}
 	if !h.app.WaitWrites(time.Minute) {
 		t.Fatal("the library was not written in time")

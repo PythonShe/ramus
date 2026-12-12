@@ -17,9 +17,11 @@ func TestEnterWhileComposing(t *testing.T) {
 	r.Write("README", "changed\n")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("modified README"))
 	tb := h.app.current()
 	h.app.openStash(tb)
+	h.app.Changed()
 	h.until("the dialog", h.shows("Stash Changes"))
 	for _, part := range []string{"に", "にほ", "にほん"} {
 		h.tt.Compose(part, len([]rune(part)))

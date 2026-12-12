@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/crashlog"
@@ -101,12 +102,20 @@ type Deps struct {
 	// forward, and reports whether one had; nil looks in no other
 	// window. Called on the main thread.
 	ShowFileOpen func(dir, abs string, blame bool) bool
-	// ShowAbout opens the About window, where the check for updates is;
-	// nil offers none.
-	ShowAbout func()
+	// CheckUpdate asks for a version of the app newer than Version, nil
+	// when there is none; it runs off the main thread. Nil offers no
+	// check. Relaunch restarts the app, into an update installed.
+	CheckUpdate func(ctx context.Context) (Update, error)
+	Relaunch    func()
+	// Version is the app's version, which the settings' About tells.
+	Version string
 	// SettingsChanged is called on the main thread with the settings this
 	// window changed, for the other windows to use them.
 	SettingsChanged func(settings.Settings)
+	// LibraryWritten is called on the main thread once this window
+	// changed the library, for the other windows to show it
+	// (LibraryChanged); nil tells none.
+	LibraryWritten func()
 	// Drafts keeps each repository's unfinished commit message; nil
 	// keeps none.
 	Drafts *drafts.Store
@@ -128,6 +137,9 @@ type Deps struct {
 type App struct {
 	themes themes
 	Deps
+	// about is the settings' About pane, whose check for updates runs on
+	// as the settings close.
+	about  *About
 	tabs   []*tab
 	active int
 	nextID int
@@ -185,10 +197,24 @@ type App struct {
 	// RepoCommandsChanged was last told.
 	find   findFields
 	repoOn bool
-	// modals counts the dialogs this frame shows, modalUp whether the
-	// last one showed any (DialogOpen).
-	modals     int
-	modalUp    bool
+	// modals counts the dialogs that show (DialogOpen).
+	modals int
+	// rev counts the changes of the state, which what the views show of
+	// it follows (live.go); changing and rerun keep changed from running
+	// inside itself, and keepers are what the views shown keep in step
+	// with the state.
+	rev *ui.Signal[uint64]
+	// minute counts the minutes, for what shows how long ago (clock).
+	minute   *ui.Signal[uint64]
+	changing bool
+	rerun    bool
+	keepers  []*keeper
+	// phased is set as a repository's phase moved (settle), for changed
+	// to flush the views first.
+	phased bool
+	// ctx is the window's context, once its view is made: for what the
+	// state asks of the window as it changes, as the clipboard.
+	ctx        *ui.Context
 	welcome    welcomeState
 	repoPick   repoPick
 	clone      cloneState
@@ -249,6 +275,9 @@ func (t *tab) configRead() configRead { return t.s.State.ConfigGen }
 type tab struct {
 	id int
 	s  *session.Session
+	// phase is whether its repository is open, opening or failed, which
+	// its view follows (repoView), set in settle.
+	phase *ui.Signal[repoPhase]
 	// real is the session's path with symbolic links resolved, "" until
 	// resolveTab has.
 	real string
@@ -263,10 +292,8 @@ type tab struct {
 	commit commitState
 	// seq is a continue, skip or abort of a stopped operation on its way.
 	seq seqState
-	// The command log: entries newest first, and the output of one.
-	logList   ui.ListState
+	// The command log: the entry chosen, newest first.
 	logChosen int
-	outList   ui.ListState
 	gitLog    gitLogState
 	snaps     snapState
 	hist      historyState
@@ -318,10 +345,27 @@ func NewApp(d Deps) *App {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
-	if d.Update == nil {
-		d.Update = func(fn func()) { fn() }
+	a := &App{Deps: d, active: -1, rev: ui.NewSignal[uint64](0), minute: ui.NewSignal[uint64](0)}
+	if update := d.Update; update != nil {
+		// What comes back from work off the main thread changes the state.
+		a.Update = func(fn func()) {
+			update(func() {
+				fn()
+				a.changed()
+			})
+		}
+	} else {
+		// No window, as in a test of the state alone: the work lands
+		// where it ends, and no view is told, as there is none.
+		a.Update = func(fn func()) { fn() }
 	}
-	a := &App{Deps: d, active: -1}
+	a.about = NewAbout(d.Version)
+	ab := a.about
+	ab.Icon, ab.IconDark, ab.Crash, ab.Relaunch = d.Icon, d.IconDark, d.Crash, d.Relaunch
+	ab.Update = a.Update
+	if d.CheckUpdate != nil {
+		ab.Check = d.CheckUpdate
+	}
 	a.findTools()
 	loadZones()
 	return a
@@ -482,7 +526,7 @@ func (a *App) Open(path string) {
 	// Reopened at launch is not opened by the user: the library's order
 	// stays.
 	if a.Library != nil && !restored {
-		lib, now, runner := a.Library, a.Now(), a.Runner
+		lib, now, runner, update := a.Library, a.Now(), a.Runner, a.Update
 		// It reads and writes files: never on the main thread.
 		a.goWrite(func() func() {
 			// What is no repository (a plain folder, a file, a typo) stays
@@ -495,7 +539,7 @@ func (a *App) Open(path string) {
 				return nil
 			}
 			lib.Opened(top, now)
-			return nil
+			return func() { update(a.libraryWritten) }
 		})
 	}
 }
@@ -561,6 +605,7 @@ func (a *App) Move(from, to int) {
 // window closes.
 func (a *App) CloseAll() {
 	a.cancelAsks()
+	a.about.Close()
 	for _, t := range a.tabs {
 		t.s.Close()
 	}
@@ -608,6 +653,7 @@ func (a *App) reload(t *tab) {
 
 // WindowFocused reads every open repository again for what the watcher
 // missed, unless the settings turn it off, and those not watched always.
+// Call it on the main thread, in the window's Update.
 func (a *App) WindowFocused() {
 	for _, t := range a.tabs {
 		// Other worktrees are not watched: what agents changed there is
@@ -618,6 +664,9 @@ func (a *App) WindowFocused() {
 			t.s.FocusRefresh()
 		}
 	}
+	// The dashboard shown reads again only as its keeper runs, and with
+	// focus refresh off nothing else may change for a while.
+	a.changed()
 }
 
 func (a *App) current() *tab {
@@ -676,93 +725,147 @@ func (a *App) initAndOpen() {
 	})
 }
 
-// View builds the main window.
-func (a *App) View(c *ui.Context) {
-	// Before the theme: a setting changed since the last frame is in
-	// force in this one.
+// View makes the main window's view, once, as the window opens.
+func (a *App) View() {
+	a.ctx = ui.Current()
+	a.tickMinutes(a.ctx)
+	a.themes.follow(a)
+	a.shortcuts()
+	dragOver := ui.NewSignal(false)
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background),
+		s.When(dragOver, s.BorderWidth(2), s.BorderColor(s.Palette.Accent))).
+		OnFileDrop(a.onFiles(func(files []string) {
+			for _, f := range files {
+				a.Open(f)
+			}
+		})).
+		OnFileDragOver(func(over bool) { dragOver.Set(over) }).
+		Children(func() {
+			ui.Show(a.when(func() bool { return len(a.tabs) > 0 }), func() {
+				a.tabBar()
+				a.tabsStrip()
+			})
+			// A tab's view is made as it is chosen and goes as another is:
+			// what it keeps across that is its state's.
+			ui.DynamicOn(live(a, func() int {
+				if t := a.current(); t != nil {
+					return t.id
+				}
+				return 0
+			}), func(id int) {
+				if t := a.tabByID(id); t != nil {
+					a.repoView(t)
+				} else {
+					a.welcomeView()
+				}
+			})
+		})
+	a.cloneDialog()
+	a.settingsView()
+	a.managerView()
+	a.libStatsView()
+	a.promptView()
+	a.linksView()
+	a.branchView()
+	a.worktreeView()
+	a.worktreeRemoveView()
+	a.worktreeLockView()
+	a.remoteCheckoutView()
+	a.elsewhereView()
+	a.askView() // last: over any other dialog
+	a.messageView()
+	a.historyEditView()
+	// Opened from the branches view or a commit's menu, and the questions
+	// of a branch's menu, which the branch picker and the sidebar open over
+	// any page: those of the tab shown.
+	ui.DynamicOn(live(a, func() int {
+		if t := a.current(); t != nil {
+			return t.id
+		}
+		return 0
+	}), func(id int) {
+		if t := a.tabByID(id); t != nil {
+			a.refDialogView(&t.refs.dlg, t)
+			a.confirmView(&t.refs.ask)
+			a.switchAsk(t)
+		}
+	})
+	a.stashDialogView()
+	a.cleanView()
+	a.mergeDialogView()
+	a.compareView()
+	a.mergeToolView()
+	a.confirmView(&a.confirm)
+	a.keysView()
+	a.diagnosticsView()
+	a.paletteView()
+	// What a frame did before it built the view, done once for the state
+	// as it is: changed does it for every change after.
+	a.settle()
+}
+
+// settle keeps the app's own state in step with itself, before what the
+// views show of it runs again: what the start of every frame did before
+// the view ran once.
+func (a *App) settle() {
 	a.applySettings()
-	a.themes.apply(c, a.Settings.Theme)
 	a.claimNotice()
-	a.find.expire()
-	a.shortcuts(c)
-	if a.clip != "" {
-		c.WriteClipboard(a.clip)
-		a.clip = ""
-		c.AddToast(ui.Toast{ID: "copied", Title: locales.CommonCopied()})
-	}
-	for _, t := range a.toasts {
-		c.AddToast(t)
-	}
-	a.toasts = a.toasts[:0]
-	if a.openURL != "" {
-		c.OpenURL(a.openURL)
-		a.openURL = ""
-	}
-	root := ui.Column(c).Fill().Background(c.Theme().Background)
-	if files := root.DroppedFiles(); files != nil {
-		for _, f := range files {
-			a.Open(f)
+	// The views of a repository that closes to open again go, with their
+	// keepers, before the keepers run (changed): they would read a
+	// repository that is not open.
+	for _, t := range a.tabs {
+		if t.phase != nil {
+			if p := phaseOf(t); p != t.phase.Peek() {
+				t.phase.Set(p)
+				a.phased = true
+			}
 		}
 	}
-	if root.FileDragOver() {
-		root.Border(2, c.Theme().Accent)
+	if c := a.ctx; c != nil {
+		if a.clip != "" {
+			c.WriteClipboard(a.clip)
+			a.clip = ""
+			c.AddToast(ui.Toast{ID: "copied", Title: locales.CommonCopied()})
+		}
+		for _, t := range a.toasts {
+			c.AddToast(t)
+		}
+		a.toasts = a.toasts[:0]
+		if a.openURL != "" {
+			c.OpenURL(a.openURL)
+			a.openURL = ""
+		}
 	}
 	for _, t := range a.tabs {
 		a.keepFetching(t)
 		a.keepPanel(t)
 	}
-	root.Children(func() {
-		if len(a.tabs) > 0 {
-			a.tabBar(c)
-			a.tabsStrip(c)
+	if t := a.current(); t != a.shownTab {
+		if a.shownTab != nil && slices.Contains(a.tabs, a.shownTab) {
+			a.hideTab(a.shownTab)
 		}
-		if t := a.current(); t != a.shownTab {
-			if a.shownTab != nil && slices.Contains(a.tabs, a.shownTab) {
-				a.hideTab(a.shownTab)
-			}
-			a.shownTab = t
-		}
-		if t := a.current(); t != nil {
-			a.repoView(c, t)
-		} else {
-			a.welcomeView(c)
-		}
-	})
-	a.cloneDialog(c)
-	a.settingsView(c)
-	a.managerView(c)
-	a.libStatsView(c)
-	a.promptView(c)
-	a.linksView(c)
-	a.branchView(c)
-	a.worktreeView(c)
-	a.worktreeRemoveView(c)
-	a.worktreeLockView(c)
-	a.remoteCheckoutView(c)
-	a.elsewhereView(c)
-	a.askView(c) // last: over any other dialog
-	a.messageView(c)
-	a.historyEditView(c)
-	if t := a.current(); t != nil {
-		// Opened from the branches view or a commit's menu, and the
-		// questions of a branch's menu, which the branch picker and the
-		// sidebar open over any page.
-		a.refDialogView(c, &t.refs.dlg, t)
-		a.confirmView(c, &t.refs.ask)
-		a.switchAsk(c, t)
+		a.shownTab = t
 	}
-	a.stashDialogView(c)
-	a.cleanView(c)
-	a.mergeDialogView(c)
-	a.compareView(c)
-	a.mergeToolView(c)
-	a.confirmView(c, &a.confirm)
-	a.keysView(c)
-	a.diagnosticsView(c)
-	a.paletteView(c)
 	a.noteLayout()
-	a.countDialogs()
 	a.tellRepoCommands()
+}
+
+// onFiles is a handler of files dropped that changes the state.
+func (a *App) onFiles(fn func([]string)) func([]string) {
+	return func(files []string) {
+		fn(files)
+		a.changed()
+	}
+}
+
+// tabByID is the tab of id, nil when none is open.
+func (a *App) tabByID(id int) *tab {
+	for _, t := range a.tabs {
+		if t.id == id {
+			return t
+		}
+	}
+	return nil
 }
 
 // title is what a tab and the window call a repository.
@@ -792,6 +895,12 @@ func (a *App) ShowClone() { a.clone.open = true }
 
 // ShowSettings opens the settings.
 func (a *App) ShowSettings() { a.openSettings() }
+
+// ShowAbout opens the settings on About, where the check for updates is.
+func (a *App) ShowAbout() {
+	a.openSettings()
+	a.settingsUI.pane = paneAbout
+}
 
 // ShowManager opens the list of every known repository.
 func (a *App) ShowManager() { a.openManager() }

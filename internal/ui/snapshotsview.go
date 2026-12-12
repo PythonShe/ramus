@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/diff"
@@ -20,12 +21,11 @@ import (
 type snapState struct {
 	// listed is the session's Writes count the list was read at; -1 when
 	// it has not been read.
-	listed   int
-	loading  bool
-	list     []snapshot.Snapshot
-	err      string
-	snapList ui.ListState
-	chosen   int
+	listed  int
+	loading bool
+	list    []snapshot.Snapshot
+	err     string
+	chosen  int
 
 	filesOf string // ref the files were read for
 	// filesRead says the files of filesOf came back, as none when the
@@ -33,8 +33,9 @@ type snapState struct {
 	filesRead bool
 	filesErr  string
 	files     []snapshot.File
-	fileList  ui.ListState
-	picked    ui.Selection[string]
+	// picked are the paths of the files picked, made anew for each
+	// snapshot shown.
+	picked *ui.Set[string]
 	// fileAt is the file last clicked, whose patch shows beside the
 	// snapshot, as a commit's does, -1 for none; infoW is the snapshot's
 	// width then.
@@ -53,62 +54,89 @@ type snapState struct {
 	name string
 	// ask confirms deleting a snapshot.
 	ask confirmState
+	// scroll and filesScroll are where the list of snapshots and the
+	// files of the one shown were scrolled: the page is made anew each
+	// time it shows, the files as one is chosen among them.
+	scroll      *ui.ScrollState
+	filesScroll keptScroll[string]
 }
 
-func newSnapState() snapState { return snapState{listed: -1, fileAt: -1, infoW: commitInfoW} }
+func newSnapState() snapState {
+	return snapState{listed: -1, fileAt: -1, infoW: commitInfoW, picked: ui.NewSet[string](), scroll: ui.NewScrollState()}
+}
 
 // snapshotsView lists the snapshots kept in the repository and restores
 // all or some of the files of one.
-func (a *App) snapshotsView(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) snapshotsView(t *tab) {
 	ss := &t.snaps
-	a.loadSnapshots(t)
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceL).AlignItems(ui.Center).Children(func() {
+	a.keep(func() { a.loadSnapshots(t) })
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		ui.Row().Style(s.Padding(barPadY, insetX), s.MinHeight(barHeight), s.Gap(spaceL), s.Align(s.Center)).Children(func() {
 			// The sidebar names the page, as it does the others.
-			ui.Spacer(c)
-			ro := t.s.Queue == nil
-			name := ui.TextInput(c, &ss.name).Label(locales.SnapshotsName()).Placeholder(locales.SnapshotsNamePlaceholder()).Width(fieldMedium).Disabled(ro)
-			ui.Checkbox(c, &ss.ignored, locales.OpsIncludeIgnoredFiles()).Disabled(ro)
-			if ui.Button(c, locales.SnapshotsNow()).Disabled(ro).Clicked() || name.Submitted() && !ro {
-				if _, err := t.s.SnapshotNow(ss.name, ss.ignored); err != nil {
+			ui.Spacer()
+			ro := a.when(func() bool { return t.s.Queue == nil })
+			name := field(a, &ss.name)
+			ignored := field(a, &ss.ignored)
+			take := func() {
+				if t.s.Queue == nil {
+					return
+				}
+				if _, err := t.s.SnapshotNow(name.Peek(), ignored.Peek()); err != nil {
 					a.notice = errText(err)
 				} else {
 					ss.name = ""
 				}
 			}
+			ui.TextInput(name).Placeholder(locales.SnapshotsNamePlaceholder()).OnSubmit(a.on(take)).Label(locales.SnapshotsName()).Style(s.Width(fieldMedium)).Disabled(ro)
+			ui.Checkbox(ignored, locales.OpsIncludeIgnoredFiles()).Disabled(ro)
+			ui.Button(locales.SnapshotsNow()).Disabled(ro).OnClick(a.on(take))
 		})
-		if ss.err != "" {
-			ui.Text(c, ss.err).TextColor(th.Danger).Padding(0, insetX)
-		}
-		if len(ss.list) == 0 {
-			ui.Column(c).Grow(1).Center().Children(func() {
-				msg := locales.SnapshotsNone()
-				if ss.loading {
-					msg = locales.SnapshotsReading()
-				}
-				ui.Text(c, msg).TextColor(th.TextMuted)
+		ui.Show(a.when(func() bool { return ss.err != "" }), func() {
+			ui.Text(a.text(func() string { return ss.err })).Style(s.TextColor(s.Palette.Danger), s.Padding(0, insetX))
+		})
+		ui.Show(a.when(func() bool { return len(ss.list) == 0 }), func() {
+			ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				ui.Text(a.text(func() string {
+					if ss.loading {
+						return locales.SnapshotsReading()
+					}
+					return locales.SnapshotsNone()
+				})).Style(s.TextColor(s.Palette.TextMuted))
 			})
-			return
-		}
-		list := ss.list
-		ss.snapList.Selected = &ss.chosen
-		ss.snapList.Key = func(i int) any { return list[i].Ref }
-		ss.snapList.Label = func(i int) string { return list[i].Reason }
-		ui.Split(c, &t.listW, func() {
-			ui.List(c, &ss.snapList, len(list)).Rows(func(r ui.ListRow) {
-				s := list[r.Index]
-				ui.Column(c).Padding(rowTallPadY, insetX).Children(func() {
-					ui.Text(c, s.Reason).SingleLine()
-					ui.Text(c, s.Time.Format(time.DateTime)).FontSize(textSmall).TextColor(rowInk(r).Muted)
-				})
-			}).Label(locales.SnapshotsSaved()).Fill()
 		}, func() {
-			if ss.chosen < 0 || ss.chosen >= len(list) {
-				return
-			}
-			a.snapshotFiles(c, t, list[ss.chosen])
-		}).SplitReset(420).Grow(1)
+			refs := live(a, func() []string {
+				out := make([]string, len(ss.list))
+				for i, sn := range ss.list {
+					out[i] = sn.Ref
+				}
+				return out
+			})
+			sel := chosenKey(a, &ss.chosen, refs)
+			a.split(&t.listW, func() {
+				var list ui.Element
+				l := ui.List(live(a, func() []snapshot.Snapshot { return ss.list }), func(sn snapshot.Snapshot) string { return sn.Ref }, func(sn snapshot.Snapshot, r ui.ListRow) {
+					ui.Column().Style(s.Padding(rowTallPadY, insetX)).Children(func() {
+						ui.Text(sn.Reason).Style(s.SingleLine(true))
+						ui.Text(sn.Time.Format(time.DateTime)).Style(s.FontSize(textSmall), s.TextColor(rowInk(r, &list).Muted))
+					})
+				}).Select(sel).RowLabel(func(sn snapshot.Snapshot) string { return sn.Reason }).
+					Label(locales.SnapshotsSaved()).Style(s.Width(s.Fill), s.Height(s.Fill))
+				list = l.Element
+				l.TrackScroll(ss.scroll)
+			}, func() {
+				// The files of the snapshot chosen, made anew for another.
+				ui.DynamicOn(live(a, func() string {
+					if ss.chosen < 0 || ss.chosen >= len(ss.list) {
+						return ""
+					}
+					return ss.list[ss.chosen].Ref
+				}), func(ref string) {
+					if i := slices.IndexFunc(ss.list, func(sn snapshot.Snapshot) bool { return sn.Ref == ref }); ref != "" && i >= 0 {
+						a.snapshotFiles(t, ss.list[i])
+					}
+				})
+			}).Reset(420).Style(s.Grow(1))
+		})
 	})
 }
 
@@ -141,21 +169,24 @@ func (a *App) loadSnapshots(t *tab) {
 }
 
 // snapshotFiles shows what one snapshot holds and restores it.
-func (a *App) snapshotFiles(c *ui.Context, t *tab, s snapshot.Snapshot) {
-	th := c.Theme()
+func (a *App) snapshotFiles(t *tab, sn snapshot.Snapshot) {
 	ss := &t.snaps
-	if ss.filesOf != s.Ref {
-		ss.filesOf, ss.files, ss.filesRead, ss.filesErr = s.Ref, nil, false, ""
-		ss.picked.Clear()
-		ss.fileList = ui.ListState{}
+	a.keep(func() {
+		if ss.filesOf == sn.Ref {
+			return
+		}
+		ss.filesOf, ss.files, ss.filesRead, ss.filesErr = sn.Ref, nil, false, ""
+		// A set of its own: the list of the files shown before has the
+		// one it chose in.
+		ss.picked = ui.NewSet[string]()
 		ss.fileAt, ss.patchFor = -1, ""
-		ref := s.Ref
+		ref := sn.Ref
 		var ask func()
 		ask = func() {
 			if ss.filesOf != ref {
 				return // another snapshot is shown
 			}
-			t.s.SnapshotFiles(s, func(files []snapshot.File, err error) {
+			t.s.SnapshotFiles(sn, func(files []snapshot.File, err error) {
 				if ss.filesOf != ref {
 					return
 				}
@@ -171,100 +202,136 @@ func (a *App) snapshotFiles(c *ui.Context, t *tab, s snapshot.Snapshot) {
 			})
 		}
 		ask()
+	})
+	paths := func() []string {
+		out := make([]string, len(ss.files))
+		for i, f := range ss.files {
+			out[i] = f.Path
+		}
+		return out
 	}
-	files := ss.files
 	info := func() {
-		ui.Column(c).Fill().Padding(spaceL).Gap(spaceM).Children(func() {
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, s.Reason).Bold().Grow(1)
-				a.deleteSnapshotButton(c, t, s)
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(spaceL), s.Gap(spaceM)).Children(func() {
+			ui.Row().Style(s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+				ui.Text(sn.Reason).Style(s.FontWeight(s.Bold), s.Grow(1))
+				a.deleteSnapshotButton(t, sn)
 			})
 			var parts string
-			switch head := s.Head[:min(len(s.Head), 12)]; {
-			case head != "" && s.Ignored:
+			switch head := sn.Head[:min(len(sn.Head), 12)]; {
+			case head != "" && sn.Ignored:
 				parts = locales.SnapshotsTakenOnIgnored(head)
 			case head != "":
 				parts = locales.SnapshotsTakenOn(head)
-			case s.Ignored:
+			case sn.Ignored:
 				parts = locales.SnapshotsIgnoredIncluded()
 			}
 			if parts != "" {
-				ui.Text(c, parts).FontSize(textSmall).TextColor(th.TextMuted)
+				ui.Text(parts).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 			}
-			if !ss.filesRead {
-				ui.Spinner(c).Label(locales.CommonLoading())
-				return
-			}
-			if ss.filesErr != "" {
-				ui.Text(c, ss.filesErr).TextColor(th.Danger)
-				return
-			}
-			if len(files) == 0 {
-				ui.Text(c, locales.SnapshotsNothingDiffers()).TextColor(th.TextMuted)
-				return
-			}
-			ss.fileList.Key = func(i int) any { return files[i].Path }
-			ss.fileList.Selection = &ss.picked
-			ss.fileList.Selected = &ss.fileAt
-			ss.fileList.Label = func(i int) string { return files[i].Path }
-			ui.List(c, &ss.fileList, len(files), func(i int) {
-				f := files[i]
-				shown, flagged := showPath(f.Path)
-				ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).Children(func() {
-					ui.Text(c, string(rune(f.Status))).Font("monospace").TextColor(fileStatusColor(plainInk(th), byte(f.Status))).Width(statusLetterW)
-					fileIcon(c, f.Path, plainInk(th))
-					name := pathLabel(c, shown).Grow(1)
-					if flagged != "" {
-						name.TextColor(th.Warning).Description(flagged)
-					}
-				})
-			}).Label(locales.SnapshotsFiles()).Grow(1)
-			ui.Row(c).Gap(spaceM).Justify(ui.End).Children(func() {
-				ro := t.s.Queue == nil
-				n := ss.picked.Len()
-				// Restore Selected is there once something is selected: until
-				// then it would be a button that cannot be pressed beside the
-				// one that can.
-				if n > 0 && ui.Button(c, locales.SnapshotsRestoreSelected(n)).Disabled(ro).Clicked() {
-					var paths []string
-					for _, f := range files {
-						if ss.picked.Has(f.Path) {
-							paths = append(paths, f.Path)
-						}
-					}
-					a.restore(t, s, paths)
+			const (
+				filesReading = iota
+				filesFailed
+				filesNone
+				filesListed
+			)
+			ui.DynamicOn(live(a, func() int {
+				switch {
+				case !ss.filesRead:
+					return filesReading
+				case ss.filesErr != "":
+					return filesFailed
+				case len(ss.files) == 0:
+					return filesNone
 				}
-				if ui.Button(c, locales.SnapshotsRestoreAll()).Disabled(ro).Clicked() {
-					paths := make([]string, len(files))
-					for i, f := range files {
-						paths[i] = f.Path
-					}
-					a.restore(t, s, paths)
+				return filesListed
+			}), func(what int) {
+				switch what {
+				case filesReading:
+					ui.Spinner().Label(locales.CommonLoading())
+				case filesFailed:
+					ui.Text(a.text(func() string { return ss.filesErr })).Style(s.TextColor(s.Palette.Danger))
+				case filesNone:
+					ui.Text(locales.SnapshotsNothingDiffers()).Style(s.TextColor(s.Palette.TextMuted))
+				default:
+					a.snapshotFileList(t, sn, paths)
 				}
 			})
 		})
 	}
 	// Until a file is chosen the snapshot takes the column; the file's
 	// patch opens in a column of its own beside it, as a commit's does.
-	if ss.fileAt < 0 || ss.fileAt >= len(files) {
-		info()
-		return
+	fileAt := func() (snapshot.File, bool) {
+		if ss.fileAt < 0 || ss.fileAt >= len(ss.files) {
+			return snapshot.File{}, false
+		}
+		return ss.files[ss.fileAt], true
 	}
-	f := files[ss.fileAt]
-	ui.Split(c, &ss.infoW, info, func() { a.snapshotPatch(c, t, s, f) }).SplitReset(commitInfoW).Fill()
+	ui.Show(a.when(func() bool { _, ok := fileAt(); return ok }), func() {
+		a.split(&ss.infoW, info, func() {
+			// The patch of the file chosen, made anew for another.
+			ui.DynamicOn(live(a, func() string { f, _ := fileAt(); return f.Path }), func(string) {
+				if f, ok := fileAt(); ok {
+					a.snapshotPatch(t, sn, f)
+				}
+			})
+		}).Reset(commitInfoW).Style(s.Width(s.Fill), s.Height(s.Fill))
+	}, info)
 }
 
-// snapshotPatch shows what snapshot s holds of file f, against the commit
-// it was taken on, as its list of files says how f differs.
-func (a *App) snapshotPatch(c *ui.Context, t *tab, s snapshot.Snapshot, f snapshot.File) {
+// snapshotFileList is the list of the files of snapshot sn, paths, which
+// restores them.
+func (a *App) snapshotFileList(t *tab, sn snapshot.Snapshot, paths func() []string) {
 	ss := &t.snaps
-	ws := diff.Whitespace(a.diffOpts().ws)
-	key := fmt.Sprintf("%s\x00%s\x00%d", s.Ref, f.Path, ws)
-	if ss.patchFor != key {
+	ro := a.when(func() bool { return t.s.Queue == nil })
+	picked := ss.picked
+	chosen := chosenKey(a, &ss.fileAt, live(a, paths))
+	ui.List(live(a, func() []snapshot.File { return ss.files }), func(f snapshot.File) string { return f.Path }, func(f snapshot.File, _ ui.ListRow) {
+		shown, flagged := showPath(f.Path)
+		ui.Row().Style(s.Padding(rowPadY, insetX), s.Gap(spaceM)).Children(func() {
+			ui.Text(string(rune(f.Status))).Style(s.Font("monospace"), s.TextColor(fileStatusColor(plainInk(), byte(f.Status))), s.Width(statusLetterW))
+			fileIcon(f.Path, plainInk())
+			name := pathLabel(shown).Style(s.Grow(1))
+			if flagged != "" {
+				name.Style(s.TextColor(s.Palette.Warning)).Description(flagged)
+			}
+		})
+	}).SelectMany(picked).Select(chosen).RowLabel(func(f snapshot.File) string { return f.Path }).
+		Label(locales.SnapshotsFiles()).Style(s.Grow(1)).TrackScroll(ss.filesScroll.at(sn.Ref))
+	ui.Row().Style(s.Gap(spaceM), s.Justify(s.End)).Children(func() {
+		// Restore Selected is there once something is selected: until
+		// then it would be a button that cannot be pressed beside the
+		// one that can.
+		ui.Show(func() bool { return picked.Len() > 0 }, func() {
+			ui.Button(func() string { return locales.SnapshotsRestoreSelected(picked.Len()) }).Disabled(ro).OnClick(a.on(func() {
+				var paths []string
+				for _, f := range ss.files {
+					if picked.Has(f.Path) {
+						paths = append(paths, f.Path)
+					}
+				}
+				a.restore(t, sn, paths)
+			}))
+		})
+		ui.Button(locales.SnapshotsRestoreAll()).Disabled(ro).OnClick(a.on(func() {
+			a.restore(t, sn, paths())
+		}))
+	})
+}
+
+// snapshotPatch shows what snapshot sn holds of file f, against the
+// commit it was taken on, as its list of files says how f differs.
+func (a *App) snapshotPatch(t *tab, sn snapshot.Snapshot, f snapshot.File) {
+	ss := &t.snaps
+	a.keep(func() {
+		ws := diff.Whitespace(a.diffOpts().ws)
+		key := fmt.Sprintf("%s\x00%s\x00%d", sn.Ref, f.Path, ws)
+		if ss.patchFor == key {
+			return
+		}
 		ss.patchFor, ss.patch, ss.pager = key, session.PatchResult{}, patchPager{}
 		var detail session.CommitDetail
-		detail.OID, _ = hex.DecodeString(s.Commit)
-		if head, err := hex.DecodeString(s.Head); err == nil && len(head) > 0 {
+		detail.OID, _ = hex.DecodeString(sn.Commit)
+		if head, err := hex.DecodeString(sn.Head); err == nil && len(head) > 0 {
 			detail.Parents = [][]byte{head}
 		}
 		paths := []string{f.Path}
@@ -291,34 +358,35 @@ func (a *App) snapshotPatch(c *ui.Context, t *tab, s snapshot.Snapshot, f snapsh
 		}
 		ss.loadPatch = load
 		load()
-	}
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
+	})
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		ui.Row().Style(s.Padding(barPadY, insetX), s.MinHeight(barHeight), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
 			shown, _ := showPath(f.Path)
-			pathLabel(c, shown).Bold().Grow(1)
-			if closeButton(c, locales.CommitClosePatch(shown)).Clicked() {
+			pathLabel(shown).Style(s.FontWeight(s.Bold), s.Grow(1))
+			closeButton(locales.CommitClosePatch(shown)).OnClick(a.on(func() {
 				ss.fileAt = -1
-			}
+			}))
 		})
-		a.diffBar(c, false, nil)
-		a.pagerNotice(c, &ss.pager, ss.patch, ss.patchLoading, "", ss.loadPatch)
-		a.patchBody(c, t, &ss.pv, ss.patch, nil)
+		a.diffBar(false, nil)
+		patch := live(a, func() session.PatchResult { return ss.patch })
+		a.pagerNotice(&ss.pager, patch, a.when(func() bool { return ss.patchLoading }), nil, func() { ss.loadPatch() })
+		a.patchBody(t, &ss.pv, patch, nil)
 	})
 }
 
-// deleteSnapshotButton deletes snapshot s once the user confirms: it is
+// deleteSnapshotButton deletes snapshot sn once the user confirms: it is
 // the last copy of what it holds.
-func (a *App) deleteSnapshotButton(c *ui.Context, t *tab, s snapshot.Snapshot) {
+func (a *App) deleteSnapshotButton(t *tab, sn snapshot.Snapshot) {
 	ss := &t.snaps
-	if ui.Button(c, locales.SnapshotsDelete()).Disabled(t.s.Queue == nil).Clicked() {
-		ss.ask = confirmState{open: true, title: locales.SnapshotsDeleteTitle(redact.Control(s.Reason)), message: locales.SnapshotsDeleteMessage(),
+	ui.Button(locales.SnapshotsDelete()).Disabled(a.when(func() bool { return t.s.Queue == nil })).OnClick(a.on(func() {
+		ss.ask = confirmState{open: true, title: locales.SnapshotsDeleteTitle(redact.Control(sn.Reason)), message: locales.SnapshotsDeleteMessage(),
 			button: locales.CommonDelete(), run: func() {
-				if _, err := t.s.DeleteSnapshot(s); err != nil {
+				if _, err := t.s.DeleteSnapshot(sn); err != nil {
 					a.notice = errText(err)
 				}
 			}}
-	}
-	a.confirmView(c, &ss.ask)
+	}))
+	a.confirmView(&ss.ask)
 }
 
 // restore writes files back; what they are now is kept first, so a

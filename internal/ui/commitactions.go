@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -34,15 +35,13 @@ func (a *App) commitItems(m *ui.Menu, t *tab, id []byte, merges int) {
 	ro := t.s.Queue == nil
 	commit := hex.EncodeToString(id)
 	ids := func() []string { return []string{commit} }
-	if m.Item(locales.CommitCheckOut()).Disabled(ro).Chosen() {
+	m.Item(locales.CommitCheckOut()).Disabled(ro).OnClick(a.on(func() {
 		a.submit(t, write.Detach(t.s.Where(), commit, t.s.Seen()), nil)
-	}
-	if m.Item(locales.CommitCreateBranchHere()).Disabled(ro).Chosen() {
+	}))
+	m.Item(locales.CommitCreateBranchHere()).Disabled(ro).OnClick(a.on(func() {
 		a.branchUI = branchDialog{open: true, t: t, commit: commit, checkout: true}
-	}
-	if m.Item(locales.CommitCreateTagHere()).Disabled(ro).Chosen() {
-		a.tagDialog(t, commit)
-	}
+	}))
+	m.Item(locales.CommitCreateTagHere()).Disabled(ro).OnClick(a.on(func() { a.tagDialog(t, commit) }))
 	m.Separator()
 	a.pickOps(m, t, ids, 1, merges)
 	head := t.s.State.Head
@@ -60,9 +59,7 @@ func (a *App) commitItems(m *ui.Menu, t *tab, id []byte, merges int) {
 			{locales.CommitResetKeep(), write.ResetKeep},
 			{locales.CommitResetHard(), write.ResetHard},
 		} {
-			if sub.Item(mode.label).Disabled(ro || len(head.OID) == 0).Chosen() {
-				a.reset(t, commit, mode.mode, target)
-			}
+			sub.Item(mode.label).Disabled(ro || len(head.OID) == 0).OnClick(a.on(func() { a.reset(t, commit, mode.mode, target) }))
 		}
 	})
 	m.Separator()
@@ -112,7 +109,7 @@ func (a *App) submitUndoable(t *tab, op write.Op, err error, done string, rewrot
 		toast := ui.Toast{ID: "undo", Title: done}
 		if id := j.Entry(); id != 0 {
 			toast.Action = locales.CommonUndo()
-			toast.OnAction = func() { a.undoWrite(t, q, id) }
+			toast.OnAction = a.on(func() { a.undoWrite(t, q, id) })
 		}
 		a.tabToast(t, toast)
 	})
@@ -155,45 +152,52 @@ func (a *App) reset(t *tab, commit string, mode write.ResetMode, target string) 
 	}
 }
 
-func (a *App) branchView(c *ui.Context) {
+func (a *App) branchView() {
 	d := &a.branchUI
-	if !d.open || d.t == nil {
-		return
-	}
-	th := c.Theme()
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			title := locales.CommitCreateBranchAt(d.commit[:10])
-			if h := d.t.s.State.Head; d.from == "" && !h.Detached && h.Target != "" && hex.EncodeToString(h.OID) == d.commit {
+	a.modal(&d.open, func(ui.Element) {
+		t := d.t
+		if t == nil {
+			return
+		}
+		// Opened on the commit HEAD is at, the dialog names the branch
+		// checked out, once the state says so.
+		a.keep(func() {
+			if h := t.s.State.Head; d.from == "" && !h.Detached && h.Target != "" && hex.EncodeToString(h.OID) == d.commit {
 				d.from = h.Target
 			}
-			if d.from != "" {
-				title = locales.CommitCreateBranchFrom(redact.Control(strings.TrimPrefix(d.from, "refs/heads/")))
+		})
+		name := field(a, &d.name)
+		empty := func() bool { return strings.TrimSpace(name.Get()) == "" }
+		create := func() {
+			if empty() {
+				return
 			}
-			ui.Text(c, title).Bold()
-			in := ui.TextInput(c, &d.name).Placeholder(locales.CommonBranchName()).Label(locales.CommonBranchName()).AutoFocus()
-			ui.Checkbox(c, &d.checkout, locales.CommitSwitchToBranch())
-			if d.err != "" {
-				ui.Text(c, d.err).FontSize(textSmall).TextColor(th.Danger)
+			op, err := write.CreateBranch(t.s.Where(), strings.TrimSpace(d.name), d.commit, d.checkout, t.s.Seen())
+			if err == nil {
+				_, err = t.s.Submit(op)
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
-					d.open = false
+			if err != nil {
+				d.err = errText(err)
+				return
+			}
+			d.open = false
+		}
+		dialogBox().Style(s.Width(dialogNarrow)).Children(func() {
+			ui.Text(a.text(func() string {
+				if d.from != "" {
+					return locales.CommitCreateBranchFrom(redact.Control(strings.TrimPrefix(d.from, "refs/heads/")))
 				}
-				empty := strings.TrimSpace(d.name) == ""
-				if (ui.PrimaryButton(c, locales.CommonCreate()).Disabled(empty).Clicked() || in.Submitted()) && !empty {
-					t := d.t
-					op, err := write.CreateBranch(t.s.Where(), strings.TrimSpace(d.name), d.commit, d.checkout, t.s.Seen())
-					if err == nil {
-						_, err = t.s.Submit(op)
-					}
-					if err != nil {
-						d.err = errText(err)
-						return
-					}
-					d.open = false
-				}
+				return locales.CommitCreateBranchAt(d.commit[:10])
+			})).Style(s.FontWeight(s.Bold))
+			ui.TextInput(name).Placeholder(locales.CommonBranchName()).OnSubmit(a.on(create)).Label(locales.CommonBranchName()).AutoFocus()
+			ui.Checkbox(field(a, &d.checkout), locales.CommitSwitchToBranch())
+			ui.Show(a.when(func() bool { return d.err != "" }), func() {
+				ui.Text(a.text(func() string { return d.err })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger))
+			})
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				ui.Button(locales.CommonCancel()).OnClick(a.on(func() { d.open = false }))
+				ui.PrimaryButton(locales.CommonCreate()).Disabled(empty).OnClick(a.on(create))
 			})
 		})
 	})

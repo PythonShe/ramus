@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -33,7 +34,7 @@ func absInt(n int) int {
 	return n
 }
 
-func rgb(c ui.Color) [3]int { return [3]int{int(c.R), int(c.G), int(c.B)} }
+func rgb(c style.Color) [3]int { return [3]int{int(c.R), int(c.G), int(c.B)} }
 
 func rgbDist(a, b [3]int) int {
 	return absInt(a[0]-b[0]) + absInt(a[1]-b[1]) + absInt(a[2]-b[2])
@@ -51,6 +52,7 @@ func TestChosenRowTextIsReadable(t *testing.T) {
 	r.Git("branch", "old", "HEAD~1")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("Branches and Tags")
 	h.until("the branch", func() bool { return hasExact(h, "old") })
@@ -101,6 +103,7 @@ func TestChosenListRowTextIsReadable(t *testing.T) {
 	r.Commit("a later subject")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("History")
 	short := strings.TrimSpace(r.Git("rev-parse", "--short=8", "HEAD~1"))
@@ -121,17 +124,23 @@ func TestChosenListRowTextIsReadable(t *testing.T) {
 	inkOnAccent(h, "A")
 }
 
-// A cell asks its table whether its row is chosen for the colours to use.
+// Text outside a chosen row takes the theme's colours, and text on the
+// accent AccentText; a row's ink follows whether it shows in the accent.
 func TestInkOnChosenRow(t *testing.T) {
-	th := ui.LightTheme()
-	sel := 1
-	s := &tableState{}
-	s.Selected = &sel
-	if s.chosen(0) || !s.chosen(1) {
-		t.Fatal("chosen does not follow Selected")
-	}
-	if plainInk(th).Muted != th.TextMuted {
+	if plainInk().Muted() != style.Palette.TextMuted || plainInk().Warning() != style.Palette.Warning {
 		t.Fatal("a row not chosen changed its colours")
+	}
+	if chosenInk().Muted() != style.Palette.AccentText || chosenInk().Success() != style.Palette.AccentText {
+		t.Fatal("text on the accent is not AccentText")
+	}
+	on := false
+	k := inkWhen(func() bool { return on })
+	if k.Muted() != style.Palette.TextMuted || k.accented() {
+		t.Fatal("a row off the accent takes AccentText")
+	}
+	on = true
+	if k.Muted() != style.Palette.AccentText || !k.accented() {
+		t.Fatal("a row on the accent keeps the theme's colours")
 	}
 }
 
@@ -145,6 +154,7 @@ func TestChosenRowWithoutFocusTakesThemeInk(t *testing.T) {
 	r.Git("branch", "old", "HEAD~1")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("Branches and Tags")
 	h.until("the branch", func() bool { return hasExact(h, "old") })

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/catfile"
@@ -42,7 +43,10 @@ type model struct {
 	loadTime time.Duration
 	first    time.Duration // time to the first screen of rows
 
-	list    ui.ListState
+	// rev counts the changes update brought, which the view follows.
+	rev     *ui.Signal[uint64]
+	list    *ui.ListElement[int, int]
+	rows    []int
 	text    map[int]*history.TextChunk
 	used    map[int]uint64
 	asked   map[int]bool
@@ -67,14 +71,19 @@ func newModel(gitDir string, auto, frames int) *model {
 	return &model{
 		gitDir: gitDir, auto: auto, frames: frames,
 		text: map[int]*history.TextChunk{}, used: map[int]uint64{}, asked: map[int]bool{},
-		fetch: make(chan fetchReq, 64),
+		fetch: make(chan fetchReq, 64), rev: ui.NewSignal[uint64](0),
 	}
 }
 
 // start loads the history in the background, publishing the layout as it
 // grows.
 func (m *model) start(update func(func())) {
-	m.update = update
+	m.update = func(fn func()) {
+		update(func() {
+			fn()
+			m.rev.Update(func(n uint64) uint64 { return n + 1 })
+		})
+	}
 	go m.load()
 }
 
@@ -208,47 +217,70 @@ func (m *model) row(i int) (subject, author string, when time.Time, ok bool) {
 	return s, a, w, true
 }
 
-func (m *model) view(c *ui.Context) {
-	m.frameNo++
-	th := c.Theme()
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(8, 12).Gap(16).Children(func() {
-			ui.Text(c, m.status()).TextColor(th.TextMuted)
+func (m *model) view() {
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Row().Style(style.Padding(8, 12), style.Gap(16)).Children(func() {
+			ui.Text(func() string { m.rev.Get(); return m.status() }).Style(style.TextColor(style.Palette.TextMuted))
 		})
-		if m.snap == nil {
-			return
-		}
-		m.list.Label = func(i int) string { s, _, _, _ := m.row(i); return s }
-		ui.List(c, &m.list, m.snap.Len(), func(i int) { m.rowView(c, i) }).Grow(1)
+		ui.Show(func() bool { m.rev.Get(); return m.snap != nil }, func() {
+			m.list = ui.List(m.items, func(i int) int { return i }, func(i int, _ ui.ListRow) { m.rowView(i) }).
+				RowLabel(func(i int) string { s, _, _, _ := m.row(i); return s }).
+				RowHeight(rowHeight).Style(style.Grow(1))
+		})
 	})
-	m.measure(c)
+	m.measure()
 }
 
-func (m *model) rowView(c *ui.Context, i int) {
-	th := c.Theme()
-	subject, author, when, ok := m.row(i)
-	ui.Row(c).Height(rowHeight).Gap(8).Padding(0, 8).Children(func() {
+// items are the rows' indexes, as many as the layout has rows.
+func (m *model) items() []int {
+	m.rev.Get()
+	n := 0
+	if m.snap != nil {
+		n = m.snap.Len()
+	}
+	for len(m.rows) < n {
+		m.rows = append(m.rows, len(m.rows))
+	}
+	return m.rows[:n]
+}
+
+func (m *model) rowView(i int) {
+	c := ui.Current()
+	ui.Row().Style(style.Height(rowHeight), style.Gap(8), style.Padding(0, 8)).Children(func() {
 		cols := graph.DefaultStyle.Columns(graphWidth)
 		r, buf := m.snap.Row(i, cols, m.buf)
 		m.buf = buf
 		snap := m.snap
-		ui.Box(c).Width(graphWidth).Height(rowHeight).
+		ui.Box().Style(style.Width(graphWidth), style.Height(rowHeight)).
 			Role(ui.RoleImage).Label(describe(r)).
 			Draw(func(p *ui.Painter, rect ui.Rect) {
-				// Read again here: the edges of the row built above are
+				// Read again here: the edges of the row made above are
 				// reused by the next one.
 				var row lanes.Row
 				row, m.buf = snap.Row(i, cols, m.buf)
-				graph.Paint(p, rect, row, graph.DefaultStyle, graph.Ink{Dark: th.Dark, Cut: th.TextMuted}, &m.path)
+				graph.Paint(p, rect, row, graph.DefaultStyle, graph.Ink{Dark: c.Theme().Dark, Cut: style.Palette.TextMuted}, &m.path)
 			})
-		if !ok {
-			ui.Text(c, "…").TextColor(th.TextMuted).Grow(1)
-			return
+		// The text comes as its chunk is read: until then, an ellipsis.
+		text := func(f func(subject, author string, when time.Time) string) func() string {
+			return func() string {
+				m.rev.Get()
+				m.frameNo++
+				subject, author, when, ok := m.row(i)
+				if !ok {
+					return ""
+				}
+				return f(subject, author, when)
+			}
 		}
-		ui.Text(c, subject).SingleLine().Grow(1)
-		ui.Text(c, author).SingleLine().Width(160).TextColor(th.TextMuted)
-		ui.Text(c, when.Format("2006-01-02 15:04")).Width(120).TextColor(th.TextMuted)
-		ui.Text(c, hex.EncodeToString(m.g.OID(m.snap.Commit(i))[:4])).Font("monospace").Width(70).TextColor(th.TextMuted)
+		loaded := func() bool { m.rev.Get(); _, _, _, ok := m.row(i); return ok }
+		ui.Show(loaded, func() {
+			ui.Text(text(func(s, _ string, _ time.Time) string { return s })).Style(style.SingleLine(true), style.Grow(1))
+			ui.Text(text(func(_, a string, _ time.Time) string { return a })).Style(style.SingleLine(true), style.Width(160), style.TextColor(style.Palette.TextMuted))
+			ui.Text(text(func(_, _ string, w time.Time) string { return w.Format("2006-01-02 15:04") })).Style(style.Width(120), style.TextColor(style.Palette.TextMuted))
+			ui.Text(hex.EncodeToString(m.g.OID(m.snap.Commit(i))[:4])).Style(style.Font("monospace"), style.Width(70), style.TextColor(style.Palette.TextMuted))
+		}, func() {
+			ui.Text("…").Style(style.TextColor(style.Palette.TextMuted), style.Grow(1))
+		})
 	})
 }
 
@@ -272,28 +304,32 @@ func (m *model) status() string {
 		m.snap.Len(), m.snap.Width(), m.loadTime.Round(time.Millisecond), m.first.Round(time.Millisecond))
 }
 
-// measure scrolls the list by m.auto rows a frame and records the time
-// between frames.
-func (m *model) measure(c *ui.Context) {
-	if m.auto == 0 || !m.done {
+// measure scrolls the list by m.auto rows a frame, once the history is
+// laid out whole, and records the time between frames.
+func (m *model) measure() {
+	if m.auto == 0 {
 		return
 	}
-	now := time.Now()
-	if !m.last.IsZero() {
-		m.intervals = append(m.intervals, now.Sub(m.last))
-	}
-	m.last = now
-	if len(m.intervals) >= m.frames {
-		report(os.Stdout, m.intervals)
-		m.auto = 0
-		if m.quit != nil {
-			m.quit()
+	ui.OnFrame(func(ui.Frame) bool {
+		if !m.done || m.list == nil {
+			return true
 		}
-		return
-	}
-	m.target += m.auto
-	m.list.ScrollTo(m.target, ui.Start)
-	c.AnimationFrame()
+		now := time.Now()
+		if !m.last.IsZero() {
+			m.intervals = append(m.intervals, now.Sub(m.last))
+		}
+		m.last = now
+		if len(m.intervals) >= m.frames {
+			report(os.Stdout, m.intervals)
+			if m.quit != nil {
+				m.quit()
+			}
+			return false
+		}
+		m.target += m.auto
+		m.list.ScrollTo(m.target, style.Start)
+		return true
+	})
 }
 
 func report(w *os.File, ds []time.Duration) {

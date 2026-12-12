@@ -16,6 +16,7 @@ func TestCloneDialog(t *testing.T) {
 	parent := t.TempDir()
 	h.app.clone.parent, h.app.clone.looked = parent, true
 	h.app.ShowClone()
+	h.app.Changed()
 	h.tt.Frame()
 	if h.app.clone.dir != parent {
 		t.Fatalf("folder before a URL: %q", h.app.clone.dir)
@@ -63,6 +64,7 @@ func TestCloneParentKept(t *testing.T) {
 	parent := t.TempDir()
 	h.app.Settings.CloneParent = parent
 	h.app.ShowClone()
+	h.app.Changed()
 	h.until("the folder", func() bool { return h.app.clone.parent != "" })
 	if h.app.clone.parent != parent {
 		t.Fatalf("offered %q, want %q", h.app.clone.parent, parent)
@@ -71,6 +73,7 @@ func TestCloneParentKept(t *testing.T) {
 	h = newHarness(t)
 	h.app.Settings.CloneParent = filepath.Join(parent, "gone")
 	h.app.ShowClone()
+	h.app.Changed()
 	h.until("the folder", func() bool { return h.app.clone.parent != "" })
 	if h.app.clone.parent == h.app.Settings.CloneParent {
 		t.Fatal("a folder no longer there was offered")
@@ -82,10 +85,13 @@ func TestCloneFolderTyped(t *testing.T) {
 	h := newHarness(t)
 	h.app.clone.parent, h.app.clone.looked = t.TempDir(), true
 	h.app.ShowClone()
+	h.app.Changed()
 	h.tt.Frame()
 	h.app.clone.dir = "/somewhere/else"
+	h.app.Changed()
 	h.tt.Frame()
 	h.app.clone.url = "https://example.com/owner/repo.git"
+	h.app.Changed()
 	h.tt.Frame()
 	if h.app.clone.dir != "/somewhere/else" {
 		t.Fatalf("folder typed replaced by %q", h.app.clone.dir)

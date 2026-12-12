@@ -14,8 +14,10 @@ func TestCommitHashesFit(t *testing.T) {
 	r.Write("a.txt", "1\n")
 	r.Commit("second")
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	tb.sel = "history"
+	h.app.Changed()
 	h.until("the history", h.shows("second"))
 	h.click("second")
 	head := strings.TrimSpace(r.Git("rev-parse", "HEAD"))

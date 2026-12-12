@@ -28,6 +28,7 @@ func TestChangeStates(t *testing.T) {
 	r.Write("newdir/x.txt", "x\n")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the changes", h.shows("newdir/"))
 	for _, name := range []string{
 		"modified a.txt",
@@ -70,6 +71,7 @@ func TestChangeLines(t *testing.T) {
 	r.Write("new.txt", "a\nb\nc")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	rows := []string{
 		"staged modified a.txt, 1 line added, 0 deleted",
 		"modified a.txt, 1 line added, 1 deleted",
@@ -79,14 +81,14 @@ func TestChangeLines(t *testing.T) {
 	// All of them: what is staged and what is not are not counted at once.
 	h.until("the changes counted", func() bool {
 		for _, name := range rows {
-			if _, ok := h.tt.Access(name); !ok {
+			if _, ok := h.tt.AccessNamed(name); !ok {
 				return false
 			}
 		}
 		return true
 	})
 	for _, name := range rows {
-		if _, ok := h.tt.Access(name); !ok {
+		if _, ok := h.tt.AccessNamed(name); !ok {
 			t.Errorf("no row reads %q", name)
 		}
 	}
@@ -110,6 +112,7 @@ func TestStagingKeepsThePlace(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the changes", h.shows("c.txt"))
 	tb := h.app.current()
 	cv := &tb.cv
@@ -136,7 +139,7 @@ func TestStagingKeepsThePlace(t *testing.T) {
 	})
 	for i, r := range cv.model.rows {
 		if r.kind == rowFile && r.sec == secUnstaged {
-			cv.list.Choose(i)
+			h.do(func() { cv.chosen = i; h.app.Changed() })
 		}
 	}
 	h.until("a chosen", func() bool { return chosen() == secUnstaged.title()+" a.txt" })

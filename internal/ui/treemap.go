@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"slices"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -69,8 +70,6 @@ type treemapState struct {
 	// reading is the read under way, nil none: what another read built
 	// is not stored.
 	reading *session.StatsRequest
-	// laidW and laidH are the size the tiles were last laid out for.
-	laidW, laidH float32
 }
 
 // maxTiles bounds the tiles of one folder; the smallest are shown as one.
@@ -177,57 +176,86 @@ func (d *treemapData) makeTiles(n pathtree.Node) []tile {
 
 // treemapView shows the folder the state is in as a treemap; a folder's
 // tile opens it. While the data is read it says what is being read.
-func (a *App) treemapView(c *ui.Context, ts *treemapState, unit func(int64) string, what string) {
-	th := c.Theme()
-	d := ts.data
-	if d == nil || ts.loading {
-		loading(c, what)
-		return
-	}
-	if d.pw.Err != nil {
-		errorMessage(c, errText(d.pw.Err))
-		return
-	}
-	if d.tree == nil {
-		emptyState(c, locales.TreemapNoFiles())
-		return
-	}
-	cur := pathtree.Root
-	if len(ts.path) > 0 {
-		cur = ts.path[len(ts.path)-1]
-	}
-	ui.Row(c).Gap(spaceXS).Padding(0, 0, spaceM, 0).AlignItems(ui.Center).Children(func() {
-		if ui.Button(c, locales.TreemapAllFiles()).Disabled(len(ts.path) == 0).Clicked() {
-			ts.path = nil
+func (a *App) treemapView(ts *treemapState, unit func(int64) string, what string) {
+	ui.DynamicOn(live(a, func() *treemapData {
+		if ts.loading {
+			return nil
 		}
-		for i, n := range ts.path {
-			ui.Text(c, "/").TextColor(th.TextMuted)
-			if ui.Button(c, redact.Control(d.tree.Name(n))).Disabled(i == len(ts.path)-1).Clicked() {
-				ts.path = ts.path[:i+1]
-			}
+		return ts.data
+	}), func(d *treemapData) {
+		switch {
+		case d == nil:
+			loading(what)
+		case d.pw.Err != nil:
+			errorMessage(errText(d.pw.Err))
+		case d.tree == nil:
+			emptyState(locales.TreemapNoFiles())
+		default:
+			a.treemapOf(ts, d, unit)
 		}
-		ui.Spacer(c)
-		ui.Text(c, unit(d.weights[cur])).FontSize(textSmall).TextColor(th.TextMuted)
 	})
-	total := float64(d.weights[cur])
-	box := ui.Box(c.Key("treemap")).Grow(1).FillWidth().MinHeight(240)
-	// Laid out at the size the box had last frame; the first frame, and
-	// a resize, take one more to settle.
-	b := box.LayoutBounds()
-	if b.W != ts.laidW || b.H != ts.laidH {
-		ts.laidW, ts.laidH = b.W, b.H
-		c.AnimationFrame()
-	}
-	if b.W <= 0 || b.H <= 0 {
-		return
-	}
-	w, h := float64(b.W), float64(b.H)
-	box.Children(func() {
-		for i, r := range d.layout(cur, w, h) {
-			tw, th := float32(max(r.w-2, 1)), float32(max(r.h-2, 1))
-			a.treemapTile(c, ts, d, r.t, total, unit, i, tw, th).
-				Absolute().Left(float32(r.x)).Top(float32(r.y)).Width(tw).Height(th)
+}
+
+// treemapOf is treemapView of the data read, d.
+func (a *App) treemapOf(ts *treemapState, d *treemapData, unit func(int64) string) {
+	cur := func() pathtree.Node {
+		if len(ts.path) > 0 {
+			return ts.path[len(ts.path)-1]
 		}
+		return pathtree.Root
+	}
+	// crumb is the folder i of the path to the one shown.
+	type crumb struct {
+		i int
+		n pathtree.Node
+	}
+	ui.Row().Style(s.Gap(spaceXS), s.Padding(0, 0, spaceM, 0), s.Align(s.Center)).Children(func() {
+		ui.Button(locales.TreemapAllFiles()).Disabled(a.when(func() bool { return len(ts.path) == 0 })).OnClick(a.on(func() {
+			ts.path = nil
+		}))
+		ui.For(live(a, func() []crumb {
+			cs := make([]crumb, len(ts.path))
+			for i, n := range ts.path {
+				cs[i] = crumb{i, n}
+			}
+			return cs
+		}), func(c crumb) crumb { return c }, func(c crumb) {
+			ui.Text("/").Style(s.TextColor(s.Palette.TextMuted))
+			ui.Button(redact.Control(d.tree.Name(c.n))).Disabled(a.when(func() bool { return c.i == len(ts.path)-1 })).OnClick(a.on(func() {
+				ts.path = ts.path[:c.i+1]
+			}))
+		})
+		ui.Spacer()
+		ui.Text(a.text(func() string { return unit(d.weights[cur()]) })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+	})
+	// laid is a tile placed in the folder shown: a tile is made anew as
+	// the folder or the box's size changes.
+	type laid struct {
+		folder pathtree.Node
+		p      placed
+	}
+	box := ui.Box().Style(s.Grow(1), s.Width(s.Fill), s.MinHeight(240))
+	boxSize := box.Size()
+	tiles := live(a, func() []laid {
+		size := boxSize.Get()
+		if size.Width <= 0 || size.Height <= 0 {
+			return nil
+		}
+		n := cur()
+		ps := d.layout(n, float64(size.Width), float64(size.Height))
+		out := make([]laid, len(ps))
+		for i, p := range ps {
+			out[i] = laid{n, p}
+		}
+		return out
+	})
+	box.Children(func() {
+		ui.For(tiles, func(l laid) laid { return l }, func(l laid) {
+			r := l.p
+			tw, th := float32(max(r.w-2, 1)), float32(max(r.h-2, 1))
+			a.treemapTile(ts, d, r.t, float64(d.weights[l.folder]), unit, tw, th).
+				Style(s.Position(s.Absolute), s.Left(float32(r.x)), s.Top(float32(r.y)), s.Width(tw), s.Height(th))
+		})
 	})
 }
 
@@ -276,8 +304,7 @@ func place(strips []strip, w, h float64) []placed {
 	return out
 }
 
-func (a *App) treemapTile(c *ui.Context, ts *treemapState, d *treemapData, t tile, total float64, unit func(int64) string, key int, w, h float32) ui.Element {
-	th := c.Theme()
+func (a *App) treemapTile(ts *treemapState, d *treemapData, t tile, total float64, unit func(int64) string, w, h float32) ui.Element {
 	var name, tip string
 	dir := false
 	if t.other > 0 {
@@ -291,25 +318,24 @@ func (a *App) treemapTile(c *ui.Context, ts *treemapState, d *treemapData, t til
 		}
 		tip = locales.TreemapTile(t.w/total, name, unit(int64(t.w)))
 	}
-	bg := th.Accent.Alpha(0.22)
+	bg := s.Palette.Accent.Alpha(0.22)
 	if dir {
-		bg = th.Accent.Alpha(0.45)
+		bg = s.Palette.Accent.Alpha(0.45)
 	}
-	el := ui.ButtonBase(c.Key(key)).Background(bg).Radius(min(radiusSmall, w/4, h/4)).Tooltip(tip).Label(tip).
-		AlignItems(ui.Start).Justify(ui.Start)
+	el := ui.ButtonBase().Style(s.Background(bg), s.Radius(min(radiusSmall, w/4, h/4)), s.Align(s.Start), s.Justify(s.Start)).Tooltip(tip).Label(tip)
 	// A tile too small for a label shows none, so it keeps its size.
 	if w >= 32 && h >= 20 {
-		el.Padding(spaceXS, spaceS).Children(func() {
-			ui.Column(c).Children(func() {
-				ui.Text(c, name).FontSize(textCaption).SingleLine()
+		el.Style(s.Padding(spaceXS, spaceS)).Children(func() {
+			ui.Column().Children(func() {
+				ui.Text(name).Style(s.FontSize(textCaption), s.SingleLine(true))
 				if h >= 40 {
-					ui.Text(c, unit(int64(t.w))).FontSize(textCaption).TextColor(th.TextMuted).SingleLine()
+					ui.Text(unit(int64(t.w))).Style(s.FontSize(textCaption), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 				}
 			})
 		})
 	}
-	if dir && el.Clicked() {
-		ts.path = append(ts.path, t.node)
+	if dir {
+		el.OnClick(a.on(func() { ts.path = append(ts.path, t.node) }))
 	}
 	return el
 }

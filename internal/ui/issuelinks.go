@@ -3,6 +3,7 @@ package ui
 import (
 	"slices"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/repo"
@@ -63,23 +64,23 @@ var findLinks = func(set *issuelink.Set, text string) []issuelink.Match { return
 
 // linkedText shows text with its issue references ms (findLinks) as
 // links, selectable.
-func linkedText(c *ui.Context, text string, ms []issuelink.Match) ui.Element {
+func linkedText(text string, ms []issuelink.Match) ui.Element {
 	if len(ms) == 0 {
-		return ui.Text(c, text).Selectable()
+		return ui.Text(text).Selectable()
 	}
-	return ui.RichText(c).Selectable().Children(func() {
+	return ui.RichText(func() {
 		at := 0
 		for _, m := range ms {
 			if m.Start > at {
-				ui.Text(c, text[at:m.Start])
+				ui.Text(text[at:m.Start])
 			}
-			ui.Link(c, text[m.Start:m.End], m.URL).Tooltip(m.URL)
+			ui.Link(text[m.Start:m.End], m.URL).Tooltip(m.URL)
 			at = m.End
 		}
 		if at < len(text) {
-			ui.Text(c, text[at:])
+			ui.Text(text[at:])
 		}
-	})
+	}).Selectable()
 }
 
 // linksDialog edits a repository's own issue link rules.
@@ -87,7 +88,11 @@ type linksDialog struct {
 	open  bool
 	t     *tab
 	rules []issuelink.Rule
-	err   string
+	// ids name the rules, each its own as rules are added and removed,
+	// for the rows editing them; next is the id of the next added.
+	ids  []int
+	next int
+	err  string
 }
 
 func (a *App) openLinks(t *tab) {
@@ -97,56 +102,112 @@ func (a *App) openLinks(t *tab) {
 	if len(d.rules) == 0 {
 		d.rules = []issuelink.Rule{{}}
 	}
+	d.ids, d.next = nil, 0
+	for range d.rules {
+		d.add()
+	}
 }
 
-func (a *App) linksView(c *ui.Context) {
-	d := &a.links
-	if !d.open || d.t == nil {
-		return
+// add names a rule added at the end.
+func (d *linksDialog) add() {
+	d.ids = append(d.ids, d.next)
+	d.next++
+}
+
+// rule is the rule of id, nil once removed.
+func (d *linksDialog) rule(id int) *issuelink.Rule {
+	if i := slices.Index(d.ids, id); i >= 0 && i < len(d.rules) {
+		return &d.rules[i]
 	}
-	th := c.Theme()
-	t := d.t
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogWide).Children(func() {
-			ui.Text(c, locales.IssueLinksTitle()).Bold()
-			for i := range d.rules {
-				r := &d.rules[i]
-				ui.Row(c.Key(i)).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-					ui.TextInput(c, &r.Pattern).Placeholder(`\bPROJ-(\d+)\b`).Label(locales.IssueLinksPattern()).Font("monospace").Grow(1)
-					ui.TextInput(c, &r.URL).Placeholder("https://tracker.example.com/browse/PROJ-$1").Label(locales.IssueLinksLink()).Grow(2)
-					if ui.Button(c, locales.CommonRemove()).Clicked() {
-						d.rules = slices.Delete(d.rules, i, i+1)
-					}
+	return nil
+}
+
+// ruleField is a signal of the text of rule id that at gives, for an
+// input editing it: as field, of a rule found by its id as rules come
+// and go.
+func (a *App) ruleField(d *linksDialog, id int, at func(r *issuelink.Rule) *string) *ui.Signal[string] {
+	text := func() string {
+		if r := d.rule(id); r != nil {
+			return *at(r)
+		}
+		return ""
+	}
+	sig := ui.NewSignal(text())
+	ui.Watch(sig.Get, func(v, _ string) {
+		if r := d.rule(id); r != nil && *at(r) != v {
+			*at(r) = v
+			a.changed()
+		}
+	})
+	ui.Watch(live(a, text), func(v, _ string) { sig.Set(v) })
+	return sig
+}
+
+// remoteRule is a rule the remote's host implies, in the dialog: its
+// place among them keeps two alike apart.
+type remoteRule struct {
+	i int
+	r issuelink.Rule
+}
+
+func (a *App) linksView() {
+	d := &a.links
+	a.modal(&d.open, func(ui.Element) {
+		t := d.t
+		if t == nil {
+			return
+		}
+		dialogBox().Style(s.Width(dialogWide)).Children(func() {
+			ui.Text(locales.IssueLinksTitle()).Style(s.FontWeight(s.Bold))
+			ui.For(live(a, func() []int { return slices.Clone(d.ids) }), func(id int) int { return id }, func(id int) {
+				ui.Row().Style(s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+					ui.TextInput(a.ruleField(d, id, func(r *issuelink.Rule) *string { return &r.Pattern })).Placeholder(`\bPROJ-(\d+)\b`).
+						Label(locales.IssueLinksPattern()).Style(s.Font("monospace"), s.Grow(1))
+					ui.TextInput(a.ruleField(d, id, func(r *issuelink.Rule) *string { return &r.URL })).Placeholder("https://tracker.example.com/browse/PROJ-$1").
+						Label(locales.IssueLinksLink()).Style(s.Grow(2))
+					ui.Button(locales.CommonRemove()).OnClick(a.on(func() {
+						if i := slices.Index(d.ids, id); i >= 0 {
+							d.rules = slices.Delete(d.rules, i, i+1)
+							d.ids = slices.Delete(d.ids, i, i+1)
+						}
+					}))
 				})
-				if i >= len(d.rules) {
-					break
-				}
-				if r.Pattern != "" || r.URL != "" {
-					if err := issuelink.Check(*r); err != nil {
-						ui.Text(c, errText(err)).FontSize(textSmall).TextColor(th.Danger)
+				problem := a.text(func() string {
+					if r := d.rule(id); r != nil && (r.Pattern != "" || r.URL != "") {
+						if err := issuelink.Check(*r); err != nil {
+							return errText(err)
+						}
 					}
-				}
-			}
-			if ui.Button(c, locales.IssueLinksAddRule()).Clicked() {
+					return ""
+				})
+				ui.Show(func() bool { return problem() != "" }, func() {
+					ui.Text(problem).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger))
+				})
+			})
+			ui.Button(locales.IssueLinksAddRule()).OnClick(a.on(func() {
 				d.rules = append(d.rules, issuelink.Rule{})
-			}
-			for _, r := range t.links.remote {
-				ui.Row(c).Gap(spaceM).Children(func() {
-					ui.Text(c, r.Pattern).Font("monospace").FontSize(textSmall).TextColor(th.TextMuted).Grow(1)
-					ui.Text(c, r.URL).FontSize(textSmall).TextColor(th.TextMuted).Grow(2)
+				d.add()
+			}))
+			remote := live(a, func() []remoteRule {
+				rs := make([]remoteRule, len(t.links.remote))
+				for i, r := range t.links.remote {
+					rs[i] = remoteRule{i, r}
+				}
+				return rs
+			})
+			ui.For(remote, func(r remoteRule) remoteRule { return r }, func(r remoteRule) {
+				ui.Row().Style(s.Gap(spaceM)).Children(func() {
+					ui.Text(r.r.Pattern).Style(s.Font("monospace"), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Grow(1))
+					ui.Text(r.r.URL).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Grow(2))
 				})
-			}
-			if d.err != "" {
-				ui.Text(c, d.err).TextColor(th.Danger)
-			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
-					d.open = false
-				}
-				if ui.PrimaryButton(c, locales.CommonSave()).Clicked() {
-					a.saveLinks()
-				}
+			})
+			ui.Show(a.when(func() bool { return d.err != "" }), func() {
+				ui.Text(a.text(func() string { return d.err })).Style(s.TextColor(s.Palette.Danger))
+			})
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				ui.Button(locales.CommonCancel()).OnClick(a.on(func() { d.open = false }))
+				ui.PrimaryButton(locales.CommonSave()).OnClick(a.on(a.saveLinks))
 			})
 		})
 	})

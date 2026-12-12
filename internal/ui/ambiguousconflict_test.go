@@ -38,6 +38,7 @@ func TestAmbiguousConflictLeavesAWayOut(t *testing.T) {
 	r.Commit("main")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	r.Run(nil, "merge", "topic")

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/history"
@@ -34,6 +35,8 @@ type historyFilter struct {
 	// pauses.
 	applied string
 	typed   time.Time
+	// waiting is set while a timer waits for typing to pause.
+	waiting bool
 }
 
 // filterPause is how long typing in the filter bar pauses before what
@@ -220,29 +223,24 @@ func filtersIn(key string) int {
 // filterButton opens and closes the filter bar. It looks pressed while
 // the bar is open, and in the accent while a filter narrows history,
 // which the count says too.
-func (a *App) filterButton(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) filterButton(t *tab) {
 	hf := &t.hist.filter
-	label := locales.CommonFilter()
-	n := hf.active()
-	if n > 0 {
-		label = locales.HistoryFilterCount(n)
-	}
-	b := ui.Button(c, label)
-	if hf.open {
-		b.Background(th.SurfacePressed)
-	}
-	if n > 0 {
-		b.TextColor(th.Accent)
-	}
-	if b.Clicked() {
+	ui.Button(a.text(func() string {
+		if n := hf.active(); n > 0 {
+			return locales.HistoryFilterCount(n)
+		}
+		return locales.CommonFilter()
+	})).Style(
+		s.When(a.when(func() bool { return hf.open }), s.Background(s.Palette.SurfacePressed)),
+		s.When(a.when(func() bool { return hf.active() > 0 }), s.TextColor(s.Palette.Accent)),
+	).OnClick(a.on(func() {
 		hf.open = !hf.open
 		if !hf.open && hf.pending() {
 			// Closed before typing paused: what was typed applies, as
 			// Escape applies it.
 			a.applyHistoryFilter(t)
 		}
-	}
+	}))
 }
 
 // findInMessages shows the commits whose message has text, in the
@@ -263,129 +261,157 @@ func (a *App) clearHistoryFilter(t *tab) {
 // filterBar is the history filter: what is typed in a field applies as
 // typing pauses, or at once on Return; a checkbox or a branch applies at
 // once. Escape closes it.
-func (a *App) filterBar(c *ui.Context, t *tab) {
+func (a *App) filterBar(t *tab) {
 	hf := &t.hist.filter
-	if !hf.open {
+	ui.Show(a.when(func() bool { return hf.open }), func() {
+		c := ui.Current()
+		apply := a.on(func() { a.applyHistoryFilter(t) })
+		input := func(v *string, label, placeholder, tip string) ui.Element {
+			return ui.TextInput(field(a, v)).Placeholder(placeholder).OnSubmit(apply).Label(label).Tooltip(tip).
+				OnChange(func() {
+					hf.typed = c.Now()
+					// Once the field's edit is in the filter.
+					c.Post(a.on(func() { a.typedFilter(t) }))
+				}).Style(s.MinWidth(leastFieldW))
+		}
+		check := func(v *bool, label string) {
+			ui.Checkbox(fieldThen(a, v, func() { a.applyHistoryFilter(t) }), label)
+		}
+		bar := ui.Column().Style(s.Padding(0, insetX, spaceS, insetX), s.Gap(spaceS), s.Width(s.Fill))
+		bar.OnShortcut(0, ui.KeyEscape, a.on(func() {
+			hf.open = false
+			t.hist.focusList()
+			if hf.pending() {
+				// Closed before typing paused: what was typed applies, as
+				// the bar no longer shows to apply it.
+				a.applyHistoryFilter(t)
+			}
+		}))
+		bar.Children(func() {
+			ui.Row().Style(s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+				// Made again as the branch shown changes: the button's
+				// label is the one it was made with.
+				ui.DynamicOn(live(a, func() string {
+					if hf.only != "" {
+						return redact.Control(shortRefName(hf.only))
+					}
+					return locales.HistoryAllBranches()
+				}), func(label string) {
+					givesWay(ui.PopoverMenuButton(label, func(m *ui.Menu) {
+						m.Item(locales.HistoryAllBranches()).Radio(hf.only == "").OnClick(a.on(func() {
+							hf.only = ""
+							a.applyHistoryFilter(t)
+						}))
+						m.Separator()
+						for _, b := range a.branchesPinnedFirst(t) {
+							m.Item(redact.Control(strings.TrimPrefix(b, "refs/heads/"))).Radio(hf.only == b).OnClick(a.on(func() {
+								hf.only = b
+								a.applyHistoryFilter(t)
+							}))
+						}
+					}))
+				})
+				for _, f := range []struct {
+					v     *string
+					label string
+				}{{&hf.author, locales.HistoryFilterAuthor()}, {&hf.message, locales.CommonMessage()}, {&hf.path, locales.HistoryFilterPath()}} {
+					if f.v != &hf.author {
+						input(f.v, f.label, f.label, f.label).Style(s.Grow(1))
+						continue
+					}
+					ui.Show(a.when(func() bool { return hf.person != "" && hf.author == hf.personAuthor }), func() {
+						a.personChip(t)
+					}, func() {
+						input(f.v, f.label, f.label, f.label).Style(s.Grow(1))
+					})
+				}
+			})
+			// The rest on one row, which wraps only where it must.
+			ui.Row().Style(s.GapX(spaceM), s.GapY(spaceS), s.Wrap(true), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+				input(&hf.changed, locales.HistoryFilterChanged(), locales.HistoryFilterChanged(), locales.HistoryFilterChangedTip()).Style(s.Grow(2))
+				check(&hf.regexp, locales.HistoryFilterRegexp())
+				input(&hf.since, locales.HistoryFilterSince(), locales.HistoryFilterSinceDay(), locales.HistoryFilterSince()).Style(s.Grow(1))
+				input(&hf.until, locales.HistoryFilterUntil(), locales.HistoryFilterUntilDay(), locales.HistoryFilterUntil()).Style(s.Grow(1))
+				check(&hf.firstParent, locales.HistoryFilterFirstParent())
+				check(&hf.noMerges, locales.HistoryFilterNoMerges())
+				ui.Show(a.when(func() bool { return hf.err != "" }), func() {
+					ui.Text(a.text(func() string { return hf.err })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger))
+				})
+				ui.Spacer()
+				ui.Button(locales.HistoryFilterClear()).Disabled(a.when(func() bool { return hf.active() == 0 && filtersIn(hf.key()) == 0 })).
+					OnClick(a.on(func() {
+						*hf = historyFilter{open: hf.open}
+						a.applyHistoryFilter(t)
+					}))
+			})
+		})
+	})
+}
+
+// typedFilter applies what was typed in the filter bar once typing
+// paused long enough, and has a date left half typed say how dates are
+// written.
+func (a *App) typedFilter(t *tab) {
+	hf := &t.hist.filter
+	if hf.typed.IsZero() {
 		return
 	}
-	th := c.Theme()
-	apply := false
-	field := func(v *string, label, placeholder, tip string) ui.Element {
-		in := ui.TextInput(c, v).Placeholder(placeholder).Label(label).Tooltip(tip).MinWidth(leastFieldW)
-		if in.Changed() {
-			hf.typed = c.Now()
-		}
-		if in.Submitted() {
-			apply = true
-		}
-		return in
-	}
-	check := func(v *bool, label string) {
-		if ui.Checkbox(c, v, label).Changed() {
-			apply = true
-		}
-	}
-	bar := ui.Column(c).Padding(0, insetX, spaceS, insetX).Gap(spaceS).FillWidth()
-	bar.OnShortcut(0, ui.KeyEscape, func() {
-		hf.open = false
-		t.hist.focusList = true
-		if hf.pending() {
-			// Closed before typing paused: what was typed applies, as
-			// the bar no longer shows to apply it.
-			a.applyHistoryFilter(t)
-		}
-	})
-	bar.Children(func() {
-		ui.Row(c).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-			label := locales.HistoryAllBranches()
-			if hf.only != "" {
-				label = redact.Control(shortRefName(hf.only))
-			}
-			givesWay(ui.PopoverMenuButton(c, label, func(m *ui.Menu) {
-				if m.Item(locales.HistoryAllBranches()).Radio(hf.only == "").Chosen() {
-					hf.only, apply = "", true
-				}
-				m.Separator()
-				for _, b := range a.branchesPinnedFirst(t) {
-					if m.Item(redact.Control(strings.TrimPrefix(b, "refs/heads/"))).Radio(hf.only == b).Chosen() {
-						hf.only, apply = b, true
-					}
-				}
+	c := ui.Current()
+	switch wait := filterPause - c.Now().Sub(hf.typed); {
+	case !hf.pending():
+		// Typed back to the filter applied: nothing to load again, but an
+		// error said of what was typed before may be stale.
+		hf.typed = time.Time{}
+		_, hf.err = hf.filter(a.Now())
+	case wait > 0:
+		if !hf.waiting {
+			hf.waiting = true
+			c.After(wait, a.on(func() {
+				hf.waiting = false
+				a.typedFilter(t)
 			}))
-			for _, f := range []struct {
-				v     *string
-				label string
-			}{{&hf.author, locales.HistoryFilterAuthor()}, {&hf.message, locales.CommonMessage()}, {&hf.path, locales.HistoryFilterPath()}} {
-				c.Key(f.label)
-				if f.v == &hf.author && hf.person != "" && hf.author == hf.personAuthor {
-					if a.personChip(c, hf) {
-						apply = true
-					}
-					continue
-				}
-				field(f.v, f.label, f.label, f.label).Grow(1)
-			}
-		})
-		// The rest on one row, which wraps only where it must.
-		ui.Row(c).GapX(spaceM).GapY(spaceS).Wrap().AlignItems(ui.Center).FillWidth().Children(func() {
-			field(&hf.changed, locales.HistoryFilterChanged(), locales.HistoryFilterChanged(), locales.HistoryFilterChangedTip()).Grow(2)
-			check(&hf.regexp, locales.HistoryFilterRegexp())
-			field(&hf.since, locales.HistoryFilterSince(), locales.HistoryFilterSinceDay(), locales.HistoryFilterSince()).Grow(1)
-			field(&hf.until, locales.HistoryFilterUntil(), locales.HistoryFilterUntilDay(), locales.HistoryFilterUntil()).Grow(1)
-			check(&hf.firstParent, locales.HistoryFilterFirstParent())
-			check(&hf.noMerges, locales.HistoryFilterNoMerges())
-			if hf.err != "" {
-				ui.Text(c, hf.err).FontSize(textSmall).TextColor(th.Danger)
-			}
-			ui.Spacer(c)
-			if ui.Button(c, locales.HistoryFilterClear()).Disabled(hf.active() == 0 && filtersIn(hf.key()) == 0).Clicked() {
-				open := hf.open
-				*hf = historyFilter{open: open}
-				apply = true
-			}
-		})
-	})
-	if !apply && !hf.typed.IsZero() {
-		// Typing paused long enough: what was typed applies, and a date
-		// left half typed says how dates are written.
-		switch wait := filterPause - c.Now().Sub(hf.typed); {
-		case !hf.pending():
-			// Typed back to the filter applied: nothing to load again,
-			// but an error said of what was typed before may be stale.
-			hf.typed = time.Time{}
-			_, hf.err = hf.filter(a.Now())
-		case wait > 0:
-			c.After(wait)
-		default:
-			hf.typed = time.Time{}
-			apply = true
 		}
-	}
-	if apply {
+	default:
+		hf.typed = time.Time{}
 		a.applyHistoryFilter(t)
 	}
 }
 
 // personChip stands in the Author field for the person history is
 // filtered to: their name, their email in its tooltip, and an x that
-// stops filtering by them. It reports whether the x was clicked.
-func (a *App) personChip(c *ui.Context, hf *historyFilter) bool {
-	th := c.Theme()
-	removed := false
-	ui.Row(c).Grow(1).MinWidth(leastFieldW).AlignItems(ui.Center).Children(func() {
-		ui.Row(c).Gap(space2XS).AlignItems(ui.Center).Padding(space2XS, space2XS, space2XS, spaceS).Shrink(1).MinWidth(0).
-			Radius(th.Radius).Background(th.Background).Border(1, th.Border).Tooltip(redact.Control(hf.author)).
-			Label(locales.HistoryFilterPerson(hf.person)).Children(func() {
-			ui.Text(c, hf.person).FontSize(textSmall).SingleLine().Shrink(1).MinWidth(0)
-			if closeButton(c, locales.HistoryFilterRemovePerson(hf.person)).Clicked() {
-				removed = true
-			}
+// stops filtering by them.
+func (a *App) personChip(t *tab) {
+	hf := &t.hist.filter
+	// Made again for another person.
+	ui.DynamicOn(live(a, func() string { return hf.person }), func(person string) {
+		ui.Row().Style(s.Grow(1), s.MinWidth(leastFieldW), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(space2XS), s.Align(s.Center), s.Padding(space2XS, space2XS, space2XS, spaceS), s.Shrink(1), s.MinWidth(0), s.Radius(radiusControl),
+				s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border)).
+				Tooltip(a.text(func() string { return redact.Control(hf.author) })).
+				Label(locales.HistoryFilterPerson(person)).Children(func() {
+				ui.Text(person).Style(s.FontSize(textSmall), s.SingleLine(true), s.Shrink(1), s.MinWidth(0))
+				closeButton(locales.HistoryFilterRemovePerson(person)).OnClick(a.on(func() {
+					hf.author, hf.person, hf.personAuthor = "", "", ""
+					a.applyHistoryFilter(t)
+				}))
+			})
 		})
 	})
-	if removed {
-		hf.author, hf.person, hf.personAuthor = "", "", ""
-	}
-	return removed
+}
+
+// fieldThen is field for a widget whose edits do more: then runs after
+// each of the user's edits has written *p.
+func fieldThen[T comparable](a *App, p *T, then func()) *ui.Signal[T] {
+	sig := ui.NewSignal(*p)
+	ui.Watch(sig.Get, func(v, _ T) {
+		if *p != v {
+			*p = v
+			then()
+			a.changed()
+		}
+	})
+	ui.Watch(live(a, func() T { return *p }), func(v, _ T) { sig.Set(v) })
+	return sig
 }
 
 // shortRefName is a branch or tag name as the user knows it.

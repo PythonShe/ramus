@@ -24,6 +24,7 @@ func TestLinesStayWithTheirFile(t *testing.T) {
 	r.Commit("ab")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("a.txt", strings.Replace(body, "12\n", "twelve\n", 1))
 	r.Write("b.txt", strings.Replace(body, "1\n", "one\n", 1))
@@ -34,6 +35,7 @@ func TestLinesStayWithTheirFile(t *testing.T) {
 	pv := &d.pv
 	h.until("a's patch", patchHas(pv, "twelve", "12"))
 	pv.d.SetSelectedLines(editor.DiffLineRange{Side: editor.DiffNew, Start: 11, End: 11}, true)
+	h.app.Changed()
 	h.until("the line picked", h.shows("Discard 1 Line…"))
 
 	// No updates pumped: b's patch is not read yet.
@@ -70,6 +72,7 @@ func TestPickedLinesOncePerSelection(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("big.txt", strings.Repeat("line\n", 20000))
 	r.Git("add", "big.txt")

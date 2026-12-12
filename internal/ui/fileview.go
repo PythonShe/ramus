@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/pathsafe"
@@ -32,12 +33,14 @@ type fileState struct {
 	logFor           *refs.List
 	logLoading       bool
 	commits          []session.FileCommit
-	limited          bool
-	logErr           string
-	list             tableState
-	chosen           int
-	detail           commitView
-	detailW          float32
+	// keys are the commits' keys in the list, as their order.
+	keys    []string
+	limited bool
+	logErr  string
+	list    tableState
+	chosen  int
+	detail  commitView
+	detailW float32
 
 	blameKey   string
 	text       []byte
@@ -46,9 +49,14 @@ type fileState struct {
 	bcommits   []session.BlameCommit
 	blameDone  bool
 	blameErr   string
-	blameList  ui.ListState
-	bpicked    ui.Selection[int] // blame rows chosen together
-	cancel     func()
+	// blameN numbers the texts blamed, for the list of their lines.
+	blameN  int
+	bpicked *ui.Set[int] // blame rows chosen together
+	cancel  func()
+	// blameScroll is where the blame of the file was scrolled: its list
+	// is made anew for each text blamed, as the mode comes back to it
+	// and as the page shows again.
+	blameScroll keptScroll[string]
 
 	// stamp is the blame's key as of stampFor, once read off the main
 	// thread: the file, HEAD and the file's stat (blameStamp). blameFor
@@ -62,14 +70,16 @@ type fileState struct {
 }
 
 func newFileState() fileState {
-	return fileState{chosen: -1, follow: true, detailW: 560, detail: commitView{}}
+	return fileState{chosen: -1, follow: true, detailW: 560, detail: commitView{}, bpicked: ui.NewSet[int]()}
 }
 
 // showFile opens the view of path (relative to t's work tree).
 func (a *App) showFile(t *tab, path string, blame bool) {
 	fs := &t.file
 	if fs.path != path {
-		fs.path, fs.chosen, fs.commits = path, -1, nil
+		fs.path, fs.chosen, fs.commits, fs.keys = path, -1, nil, nil
+		// Another file's history starts at its top.
+		fs.list.scrolls = nil
 		fs.detail.want = path
 		fs.lines = lineHistory{}
 		fs.bpicked.Clear()
@@ -232,152 +242,237 @@ func within(root, abs string, real func(string) (string, error)) (string, bool) 
 	return "", false
 }
 
-func (a *App) fileView(c *ui.Context, t *tab) {
+// fileMode is what the file view shows of its file.
+type fileMode int
+
+const (
+	modeHistory fileMode = iota
+	modeBlame
+	modeLines
+)
+
+func (a *App) fileView(t *tab) {
 	fs := &t.file
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			shown, _ := showPath(fs.path)
-			pathLabel(c, shown).Bold().Grow(1)
-			if fs.blame == 0 {
-				if !strings.HasSuffix(fs.path, "/") {
-					ui.Checkbox(c, &fs.follow, locales.FileHistoryFollowRenames())
-				}
-				ui.Checkbox(c, &fs.noMerges, locales.FileHistoryHideMerges())
-			}
-			if !strings.HasSuffix(fs.path, "/") {
-				modes := []string{locales.RepoSectionHistory(), locales.FileHistoryBlame()}
-				if fs.lines.from > 0 {
-					modes = append(modes, fs.lines.label())
-				}
-				ui.Segmented(c, &fs.blame, modes...)
-			}
-		})
-		switch {
-		case strings.HasSuffix(fs.path, "/"):
-		case fs.blame == 1:
-			a.blameView(c, t)
-			return
-		case fs.blame == linesMode && fs.lines.from > 0:
-			a.lineHistoryView(c, t)
-			return
-		case fs.blame == linesMode:
+	// A line history asked of lines no longer known shows the history.
+	a.keep(func() {
+		if fs.blame == linesMode && fs.lines.from == 0 {
 			fs.blame = 0
 		}
-		a.fileHistory(c, t)
+	})
+	ui.DynamicOn(live(a, func() string { return fs.path }), func(path string) {
+		folder := strings.HasSuffix(path, "/")
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Row().Style(s.Padding(barPadY, insetX), s.MinHeight(barHeight), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+				shown, _ := showPath(path)
+				pathLabel(shown).Style(s.FontWeight(s.Bold), s.Grow(1))
+				ui.Show(a.when(func() bool { return fs.blame == 0 }), func() {
+					if !folder {
+						ui.Checkbox(field(a, &fs.follow), locales.FileHistoryFollowRenames())
+					}
+					ui.Checkbox(field(a, &fs.noMerges), locales.FileHistoryHideMerges())
+				})
+				if folder {
+					return
+				}
+				// The modes offered: a line history's once lines were asked.
+				ui.DynamicOn(live(a, func() string {
+					if fs.lines.from > 0 {
+						return fs.lines.label()
+					}
+					return ""
+				}), func(lines string) {
+					modes := []string{locales.RepoSectionHistory(), locales.FileHistoryBlame()}
+					if lines != "" {
+						modes = append(modes, lines)
+					}
+					ui.Segmented(field(a, &fs.blame), modes...)
+				})
+			})
+			ui.DynamicOn(live(a, func() fileMode {
+				switch {
+				case folder:
+				case fs.blame == 1:
+					return modeBlame
+				case fs.blame == linesMode && fs.lines.from > 0:
+					return modeLines
+				}
+				return modeHistory
+			}), func(m fileMode) {
+				switch m {
+				case modeBlame:
+					a.blameView(t)
+				case modeLines:
+					a.lineHistoryView(t)
+				default:
+					a.fileHistory(t)
+				}
+			})
+		})
 	})
 }
 
-func (a *App) fileHistory(c *ui.Context, t *tab) {
-	th := c.Theme()
+// fileShown reports whether the session is told the file view shows,
+// which the reads of the view's keepers wait for: one started before,
+// or after the view was left and before it goes, would be cancelled, or
+// would outlive it.
+func fileShown(t *tab) bool { return t.shown == "file" }
+
+// readFileLog reads the history of the file shown again when it is
+// another file, followed otherwise, or the refs moved.
+func (a *App) readFileLog(t *tab) {
 	fs := &t.file
 	key := fs.path + "\x00" + strconv.FormatBool(fs.follow) + strconv.FormatBool(fs.noMerges)
 	// Another file, or the same followed otherwise, is read at once; a
 	// read of what was shown before lands nowhere.
-	if key != fs.logKey || t.s.State.Refs != fs.logFor && !fs.logLoading {
-		fs.logKey, fs.logFor, fs.logLoading = key, t.s.State.Refs, true
-		fs.logN++
-		n := fs.logN
-		t.s.FileLog(fs.path, session.FileLogOptions{Follow: fs.follow, NoMerges: fs.noMerges}, func(cs []session.FileCommit, limited bool, err error) {
-			if fs.logN != n {
-				return
-			}
-			fs.logLoading = false
-			if reopened(err) {
-				// Read again as shown next, the commits shown staying.
-				fs.logKey = ""
-				return
-			}
-			var chosen []byte
-			if fs.chosen >= 0 && fs.chosen < len(fs.commits) {
-				chosen = fs.commits[fs.chosen].OID
-			}
-			fs.commits, fs.limited, fs.logErr, fs.chosen = cs, limited, "", -1
-			for i, c := range cs {
-				if bytes.Equal(c.OID, chosen) {
-					fs.chosen = i
-				}
-			}
-			if err != nil {
-				fs.logErr = errText(err)
-			}
-		})
+	if key == fs.logKey && (t.s.State.Refs == fs.logFor || fs.logLoading) {
+		return
 	}
-	listBesideCommit(c, &fs.detailW, 560, &fs.detail, fs.chosen >= 0 && fs.chosen < len(fs.commits), &fs.list.ListState, func() {
-		ui.Column(c).Fill().Children(func() {
-			switch {
-			case fs.logErr != "":
-				errorMessage(c, fs.logErr)
-				return
-			case fs.commits == nil:
-				ui.Column(c).Fill().Center().Children(func() {
-					if fs.logLoading {
-						ui.Spinner(c).Label(locales.CommonLoading())
-						return
-					}
-					ui.Text(c, locales.FileHistoryNoCommits()).TextColor(th.TextMuted)
-				})
-				return
-			}
-			if fs.limited {
-				ui.Text(c, locales.FileHistoryLatest(session.MaxFileLog)).FontSize(textSmall).TextColor(th.TextMuted).Padding(0, insetX)
-			}
-			cs := fs.commits
-			now := a.Now()
-			fs.list.Selected = &fs.chosen
-			fs.list.Key = func(i int) any { return string(cs[i].OID) }
-			keepTop(&fs.list.ListState)
-			fs.list.Label = func(i int) string {
-				return locales.FileHistoryCommit(redact.Control(cs[i].Subject), redact.Control(cs[i].Author), ago(now, cs[i].Time))
-			}
-			fs.list.CellMenu = func(m *ui.Menu, i, _ int) {
-				fc := cs[i]
-				if m.Item(locales.FileHistoryShowInHistory()).Chosen() {
-					t.sel = "history"
-					a.chooseCommit(t, fc.OID)
-				}
-				if m.Item(locales.CommonCopyHash()).Chosen() {
-					a.clip = hex.EncodeToString(fc.OID)
-				}
-				if fc.Path == "" || fc.Path == fs.path {
-					a.restoreFromItem(m, t, fs.path, hex.EncodeToString(fc.OID), "")
-				}
-				a.commitItems(m, t, fc.OID, fc.Merges)
-			}
-			a.savedTable(c, "fileHistory", &fs.list, commitColumns(), len(cs), func(i, col int) {
-				fileCommitCell(c, fs.list.ink(c, i), cs[i], fs.path, now, col)
-			}).Label(locales.FileHistoryFileCommits()).Grow(1)
-		})
-	}, func() {
-		var id []byte
+	fs.logKey, fs.logFor, fs.logLoading = key, t.s.State.Refs, true
+	fs.logN++
+	n := fs.logN
+	t.s.FileLog(fs.path, session.FileLogOptions{Follow: fs.follow, NoMerges: fs.noMerges}, func(cs []session.FileCommit, limited bool, err error) {
+		if fs.logN != n {
+			return
+		}
+		fs.logLoading = false
+		if reopened(err) {
+			// Read again as shown next, the commits shown staying.
+			fs.logKey = ""
+			return
+		}
+		var chosen []byte
 		if fs.chosen >= 0 && fs.chosen < len(fs.commits) {
-			id = fs.commits[fs.chosen].OID
-			if p := fs.commits[fs.chosen].Path; p != "" && !bytes.Equal(id, fs.detail.id) {
-				fs.detail.want = p
+			chosen = fs.commits[fs.chosen].OID
+		}
+		fs.commits, fs.limited, fs.logErr, fs.chosen = cs, limited, "", -1
+		fs.keys = make([]string, len(cs))
+		for i, c := range cs {
+			fs.keys[i] = string(c.OID)
+			if bytes.Equal(c.OID, chosen) {
+				fs.chosen = i
 			}
 		}
-		a.commitDetail(c, t, id, &fs.detail)
-	}).Fill()
+		if err != nil {
+			fs.logErr = errText(err)
+		}
+	})
+}
+
+func (a *App) fileHistory(t *tab) {
+	fs := &t.file
+	a.keep(func() {
+		if fileShown(t) {
+			a.readFileLog(t)
+		}
+	})
+	chosen := func() bool { return fs.chosen >= 0 && fs.chosen < len(fs.commits) }
+	// listed is what the list's pane shows: why there is no list, or the
+	// list.
+	type listed struct {
+		err           string
+		none, loading bool
+	}
+	a.listBesideCommit(&fs.detailW, 560, &fs.detail, a.when(chosen), func() {
+		ui.DynamicOn(live(a, func() listed {
+			// A read again leaves the list as it is.
+			none := fs.commits == nil
+			return listed{fs.logErr, none, none && fs.logLoading}
+		}), func(l listed) {
+			switch {
+			case l.err != "":
+				errorMessage(l.err)
+			case l.none:
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+					if l.loading {
+						ui.Spinner().Label(locales.CommonLoading())
+						return
+					}
+					ui.Text(locales.FileHistoryNoCommits()).Style(s.TextColor(s.Palette.TextMuted))
+				})
+			default:
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+					ui.Show(a.when(func() bool { return fs.limited }), func() {
+						ui.Text(locales.FileHistoryLatest(session.MaxFileLog)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(0, insetX))
+					})
+					tbl := a.fileCommits(t, "fileHistory", &fs.list, &fs.chosen, func() []session.FileCommit { return fs.commits },
+						func() []string { return fs.keys }, true)
+					tbl.Label(locales.FileHistoryFileCommits()).Style(s.Grow(1))
+					// The rows, not the table around them, take the focus.
+					pointWhileMade(&fs.detail.list, tbl.Rows.Element)
+				})
+			}
+		})
+	}, func() {
+		id := func() []byte {
+			if chosen() {
+				return fs.commits[fs.chosen].OID
+			}
+			return nil
+		}
+		// The file is chosen in the commit at the path it had there,
+		// before the commit's detail reads it.
+		a.keep(func() {
+			if !chosen() {
+				return
+			}
+			c := fs.commits[fs.chosen]
+			if c.Path != "" && !bytes.Equal(c.OID, fs.detail.id) {
+				fs.detail.want = c.Path
+			}
+		})
+		a.commitDetail(t, live(a, id), &fs.detail)
+	}).Style(s.Width(s.Fill), s.Height(s.Fill))
+}
+
+// fileCommits is the table of the commits of the file shown, saved as
+// key, whose chosen row is *chosen: its history, or a line history's.
+// restore offers to put the file back as a commit had it.
+func (a *App) fileCommits(t *tab, key string, ts *tableState, chosen *int, items func() []session.FileCommit, keys func() []string, restore bool) *ui.TableElement[session.FileCommit, string] {
+	fs := &t.file
+	sel := chosenKey(a, chosen, live(a, keys))
+	oid := func(fc session.FileCommit) string { return string(fc.OID) }
+	tbl := savedTable(a, key, ts, items, oid, commitColumns(), func(fc session.FileCommit, col int) {
+		a.fileCommitCell(ts.ink(func() bool { return sel.Get() == string(fc.OID) }), fc, fs.path, col)
+	}).Select(sel).
+		RowLabel(func(fc session.FileCommit) string {
+			return locales.FileHistoryCommit(redact.Control(fc.Subject), redact.Control(fc.Author), ago(a.Now(), fc.Time))
+		}).
+		CellMenu(func(m *ui.Menu, fc session.FileCommit, _ int) {
+			m.Item(locales.FileHistoryShowInHistory()).OnClick(a.on(func() {
+				t.sel = "history"
+				a.chooseCommit(t, fc.OID)
+			}))
+			m.Item(locales.CommonCopyHash()).OnClick(a.on(func() {
+				a.clip = hex.EncodeToString(fc.OID)
+			}))
+			if restore && (fc.Path == "" || fc.Path == fs.path) {
+				a.restoreFromItem(m, t, fs.path, hex.EncodeToString(fc.OID), "")
+			}
+			a.commitItems(m, t, fc.OID, fc.Merges)
+		})
+	keepTop(tbl.Rows, live(a, items))
+	return tbl
 }
 
 // fileCommitCell builds column col (commitColumns) of a commit in the
 // history of the file at path, which says where the file was when the
 // commit had it at another path.
-func fileCommitCell(c *ui.Context, k ink, fc session.FileCommit, path string, now time.Time, col int) {
+func (a *App) fileCommitCell(k ink, fc session.FileCommit, path string, col int) {
 	switch col {
 	case 0:
-		ui.Row(c).Grow(1).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, redact.Control(fc.Subject)).SingleLine().Grow(1)
+		ui.Row().Style(s.Grow(1), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+			ui.Text(redact.Control(fc.Subject)).Style(s.SingleLine(true), s.Grow(1))
 			if fc.Path != "" && fc.Path != path {
 				shown, _ := showPath(fc.Path)
-				mutedCell(c, k, locales.FileHistoryAsPath(shown)).MaxWidth(200)
+				mutedCell(k, locales.FileHistoryAsPath(shown)).Style(s.MaxWidth(200))
 			}
 		})
 	case 1:
-		mutedCell(c, k, redact.Control(fc.Author))
+		mutedCell(k, redact.Control(fc.Author))
 	case 2:
-		mutedCell(c, k, ago(now, fc.Time))
+		mutedCell(k, func() string { return ago(a.clock(), fc.Time) })
 	case 3:
-		hashCell(c, k, fc.OID)
+		hashCell(k, fc.OID)
 	}
 }
 
@@ -389,7 +484,11 @@ func (a *App) loadBlame(t *tab) {
 		return
 	}
 	fs.blameKey, fs.blameFor = key, fs.stampFor
-	fs.bpicked.Clear()
+	// Only when it holds lines: a keeper runs first as its view is made,
+	// where a write is a mistake, and there is nothing to clear then.
+	if fs.bpicked.PeekLen() > 0 {
+		fs.bpicked.Clear()
+	}
 	if fs.cancel != nil {
 		fs.cancel()
 	}
@@ -400,6 +499,7 @@ func (a *App) loadBlame(t *tab) {
 			return
 		}
 		fs.text = text
+		fs.blameN++
 		fs.starts = fs.starts[:0]
 		for i := 0; i < len(text); {
 			fs.starts = append(fs.starts, int32(i))
@@ -496,25 +596,53 @@ func fileStat(root, path string) string {
 	return fmt.Sprint(st.Size(), st.ModTime().UnixNano(), st.Mode())
 }
 
-func (a *App) blameView(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) blameView(t *tab) {
 	fs := &t.file
-	a.loadBlame(t)
-	if fs.blameErr != "" {
-		errorMessage(c, fs.blameErr)
-		return
+	a.keep(func() {
+		if fileShown(t) {
+			a.loadBlame(t)
+		}
+	})
+	// blamed is what the view shows: why there is no blame, none yet, or
+	// the lines of text n.
+	type blamed struct {
+		err string
+		n   int
 	}
-	if fs.text == nil {
-		loading(c, "")
-		return
-	}
-	if !fs.blameDone {
-		ui.Row(c).Padding(0, insetX).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			ui.Spinner(c).Label(locales.FileHistoryBlaming())
-			ui.Text(c, locales.FileHistoryBlaming()).FontSize(textSmall).TextColor(th.TextMuted)
+	ui.DynamicOn(live(a, func() blamed {
+		if fs.text == nil {
+			return blamed{err: fs.blameErr}
+		}
+		return blamed{fs.blameErr, fs.blameN}
+	}), func(b blamed) {
+		switch {
+		case b.err != "":
+			errorMessage(b.err)
+		case b.n == 0:
+			loading("")
+		default:
+			a.blameLines(t)
+		}
+	})
+}
+
+// blameLines lists the lines of the file blamed, each with the commit it
+// is blamed on as that is found.
+func (a *App) blameLines(t *tab) {
+	fs := &t.file
+	ui.Show(a.when(func() bool { return !fs.blameDone }), func() {
+		ui.Row().Style(s.Padding(0, insetX), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+			ui.Spinner().Label(locales.FileHistoryBlaming())
+			ui.Text(locales.FileHistoryBlaming()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 		})
+	})
+	// The text and where its lines start are this list's: another text
+	// makes another list.
+	text, starts := fs.text, fs.starts
+	lines := make([]int, len(starts))
+	for i := range lines {
+		lines[i] = i
 	}
-	text, starts, lc, cs := fs.text, fs.starts, fs.lineCommit, fs.bcommits
 	line := func(i int) string {
 		end := len(text)
 		if i+1 < len(starts) {
@@ -522,48 +650,54 @@ func (a *App) blameView(c *ui.Context, t *tab) {
 		}
 		return strings.TrimRight(redact.Control(string(text[starts[i]:end])), "\r\n")
 	}
-	now := a.Now()
-	numW := float32(len(strconv.Itoa(len(starts))))*8 + 8
-	fs.blameList.Label = func(i int) string {
-		who := locales.FileHistoryNotBlamed()
-		if k := lc[i]; k >= 0 && int(k) < len(cs) {
-			who = blameWho(cs[k], now)
+	// commitOf is the commit line i is blamed on, -1 not yet.
+	commitOf := func(i int) int {
+		if lc := fs.lineCommit; i < len(lc) && int(lc[i]) < len(fs.bcommits) {
+			return int(lc[i])
 		}
-		return locales.FileHistoryBlameLine(i+1, who, line(i))
+		return -1
 	}
-	fs.blameList.Selection, fs.blameList.DragSelect = &fs.bpicked, true
-	ui.List(c, &fs.blameList, len(starts), func(i int) {
-		k := lc[i]
-		first := i == 0 || lc[i-1] != k
-		row := ui.Row(c).Padding(0, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth()
+	numW := float32(len(strconv.Itoa(len(starts))))*8 + 8
+	ui.List(lines, func(i int) int { return i }, func(i int, _ ui.ListRow) {
+		row := ui.Row().Style(s.Padding(0, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill))
 		row.Children(func() {
-			who := ""
-			if first && k >= 0 && int(k) < len(cs) {
-				who = blameWho(cs[k], now)
-			}
-			ui.Text(c, who).FontSize(textCaption).Width(260).TextColor(th.TextMuted).SingleLine()
-			ui.Text(c, strconv.Itoa(i+1)).Font("monospace").FontSize(textSmall).Width(numW).TextColor(th.TextMuted)
-			ui.Text(c, line(i)).Font("monospace").FontSize(textSmall).SingleLine().Grow(1)
+			// A run of lines blamed on one commit names it on its first.
+			ui.Text(a.text(func() string {
+				k := commitOf(i)
+				if k < 0 || i > 0 && commitOf(i-1) == k {
+					return ""
+				}
+				return blameWho(fs.bcommits[k], a.clock())
+			})).Style(s.FontSize(textCaption), s.Width(260), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			ui.Text(strconv.Itoa(i+1)).Style(s.Font("monospace"), s.FontSize(textSmall), s.Width(numW), s.TextColor(s.Palette.TextMuted))
+			ui.Text(line(i)).Style(s.Font("monospace"), s.FontSize(textSmall), s.SingleLine(true), s.Grow(1))
 		})
-		var id []byte
-		if k >= 0 && int(k) < len(cs) && !cs[k].Uncommitted {
-			id = cs[k].OID
-		}
 		row.ContextMenu(func(m *ui.Menu) {
 			a.lineHistoryItem(m, t, i)
-			if id == nil {
+			k := commitOf(i)
+			if k < 0 || fs.bcommits[k].Uncommitted {
 				return
 			}
+			id := fs.bcommits[k].OID
 			m.Separator()
-			if m.Item(locales.FileHistoryShowCommit()).Chosen() {
+			m.Item(locales.FileHistoryShowCommit()).OnClick(a.on(func() {
 				t.sel = "history"
 				a.chooseCommit(t, id)
-			}
-			if m.Item(locales.CommonCopyHash()).Chosen() {
+			}))
+			m.Item(locales.CommonCopyHash()).OnClick(a.on(func() {
 				a.clip = hex.EncodeToString(id)
-			}
+			}))
 		})
-	}).Label(locales.FileHistoryBlameLines()).Grow(1)
+	}).SelectMany(fs.bpicked).DragSelect().
+		RowLabel(func(i int) string {
+			who := locales.FileHistoryNotBlamed()
+			if k := commitOf(i); k >= 0 {
+				who = blameWho(fs.bcommits[k], a.Now())
+			}
+			return locales.FileHistoryBlameLine(i+1, who, line(i))
+		}).
+		Label(locales.FileHistoryBlameLines()).Style(s.Grow(1)).
+		TrackScroll(fs.blameScroll.at(fs.path))
 }
 
 // blameWho is the short line naming a blamed commit.
@@ -599,16 +733,15 @@ func (a *App) restoreFromItem(m *ui.Menu, t *tab, path, commit, asOf string) {
 	default:
 		label = locales.FileHistoryRestoreFile()
 	}
-	if !m.Item(label).Disabled(t.s.Queue == nil).Chosen() {
-		return
-	}
-	op, err := write.RestoreFrom(t.s.Where(), path, commit)
-	if err != nil {
-		a.notice = errText(err)
-		return
-	}
-	shown, _ := showPath(path)
-	a.confirm = confirmState{open: true, title: locales.FileHistoryRestoreTitle(shown),
-		message: locales.FileHistoryRestoreMessage(commit[:8]),
-		button:  locales.FileHistoryRestore(), run: func() { a.submit(t, op, nil) }}
+	m.Item(label).Disabled(t.s.Queue == nil).OnClick(a.on(func() {
+		op, err := write.RestoreFrom(t.s.Where(), path, commit)
+		if err != nil {
+			a.notice = errText(err)
+			return
+		}
+		shown, _ := showPath(path)
+		a.confirm = confirmState{open: true, title: locales.FileHistoryRestoreTitle(shown),
+			message: locales.FileHistoryRestoreMessage(commit[:8]),
+			button:  locales.FileHistoryRestore(), run: func() { a.submit(t, op, nil) }}
+	}))
 }

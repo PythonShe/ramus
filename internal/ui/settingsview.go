@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/i18n"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/cli"
@@ -30,6 +31,7 @@ const (
 	paneGit          = "git"
 	paneRepositories = "repositories"
 	paneTools        = "tools"
+	paneAbout        = "about"
 )
 
 type settingsState struct {
@@ -50,6 +52,8 @@ type settingsState struct {
 	// fetchMinutes is 0 for no fetching in the background.
 	fetchMinutes int
 	pulls        bool
+	// connectors is the Split Diffs choice: 0 aligned, 1 connected.
+	connectors int
 	// difftool is whether git's global config makes the app its difftool
 	// and mergetool: as read, in difftoolWas, once difftoolRead.
 	difftool, difftoolWas, difftoolRead bool
@@ -65,9 +69,7 @@ type settingsState struct {
 	// identGen counts the openings of the settings, for a read or a
 	// failure of one before to leave the form alone.
 	identGen int
-	// nameField is the field of the name, which focusName focuses once
-	// it can take the focus.
-	nameField ui.Handle
+	// focusName has the field of the name take the focus once it can.
 	focusName bool
 	err       string
 }
@@ -81,7 +83,7 @@ func (a *App) openSettings() {
 	a.loadSettingsForm()
 	s.difftool, s.difftoolWas, s.difftoolRead = false, false, false
 	a.readDifftool()
-	// Closed, and opened again before a frame wrote what it had.
+	// Closed, and opened again before the closing wrote what it had.
 	a.saveIdentity()
 	s.ident, s.identWas, s.identFrom, s.identRead = write.Identity{}, write.Identity{}, write.IdentityFrom{}, false
 	s.identGen++
@@ -96,8 +98,8 @@ func (a *App) openIdentity() {
 }
 
 // loadSettingsForm puts the settings in force in the form: as it opens,
-// and as another window changes them, or the form, applied as it is in
-// each frame, would put back what it said.
+// and as another window changes them, or the form, applied as it is at
+// each change, would put back what it said.
 func (a *App) loadSettingsForm() {
 	s := &a.settingsUI
 	s.edit = a.Settings.WithDefaults()
@@ -109,6 +111,10 @@ func (a *App) loadSettingsForm() {
 	s.hideDeps = !s.edit.ShowDependencyFolders
 	s.fetchMinutes = s.edit.FetchEvery()
 	s.pulls = s.edit.PullRequests
+	s.connectors = 0
+	if s.edit.DiffConnectors {
+		s.connectors = 1
+	}
 	if a.ChosenLocale != nil {
 		tags, names := a.languageChoices()
 		s.lang = names[max(0, indexOf(tags, a.ChosenLocale()))]
@@ -146,60 +152,68 @@ const (
 	settingsControlW = 220
 )
 
-func (a *App) settingsView(c *ui.Context) {
-	s := &a.settingsUI
-	if !s.open {
-		a.saveIdentity()
-		return
-	}
-	th := c.Theme()
-	ww, wh := c.Size()
+func (a *App) settingsView() {
+	sv := &a.settingsUI
+	a.keep(func() {
+		if !sv.open {
+			a.saveIdentity()
+		}
+	})
+	size := ui.Current().Size()
 	// A modal of a look of its own: the panes' names down its side, as
 	// the system's settings have them, and the pane chosen beside them.
-	a.dialogBase(c, &s.open, func(back, panel ui.Element) {
-		back.Background(ui.RGBA(0, 0, 0, 0.4))
-		panel.Width(min(settingsW, ww-2*space2XL)).Height(min(settingsH, wh-2*space2XL)).Radius(radiusPanel).Background(th.Background).Clip().
-			Shadow(0, 10, 30, 0, ui.RGBA(0, 0, 0, 0.3)).Label(locales.SettingsTitle())
-		ui.Row(c).Fill().Children(func() {
-			a.settingsSidebar(c)
-			ui.Box(c).Width(1).FillHeight().Background(hairline(th))
-			ui.Column(c).Grow(1).Shrink(1).MinWidth(0).FillHeight().Children(func() {
-				ui.Row(c).AlignItems(ui.Center).Padding(spaceXL, dialogPad, spaceL, dialogPad).Children(func() {
-					ui.Text(c, settingsPaneName(s.pane)).FontSize(textTitle).Bold().Grow(1).Shrink(1).SingleLine()
-					if dismissButton(c, locales.CommonClose()).Clicked() {
-						s.open = false
-					}
+	a.dialogBase(&sv.open, func(back, panel ui.Element) {
+		back.Style(s.Background(s.RGBA(0, 0, 0, 0.4)))
+		panel.Style(s.Width(func() float32 { return min(settingsW, size.Get().Width-2*space2XL) }),
+			s.Height(func() float32 { return min(settingsH, size.Get().Height-2*space2XL) }),
+			s.Radius(radiusPanel), s.Background(s.Palette.Background), s.Overflow(s.Clip),
+			s.Shadow(s.BoxShadow{Y: 10, Blur: 30, Color: s.RGBA(0, 0, 0, 0.3)})).Label(locales.SettingsTitle())
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			a.settingsSidebar()
+			ui.Box().Style(s.Width(1), s.Height(s.Fill), s.Background(hairline()))
+			ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+				ui.Row().Style(s.Align(s.Center), s.Padding(spaceXL, dialogPad, spaceL, dialogPad)).Children(func() {
+					ui.Text(a.text(func() string { return settingsPaneName(sv.pane) })).Style(s.FontSize(textTitle), s.FontWeight(s.Bold), s.Grow(1), s.Shrink(1), s.SingleLine(true))
+					dismissButton(locales.CommonClose()).OnClick(a.on(func() {
+						sv.open = false
+					}))
 				})
 				// The pane's name and the x stay; a pane scrolls when
-				// the window is too short for it.
-				ui.Scroll(c).Grow(1).Shrink(1).FillWidth().Children(func() {
-					ui.Column(c).Gap(spaceXL).Padding(0, dialogPad, dialogPad, dialogPad).Children(func() {
-						a.settingsPane(c)
+				// the window is too short for it. About lays itself out in
+				// the room left, its licenses a list of their own.
+				ui.Show(a.when(func() bool { return sv.pane == paneAbout }), func() {
+					ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinHeight(0), s.Width(s.Fill)).Children(a.about.View)
+				}, func() {
+					ui.ScrollView().Style(s.Grow(1), s.Shrink(1), s.Width(s.Fill)).Children(func() {
+						ui.Column().Style(s.Gap(spaceXL), s.Padding(0, dialogPad, dialogPad, dialogPad)).Children(func() {
+							a.settingsPane()
+						})
 					})
 				})
-				if s.err != "" {
-					ui.Text(c, s.err).FontSize(textSmall).TextColor(th.Danger).Padding(spaceM, dialogPad, spaceL, dialogPad).Selectable()
-				}
+				ui.Show(a.when(func() bool { return sv.err != "" }), func() {
+					ui.Text(a.text(func() string { return sv.err })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger), s.Padding(spaceM, dialogPad, spaceL, dialogPad)).Selectable()
+				})
 			})
 		})
 	})
 }
 
 // settingsSidebar is the settings' title over the names of its panes.
-func (a *App) settingsSidebar(c *ui.Context) {
-	s := &a.settingsUI
-	th := c.Theme()
+func (a *App) settingsSidebar() {
+	sv := &a.settingsUI
+
 	g := glyphs()
-	ui.Column(c).Width(settingsSideW).Shrink(0).FillHeight().Background(th.Text.Alpha(0.03)).Children(func() {
+	ui.Column().Style(s.Width(settingsSideW), s.NoShrink(true), s.Height(s.Fill), s.Background(s.Palette.Text.Alpha(0.03))).Children(func() {
 		// In line with the items' icons, which the sidebar and each
 		// item pad.
-		ui.Text(c, locales.SettingsTitle()).Bold().TextColor(th.TextMuted).FontSize(textSmall).Padding(spaceXL, spaceXL+space2XS, spaceXS, spaceXL+space2XS)
-		ui.Sidebar(c, &s.pane, func() {
-			ui.SidebarItem(c, paneGeneral, g.gear, locales.SettingsGeneral())
-			ui.SidebarItem(c, paneGit, g.branch, locales.SettingsGit())
-			ui.SidebarItem(c, paneRepositories, g.repo, locales.SettingsRepositories())
-			ui.SidebarItem(c, paneTools, g.terminal, locales.SettingsTools())
-		}).Background(ui.RGBA(0, 0, 0, 0)).FillWidth().Grow(1).Label(locales.SettingsTitle())
+		ui.Text(locales.SettingsTitle()).Style(s.FontWeight(s.Bold), s.TextColor(s.Palette.TextMuted), s.FontSize(textSmall), s.Padding(spaceXL, spaceXL+space2XS, spaceXS, spaceXL+space2XS))
+		ui.Sidebar(field(a, &sv.pane), func() {
+			ui.SidebarItem(paneGeneral, g.gear, locales.SettingsGeneral())
+			ui.SidebarItem(paneGit, g.branch, locales.SettingsGit())
+			ui.SidebarItem(paneRepositories, g.repo, locales.SettingsRepositories())
+			ui.SidebarItem(paneTools, g.terminal, locales.SettingsTools())
+			ui.SidebarItem(paneAbout, g.info, locales.SettingsAbout())
+		}).Style(s.Background(s.Transparent), s.Width(s.Fill), s.Grow(1)).Label(locales.SettingsTitle())
 	})
 }
 
@@ -212,152 +226,172 @@ func settingsPaneName(pane string) string {
 		return locales.SettingsRepositories()
 	case paneTools:
 		return locales.SettingsTools()
+	case paneAbout:
+		return locales.SettingsAbout()
 	}
 	return locales.SettingsGeneral()
+}
+
+// settingsShown is what the settings show: a pane, and whether git was
+// found, which some of its rows need.
+type settingsShown struct {
+	pane string
+	git  bool
 }
 
 // settingsPane is the pane chosen, its settings grouped as the system's
 // are: each group a box of rows, a row's name at its start and its
 // control at its end. Every value is chosen, none typed, but git's own
 // and the email addresses.
-func (a *App) settingsPane(c *ui.Context) {
-	s := &a.settingsUI
-	switch s.pane {
-	case paneGit:
-		a.settingsGit(c)
-	case paneRepositories:
-		settingsGroup(c, func(row settingsRow) {
-			row(locales.SettingsFetch(), func() ui.Element {
-				return quietSelect(c, choice(c, &s.fetchMinutes, fetchChoices, func(n int) string {
-					switch {
-					case n == 0:
-						return locales.SettingsFetchNever()
-					case n%60 == 0:
-						return locales.SettingsEveryHours(n / 60)
-					}
-					return locales.SettingsEveryMinutes(n)
-				}))
-			})
-			row(locales.SettingsFocusRefresh(), func() ui.Element { return ui.Switch(c, &s.focusRefresh) })
-		})
-		settingsGroup(c, func(row settingsRow) {
-			row(locales.SettingsHideDependencies(), func() ui.Element { return ui.Switch(c, &s.hideDeps) })
-			row(locales.SettingsPullRequests(), func() ui.Element { return ui.Switch(c, &s.pulls) })
-		})
-		settingsGroup(c, func(row settingsRow) {
-			row(locales.SettingsRecentLimit(), func() ui.Element {
-				return quietSelect(c, choice(c, &s.recent, []int{5, 10, 20, 50, 100}, strconv.Itoa))
-			})
-			row(locales.SettingsSnapshotDays(), func() ui.Element {
-				return quietSelect(c, choice(c, &s.days, []int{7, 14, 30, 90, 365}, locales.SettingsDays))
-			})
-		})
-	case paneTools:
-		settingsGroup(c, func(row settingsRow) {
-			row(locales.SettingsEditor(), func() ui.Element { return quietSelect(c, a.toolChoice(c, tools.Editor, &s.editor)) })
-			row(locales.SettingsTerminal(), func() ui.Element { return quietSelect(c, a.toolChoice(c, tools.Terminal, &s.terminal)) })
-		})
-		if a.Program != "" && a.Runner != nil {
-			settingsGroup(c, func(row settingsRow) {
-				row(locales.SettingsDiffTool(), func() ui.Element {
-					return ui.Switch(c, &s.difftool).Disabled(!s.difftoolRead)
+func (a *App) settingsPane() {
+	sv := &a.settingsUI
+	ui.DynamicOn(live(a, func() settingsShown { return settingsShown{sv.pane, a.Runner != nil} }), func(shown settingsShown) {
+		switch shown.pane {
+		case paneGit:
+			a.settingsGit(shown.git)
+		case paneRepositories:
+			settingsGroup(func(row settingsRow) {
+				row(locales.SettingsFetch(), func() ui.Element {
+					return quietSelect(a.choice(&sv.fetchMinutes, fetchChoices, func(n int) string {
+						switch {
+						case n == 0:
+							return locales.SettingsFetchNever()
+						case n%60 == 0:
+							return locales.SettingsEveryHours(n / 60)
+						}
+						return locales.SettingsEveryMinutes(n)
+					}))
 				})
+				row(locales.SettingsFocusRefresh(), func() ui.Element {
+					return ui.Switch(field(a, &sv.focusRefresh), "")
+				})
+			})
+			settingsGroup(func(row settingsRow) {
+				row(locales.SettingsHideDependencies(), func() ui.Element {
+					return ui.Switch(field(a, &sv.hideDeps), "")
+				})
+				row(locales.SettingsPullRequests(), func() ui.Element {
+					return ui.Switch(field(a, &sv.pulls), "")
+				})
+			})
+			settingsGroup(func(row settingsRow) {
+				row(locales.SettingsRecentLimit(), func() ui.Element {
+					return quietSelect(a.choice(&sv.recent, []int{5, 10, 20, 50, 100}, strconv.Itoa))
+				})
+				row(locales.SettingsSnapshotDays(), func() ui.Element {
+					return quietSelect(a.choice(&sv.days, []int{7, 14, 30, 90, 365}, locales.SettingsDays))
+				})
+			})
+		case paneTools:
+			settingsGroup(func(row settingsRow) {
+				row(locales.SettingsEditor(), func() ui.Element { return quietSelect(a.toolChoice(tools.Editor, &sv.editor)) })
+				row(locales.SettingsTerminal(), func() ui.Element { return quietSelect(a.toolChoice(tools.Terminal, &sv.terminal)) })
+			})
+			if a.Program != "" && shown.git {
+				settingsGroup(func(row settingsRow) {
+					row(locales.SettingsDiffTool(), func() ui.Element {
+						return ui.Switch(field(a, &sv.difftool), "").Disabled(a.when(func() bool { return !sv.difftoolRead }))
+					})
+				})
+			}
+		default:
+			settingsGroup(func(row settingsRow) {
+				row(locales.SettingsAppearance(), func() ui.Element {
+					return ui.Segmented(field(a, &sv.theme), locales.SettingsThemeSystem(), locales.SettingsThemeLight(), locales.SettingsThemeDark()).Element
+				})
+				row(locales.SettingsSplitDiffs(), func() ui.Element {
+					return ui.Segmented(field(a, &sv.connectors), locales.SettingsSplitAligned(), locales.SettingsSplitConnected()).Element
+				})
+				if a.SetLocale != nil {
+					row(locales.SettingsLanguage(), func() ui.Element {
+						_, names := a.languageChoices()
+						return quietSelect(ui.Select(field(a, &sv.lang), names))
+					})
+				}
+			})
+			settingsGroup(func(row settingsRow) {
+				row(locales.SettingsKeyboardShortcuts(), func() ui.Element {
+					return ui.Button(locales.SettingsCustomize()).OnClick(a.on(func() {
+						a.openKeys()
+					}))
+				})
+				if a.SettingsPath != "" {
+					row(locales.SettingsFile(), func() ui.Element {
+						return ui.Button(locales.SettingsOpenFile()).OnClick(a.on(func() {
+							p, update := a.SettingsPath, a.Update
+							a.goWork(nil, func() {
+								if err := tools.OpenDefault(p); err != nil {
+									update(func() { sv.err = errText(err) })
+								}
+							})
+						}))
+					})
+				}
 			})
 		}
-	default:
-		settingsGroup(c, func(row settingsRow) {
-			row(locales.SettingsAppearance(), func() ui.Element {
-				return ui.Segmented(c, &s.theme, locales.SettingsThemeSystem(), locales.SettingsThemeLight(), locales.SettingsThemeDark())
-			})
-			if a.SetLocale != nil {
-				row(locales.SettingsLanguage(), func() ui.Element {
-					_, names := a.languageChoices()
-					return quietSelect(c, ui.Select(c, &s.lang, names))
-				})
-			}
-		})
-		settingsGroup(c, func(row settingsRow) {
-			row(locales.SettingsKeyboardShortcuts(), func() ui.Element {
-				b := ui.Button(c, locales.SettingsCustomize())
-				if b.Clicked() {
-					a.openKeys()
-				}
-				return b
-			})
-			if a.SettingsPath != "" {
-				row(locales.SettingsFile(), func() ui.Element {
-					b := ui.Button(c, locales.SettingsOpenFile())
-					if b.Clicked() {
-						p, update := a.SettingsPath, a.Update
-						a.goWork(nil, func() {
-							if err := tools.OpenDefault(p); err != nil {
-								update(func() { s.err = errText(err) })
-							}
-						})
-					}
-					return b
-				})
-			}
-		})
-	}
+	})
 }
 
 // settingsGit is the pane of git's own settings: who commits are by,
-// and the branch a new repository starts on.
-func (a *App) settingsGit(c *ui.Context) {
-	s := &a.settingsUI
-	field := func(v *string, from write.Origin) ui.Element {
-		in := settingsField(c, v).Disabled(!s.identRead)
-		if in.Submitted() {
-			a.saveIdentity()
+// and the branch a new repository starts on. git says whether git was
+// found, without which only the app's own show.
+func (a *App) settingsGit(git bool) {
+	sv := &a.settingsUI
+	identField := func(v *string, from int, placeholder string) ui.Element {
+		in := ui.TextInput(field(a, v)).OnSubmit(a.on(a.saveIdentity))
+		if placeholder != "" {
+			in.Placeholder(placeholder)
 		}
-		return identTooltip(in, from)
+		el := settingsField(in).Disabled(a.when(func() bool { return !sv.identRead }))
+		return identTooltip(el, live(a, func() write.Origin { return sv.identFrom[from] }))
 	}
-	settingsGroup(c, func(row settingsRow) {
-		if a.Runner != nil {
+	settingsGroup(func(row settingsRow) {
+		if git {
 			row(locales.SettingsGitName(), func() ui.Element {
-				in := field(&s.ident.Name, s.identFrom[0]).Bind(&s.nameField)
-				if s.focusName && s.identRead {
-					s.nameField.Focus(c)
-					s.focusName = false
-				}
+				var name ui.Element
+				in := identField(&sv.ident.Name, 0, "").Ref(&name)
+				c := ui.Current()
+				ui.Watch(live(a, func() bool { return sv.focusName && sv.identRead }), func(focus, _ bool) {
+					if focus {
+						sv.focusName = false
+						// Once this change is applied: the field takes no
+						// focus while it is off.
+						c.Post(func() { name.Focus() })
+					}
+				})
 				return in
 			})
-			row(locales.SettingsGitEmail(), func() ui.Element { return field(&s.ident.Email, s.identFrom[1]) })
+			row(locales.SettingsGitEmail(), func() ui.Element { return identField(&sv.ident.Email, 1, "") })
 		}
 		row(locales.SettingsEmails(), func() ui.Element {
-			return settingsField(c, &s.emails).Placeholder(locales.SettingsEmailsExample())
+			return settingsField(ui.TextInput(field(a, &sv.emails)).Placeholder(locales.SettingsEmailsExample()))
 		})
 	})
-	if a.Runner != nil {
-		settingsGroup(c, func(row settingsRow) {
+	if git {
+		settingsGroup(func(row settingsRow) {
 			row(locales.SettingsDefaultBranch(), func() ui.Element {
-				return field(&s.ident.DefaultBranch, s.identFrom[2]).Placeholder(locales.SettingsDefaultBranchGit())
+				return identField(&sv.ident.DefaultBranch, 2, locales.SettingsDefaultBranchGit())
 			})
 		})
 	}
 }
 
-// settingsField is a text input at the end of a row of settings: the
-// window's own color in the box's wash, with a line fainter than a
-// control's, which the pointer and the focus still darken and color.
-func settingsField(c *ui.Context, v *string) ui.Element {
-	th := c.Theme()
-	return ui.TextInput(c, v).Width(settingsControlW).Background(th.Background).Border(1, th.Text.Alpha(0.12))
+// settingsField gives in the look of a text input at the end of a row of
+// settings: the window's own color in the box's wash, with a line fainter
+// than a control's, which the pointer and the focus still darken and
+// color.
+func settingsField(in *ui.TextInputElement) ui.Element {
+	return in.Style(s.Width(settingsControlW), s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Text.Alpha(0.12)))
 }
 
 // quietSelect gives a pop-up menu the look it has at the end of a row of
 // settings: its choice and its arrow alone, with a face only under the
 // pointer, so that a pane of them is not a column of boxes. Its arrow
 // lines up with the switches of the rows around it.
-func quietSelect(c *ui.Context, sel ui.Element) ui.Element {
-	th := c.Theme()
-	clear := ui.RGBA(0, 0, 0, 0)
-	sel = sel.MinWidth(0).MaxWidth(settingsControlW).Padding(spaceXS, spaceM).MarginEnd(-spaceM).Gap(spaceS).Border(1, clear).Background(clear)
-	if sel.Hovered() || sel.Pressed() {
-		sel = sel.Background(th.Text.Alpha(0.07))
-	}
-	return sel
+func quietSelect(sel ui.Element) ui.Element {
+	face := s.Background(s.Palette.Text.Alpha(0.07))
+	return sel.Style(s.MinWidth(0), s.MaxWidth(settingsControlW), s.Padding(spaceXS, spaceM), s.MarginEnd(-spaceM), s.Gap(spaceS),
+		s.BorderWidth(1), s.BorderColor(s.Transparent), s.Background(s.Transparent), s.Hover(face), s.Pressed(face))
 }
 
 // fetchChoices are the minutes between background fetches offered, 0
@@ -366,57 +400,89 @@ var fetchChoices = []int{0, 5, 10, 15, 30, 60, 120}
 
 // choice is a pop-up menu choosing *v among vs, each named by name; a
 // value set in the settings file that is not among them is offered too.
-func choice(c *ui.Context, v *int, vs []int, name func(int) string) ui.Element {
-	if !slices.Contains(vs, *v) {
-		vs = append(slices.Clone(vs), *v)
-		slices.Sort(vs)
+func (a *App) choice(v *int, vs []int, name func(int) string) ui.Element {
+	offered := func() []int {
+		if !slices.Contains(vs, *v) {
+			out := append(slices.Clone(vs), *v)
+			slices.Sort(out)
+			return out
+		}
+		return vs
 	}
-	names := make([]string, len(vs))
-	for i, x := range vs {
-		names[i] = name(x)
+	names := func() []string {
+		xs := offered()
+		out := make([]string, len(xs))
+		for i, x := range xs {
+			out[i] = name(x)
+		}
+		return out
 	}
-	sel := name(*v)
-	e := ui.Select(c, &sel, names)
-	if i := slices.Index(names, sel); i >= 0 {
-		*v = vs[i]
-	}
-	return e
+	sel := ui.NewSignal(name(*v))
+	ui.Watch(sel.Get, func(n, _ string) {
+		xs := offered()
+		if i := slices.Index(names(), n); i >= 0 && xs[i] != *v {
+			*v = xs[i]
+			a.changed()
+		}
+	})
+	ui.Watch(live(a, func() string { return name(*v) }), func(n, _ string) { sel.Set(n) })
+	return ui.Select(sel, live(a, names))
+}
+
+// toolChoices are what toolChoice offers: names, the programs they name
+// (nil for the app's own choice), the one chosen, cur, and other, the
+// last, which asks for a program on the disk.
+type toolChoices struct {
+	names []string
+	vals  [][]string
+	cur   int
+	other string
 }
 
 // toolChoice is a pop-up menu choosing the editor or the terminal: the
 // app's own choice, which names the one it takes, each one found, the
 // one chosen before if it is none of those, and one to choose from the
 // disk.
-func (a *App) toolChoice(c *ui.Context, kind tools.Kind, argv *[]string) ui.Element {
+func (a *App) toolChoice(kind tools.Kind, argv *[]string) ui.Element {
 	title := locales.SettingsChooseEditor()
 	if kind == tools.Terminal {
 		title = locales.SettingsChooseTerminal()
 	}
-	auto := locales.SettingsToolAutomaticNone()
-	if name := a.palette.auto[kind]; name != "" {
-		auto = locales.SettingsToolAutomatic(name)
-	}
-	names, vals := []string{auto}, [][]string{nil}
-	for _, tl := range a.palette.tools {
-		if tl.Kind == kind && tl.Name != yourEditor && tl.Name != yourTerminal && !slices.Contains(names, tl.Name) {
-			names, vals = append(names, tl.Name), append(vals, []string{tl.Program()})
+	choices := func() toolChoices {
+		auto := locales.SettingsToolAutomaticNone()
+		if name := a.palette.auto[kind]; name != "" {
+			auto = locales.SettingsToolAutomatic(name)
 		}
+		names, vals := []string{auto}, [][]string{nil}
+		for _, tl := range a.palette.tools {
+			if tl.Kind == kind && tl.Name != yourEditor && tl.Name != yourTerminal && !slices.Contains(names, tl.Name) {
+				names, vals = append(names, tl.Name), append(vals, []string{tl.Program()})
+			}
+		}
+		cur := slices.IndexFunc(vals, func(v []string) bool { return slices.Equal(v, *argv) })
+		if cur < 0 {
+			names, vals, cur = append(names, programName(*argv)), append(vals, *argv), len(names)
+		}
+		other := locales.SettingsToolOther()
+		return toolChoices{append(names, other), vals, cur, other}
 	}
-	cur := slices.IndexFunc(vals, func(v []string) bool { return slices.Equal(v, *argv) })
-	if cur < 0 {
-		names, vals, cur = append(names, programName(*argv)), append(vals, *argv), len(names)
-	}
-	other := locales.SettingsToolOther()
-	names = append(names, other)
-	sel := names[cur]
-	e := ui.Select(c, &sel, names)
-	switch i := slices.Index(names, sel); {
-	case sel == other:
-		a.pickTool(kind, title, argv)
-	case i >= 0 && i != cur:
-		*argv = vals[i]
-	}
-	return e
+	chosen := func() string { c := choices(); return c.names[c.cur] }
+	sel := ui.NewSignal(chosen())
+	ui.Watch(sel.Get, func(n, _ string) {
+		c := choices()
+		switch i := slices.Index(c.names, n); {
+		case n == c.other:
+			// Asked for on the disk: the menu shows the choice in force
+			// till then.
+			sel.Set(c.names[c.cur])
+			a.pickTool(kind, title, argv)
+		case i >= 0 && i != c.cur:
+			*argv = c.vals[i]
+			a.changed()
+		}
+	})
+	ui.Watch(live(a, chosen), func(n, _ string) { sel.Set(n) })
+	return ui.Select(sel, live(a, func() []string { return choices().names }))
 }
 
 // programName is what a program chosen is called: its app's name, or its
@@ -472,14 +538,16 @@ func (a *App) readDifftool() {
 
 // identTooltip says where a field of the identity is read from and
 // goes when that is not the global config itself; else nothing.
-func identTooltip(in ui.Element, from write.Origin) ui.Element {
-	switch {
-	case from.Kept != "":
-		in.Tooltip(locales.SettingsGitRepositoryOwn(homeTilde(from.Kept)))
-	case from.Included:
-		in.Tooltip(locales.SettingsGitFromFile(homeTilde(from.File)))
-	}
-	return in
+func identTooltip(in ui.Element, from func() write.Origin) ui.Element {
+	return in.Tooltip(func() string {
+		switch f := from(); {
+		case f.Kept != "":
+			return locales.SettingsGitRepositoryOwn(homeTilde(f.Kept))
+		case f.Included:
+			return locales.SettingsGitFromFile(homeTilde(f.File))
+		}
+		return ""
+	})
 }
 
 // homeTilde is path with the user's home folder at its start written ~.
@@ -581,7 +649,8 @@ func (a *App) saveIdentity() {
 }
 
 // SaveIdentity writes the identity the settings have, open or not: as
-// the window closes or the app quits, which no frame follows to write it.
+// the window closes or the app quits, which no change follows to write
+// it.
 func (a *App) SaveIdentity() { a.saveIdentity() }
 
 // WaitIdentity waits, up to d, for the identity being written, for the
@@ -723,17 +792,16 @@ type settingsRow func(label string, control func() ui.Element)
 // settingsGroup is a group of settings: fn adds its rows, with a line
 // between them. The box is a wash of the text's color, no outline, so
 // that the controls in it are the only edges.
-func settingsGroup(c *ui.Context, fn func(row settingsRow)) {
-	th := c.Theme()
-	ui.Column(c).FillWidth().Radius(radiusLarge).Background(th.Text.Alpha(0.04)).Children(func() {
+func settingsGroup(fn func(row settingsRow)) {
+	ui.Column().Style(s.Width(s.Fill), s.Radius(radiusLarge), s.Background(s.Palette.Text.Alpha(0.04))).Children(func() {
 		first := true
 		fn(func(label string, control func() ui.Element) {
 			if !first {
-				ui.Box(c).Height(1).Background(hairline(th)).Margin(0, spaceL)
+				ui.Box().Style(s.Height(1), s.Background(hairline()), s.Margin(0, spaceL))
 			}
 			first = false
-			ui.Row(c).Gap(spaceL).AlignItems(ui.Center).MinHeight(barHeight).Padding(spaceS, spaceL).Children(func() {
-				name := ui.Text(c, label).Grow(1).Shrink(1)
+			ui.Row().Style(s.Gap(spaceL), s.Align(s.Center), s.MinHeight(barHeight), s.Padding(spaceS, spaceL)).Children(func() {
+				name := ui.Text(label).Style(s.Grow(1), s.Shrink(1))
 				control().LabelledBy(name)
 			})
 		})
@@ -823,6 +891,7 @@ func (a *App) formSettings() settings.Settings {
 	next.NoFocusRefresh = !s.focusRefresh
 	next.ShowDependencyFolders = !s.hideDeps
 	next.PullRequests = s.pulls
+	next.DiffConnectors = s.connectors == 1
 	// The minutes stay as they were while fetching is off, and at the
 	// default they are left out, to follow it.
 	next.NoFetch = s.fetchMinutes == 0

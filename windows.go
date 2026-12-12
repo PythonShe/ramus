@@ -49,8 +49,10 @@ type windows struct {
 	quitting bool
 	// quitAnyway is set when the user said to quit, a write running.
 	quitAnyway bool
-	// about is the About window, nil while it is not open.
-	about *aboutWindow
+	// relaunching is set as a restart is asked, which beforeQuit may
+	// hold: mygo forgets a held restart, and the user's answer makes it
+	// again.
+	relaunching bool
 	// watching is set once the settings file is watched for edits.
 	watching bool
 	// roleKeys are the shortcuts of the app menu's items with a role, as
@@ -327,7 +329,7 @@ func (ws *windows) checkSettings() {
 				if w := ws.focused; w != nil {
 					w.app.Notify(ui.LoadNotice(err))
 					if w.win != nil {
-						w.win.Invalidate()
+						w.win.Update(w.app.Changed)
 					}
 				}
 			})
@@ -350,7 +352,7 @@ func (ws *windows) settingsFromFile(f settings.FromFile) {
 	for _, w := range ws.list {
 		w.app.UseSettings(s)
 		if w.win != nil {
-			w.win.Invalidate()
+			w.win.Update(w.app.Changed)
 		}
 	}
 	if !maps.EqualFunc(s.Keys, old.Keys, slices.Equal) && ws.ready {
@@ -392,7 +394,11 @@ func (ws *windows) add() *window {
 	}
 	if ws.probe == "" {
 		d.NewWindow = ws.open
-		d.ShowAbout = ws.showAbout
+		d.CheckUpdate = checkUpdate
+		d.Relaunch = func() {
+			ws.relaunching = true
+			mygo.App.Relaunch()
+		}
 	}
 	d.SettingsChanged = func(s settings.Settings) {
 		ws.deps.Settings = s
@@ -400,11 +406,12 @@ func (ws *windows) add() *window {
 			if o != w {
 				o.app.UseSettings(s)
 				if o.win != nil {
-					o.win.Invalidate()
+					o.win.Update(o.app.Changed)
 				}
 			}
 		}
 	}
+	d.LibraryWritten = func() { ws.libraryWritten(w) }
 	d.ShowOpen = func(p string) bool {
 		for _, o := range ws.list {
 			if o != w && o.app.Has(p) {
@@ -442,6 +449,21 @@ func (ws *windows) add() *window {
 		ws.focused = w
 	}
 	return w
+}
+
+// libraryWritten has the windows but from show the library as from just
+// changed it: they share it, and each shows it only as it is told.
+func (ws *windows) libraryWritten(from *window) {
+	for _, o := range ws.list {
+		if o == from {
+			continue
+		}
+		if o.win == nil {
+			o.app.LibraryChanged() // no view yet to rebuild
+			continue
+		}
+		o.win.Update(o.app.LibraryChanged)
+	}
 }
 
 // The least size of a window: room for the sidebar beside a list, a
@@ -484,19 +506,15 @@ func (ws *windows) show(w *window) {
 			})
 		}) {
 			e.PreventDefault()
-			w.win.Invalidate()
+			w.win.Update(w.app.Changed)
 		}
 	})
 	w.win.OnClosed(func() {
 		if len(ws.list) == 1 && !ws.quitting {
 			// What the last window had open is what opens next time.
 			ws.flush()
-			// The app quits with its last window, the About window
-			// included: while it stays open, windows opened later are
-			// asked about and kept as any other.
-			if ws.about == nil {
-				ws.quitting = true
-			}
+			// The app quits with its last window.
+			ws.quitting = true
 		}
 		w.app.SaveIdentity() // the settings open, the change typed is kept
 		asks := w.app.TakeAsks()
@@ -516,7 +534,7 @@ func (ws *windows) show(w *window) {
 	w.win.OnFocus(func() {
 		ws.focused = w
 		ws.checkSettings()
-		w.app.WindowFocused()
+		w.win.Update(w.app.WindowFocused)
 		ws.repoMenuEnabled()
 	})
 }
@@ -525,8 +543,14 @@ func (ws *windows) show(w *window) {
 // and quit, and reports whether it asked; the quit then waits for the
 // answer. The OS ending the session is not asked about.
 func (ws *windows) beforeQuit(e *mygo.QuitEvent) bool {
+	relaunch := ws.relaunching
+	ws.relaunching = false
 	if e.SessionEnding || ws.quitAnyway {
 		return false
+	}
+	end := mygo.App.Quit
+	if relaunch {
+		end = func() { mygo.App.Relaunch() }
 	}
 	for _, w := range ws.list {
 		if w.win != nil && w.app.AskToClose(true, func() {
@@ -535,7 +559,7 @@ func (ws *windows) beforeQuit(e *mygo.QuitEvent) bool {
 			for i, o := range ws.list {
 				apps[i] = o.app
 			}
-			stopThen(apps, mygo.App.Quit)
+			stopThen(apps, end)
 		}) {
 			ws.raise(w)
 			return true
@@ -623,7 +647,7 @@ func (ws *windows) ask(q *askpass.Ask) {
 	}
 	w.app.Ask(q)
 	if w.win != nil {
-		w.win.Invalidate()
+		w.win.Update(w.app.Changed)
 	}
 }
 
@@ -642,7 +666,7 @@ func (ws *windows) target() *window {
 
 func (ws *windows) raise(w *window) {
 	if w.win != nil {
-		w.win.Invalidate()
+		w.win.Update(w.app.Changed)
 		w.win.Restore()
 		w.win.Focus()
 	}

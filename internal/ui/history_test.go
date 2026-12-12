@@ -3,12 +3,14 @@ package ui
 import (
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/history"
@@ -27,6 +29,7 @@ func TestHistoryView(t *testing.T) {
 	r.Commit("edit readme")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("edit readme"))
@@ -60,17 +63,18 @@ func TestHistoryView(t *testing.T) {
 	// detail's row alone.
 	h.tt.Key(0, ui.KeyEscape)
 	h.app.setHistoryColumn(colAuthor, settings.Column{Hidden: true})
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Advance(time.Second)
 	author, _ := h.tt.Find("Author")
 	cv := &h.app.current().hist.detail
 	x, y := author.X+spaceXS, author.Y-spaceS-cv.subjectH/2
-	h.tt.Move(x, y)
+	h.tt.MoveTo(pt(x, y))
 	h.tt.Frame()
-	if h.tt.Cursor() == ui.CursorPointer {
+	if h.tt.Cursor() == style.CursorPointer {
 		t.Fatal("the subject takes clicks as a button")
 	}
-	h.tt.ClickAt(x, y)
+	h.tt.ClickAt(pt(x, y))
 	h.tt.Frame()
 	if got := h.tt.Clipboard(); !strings.Contains(got, "Subject: [PATCH]") {
 		t.Fatalf("a click on the subject copied %q", got)
@@ -93,6 +97,7 @@ func TestHistoryView(t *testing.T) {
 		asked := tab.hist.jumpN
 		h.app.jumpTo(tab, "HEAD")
 		h.app.jumpTo(tab, "v1")
+		h.app.Changed()
 		// Answered and its row chosen: the commit alone is the one chosen
 		// the round before.
 		h.until("the second jump", func() bool {
@@ -134,6 +139,7 @@ func TestHistoryShowsNoDisguise(t *testing.T) {
 	r.Git("branch", "ma\u200bin")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	for _, s := range []string{"fix gnp.exe", "Mallory"} {
@@ -161,12 +167,15 @@ func TestIssueLinks(t *testing.T) {
 	h.trust.Set(r.GitDir(), true)
 	h.lib.Opened(r.Dir, h.app.Now())
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("fix crash"))
 	h.click("fix crash")
+	// A link is a run of the message's paragraph, which Texts lists
+	// whole: Find tells a run that is s whole.
 	exact := func(s string) func() bool {
-		return func() bool { return slices.Contains(h.tt.Texts(), s) }
+		return func() bool { _, ok := h.tt.Find(s); return ok }
 	}
 	h.until("the link from the remote", exact("#12"))
 	if exact("PROJ-7")() {
@@ -175,8 +184,10 @@ func TestIssueLinks(t *testing.T) {
 
 	tab := h.app.current()
 	h.app.openLinks(tab)
+	h.app.Changed()
 	h.tt.Frame()
 	h.app.links.rules[0] = issuelink.Rule{Pattern: `\bPROJ-(\d+)\b`, URL: "https://jira.example.com/browse/PROJ-$1"}
+	h.app.Changed()
 	h.click("Save")
 	h.until("the rule used", exact("PROJ-7"))
 	if got := h.lib.IssueLinks(r.Dir); len(got) != 1 {
@@ -195,6 +206,7 @@ func TestIssueLinksOnFork(t *testing.T) {
 	r.Commit("fix crash (#12)")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("fix crash (#12)"))
@@ -215,6 +227,7 @@ func TestListWholeUntilChosen(t *testing.T) {
 	r.Commit("second")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("Reflog")
 	h.until("the reflog", h.shows("commit: second"))
@@ -244,6 +257,7 @@ func TestReflogView(t *testing.T) {
 	r.Git("reset", "-q", "--hard", "HEAD~1")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("Reflog")
 	h.until("the reflog", h.shows("reset: moving to HEAD~1"))
@@ -271,6 +285,7 @@ func TestReflogView(t *testing.T) {
 
 	// Reset the branch back, hard, after a confirmation.
 	h.app.current().reflog.lostShown = 0
+	h.app.Changed()
 	h.until("the new entry", h.shows("checkout: moving from main to rescued"))
 	if err := h.tt.RightClick("reset: moving to HEAD~1"); err != nil {
 		t.Fatal(err)
@@ -280,6 +295,7 @@ func TestReflogView(t *testing.T) {
 	}
 	h.until("the question", h.shows("Reset"))
 	h.app.confirm.run()
+	h.app.Changed()
 	h.until("the reset", func() bool {
 		return strings.TrimSpace(r.Git("rev-parse", "rescued")) != lost
 	})
@@ -296,12 +312,15 @@ func TestReflogOfAnotherRef(t *testing.T) {
 	r.Commit("add a")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("Reflog")
 	h.app.Settings.NoSidebar = true
+	h.app.Changed()
 	h.until("HEAD's reflog", h.shows("HEAD@{1}"))
 	rs := &h.app.current().reflog
 	rs.ref = "refs/heads/other"
+	h.app.Changed()
 	// A frame before the read lands.
 	h.tt.Frame()
 	if h.tt.HasText("HEAD@{1}") || len(rs.entries) != 0 {
@@ -319,6 +338,7 @@ func TestStatsView(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("Statistics")
 	h.until("the counts", h.shows("Ramus Test <test@example.com>"))
@@ -333,9 +353,11 @@ func TestStatsView(t *testing.T) {
 	// A read under way says what it reads, as Activity does.
 	tab.stats.sizes = treemapState{loading: true}
 	tab.stats.mode = 1
+	h.app.Changed()
 	h.until("the loading label", h.shows("Reading file sizes…"))
 	tab.stats.sizes = treemapState{}
 	h.app.countStats(tab)
+	h.app.Changed()
 	h.until("the size treemap", h.shows("src/"))
 	h.click("src/")
 	h.until("the folder", h.shows("main.go"))
@@ -343,6 +365,7 @@ func TestStatsView(t *testing.T) {
 		t.Fatalf("texts %q", h.tt.Texts())
 	}
 	tab.stats.mode = 2
+	h.app.Changed()
 	h.until("the change treemap", h.shows("Changes over 7 commits"))
 	h.until("the change counts", h.shows("a.txt: 5 changes, 71.4%"))
 	tab.stats.mode = 0
@@ -350,9 +373,11 @@ func TestStatsView(t *testing.T) {
 	// A range with no commits in it.
 	tab.stats.from = "2030-01-01"
 	h.app.countStats(tab)
+	h.app.Changed()
 	h.until("the empty range", h.shows("No commits in this range"))
 	tab.stats.from = "next week"
 	h.app.countStats(tab)
+	h.app.Changed()
 	h.until("the bad day", h.shows(`"next week" is not a day like 2024-03-31`))
 }
 
@@ -378,6 +403,7 @@ func TestHistoryTextBudget(t *testing.T) {
 	r.Git("reset", "-q", "--hard")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -385,9 +411,10 @@ func TestHistoryTextBudget(t *testing.T) {
 	const budget = 160 << 10
 	hv := &tb.hist
 	hv.textBudget = budget
+	h.app.Changed()
 	peak := 0
 	for row := 0; row <= n; row += 128 {
-		hv.list.ScrollTo(row, ui.Start)
+		hv.list.ScrollTo(row, style.Start)
 		h.until(fmt.Sprintf("row %d", row), func() bool { ch, _ := hv.loaded(tb.s.History, row); return ch != nil })
 		chunks, total := hv.text.kept()
 		peak = max(peak, total)
@@ -415,6 +442,7 @@ func TestLongCommitMessageStaysInItsBox(t *testing.T) {
 	r.Commit("long message\n\n" + strings.Join(lines, "\n"))
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("long message"))
@@ -454,6 +482,7 @@ func TestCommitPatchOpensForAChosenFile(t *testing.T) {
 	r.Commit("two files\n\n" + strings.Join(lines, "\n"))
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("two files"))
@@ -502,6 +531,7 @@ func TestCommitMessageDragsTaller(t *testing.T) {
 	r.Commit("long\n\n" + strings.Join(lines, "\n"))
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("short"))
@@ -517,6 +547,7 @@ func TestCommitMessageDragsTaller(t *testing.T) {
 	// The list's author column is collapsed for Author to name the
 	// detail's row alone.
 	h.app.setHistoryColumn(colAuthor, settings.Column{Hidden: true})
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Advance(time.Second)
 	h.click("long")
@@ -527,13 +558,13 @@ func TestCommitMessageDragsTaller(t *testing.T) {
 	// subject and the gap above the body.
 	body, _ := h.tt.Find(strings.Join(lines, "\n"))
 	x, y := body.X+40, body.Y-spaceS-cv.subjectH-messagePadY+cv.msgH
-	h.tt.Press(x, y)
+	h.tt.Press(pt(x, y), 0)
 	h.tt.Frame()
 	for _, dy := range []float32{25, 50, 75, 100} {
-		h.tt.Move(x, y+dy)
+		h.tt.MoveTo(pt(x, y+dy))
 		h.tt.Frame()
 	}
-	h.tt.Release(x, y+100)
+	h.tt.Release(pt(x, y+100))
 	h.tt.Frame()
 	after, _ := h.tt.Find("Author")
 	if after.Y-before.Y < 90 || !cv.msgSized {
@@ -563,6 +594,7 @@ func TestHistoryColumns(t *testing.T) {
 	r.Commit("add alpha")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	tb := h.app.current()
@@ -589,6 +621,7 @@ func TestHistoryColumns(t *testing.T) {
 			b = at("Ramus Test")
 		}
 		b.X, b.W = b.X-avatarRow-spaceXS, b.W+avatarRow+spaceXS
+		h.app.Changed()
 		return b
 	}
 	head, cell := at("Author"), authorCell()
@@ -604,16 +637,16 @@ func TestHistoryColumns(t *testing.T) {
 	drag := func(x float32, dx float32, title string, follow float32) {
 		y := head.Y + head.H/2
 		from := at(title).X
-		h.tt.Press(x, y)
+		h.tt.Press(pt(x, y), 0)
 		h.tt.Frame()
 		for _, f := range []float32{0.25, 0.5, 0.75, 1} {
-			h.tt.Move(x+dx*f, y)
+			h.tt.MoveTo(pt(x+dx*f, y))
 			h.tt.Frame()
 			if got := at(title).X; got != from+dx*f*follow {
 				t.Fatalf("%s at %v with the pointer moved %v, from %v", title, got, dx*f, from)
 			}
 		}
-		h.tt.Release(x+dx, y)
+		h.tt.Release(pt(x+dx, y))
 		settle()
 	}
 	after := func(title string) float32 { b := at(title); return b.X + b.W + spaceM/2 }
@@ -644,7 +677,7 @@ func TestHistoryColumns(t *testing.T) {
 	hash := at("Commit").X
 	clickTitle := func(title string) {
 		b := at(title)
-		h.tt.ClickAt(b.X+b.W/2, b.Y+b.H/2)
+		h.tt.ClickAt(pt(b.X+b.W/2, b.Y+b.H/2))
 		settle()
 	}
 	clickTitle("Date")
@@ -658,11 +691,11 @@ func TestHistoryColumns(t *testing.T) {
 	if hv.cols.end != 10+112+spaceM-shutWidth-spaceM {
 		t.Fatalf("room at the end %v with the date shut", hv.cols.end)
 	}
-	h.tt.Press(x, y)
+	h.tt.Press(pt(x, y), 0)
 	h.tt.Frame()
-	h.tt.Move(x+1, y)
+	h.tt.MoveTo(pt(x+1, y))
 	h.tt.Frame()
-	h.tt.Release(x+1, y)
+	h.tt.Release(pt(x+1, y))
 	settle()
 	if !titled("Date") || at("Date").W != histColumnMin[colDate] || hv.cols.end != 10 {
 		t.Fatalf("date clicked back to %v, room at the end %v", at("Date"), hv.cols.end)
@@ -672,29 +705,29 @@ func TestHistoryColumns(t *testing.T) {
 	if titled("Commit") || !h.app.Settings.HistoryColumns["hash"].Hidden {
 		t.Fatal("hash column not shut by its title")
 	}
-	h.tt.ClickAt(after("Date")+spaceM/2+shutWidth/2, y)
+	h.tt.ClickAt(pt(after("Date")+spaceM/2+shutWidth/2, y))
 	settle()
 	if !titled("Commit") || hv.cols.end != 10 {
 		t.Fatalf("hash not back from its divider: room at the end %v", hv.cols.end)
 	}
 	// Dragged left, a column stops at its least width.
-	h.tt.Press(after("Author"), y)
+	h.tt.Press(pt(after("Author"), y), 0)
 	h.tt.Frame()
-	h.tt.Move(after("Author")-200, y)
+	h.tt.MoveTo(pt(after("Author")-200, y))
 	h.tt.Frame()
 	if w := authorCell().W; w != histColumnMin[colAuthor] {
 		t.Fatalf("author %v wide dragged past its least", w)
 	}
-	h.tt.Release(after("Author")-200, y)
+	h.tt.Release(pt(after("Author")-200, y))
 	settle()
 	if titled("Author") == false || authorCell().W != histColumnMin[colAuthor] {
 		t.Fatalf("author let go at %v", authorCell().W)
 	}
 	// A press the system takes undoes its drag.
 	end := hv.cols.end
-	h.tt.Press(after("Author"), y)
+	h.tt.Press(pt(after("Author"), y), 0)
 	h.tt.Frame()
-	h.tt.Move(after("Author")+40, y)
+	h.tt.MoveTo(pt(after("Author")+40, y))
 	h.tt.Frame()
 	h.tt.CancelPress()
 	settle()
@@ -727,6 +760,7 @@ func TestHistoryColumns(t *testing.T) {
 	// the columns from the right, each whole: the hash, the date, then
 	// the author, and keeps the message.
 	h.app.Settings.HistoryColumns, h.app.Settings.HistoryMessage = nil, 0
+	h.app.Changed()
 	for _, c := range []struct {
 		w     float32
 		shown [histColumns]bool
@@ -737,6 +771,7 @@ func TestHistoryColumns(t *testing.T) {
 		{280, [histColumns]bool{true, false, false, false}},
 	} {
 		hv.detailW = c.w
+		h.app.Changed()
 		settle()
 		if hv.cols.shown != c.shown {
 			t.Fatalf("a list %v wide shows columns %v, want %v", c.w, hv.cols.shown, c.shown)
@@ -750,11 +785,13 @@ func TestHistoryColumns(t *testing.T) {
 	// what is left.
 	h.app.Settings.HistoryMessage = 200
 	hv.detailW = 640
+	h.app.Changed()
 	settle()
 	if hv.cols.shown != [histColumns]bool{true, true, true, true} || hv.cols.end != 76-authorPicture {
 		t.Fatalf("room at the end %v, columns %v", hv.cols.end, hv.cols.shown)
 	}
 	hv.detailW = 560
+	h.app.Changed()
 	settle()
 	// The hash shut, the author kept: the message takes what the hash
 	// left.
@@ -781,6 +818,7 @@ func TestHistoryGraphCollapses(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the rows", h.shows("merge 2"))
@@ -801,7 +839,7 @@ func TestHistoryGraphCollapses(t *testing.T) {
 		h.tt.Advance(time.Second)
 	}
 
-	h.tt.ClickAt(divider())
+	h.tt.ClickAt(pt(divider()))
 	settle()
 	if hv.cols.w[colGraph] != full {
 		t.Fatalf("divider clicked, graph %v wide, want %v", hv.cols.w[colGraph], full)
@@ -810,7 +848,7 @@ func TestHistoryGraphCollapses(t *testing.T) {
 		x, y := divider()
 		return x - spaceM/2 - hv.cols.w[colGraph]/2, y
 	}
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	settle()
 	if hv.cols.w[colGraph] != thin || !h.app.Settings.HistoryColumns["graph"].Thin {
 		t.Fatalf("title clicked, graph %v wide, want thin %v", hv.cols.w[colGraph], thin)
@@ -818,14 +856,14 @@ func TestHistoryGraphCollapses(t *testing.T) {
 	if st := hv.cols.graphStyle(); st.Columns(thin) < snap.Width() {
 		t.Fatalf("thin, %d of %d lanes drawn", st.Columns(thin), snap.Width())
 	}
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	settle()
 	if hv.cols.w[colGraph] != full {
 		t.Fatalf("thin title clicked, graph %v wide, want %v", hv.cols.w[colGraph], full)
 	}
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	settle()
-	h.tt.ClickAt(divider())
+	h.tt.ClickAt(pt(divider()))
 	settle()
 	if hv.cols.w[colGraph] != full {
 		t.Fatalf("divider clicked, graph %v wide, want %v", hv.cols.w[colGraph], full)
@@ -836,6 +874,7 @@ func TestHistoryGraphCollapses(t *testing.T) {
 	// as it widens.
 	for _, c := range []struct{ w, graph float32 }{{360, full}, {260, thin}, {640, full}} {
 		hv.detailW = c.w
+		h.app.Changed()
 		settle()
 		if hv.cols.w[colGraph] != c.graph || c.w < 640 && hv.cols.shown[colAuthor] {
 			t.Fatalf("a list %v wide: graph %v wide, want %v; columns %v", c.w, hv.cols.w[colGraph], c.graph, hv.cols.shown)
@@ -849,6 +888,7 @@ func TestHistoryGraphCollapses(t *testing.T) {
 	// a click on a title still animates.
 	for _, c := range []struct{ w, graph float32 }{{260, thin}, {640, full}} {
 		hv.detailW = c.w
+		h.app.Changed()
 		for range 4 {
 			h.tt.Frame()
 		}
@@ -856,34 +896,36 @@ func TestHistoryGraphCollapses(t *testing.T) {
 			t.Fatalf("a list resized to %v: columns %v on their way to %v", c.w, hv.cols.w, hv.cols.to.w)
 		}
 	}
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	h.tt.Frame()
 	h.tt.Frame()
 	if w := hv.cols.w[colGraph]; w == thin {
 		t.Fatal("a title clicked moved the column at once")
 	}
 	settle()
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	settle()
 
 	// Dragged to the end, it stops at its least; thin, dragged out, full
 	// again.
 	drag := func(dx float32) {
 		x, y := divider()
-		h.tt.Press(x, y)
+		h.tt.Press(pt(x, y), 0)
 		h.tt.Frame()
 		for _, f := range []float32{0.5, 1} {
-			h.tt.Move(x+dx*f, y)
+			h.tt.MoveTo(pt(x+dx*f, y))
 			h.tt.Frame()
 		}
-		h.tt.Release(x+dx, y)
+		h.tt.Release(pt(x+dx, y))
 		settle()
 	}
 	// Thin for want of room, a press that slips does not keep it thin.
 	hv.detailW = 260
+	h.app.Changed()
 	settle()
 	drag(2)
 	hv.detailW = 640
+	h.app.Changed()
 	settle()
 	if p := h.app.Settings.HistoryColumns["graph"]; p.Thin || hv.cols.w[colGraph] != full {
 		t.Fatalf("thin for want of room, a slip kept it %+v, %v wide", p, hv.cols.w[colGraph])
@@ -892,7 +934,7 @@ func TestHistoryGraphCollapses(t *testing.T) {
 	if least := graphLeast(snap); hv.cols.w[colGraph] != least || h.app.Settings.HistoryColumns["graph"].Thin {
 		t.Fatalf("dragged to the end, graph %v wide, want %v", hv.cols.w[colGraph], least)
 	}
-	h.tt.ClickAt(title())
+	h.tt.ClickAt(pt(title()))
 	settle()
 	drag(full)
 	if p := h.app.Settings.HistoryColumns["graph"]; p.Thin || hv.cols.w[colGraph] != thin+full {
@@ -912,6 +954,7 @@ func TestHistoryMessageStaysLast(t *testing.T) {
 	r.Commit(long)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	hv := &h.app.current().hist
@@ -923,6 +966,7 @@ func TestHistoryMessageStaysLast(t *testing.T) {
 	}
 	for _, w := range []float32{1000, 800, 700, 640, 560, 480, 420, 360, 300} {
 		hv.detailW = w
+		h.app.Changed()
 		h.tt.Frame()
 		h.tt.Advance(time.Second)
 		msg, _ := h.tt.Find("Message")
@@ -951,6 +995,7 @@ func TestHistoryMessageKeepsItsWidth(t *testing.T) {
 	r.Commit(long)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	tb := h.app.current()
@@ -964,10 +1009,11 @@ func TestHistoryMessageKeepsItsWidth(t *testing.T) {
 	}
 	h.app.Settings.HistoryMessage = 220
 	h.app.setHistoryColumn(colAuthor, settings.Column{Hidden: true})
+	h.app.Changed()
 	settle()
 	date, _ := h.tt.Find("Date")
 	x, y := date.X-spaceM/2, date.Y+date.H/2
-	h.tt.ClickAt(x, y)
+	h.tt.ClickAt(pt(x, y))
 	settle()
 	if m := h.app.Settings.HistoryMessage; m != 220 || !columnTitled(h, "Author") {
 		t.Fatalf("click on a shut author's divider: message kept at %v", m)
@@ -989,9 +1035,10 @@ func TestHistoryMessageKeepsItsWidth(t *testing.T) {
 	// The hash given way, the message's divider makes too little room
 	// for it: let go, the message takes the room back. The window is as
 	// wide as the lists below need beside the commit's least.
-	h.tt.SetSize(1600, 800)
+	h.tt.Resize(1600, 800)
 	h.app.Settings.HistoryColumns, h.app.Settings.HistoryMessage = nil, 0
 	hv.detailW = 800
+	h.app.Changed()
 	settle()
 	// The rows measure their subjects as they are built, which a slow
 	// machine does frames later.
@@ -1003,14 +1050,14 @@ func TestHistoryMessageKeepsItsWidth(t *testing.T) {
 	msg, _ := h.tt.Find("Message")
 	au, _ := h.tt.Find("Author")
 	x, y = au.X-spaceM/2, au.Y+au.H/2
-	h.tt.Press(x, y)
+	h.tt.Press(pt(x, y), 0)
 	h.tt.Frame()
-	h.tt.Move(x-50, y)
+	h.tt.MoveTo(pt(x-50, y))
 	h.tt.Frame()
 	if now, _ := h.tt.Find("Message"); now.W != msg.W-50 {
 		t.Fatalf("message %v under the pointer, from %v", now.W, msg.W)
 	}
-	h.tt.Release(x-50, y)
+	h.tt.Release(pt(x-50, y))
 	settle()
 	if now, _ := h.tt.Find("Message"); h.app.Settings.HistoryMessage != 0 || now.W != msg.W {
 		t.Fatalf("message %v let go, from %v; kept at %v", now.W, msg.W, h.app.Settings.HistoryMessage)
@@ -1018,11 +1065,11 @@ func TestHistoryMessageKeepsItsWidth(t *testing.T) {
 	// Enough room for the hash, it comes back, and the message keeps
 	// the width it was given.
 	back := histColumnWidth[colHash]
-	h.tt.Press(x, y)
+	h.tt.Press(pt(x, y), 0)
 	h.tt.Frame()
-	h.tt.Move(x-back, y)
+	h.tt.MoveTo(pt(x-back, y))
 	h.tt.Frame()
-	h.tt.Release(x-back, y)
+	h.tt.Release(pt(x-back, y))
 	settle()
 	if !hv.cols.shown[colHash] || h.app.Settings.HistoryMessage != msg.W-back {
 		t.Fatalf("hash back %v, message kept at %v", hv.cols.shown[colHash], h.app.Settings.HistoryMessage)
@@ -1031,15 +1078,16 @@ func TestHistoryMessageKeepsItsWidth(t *testing.T) {
 	// subject would like, down to its least, every column shown.
 	h.app.Settings.HistoryColumns, h.app.Settings.HistoryMessage = nil, 0
 	hv.detailW = 1000
+	h.app.Changed()
 	settle()
 	msg, _ = h.tt.Find("Message")
 	a, _ := h.tt.Find("Author")
 	x, y = a.X-spaceM/2, a.Y+a.H/2
-	h.tt.Press(x, y)
+	h.tt.Press(pt(x, y), 0)
 	h.tt.Frame()
-	h.tt.Move(x+300-msg.W, y)
+	h.tt.MoveTo(pt(x+300-msg.W, y))
 	h.tt.Frame()
-	h.tt.Release(x+300-msg.W, y)
+	h.tt.Release(pt(x+300-msg.W, y))
 	settle()
 	if now, _ := h.tt.Find("Message"); now.W != 300 || h.app.Settings.HistoryMessage != 300 || !columnTitled(h, "Commit") {
 		t.Fatalf("message %v, kept at %v, columns %v", now.W, h.app.Settings.HistoryMessage, hv.cols.shown)
@@ -1054,6 +1102,7 @@ func TestHistoryMailmap(t *testing.T) {
 	r.Git("commit", "-q", "--allow-empty", "-m", "merged on the web", "--author", "Full Name <me@example.com>")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commit", h.shows("merged on the web"))
@@ -1090,11 +1139,13 @@ func TestCommitPeople(t *testing.T) {
 	r.Git("tag", "v1")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the commits", h.shows("pair work"))
 	// The people named once, in the detail.
 	h.app.setHistoryColumn(colAuthor, settings.Column{Hidden: true})
+	h.app.Changed()
 	h.click("pair work")
 	h.until("the co-authors", func() bool {
 		return h.tt.HasText("Co-authors") && hasExact(h, "Ann Lee") && hasExact(h, "Bo Ray") && h.tt.HasText("bo@example.com")
@@ -1117,6 +1168,7 @@ func TestCommitPeople(t *testing.T) {
 	h.click("Clear")
 	parent, _ := hex.DecodeString(strings.TrimSpace(r.Git("rev-parse", "HEAD~1")))
 	h.app.chooseCommit(tab, parent)
+	h.app.Changed()
 	h.until("the parent", func() bool { return h.tt.HasText("other@example.com") && h.tt.HasText("Child") })
 	h.click("Other Person")
 	h.until("their history", func() bool {
@@ -1168,6 +1220,7 @@ func TestHistoryStaysAsCommitsLand(t *testing.T) {
 			}
 			h.trust.Set(r.GitDir(), true)
 			h.app.Open(r.Dir)
+			h.app.Changed()
 			h.until("the repository", h.shows("No local changes"))
 			tb := h.app.current()
 			hv := &tb.hist
@@ -1179,7 +1232,7 @@ func TestHistoryStaysAsCommitsLand(t *testing.T) {
 				return hex.EncodeToString(hs.OID(hs.Snap.Commit(row)))
 			}
 			top := func() int { first, _ := hv.list.Visible(); return first }
-			hv.list.ScrollTo(300, ui.Start)
+			hv.list.ScrollTo(300, style.Start)
 			h.until("scrolled", func() bool { return top() == 300 && h.tt.HasText("commit 299") })
 			h.click("commit 297")
 			// Rows are newest first, under the first commit's: commit 297
@@ -1222,7 +1275,8 @@ func TestHistoryStaysAsCommitsLand(t *testing.T) {
 					// be the newest whatever the day.
 					old := r.Env
 					r.Env = append(slices.Clone(old), fmt.Sprintf("GIT_COMMITTER_DATE=@%d +0000", r.Tick()))
-					defer func() { r.Env = old }()
+					h.app.Changed()
+					defer func() { r.Env = old; h.app.Changed() }()
 					r.Git("commit", "-q", "--amend", "-m", "amended on top")
 				}},
 				// More than the list looks around for its rows' keys.
@@ -1250,12 +1304,12 @@ func TestHistoryStaysAsCommitsLand(t *testing.T) {
 				})
 				h.settle()
 				steady(step.what + ", settled")
-				hv.list.ScrollTo(0, ui.Start)
+				hv.list.ScrollTo(0, style.Start)
 				h.until(step.subject, h.shows(step.subject))
 				if hasExact(h, "commit, loading") {
 					t.Fatalf("%s: rows shown without their text", step.what)
 				}
-				hv.list.ScrollTo(oidRow(tb, topID), ui.Start)
+				hv.list.ScrollTo(oidRow(tb, topID), style.Start)
 				h.until("back", func() bool { return oid(top()) == topID && h.tt.HasText("commit 299") })
 			}
 		})
@@ -1277,50 +1331,77 @@ func oidRow(tb *tab, id string) int {
 // at, not the one after: there is no frame of them over its edge.
 func TestHistoryColumnsKeepUpWithThePatch(t *testing.T) {
 	h := newHarness(t)
-	// Each pass of the view, as tt.Frame runs as many as it asks for.
-	type pass struct {
-		room, rowW float32
-		cols, to   [histColumns]float32
-	}
-	var passes []pass
-	var hv *historyState
-	h.tt = ui.NewTester(func(c *ui.Context) {
-		h.app.View(c)
-		if hv != nil {
-			passes = append(passes, pass{hv.colRoom, hv.rowW, hv.cols.w, hv.cols.to.w})
-		}
-	}, 1200, 800)
 	r := h.repoWith()
 	r.Write("a.txt", "x\n")
 	r.Commit("two")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	h.click("History")
 	h.until("the rows", h.shows("two"))
-	hv = &h.app.current().hist
+	hv := &h.app.current().hist
 	hv.chosen = 0
+	h.app.Changed()
 	h.until("the commit's files", func() bool { return hv.detail.d != nil && hv.detail.d.Files != nil })
 	h.tt.Frame()
 	for _, open := range []bool{true, false} {
+		before := hv.list.LayoutBounds().W
 		if open {
 			hv.detail.file = 0
 		} else {
 			hv.detail.file = -1
 		}
-		passes = nil
+		h.app.Changed()
 		h.tt.Frame()
-		// A pass's list is as wide as the next one measures it.
-		for i := 0; i+1 < len(passes); i++ {
-			p := passes[i]
-			if p.room != passes[i+1].rowW || p.cols != p.to {
-				t.Fatalf("patch open %v, pass %d of %d: columns %v laid out for %v, want %v for %v", open, i, len(passes), p.cols, p.room, p.to, passes[i+1].rowW)
+		list := hv.list.LayoutBounds()
+		if list.W == before {
+			t.Fatalf("patch open %v: the list stays %v wide", open, list.W)
+		}
+		// The frame that first shows the list at its new width shows the
+		// columns laid out for it, where they go.
+		if hv.rowW != list.W || hv.colRoom != list.W || hv.cols.w != hv.cols.to.w {
+			t.Fatalf("patch open %v: a list %v wide shows columns %v laid out for %v (measured %v), want %v", open, list.W, hv.cols.w, hv.colRoom, hv.rowW, hv.cols.to.w)
+		}
+		// And the titles it draws are as wide as the columns go, none
+		// over the list's edge.
+		titles := headerTitles(h)
+		for k := colAuthor; k < histColumns; k++ {
+			b, drawn := titles[histColumnName(k)]
+			if drawn != hv.cols.shown[k] {
+				t.Fatalf("patch open %v: the title of column %d drawn %v, the column shown %v", open, k, drawn, hv.cols.shown[k])
+			}
+			if drawn && (b.W != hv.cols.to.w[k] || b.X+b.W > list.X+list.W) {
+				t.Fatalf("patch open %v: the title of column %d drawn at %v, in a list at %v; the column goes %v wide", open, k, b, list, hv.cols.to.w[k])
 			}
 		}
-		if len(passes) < 2 {
-			t.Fatalf("%d passes", len(passes))
+		// The frames after, as the commit beside settles to its new
+		// width, leave the columns where they are: none of them was laid
+		// out for another width.
+		cols := hv.cols
+		for n := 0; h.tt.FrameRequested(); n++ {
+			if n == 10 {
+				t.Fatalf("patch open %v: the list never comes to rest", open)
+			}
+			h.tt.Frame()
+			if hv.cols != cols || !maps.Equal(headerTitles(h), titles) {
+				t.Fatalf("patch open %v: frame %d after moved the columns to %v, titles %v, from %v, titles %v", open, n+1, hv.cols.w, headerTitles(h), cols.w, titles)
+			}
 		}
 	}
+}
+
+// headerTitles are the bounds of the history header's titles drawn, by
+// their names.
+func headerTitles(h *harness) map[string]ui.Rect {
+	head, _ := h.tt.Find("Message")
+	out := map[string]ui.Rect{}
+	for _, a := range h.tt.AccessAll() {
+		if a.Bounds.Y == head.Y && a.Bounds.W > 0 {
+			out[a.Name] = a.Bounds
+		}
+	}
+	return out
 }
 
 // A list showing its top stays there as commits land, sliding down to
@@ -1347,6 +1428,7 @@ func TestHistoryShowsCommitsLandingOnTop(t *testing.T) {
 	r.Git("reset", "-q", "--hard")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	hv := &tb.hist
@@ -1440,7 +1522,7 @@ func TestHistoryShowsCommitsLandingOnTop(t *testing.T) {
 	}
 
 	// Scrolled down, commits above the one at the top of the view go.
-	hv.list.ScrollTo(50, ui.Start)
+	hv.list.ScrollTo(50, style.Start)
 	h.until("scrolled", func() bool { return top() == 50 })
 	topID := oid(50)
 	r.Git("reset", "-q", "--hard", "HEAD~5")
@@ -1460,7 +1542,7 @@ func TestHistoryShowsCommitsLandingOnTop(t *testing.T) {
 // rightClickRow waits for the row of role whose name holds text and
 // right-clicks it: the open commit's detail shows the same subject, and
 // may show it before the list's row has loaded.
-func (h *harness) rightClickRow(role ui.Role, text string) {
+func (h *harness) rightClickRow(role ui.AccessRole, text string) {
 	h.t.Helper()
 	var row ui.AccessInfo
 	h.until("the row "+text, func() bool {
@@ -1472,7 +1554,7 @@ func (h *harness) rightClickRow(role ui.Role, text string) {
 		}
 		return false
 	})
-	h.tt.RightClickAt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2)
+	h.tt.RightClickAt(pt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2))
 	h.tt.Frame()
 }
 

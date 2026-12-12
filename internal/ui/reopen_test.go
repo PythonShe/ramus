@@ -29,7 +29,9 @@ func TestTrustMidReadShowsNoError(t *testing.T) {
 		return b
 	}
 	nothing := func(*harness, *tab) {}
-	show := func(sel string) func(*harness, *tab) { return func(_ *harness, tb *tab) { tb.sel = sel } }
+	show := func(sel string) func(*harness, *tab) {
+		return func(h *harness, tb *tab) { tb.sel = sel; h.app.Changed() }
+	}
 	var r *gittest.Repo
 	cases := []tcase{
 		{"history detail", func(h *harness, tb *tab) {
@@ -39,10 +41,10 @@ func TestTrustMidReadShowsNoError(t *testing.T) {
 			d := tb.hist.detail.d
 			return d != nil && d.Done && d.Err == nil && h.tt.HasText("1 file changed")
 		}},
-		{"file history", nothing, func(h *harness, tb *tab) { h.app.showFile(tb, "a.txt", false) }, func(_ *harness, tb *tab) bool {
+		{"file history", nothing, func(h *harness, tb *tab) { h.app.showFile(tb, "a.txt", false); h.app.Changed() }, func(_ *harness, tb *tab) bool {
 			return len(tb.file.commits) == 1 && tb.file.logErr == ""
 		}},
-		{"blame", nothing, func(h *harness, tb *tab) { h.app.showFile(tb, "a.txt", true) }, func(_ *harness, tb *tab) bool {
+		{"blame", nothing, func(h *harness, tb *tab) { h.app.showFile(tb, "a.txt", true); h.app.Changed() }, func(_ *harness, tb *tab) bool {
 			fs := &tb.file
 			return fs.blameDone && fs.blameErr == "" && strings.Contains(string(fs.text), "alpha")
 		}},
@@ -56,8 +58,9 @@ func TestTrustMidReadShowsNoError(t *testing.T) {
 		}},
 		{"branch clean-up", func(h *harness, tb *tab) {
 			tb.sel = "refs"
+			h.app.Changed()
 			h.until("the branches", func() bool { return tb.refs.info != nil && !tb.refs.loading })
-		}, func(h *harness, tb *tab) { h.app.openCleanup(tb) }, func(_ *harness, tb *tab) bool {
+		}, func(h *harness, tb *tab) { h.app.openCleanup(tb); h.app.Changed() }, func(_ *harness, tb *tab) bool {
 			cs := &tb.refs.clean
 			return cs.open && !cs.loading && cs.err == "" && len(cs.found) == 1
 		}},
@@ -66,6 +69,7 @@ func TestTrustMidReadShowsNoError(t *testing.T) {
 		}},
 		{"lost commits", func(h *harness, tb *tab) {
 			tb.sel, tb.reflog.lostShown = "reflog", 1
+			h.app.Changed()
 			h.until("the search button", h.shows("Find Lost Commits"))
 		}, func(h *harness, _ *tab) { h.click("Find Lost Commits") }, func(_ *harness, tb *tab) bool {
 			rs := &tb.reflog
@@ -79,6 +83,7 @@ func TestTrustMidReadShowsNoError(t *testing.T) {
 		}},
 		{"compare branches", nothing, func(h *harness, tb *tab) {
 			h.app.compareBranches(tb, hexOf(r, "topic"), hexOf(r, "main"), "topic", "main", 0)
+			h.app.Changed()
 		}, func(_ *harness, tb *tab) bool {
 			d := tb.cmp.d
 			return tb.cmp.base != nil && d != nil && d.Done && d.Err == nil && d.Files != nil && d.Files.Len() == 1
@@ -104,13 +109,14 @@ func TestTrustMidReadShowsNoError(t *testing.T) {
 		// made of the repository open again, not lost.
 		{"copy subjects", nothing, func(h *harness, tb *tab) {
 			h.app.copySubjects(tb, [][]byte{hexOf(r, "HEAD~1"), hexOf(r, "HEAD")})
+			h.app.Changed()
 		}, func(h *harness, _ *tab) bool {
 			return h.tt.Clipboard() == "one\nadd alpha\n"
 		}},
-		{"copy patch", nothing, func(h *harness, tb *tab) { h.app.copyPatch(tb, hexOf(r, "HEAD")) }, func(h *harness, _ *tab) bool {
+		{"copy patch", nothing, func(h *harness, tb *tab) { h.app.copyPatch(tb, hexOf(r, "HEAD")); h.app.Changed() }, func(h *harness, _ *tab) bool {
 			return strings.Contains(h.tt.Clipboard(), "Subject: [PATCH] add alpha")
 		}},
-		{"jump", show("history"), func(h *harness, tb *tab) { h.app.jumpTo(tb, "topic") }, func(_ *harness, tb *tab) bool {
+		{"jump", show("history"), func(h *harness, tb *tab) { h.app.jumpTo(tb, "topic"); h.app.Changed() }, func(_ *harness, tb *tab) bool {
 			return bytes.Equal(tb.hist.chosenID, hexOf(r, "topic"))
 		}},
 	}
@@ -126,6 +132,7 @@ func TestTrustMidReadShowsNoError(t *testing.T) {
 			r.Write("README", "work in progress\n")
 			r.Git("worktree", "add", "-q", filepath.Join(t.TempDir(), "second"), "topic")
 			h.app.Open(r.Dir)
+			h.app.Changed()
 			h.until("the repository, read-only", func() bool {
 				return len(h.app.tabs) == 1 && h.app.current().s.State.Status != nil && h.tt.HasText("Read-only")
 			})
@@ -185,6 +192,7 @@ func TestWorktreePanelWatchesAgainAfterTrust(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the worktrees", func() bool { return len(tb.s.State.Worktrees) == 2 && h.tt.HasText("Read-only") })
 	h.click("Worktree Changes")

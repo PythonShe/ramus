@@ -15,6 +15,7 @@ func TestDetachedCommitInHistory(t *testing.T) {
 	r.Git("checkout", "-q", "--detach")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")

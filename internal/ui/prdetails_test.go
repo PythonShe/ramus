@@ -26,6 +26,7 @@ func TestPullRequestDetails(t *testing.T) {
 
 	h := newHarness(t)
 	h.app.Now = func() time.Time { return time.Date(2026, 11, 12, 9, 0, 0, 0, time.UTC) }
+	h.app.Changed()
 	r := h.repoWith()
 	r.Git("remote", "add", "origin", "https://github.com/o/r")
 	r.Git("config", "url."+host.Dir+".insteadOf", "https://github.com/o/r")
@@ -61,6 +62,7 @@ func TestPullRequestDetails(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the pull requests in the sidebar", h.shows("Pull Requests"))
 	h.click("Pull Requests")
 	h.until("the list", h.shows("Add a thing"))
@@ -75,7 +77,7 @@ func TestPullRequestDetails(t *testing.T) {
 		}
 	}
 	for _, says := range []string{"bob, review requested", "cat, approved"} {
-		if _, ok := h.tt.Access(says); !ok {
+		if _, ok := h.tt.AccessNamed(says); !ok {
 			t.Fatalf("no reviewer read as %q", says)
 		}
 	}
@@ -112,14 +114,14 @@ func TestPullRequestDetails(t *testing.T) {
 	// The comment being written is in the window whole, under the
 	// conversation, however much is above them.
 	const short = 440
-	h.tt.SetSize(1200, short)
+	h.tt.Resize(1200, short)
 	h.tt.Frame()
 	box, ok := h.tt.Find("Leave a comment")
 	send, ok2 := h.tt.Find("Comment")
 	if !ok || !ok2 || box.H < rowHeight || send.Y+send.H > short || box.Y+box.H > send.Y {
 		t.Fatalf("the comment box at %v, its button at %v, in a window %d high", box, send, short)
 	}
-	h.tt.SetSize(1200, 800)
+	h.tt.Resize(1200, 800)
 	h.tt.Frame()
 
 	// A pane with room to spare has who reviews, the labels and the
@@ -135,7 +137,7 @@ func TestPullRequestDetails(t *testing.T) {
 	}
 	h.until("the details beside", func() bool { return rv.asideW() > 0 && said("Reviewers") == 1 })
 	side, _ := h.tt.Find("Reviewers")
-	if _, failed := h.tt.Access("test, Failed"); !failed || side.X < box.X+box.W || said("bug") != 1 || !h.tt.HasText("1 passed") {
+	if _, failed := h.tt.AccessNamed("test, Failed"); !failed || side.X < box.X+box.W || said("bug") != 1 || !h.tt.HasText("1 passed") {
 		t.Fatalf("the details at %v, the comment box at %v: %q", side, box, h.tt.Texts())
 	}
 	h.click("1 passed")
@@ -152,19 +154,19 @@ func TestPullRequestDetails(t *testing.T) {
 	// A narrow pane has them on a row over the tabs, the conversation
 	// taking the pane.
 	h.click("Conversation (6)")
-	h.tt.SetSize(860, 800)
+	h.tt.Resize(860, 800)
 	h.until("the details over the tabs", func() bool {
 		at, ok := h.tt.Find("Reviewers")
 		now, _ := h.tt.Find("Conversation (6)")
 		return ok && rv.asideW() == 0 && !h.tt.HasText("1 passed") && at.Y+at.H <= now.Y
 	})
-	h.tt.SetSize(1200, 800)
+	h.tt.Resize(1200, 800)
 	h.until("the details beside again", func() bool { return rv.asideW() > 0 })
 
 	// The checks, the failed first; one opens its page, and one whose
 	// address is no page opens nothing.
 	h.click("Checks (3)")
-	h.until("the checks", func() bool { _, ok := h.tt.Access("test, Failed"); return ok })
+	h.until("the checks", func() bool { _, ok := h.tt.AccessNamed("test, Failed"); return ok })
 	var names []string
 	for _, c := range rv.checks {
 		names = append(names, c.Name)

@@ -16,9 +16,11 @@ func TestTerminalMergeToolRefused(t *testing.T) {
 	r.Run(nil, "merge", "topic")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the bar", h.shows("Merge stopped"))
 	tb := h.app.current()
 	tb.sel = "changes"
+	h.app.Changed()
 	h.tt.Frame()
 	h.until("the conflicts", func() bool { return hasExact(h, "a.txt") })
 	n := len(tb.s.Log)

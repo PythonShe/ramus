@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/lfs"
@@ -75,75 +76,111 @@ func (a *App) loadLocks(t *tab) {
 }
 
 // lfsLocksView lists the locks and takes and releases them.
-func (a *App) lfsLocksView(c *ui.Context, t *tab) {
+func (a *App) lfsLocksView(t *tab) {
 	ls := &t.locks
-	a.loadLocks(t)
-	ro := t.s.Queue == nil
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceL).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.RepoSectionLocks()).Bold().Grow(1)
-			in := ui.TextInput(c, &ls.path).Label(locales.LocksPath()).Placeholder(locales.LocksPath()).Width(fieldWide).Disabled(ro)
-			path := strings.TrimSpace(ls.path)
-			if ui.Button(c, locales.LocksLock()).Disabled(ro || path == "").Clicked() || in.Submitted() && !ro && path != "" {
+	a.keep(func() {
+		// The router keeps a page left in its history: it reads only
+		// while it shows, as leaving it stopped its read.
+		if t.shown == sideLocks {
+			a.loadLocks(t)
+		}
+	})
+	ro := a.when(func() bool { return t.s.Queue == nil })
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		ui.Row().Style(s.Padding(bannerPadY, insetX), s.Gap(spaceL), s.Align(s.Center)).Children(func() {
+			ui.Text(locales.RepoSectionLocks()).Style(s.FontWeight(s.Bold), s.Grow(1))
+			lock := func() {
+				path := strings.TrimSpace(ls.path)
+				if t.s.Queue == nil || path == "" {
+					return
+				}
 				if _, err := t.s.LFSLock(path); err != nil {
 					a.tell(t, errText(err))
 				} else {
 					ls.path = ""
 				}
 			}
-			if ui.Button(c, locales.MenuRefresh()).Disabled(ls.loading).Clicked() {
+			ui.TextInput(field(a, &ls.path)).Placeholder(locales.LocksPath()).OnSubmit(a.on(lock)).
+				Label(locales.LocksPath()).Style(s.Width(fieldWide)).Disabled(ro)
+			ui.Button(locales.LocksLock()).Disabled(a.when(func() bool { return t.s.Queue == nil || strings.TrimSpace(ls.path) == "" })).
+				OnClick(a.on(lock))
+			ui.Button(locales.MenuRefresh()).Disabled(a.when(func() bool { return ls.loading })).OnClick(a.on(func() {
 				ls.listed = -1
+			}))
+		})
+		const (
+			showErr = iota
+			showLoading
+			showNone
+			showLocks
+		)
+		ui.DynamicOn(live(a, func() int {
+			switch n := len(ls.locks.List); {
+			case ls.err != "":
+				return showErr
+			case n == 0 && ls.loading:
+				return showLoading
+			case n == 0:
+				return showNone
+			}
+			return showLocks
+		}), func(show int) {
+			switch show {
+			case showErr:
+				errorMessage(a.text(func() string { return ls.err }))
+			case showLoading:
+				loading("")
+			case showNone:
+				emptyState(locales.LocksNone())
+			default:
+				a.locksTable(t)
 			}
 		})
-		locks := ls.locks.List
-		switch {
-		case ls.err != "":
-			errorMessage(c, ls.err)
-			return
-		case len(locks) == 0 && ls.loading:
-			loading(c, "")
-			return
-		case len(locks) == 0:
-			emptyState(c, locales.LocksNone())
-			return
-		}
-		ls.list.Selected = &ls.chosen
-		// A menu opened on a lock is built again for the item chosen, by
-		// then perhaps at another index as the locks were read again.
-		ls.list.Key = func(i int) any { return [2]string{locks[i].ID, locks[i].Path} }
-		keepTop(&ls.list.ListState)
-		ls.list.Label = func(i int) string { return locales.LocksRow(locks[i].Path, lockOwner(locks[i])) }
-		var act func()
-		ls.list.CellMenu = func(m *ui.Menu, i, _ int) { a.lockMenu(m, t, locks[i], &act) }
-		cols := []ui.TableColumn{
-			{Title: locales.ColumnFile(), ID: "file", MinWidth: 120},
-			{Title: locales.ColumnOwner(), ID: "owner", Width: 160, MinWidth: 60},
-			dateColumn(),
-		}
-		now := a.Now()
-		a.savedTable(c, "lfslocks", &ls.list, cols, len(locks), func(i, col int) {
-			l := locks[i]
-			k := ls.list.ink(c, i)
-			switch col {
-			case 0:
-				ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Children(func() {
-					fileIcon(c, l.Path, k)
-					ui.Text(c, redact.Control(l.Path)).SingleLine()
-				})
-			case 1:
-				o := ui.Text(c, lockOwner(l)).SingleLine()
-				if !l.Ours {
-					o.TextColor(k.Muted)
-				}
-			case 2:
-				mutedCell(c, k, ago(now, l.At))
-			}
-		}).Label(locales.LocksList()).Grow(1)
-		if act != nil {
-			act()
-		}
 	})
-	a.confirmView(c, &ls.ask)
+	a.confirmView(&ls.ask)
+}
+
+// lockKey is a lock's key in the table: a menu opened on a lock acts on
+// it, by then perhaps at another index as the locks were read again.
+func lockKey(l lfs.Lock) [2]string { return [2]string{l.ID, l.Path} }
+
+// locksTable is the table of tab t's locks.
+func (a *App) locksTable(t *tab) {
+	ls := &t.locks
+	locks := func() []lfs.Lock { return ls.locks.List }
+	sel := chosenKey(a, &ls.chosen, live(a, func() [][2]string {
+		keys := make([][2]string, len(ls.locks.List))
+		for i, l := range ls.locks.List {
+			keys[i] = lockKey(l)
+		}
+		return keys
+	}))
+	cols := []ui.TableColumn{
+		{Title: locales.ColumnFile(), ID: "file", MinWidth: 120},
+		{Title: locales.ColumnOwner(), ID: "owner", Width: 160, MinWidth: 60},
+		dateColumn(),
+	}
+	tbl := savedTable(a, "lfslocks", &ls.list, locks, lockKey, cols, func(l lfs.Lock, col int) {
+		k := ls.list.ink(func() bool { return sel.Get() == lockKey(l) })
+		switch col {
+		case 0:
+			ui.Row().Style(s.Gap(spaceS), s.Align(s.Center)).Children(func() {
+				fileIcon(l.Path, k)
+				ui.Text(redact.Control(l.Path)).Style(s.SingleLine(true))
+			})
+		case 1:
+			o := ui.Text(lockOwner(l)).Style(s.SingleLine(true))
+			if !l.Ours {
+				o.Style(s.TextColor(k.Muted))
+			}
+		case 2:
+			mutedCell(k, func() string { return ago(a.clock(), l.At) })
+		}
+	}).Select(sel).
+		RowLabel(func(l lfs.Lock) string { return locales.LocksRow(l.Path, lockOwner(l)) }).
+		CellMenu(func(m *ui.Menu, l lfs.Lock, _ int) { a.lockMenu(m, t, l) }).
+		Label(locales.LocksList()).Style(s.Grow(1))
+	keepTop(tbl.Rows, live(a, locks))
 }
 
 // lockOwner names who holds l, the user as themselves.
@@ -156,23 +193,19 @@ func lockOwner(l lfs.Lock) string {
 
 // lockMenu is the context menu of a lock: release it, forced when
 // someone else holds it, and what a changed file's menu offers.
-func (a *App) lockMenu(m *ui.Menu, t *tab, l lfs.Lock, act *func()) {
+func (a *App) lockMenu(m *ui.Menu, t *tab, l lfs.Lock) {
 	ro := t.s.Queue == nil
-	if m.Item(locales.LocksUnlock()).Disabled(ro || t.locks.locks.Verified && !l.Ours).Chosen() {
-		*act = func() { a.unlock(t, l, false) }
+	m.Item(locales.LocksUnlock()).Disabled(ro || t.locks.locks.Verified && !l.Ours).OnClick(a.on(func() { a.unlock(t, l, false) }))
+	msg := locales.LocksForceMessageOurs()
+	if !l.Ours {
+		msg = locales.LocksForceMessage(redact.Control(l.Owner))
 	}
-	if m.Item(locales.LocksForceUnlock()).Disabled(ro).Danger().Chosen() {
-		msg := locales.LocksForceMessageOurs()
-		if !l.Ours {
-			msg = locales.LocksForceMessage(redact.Control(l.Owner))
-		}
-		*act = func() {
-			t.locks.ask = confirmState{open: true, title: locales.LocksForceTitle(redact.Control(l.Path)), message: msg,
-				button: locales.LocksForceButton(), run: func() { a.unlock(t, l, true) }}
-		}
-	}
+	m.Item(locales.LocksForceUnlock()).Disabled(ro).Danger().OnClick(a.on(func() {
+		t.locks.ask = confirmState{open: true, title: locales.LocksForceTitle(redact.Control(l.Path)), message: msg,
+			button: locales.LocksForceButton(), run: func() { a.unlock(t, l, true) }}
+	}))
 	m.Separator()
-	a.fileMenu(m, t, l.Path, act)
+	a.fileMenu(m, t, l.Path)
 }
 
 func (a *App) unlock(t *tab, l lfs.Lock, force bool) {
@@ -184,7 +217,7 @@ func (a *App) unlock(t *tab, l lfs.Lock, force bool) {
 // fileLockMenu offers a changed file's lock in its menu, in a repository
 // that keeps files in LFS: to take it, to release it when it is the
 // user's, or who holds it.
-func (a *App) fileLockMenu(m *ui.Menu, t *tab, path string, act *func()) {
+func (a *App) fileLockMenu(m *ui.Menu, t *tab, path string) {
 	if !t.s.State.LFS {
 		return
 	}
@@ -208,21 +241,17 @@ func (a *App) fileLockMenu(m *ui.Menu, t *tab, path string, act *func()) {
 			continue
 		}
 		if l.Ours || !t.locks.locks.Verified {
-			if m.Item(locales.LocksUnlockFile()).Disabled(ro).Chosen() {
-				*act = func() { a.unlock(t, l, false) }
-			}
+			m.Item(locales.LocksUnlockFile()).Disabled(ro).OnClick(a.on(func() { a.unlock(t, l, false) }))
 		} else {
 			m.Item(locales.LocksLockedBy(redact.Control(l.Owner))).Disabled(true)
 		}
 		m.Separator()
 		return
 	}
-	if m.Item(locales.LocksLockFile()).Disabled(ro).Chosen() {
-		*act = func() {
-			if _, err := t.s.LFSLock(path); err != nil {
-				a.tell(t, errText(err))
-			}
+	m.Item(locales.LocksLockFile()).Disabled(ro).OnClick(a.on(func() {
+		if _, err := t.s.LFSLock(path); err != nil {
+			a.tell(t, errText(err))
 		}
-	}
+	}))
 	m.Separator()
 }

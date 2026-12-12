@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 
@@ -30,23 +31,26 @@ const (
 // the files' patches, each kept (staged) or discarded by the change or
 // whole. A file kept leaves the list.
 type reviewState struct {
-	list ui.ListState
-	// files are the entries of filesOf listed. They are made off the main
-	// thread, for builtFor, builtOnly and builtGen; gen counts the
-	// changes to seen and stamps.
+	// files are the entries of filesOf listed, and rows the list's rows
+	// of them, a header and a body each, of the listing rowsGen. They are
+	// made off the main thread, for builtFor, builtOnly and builtGen; gen
+	// counts the changes to seen and stamps.
 	files     []int32
+	rows      []reviewRow
+	rowsGen   uint32
 	filesOf   *status.Status
 	building  bool
 	builtFor  *status.Status
 	builtOnly bool
 	builtGen  int
 	gen       int
-	// items are the patches read, by path; tick counts the frames shown,
-	// which an item's used is set to when built.
+	// items are the patches read, by path; shown counts the bodies
+	// showing each, and tick the times a body showed or left, which an
+	// item's used is set to then.
 	items   map[string]*reviewItem
+	shown   map[*reviewItem]int
 	tick    uint64
 	loading *reviewItem
-	wanted  []reviewWant
 	slot    session.PatchSlot
 	confirm confirmState
 	// seen are the files as they were when marked seen; stamps as they
@@ -56,6 +60,24 @@ type reviewState struct {
 	stampedFor *status.Status
 	stamping   bool
 	onlyNew    bool
+	// scrolled is where the list is scrolled, kept here as the list is
+	// made again each time its page shows; made with the first list.
+	scrolled *ui.ScrollState
+}
+
+// reviewRow is a row of the review's list: the header or the body of
+// entry e, of the listing gen, as a row of another listing shows another
+// status.
+type reviewRow struct {
+	e    int32
+	body bool
+	gen  uint32
+}
+
+// reviewKey is a row's key: a file's path, and whether it is its body.
+type reviewKey struct {
+	path string
+	body bool
 }
 
 // reviewItem is one file's patch in the review.
@@ -102,71 +124,95 @@ func (rv *reviewState) leave() {
 	rv.stamping, rv.building = false, false
 }
 
-func (a *App) reviewView(c *ui.Context, t *tab) {
+// What the review shows under its bars.
+const (
+	reviewLoading = iota
+	reviewNothingSince
+	reviewNothing
+	reviewList
+)
+
+func (a *App) reviewView(t *tab) {
 	rv := &t.rev
-	st := t.s.State.Status
-	rv.tick++
-	rv.wanted = rv.wanted[:0]
-	if st == nil {
-		loading(c, "")
-		return
-	}
-	a.stampReview(t, st)
-	a.rebuildReview(t, st)
-	t.cv.countLines(t)
-	cur := st
-	if st = rv.filesOf; st == nil {
-		loading(c, "")
-		return
-	}
-	files := rv.files
-	ro := t.s.Queue == nil
-	rv.list.Key = func(i int) any { return [2]any{string(st.Path(int(files[i/2]))), i % 2} }
-	rv.list.Header = func(i int) bool { return i%2 == 0 }
-	var act func()
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			changesModes(c, &t.cv)
-			what := locales.ReviewToReview(len(files))
-			if rv.onlyNew {
-				what = locales.ReviewChangedSinceSeenCount(len(files))
-			}
-			ui.Text(c, what).Bold().Grow(1)
-			ui.Checkbox(c, &rv.onlyNew, locales.ReviewChangedSinceSeen()).Disabled(rv.seen == nil)
-			if ui.Button(c, locales.ReviewMarkAllSeen()).Disabled(rv.stampedFor != cur || rv.stamps == nil).Clicked() {
-				rv.seen = rv.stamps
-				rv.gen++
-			}
-		})
-		a.diffBar(c, true, nil)
-		switch {
-		case rv.onlyNew && rv.stampedFor != cur, rv.builtOnly != rv.onlyNew:
-			loading(c, "")
-			return
-		case len(files) == 0 && rv.onlyNew:
-			emptyState(c, locales.ReviewNothingSinceSeen())
-			return
-		case len(files) == 0:
-			emptyState(c, locales.ReviewNothing())
+	a.keep(func() {
+		st := t.s.State.Status
+		if st == nil {
 			return
 		}
-		ui.List(c, &rv.list, 2*len(files), func(i int) {
-			e := int(files[i/2])
-			if i%2 == 0 {
-				a.reviewHeader(c, t, st, e, ro, &act)
-			} else {
-				a.reviewBody(c, t, st, e, ro)
-			}
-		}).Label(locales.ReviewChanges()).Grow(1)
+		a.stampReview(t, st)
+		a.rebuildReview(t, st)
+		t.cv.countLines(t)
+		rv.trim()
 	})
-	a.confirmView(c, &rv.confirm)
-	if act != nil {
-		act()
+	ui.Show(a.when(func() bool { return t.s.State.Status == nil || rv.filesOf == nil }), func() { loading("") }, func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Row().Style(s.Padding(barPadY, insetX), s.MinHeight(barHeight), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+				a.changesModes(&t.cv)
+				ui.Text(a.text(func() string {
+					if rv.onlyNew {
+						return locales.ReviewChangedSinceSeenCount(len(rv.files))
+					}
+					return locales.ReviewToReview(len(rv.files))
+				})).Style(s.FontWeight(s.Bold), s.Grow(1))
+				ui.Checkbox(field(a, &rv.onlyNew), locales.ReviewChangedSinceSeen()).Disabled(a.when(func() bool { return rv.seen == nil }))
+				ui.Button(locales.ReviewMarkAllSeen()).
+					Disabled(a.when(func() bool { return rv.stampedFor != t.s.State.Status || rv.stamps == nil })).
+					OnClick(a.on(func() {
+						rv.seen = rv.stamps
+						rv.gen++
+					}))
+			})
+			a.diffBar(true, nil)
+			ui.DynamicOn(live(a, func() int {
+				switch {
+				case rv.onlyNew && rv.stampedFor != t.s.State.Status, rv.builtOnly != rv.onlyNew:
+					return reviewLoading
+				case len(rv.files) == 0 && rv.onlyNew:
+					return reviewNothingSince
+				case len(rv.files) == 0:
+					return reviewNothing
+				}
+				return reviewList
+			}), func(show int) {
+				switch show {
+				case reviewLoading:
+					loading("")
+				case reviewNothingSince:
+					emptyState(locales.ReviewNothingSinceSeen())
+				case reviewNothing:
+					emptyState(locales.ReviewNothing())
+				default:
+					a.reviewPatches(t)
+				}
+			})
+		})
+	})
+	a.confirmView(&rv.confirm)
+}
+
+// reviewPatches is the list of the files to review, a header and a patch
+// each.
+func (a *App) reviewPatches(t *tab) {
+	rv := &t.rev
+	if rv.scrolled == nil {
+		rv.scrolled = ui.NewScrollState()
 	}
-	if rv.loading == nil && len(rv.wanted) > 0 {
-		a.loadReview(t, rv.wanted[0])
+	listed := ui.NewMemo(live(a, func() uint32 { return rv.rowsGen }))
+	// st is the status the list's rows are of, which its keys read: set
+	// with them.
+	var st *status.Status
+	rows := func() []reviewRow {
+		listed.Get()
+		st = rv.filesOf
+		return rv.rows
 	}
-	rv.trim()
+	ui.List(rows, func(r reviewRow) reviewKey { return reviewKey{string(st.Path(int(r.e))), r.body} }, func(r reviewRow, _ ui.ListRow) {
+		if r.body {
+			a.reviewBody(t, st, int(r.e))
+		} else {
+			a.reviewHeader(t, st, int(r.e))
+		}
+	}).Header(func(r reviewRow) bool { return !r.body }).Label(locales.ReviewChanges()).Style(s.Grow(1)).TrackScroll(rv.scrolled)
 }
 
 // rebuildReview lists the files to review again, off the main thread,
@@ -179,17 +225,22 @@ func (a *App) rebuildReview(t *tab, st *status.Status) {
 	}
 	rv.building = true
 	onlyNew, gen := rv.onlyNew, rv.gen
+	listing := rv.rowsGen + 1
 	// seen and stamps are replaced, never changed in place, so the
 	// goroutine may read them.
 	seen, stamps, update := rv.seen, rv.stamps, a.Update
 	a.goWork(t, func() {
 		files := reviewFiles(st, onlyNew, seen, stamps)
+		rows := make([]reviewRow, 0, 2*len(files))
+		for _, e := range files {
+			rows = append(rows, reviewRow{e: e, gen: listing}, reviewRow{e: e, body: true, gen: listing})
+		}
 		update(func() {
 			if !rv.building {
 				return
 			}
 			rv.building = false
-			rv.files, rv.filesOf = files, st
+			rv.files, rv.rows, rv.rowsGen, rv.filesOf = files, rows, listing, st
 			rv.builtFor, rv.builtOnly, rv.builtGen = st, onlyNew, gen
 		})
 	})
@@ -265,114 +316,223 @@ func stampFiles(root string, st *status.Status, n int) map[string]fileStamp {
 	return stamps
 }
 
-func (a *App) reviewHeader(c *ui.Context, t *tab, st *status.Status, e int, ro bool, act *func()) {
-	th := c.Theme()
+// reviewButtons are the buttons on the lines selected of a file's patch:
+// how many there are, and whether they can be discarded and kept.
+type reviewButtons struct {
+	n             int
+	discard, keep bool
+}
+
+func (a *App) reviewHeader(t *tab, st *status.Status, e int) {
+	rv := &t.rev
+	path := string(st.Path(e))
+	ro := a.when(func() bool { return t.s.Queue == nil })
+	// target is the lines selected of the file's patch, and its patch:
+	// its body's item, which goes while the body is scrolled away.
+	target := func() (lineTarget, func(int) bool, int) {
+		it := rv.items[path]
+		if it == nil {
+			return lineTarget{}, nil, 0
+		}
+		picked, n := it.pv.selectedLines()
+		return lineTarget{p: it.res.Parsed, path: path, pv: &it.pv}, picked, n
+	}
+	ui.Row().Style(s.Padding(barPadY, insetX), s.MinHeight(barHeight), s.Gap(spaceM), s.Align(s.Center), s.Background(s.Palette.Surface)).Children(func() {
+		shown, _ := showPath(path)
+		pathLabel(shown).Style(s.FontWeight(s.Bold), s.Grow(1))
+		ui.Text(entryWords(st, e, secUnstaged)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+		ui.DynamicOn(live(a, func() diff.Lines { return t.cv.entryLines(st, e, secUnstaged) }), fileLines)
+		ui.DynamicOn(live(a, func() reviewButtons {
+			it := rv.items[path]
+			if it == nil {
+				return reviewButtons{}
+			}
+			if _, _, n := target(); partialOK(it.res, it.key) && n > 0 {
+				return reviewButtons{n, linesOK(it.res, true), linesOK(it.res, false)}
+			}
+			return reviewButtons{}
+		}), func(b reviewButtons) {
+			if b.discard {
+				ui.Button(locales.ReviewDiscardLines(b.n)).Disabled(ro).OnClick(a.on(func() {
+					if lt, picked, n := target(); n > 0 {
+						a.askDiscardLinesOf(t, lt, &rv.confirm, picked)
+					}
+				}))
+			}
+			if b.keep {
+				ui.Button(locales.ReviewKeepLines(b.n)).Disabled(ro).OnClick(a.on(func() {
+					if lt, picked, n := target(); n > 0 {
+						a.applyLinesOf(t, lt, picked, true, false)
+					}
+				}))
+			}
+		})
+		ui.Button(locales.ReviewDiscardFile()).Label(locales.ReviewDiscardPath(shown)).Disabled(ro).OnClick(a.on(func() {
+			switch {
+			case st.Kind(e) == status.Untracked:
+				a.askDiscardPaths(t, &rv.confirm, discardSet{untracked: []string{path}})
+			case intentToAdd(st, e):
+				a.askDiscardPaths(t, &rv.confirm, discardSet{intent: []string{path}})
+			default:
+				a.askDiscardPaths(t, &rv.confirm, discardSet{tracked: []string{path}})
+			}
+		}))
+		ui.Button(locales.ReviewKeepFile()).Label(locales.ReviewKeepPath(shown)).Disabled(ro).OnClick(a.on(func() {
+			if _, err := t.s.Submit(write.Stage(t.s.Where(), paths(st, []int32{int32(e)}))); err != nil {
+				a.notice = errText(err)
+			}
+		}))
+	})
+}
+
+// What a file's body shows of its patch.
+const (
+	reviewShowsError = iota
+	reviewShowsReading
+	reviewShowsTooLarge
+	reviewShowsNoDifferences
+	reviewShowsSubmodule
+	reviewShowsBinary
+	reviewShowsCannot
+	reviewShowsBuilding
+	reviewShowsPatch
+)
+
+// reviewLook is what a file's body shows, made anew as it changes: the
+// viewer of the patch p as d, with actions on its changes when partial.
+type reviewLook struct {
+	shows   int
+	err     string
+	endings string
+	p       *diff.Parsed
+	d       *editor.DiffState
+	partial bool
+	whole   bool
+}
+
+func (a *App) reviewBody(t *tab, st *status.Status, e int) {
 	rv := &t.rev
 	path := string(st.Path(e))
 	it := rv.item(path)
-	ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Background(th.Surface).Children(func() {
-		shown, _ := showPath(path)
-		pathLabel(c, shown).Bold().Grow(1)
-		ui.Text(c, entryWords(st, e, secUnstaged)).FontSize(textSmall).TextColor(th.TextMuted)
-		fileLines(c, t.cv.entryLines(st, e, secUnstaged))
-		lt := lineTarget{p: it.res.Parsed, path: path, pv: &it.pv}
-		if picked, n := it.pv.selectedLines(); partialOK(it.res, it.key) && n > 0 {
-			if linesOK(it.res, true) && ui.Button(c, locales.ReviewDiscardLines(n)).Disabled(ro).Clicked() {
-				*act = func() { a.askDiscardLinesOf(t, lt, &rv.confirm, picked) }
-			}
-			if linesOK(it.res, false) && ui.Button(c, locales.ReviewKeepLines(n)).Disabled(ro).Clicked() {
-				*act = func() { a.applyLinesOf(t, lt, picked, true, false) }
-			}
+	rv.show(it)
+	ro := a.when(func() bool { return t.s.Queue == nil })
+	// The patch is wanted for the status and the whitespace option as
+	// they are: read, one file at a time, for the bodies shown.
+	a.keep(func() {
+		key := diffKey{path: path, src: diff.Unstaged, st: st, ws: diff.Whitespace(a.diffOpts().ws)}
+		if st.Kind(e) == status.Untracked {
+			key.src = diff.Untracked
 		}
-		if ui.Button(c, locales.ReviewDiscardFile()).Label(locales.ReviewDiscardPath(shown)).Disabled(ro).Clicked() {
-			*act = func() {
-				switch {
-				case st.Kind(e) == status.Untracked:
-					a.askDiscardPaths(t, &rv.confirm, discardSet{untracked: []string{path}})
-				case intentToAdd(st, e):
-					a.askDiscardPaths(t, &rv.confirm, discardSet{intent: []string{path}})
-				default:
-					a.askDiscardPaths(t, &rv.confirm, discardSet{tracked: []string{path}})
-				}
-			}
+		key.orig = renamedFrom(st, e, key.src)
+		if it.key != key && rv.loading == nil {
+			sides := patchSides(st, e, key.src)
+			sides.Max = reviewSideMax
+			a.loadReview(t, reviewWant{it: it, key: key, sides: sides})
 		}
-		if ui.Button(c, locales.ReviewKeepFile()).Label(locales.ReviewKeepPath(shown)).Disabled(ro).Clicked() {
-			ps := paths(st, []int32{int32(e)})
-			*act = func() {
-				if _, err := t.s.Submit(write.Stage(t.s.Where(), ps)); err != nil {
-					a.notice = errText(err)
-				}
-			}
+	})
+	note := func(text string) {
+		ui.Text(text).Style(s.TextColor(s.Palette.TextMuted), s.Padding(spaceL, insetX))
+	}
+	ui.DynamicOn(live(a, func() reviewLook {
+		res, p, pv := it.res, it.res.Parsed, &it.pv
+		switch {
+		case res.Err != nil:
+			return reviewLook{shows: reviewShowsError, err: errText(res.Err)}
+		case p == nil:
+			return reviewLook{shows: reviewShowsReading}
+		case res.Truncated:
+			return reviewLook{shows: reviewShowsTooLarge}
+		case len(p.Files) == 0 || len(p.Hunks) == 0 && !p.Files[0].Binary:
+			return reviewLook{shows: reviewShowsNoDifferences}
+		case pv.sub != nil:
+			return reviewLook{shows: reviewShowsSubmodule}
+		case p.Files[0].Binary:
+			return reviewLook{shows: reviewShowsBinary}
+		case pv.failed:
+			return reviewLook{shows: reviewShowsCannot}
+		case pv.d == nil:
+			return reviewLook{shows: reviewShowsBuilding}
+		}
+		return reviewLook{shows: reviewShowsPatch, endings: pv.endings, p: p, d: pv.d, partial: partialOK(res, it.key), whole: wholeFile(p)}
+	}), func(look reviewLook) {
+		switch look.shows {
+		case reviewShowsError:
+			errorMessage(look.err)
+		case reviewShowsReading, reviewShowsBuilding:
+			ui.Row().Style(s.Padding(spaceL, insetX)).Children(func() { ui.Spinner().Label(locales.CommonLoading()) })
+		case reviewShowsTooLarge:
+			ui.Row().Style(s.Padding(spaceM, insetX), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+				ui.Text(locales.ReviewTooLarge()).Style(s.TextColor(s.Palette.TextMuted))
+				ui.Button(locales.ReviewShowInChanges()).Label(locales.ReviewShowPathInChanges(path)).OnClick(a.on(func() {
+					t.sel, t.cv.want = "changes", path
+					t.cv.findWanted()
+				}))
+			})
+		case reviewShowsNoDifferences:
+			note(locales.ReviewNoDifferences())
+		case reviewShowsSubmodule:
+			note(locales.ReviewSubmoduleChange())
+		case reviewShowsBinary:
+			note(locales.ReviewBinary())
+		case reviewShowsCannot:
+			note(locales.ReviewCannotShow())
+		default:
+			a.reviewPatch(t, it, path, look, ro)
 		}
 	})
 }
 
-func (a *App) reviewBody(c *ui.Context, t *tab, st *status.Status, e int, ro bool) {
-	th := c.Theme()
+// reviewPatch is the viewer of a file's patch in the review, as look
+// says, with actions on its changes.
+func (a *App) reviewPatch(t *tab, it *reviewItem, path string, look reviewLook, ro func() bool) {
 	rv := &t.rev
-	path := string(st.Path(e))
-	it := rv.item(path)
-	it.used = rv.tick
-	key := diffKey{path: path, src: diff.Unstaged, st: st, ws: diff.Whitespace(a.diffOpts().ws)}
-	if st.Kind(e) == status.Untracked {
-		key.src = diff.Untracked
+	pv, d := &it.pv, look.d
+	if look.endings != "" {
+		ui.Text(locales.ReviewLineEndings(look.endings)).
+			Style(s.FontSize(textSmall), s.TextColor(s.Palette.Warning), s.Padding(rowPadY, insetX))
 	}
-	key.orig = renamedFrom(st, e, key.src)
-	if it.key != key && rv.loading != it {
-		sides := patchSides(st, e, key.src)
-		sides.Max = reviewSideMax
-		rv.wanted = append(rv.wanted, reviewWant{it: it, key: key, sides: sides})
+	var actions func(change int)
+	if look.partial {
+		lt := lineTarget{p: look.p, path: path, pv: pv}
+		actions = func(change int) {
+			lines := pv.changeLines(change)
+			ui.Button(locales.ReviewDiscardChange()).Disabled(ro).OnClick(a.on(func() {
+				a.askDiscardLinesOf(t, lt, &rv.confirm, lines)
+			}))
+			ui.Button(locales.ReviewKeep()).Disabled(ro).OnClick(a.on(func() {
+				a.applyLinesOf(t, lt, lines, true, false)
+			}))
+		}
 	}
-	res, p, pv := it.res, it.res.Parsed, &it.pv
-	note := func(s string) { ui.Text(c, s).TextColor(th.TextMuted).Padding(spaceL, insetX) }
-	switch {
-	case res.Err != nil:
-		errorMessage(c, errText(res.Err))
-	case p == nil:
-		ui.Row(c).Padding(spaceL, insetX).Children(func() { ui.Spinner(c).Label(locales.CommonLoading()) })
-	case res.Truncated:
-		ui.Row(c).Padding(spaceM, insetX).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.ReviewTooLarge()).TextColor(th.TextMuted)
-			if ui.Button(c, locales.ReviewShowInChanges()).Label(locales.ReviewShowPathInChanges(path)).Clicked() {
-				t.sel, t.cv.want = "changes", path
-				t.cv.findWanted()
-			}
-		})
-	case len(p.Files) == 0 || len(p.Hunks) == 0 && !p.Files[0].Binary:
-		note(locales.ReviewNoDifferences())
-	case pv.sub != nil:
-		note(locales.ReviewSubmoduleChange())
-	case p.Files[0].Binary:
-		note(locales.ReviewBinary())
-	case pv.failed:
-		note(locales.ReviewCannotShow())
-	case pv.d == nil:
-		ui.Row(c).Padding(spaceL, insetX).Children(func() { ui.Spinner(c).Label(locales.CommonLoading()) })
-	default:
-		if pv.endings != "" {
-			ui.Text(c, locales.ReviewLineEndings(pv.endings)).
-				FontSize(textSmall).TextColor(th.Warning).Padding(rowPadY, insetX)
+	// The viewer follows the options as they change, and the lines
+	// selected show their buttons on the file's header.
+	a.keep(func() {
+		was := diffLookOf(d)
+		a.setDiffView(d, true, actions)
+		if look.whole {
+			d.Layout, d.Connectors = editor.DiffUnified, false
 		}
-		var actions func(c *ui.Context, change int)
-		if partialOK(res, it.key) {
-			lt := lineTarget{p: p, path: path, pv: pv}
-			actions = func(c *ui.Context, change int) {
-				lines := pv.changeLines(change)
-				if ui.Button(c, locales.ReviewDiscardChange()).Disabled(ro).Clicked() {
-					a.askDiscardLinesOf(t, lt, &rv.confirm, lines)
-				}
-				if ui.Button(c, locales.ReviewKeep()).Disabled(ro).Clicked() {
-					a.applyLinesOf(t, lt, lines, true, false)
-				}
-			}
+		d.FitContent = true
+		if d.OnLineSelection == nil {
+			d.OnLineSelection = func(editor.DiffLineRange) { a.changed() }
 		}
-		a.setDiffView(pv.d, true, actions)
-		if wholeFile(p) {
-			pv.d.Layout = editor.DiffUnified
+		if diffLookOf(d) != was {
+			d.Refresh()
 		}
-		pv.d.FitContent = true
-		editor.DiffView(c, pv.d).FillWidth()
-	}
+	})
+	a.diffViewer(d, true, func() bool { return look.whole }, func(el ui.Element) { el.Style(s.Width(s.Fill)) })
+}
+
+// diffLook is what the review sets of a viewer, to refresh it as it
+// changes.
+type diffLook struct {
+	layout                              editor.DiffLayout
+	wrap, fit, lines, hunks, connectors bool
+	theme                               *editor.Theme
+}
+
+func diffLookOf(d *editor.DiffState) diffLook {
+	return diffLook{d.Layout, d.Wrap, d.FitContent, d.LineSelection, d.HunkActions, d.Connectors, d.Theme}
 }
 
 // loadReview reads the patch a file shown wants, one at a time.
@@ -398,8 +558,25 @@ func (a *App) loadReview(t *tab, w reviewWant) {
 	})
 }
 
-// trim lets go of the patches of files not shown this frame, the least
-// recently shown first, past the bounds.
+// show counts it shown by a body, while the body making it shows.
+func (rv *reviewState) show(it *reviewItem) {
+	if rv.shown == nil {
+		rv.shown = map[*reviewItem]int{}
+	}
+	rv.tick++
+	it.used = rv.tick
+	rv.shown[it]++
+	ui.OnCleanup(func() {
+		rv.tick++
+		it.used = rv.tick
+		if rv.shown[it]--; rv.shown[it] <= 0 {
+			delete(rv.shown, it)
+		}
+	})
+}
+
+// trim lets go of the patches of files not shown, the least recently
+// shown first, past the bounds.
 func (rv *reviewState) trim() {
 	size := func(it *reviewItem) int {
 		n := len(it.res.Old) + len(it.res.New)
@@ -421,7 +598,7 @@ func (rv *reviewState) trim() {
 	}
 	var old []aged
 	for p, it := range rv.items {
-		if it.used != rv.tick && it != rv.loading {
+		if rv.shown[it] == 0 && it != rv.loading {
 			old = append(old, aged{p, it.used})
 		}
 	}

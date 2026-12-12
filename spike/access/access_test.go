@@ -10,29 +10,33 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 )
 
 func TestHistoryRows(t *testing.T) {
 	const n = 100_000
-	var list ui.ListState
-	tt := ui.NewTester(func(c *ui.Context) {
-		list.Label = func(i int) string { return fmt.Sprintf("Commit %d", i) }
-		ui.List(c, &list, n, func(i int) {
-			ui.Row(c).Height(24).Children(func() {
+	rows := make([]int, n)
+	for i := range rows {
+		rows[i] = i
+	}
+	var list *ui.ListElement[int, int]
+	tt := ui.NewTester(func() {
+		list = ui.List(rows, func(i int) int { return i }, func(i int, _ ui.ListRow) {
+			ui.Row().Style(s.Height(24)).Children(func() {
 				desc := "commit on the main line"
 				if i%10 == 0 {
 					desc = "merge of main and topic-" + fmt.Sprint(i)
 				}
-				ui.Box(c).Width(120).Height(24).Role(ui.RoleImage).Label(desc).
-					Draw(func(p *ui.Painter, r ui.Rect) { p.Fill(r, ui.Hex("#888888"), 0) })
-				ui.Text(c, fmt.Sprintf("Commit %d", i))
+				ui.Box().Style(s.Width(120), s.Height(24)).Role(ui.RoleImage).Label(desc).
+					Draw(func(p *ui.Painter, r ui.Rect) { p.Fill(r, s.Hex("#888888"), 0) })
+				ui.Textf("Commit %d", i)
 			})
-		}).Grow(1)
+		}).RowLabel(func(i int) string { return fmt.Sprintf("Commit %d", i) }).RowHeight(24).Style(s.Grow(1))
 	}, 800, 600)
 	tt.Frame()
-	list.ScrollTo(50_000, ui.Start)
+	list.ScrollTo(50_000, s.Start)
 	tt.Frame()
 	tt.Frame()
 	var items, images int
@@ -70,8 +74,8 @@ func TestDiffRows(t *testing.T) {
 		}
 	}
 	d := &editor.DiffState{Old: editor.NewBuffer(old.String()), New: editor.NewBuffer(new.String()), Layout: editor.DiffSplit}
-	tt := ui.NewTester(func(c *ui.Context) {
-		editor.DiffView(c, d).Grow(1).FillWidth()
+	tt := ui.NewTester(func() {
+		editor.DiffView(d).Style(s.Grow(1), s.Width(s.Fill))
 	}, 1000, 600)
 	tt.Frame()
 	roles := map[string]int{}

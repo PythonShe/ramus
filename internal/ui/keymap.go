@@ -478,17 +478,22 @@ func accelerator(km *keymap, id string) string {
 	return ""
 }
 
-// shortcuts runs the command of every chord pressed this frame.
-func (a *App) shortcuts(c *ui.Context) {
-	for _, b := range a.keys().bindings {
-		if !c.Shortcut(b.mods, b.key) {
-			continue
+// shortcuts runs the command of a chord pressed, for as long as the
+// window shows.
+func (a *App) shortcuts() {
+	c := ui.Current()
+	// Bound anew as the user's keys change: those of the old keys go.
+	ui.DynamicOn(live(a, a.keys), func(km *keymap) {
+		for _, b := range km.bindings {
+			ui.Shortcut(b.mods, b.key, func() {
+				if c.FocusTakesText() && !b.textSafe() {
+					return // the field takes the key, as an Undo there undoes the typing
+				}
+				a.runCommand(b.id)
+				a.changed()
+			})
 		}
-		if c.FocusTakesText() && !b.textSafe() {
-			continue // the field takes the key, as an Undo there undoes the typing
-		}
-		a.runCommand(b.id)
-	}
+	})
 }
 
 // RepoCommandsOn reports whether the app menu's Repository items act on

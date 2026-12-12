@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	_ "golang.org/x/image/tiff" // registered with image, as MyGo decodes
 
@@ -214,15 +215,15 @@ func decodePicture(data []byte) (ui.ImageSource, string, []string) {
 	}
 	w, h := ui.ImageSize(img)
 	var notDrawn []string
-	switch s := img.(type) {
+	switch src := img.(type) {
 	case *ui.Bitmap:
 		if pictureScale(w, h) > 1 {
 			// Shown larger, a small picture's pixels stay sharp squares,
 			// as an icon's are meant to be seen.
-			s.Pixelated()
+			src.Pixelated()
 		}
 	case *ui.SVG:
-		notDrawn = s.Unsupported()
+		notDrawn = src.Unsupported()
 	}
 	return img, fmt.Sprintf("%d × %d, %s", int(w), int(h), byteSize(int64(len(data)))), notDrawn
 }
@@ -293,68 +294,75 @@ func fitIn(r ui.Rect, w, h float32) ui.Rect {
 }
 
 // pictures shows a picture's change: its sides compared as the user
-// chose, with lead, when set, first in the bar of the choices.
-func (a *App) pictures(c *ui.Context, pv *patchView, lead func()) {
+// chose, with lead, when set, first in the bar of the choices. pv's
+// pictures are decoded.
+func (a *App) pictures(pv *patchView, lead func()) {
 	o, ps := a.diffOpts(), &pv.pics
 	both := ps.images[0] != nil && ps.images[1] != nil
-	ui.Column(c).Fill().Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		if lead != nil || both {
-			ui.Row(c).Wrap().Gap(spaceM).AlignItems(ui.Center).Padding(spaceM, insetX, 0, insetX).Children(func() {
+			ui.Row().Style(s.Wrap(true), s.Gap(spaceM), s.Align(s.Center), s.Padding(spaceM, insetX, 0, insetX)).Children(func() {
 				if lead != nil {
 					lead()
 				}
 				if !both {
 					return
 				}
-				modes := ui.Segmented(c, &o.picture, locales.PictureSideBySide(), locales.PictureSwipe(),
-					locales.PictureOnionSkin(), locales.PictureDifference()).Label(locales.PictureCompare())
-				if modes.Changed() {
-					a.Settings.PictureCompare = o.picture
-					a.keepSettingsOr(locales.DiffSettingsNotSaved)
-				}
+				mode := field(a, &o.picture)
+				ui.Segmented(mode, locales.PictureSideBySide(), locales.PictureSwipe(),
+					locales.PictureOnionSkin(), locales.PictureDifference()).Label(locales.PictureCompare()).
+					OnChange(a.on(func() {
+						o.picture = mode.Peek()
+						a.Settings.PictureCompare = o.picture
+						a.keepSettingsOr(locales.DiffSettingsNotSaved)
+					}))
 			})
 		}
 		if ps.notDrawn != "" {
-			ui.Text(c, locales.PictureNotDrawn(ps.notDrawn)).FontSize(textSmall).TextColor(c.Theme().Warning).Padding(spaceM, insetX, 0, insetX)
+			ui.Text(locales.PictureNotDrawn(ps.notDrawn)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Warning), s.Padding(spaceM, insetX, 0, insetX))
 		}
-		switch {
-		case !both || o.picture == pictureSideBySide:
-			sideBySide(c, ps)
-		default:
-			a.overlaid(c, pv)
+		if !both {
+			sideBySide(ps)
+			return
 		}
+		ui.DynamicOn(live(a, func() int { return o.picture }), func(mode int) {
+			if mode == pictureSideBySide {
+				sideBySide(ps)
+				return
+			}
+			a.overlaid(pv, mode)
+		})
 	})
 }
 
 // sideBySide shows a picture before and after its change, side by side.
-func sideBySide(c *ui.Context, ps *pictureState) {
-	th := c.Theme()
-	ui.Row(c).Fill().Gap(spaceXL).Padding(spaceXL).Children(func() {
+func sideBySide(ps *pictureState) {
+	ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(spaceXL), s.Padding(spaceXL)).Children(func() {
 		for k, title := range []string{locales.PatchBefore(), locales.PatchAfter()} {
 			if ps.images[k] == nil && ps.about[k] == "" && !ps.notFetched[k] {
 				continue
 			}
-			ui.Column(c.Key(k)).Grow(1).Basis(0).FillHeight().Gap(spaceM).Children(func() {
-				ui.Row(c).Gap(spaceM).Children(func() {
-					ui.Text(c, title).FontSize(textSmall).Bold()
-					ui.Text(c, ps.about[k]).FontSize(textSmall).TextColor(th.TextMuted)
+			ui.Column().Style(s.Grow(1), s.Basis(0), s.Height(s.Fill), s.Gap(spaceM)).Children(func() {
+				ui.Row().Style(s.Gap(spaceM)).Children(func() {
+					ui.Text(title).Style(s.FontSize(textSmall), s.FontWeight(s.Bold))
+					ui.Text(ps.about[k]).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 				})
-				box := ui.Column(c).Grow(1).FillWidth().Center().Radius(th.Radius)
+				box := ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Radius(radiusControl))
 				if img := ps.images[k]; img != nil {
 					w, h := ui.ImageSize(img)
-					s := pictureScale(w, h)
+					scale := pictureScale(w, h)
 					box.Role(ui.RoleImage).Label(title).Draw(func(p *ui.Painter, r ui.Rect) {
-						fr := fitIn(r, w*s, h*s)
+						fr := fitIn(r, w*scale, h*scale)
 						checkers(p, fr)
 						p.Image(img, fr, ui.FillBox)
 					})
 					return
 				}
-				box.Background(th.Surface).Padding(spaceM).Children(func() {
+				box.Style(s.Background(s.Palette.Surface), s.Padding(spaceM)).Children(func() {
 					if ps.notFetched[k] {
-						ui.Text(c, locales.PatchNotFetched()).TextColor(th.TextMuted)
+						ui.Text(locales.PatchNotFetched()).Style(s.TextColor(s.Palette.TextMuted))
 					} else {
-						ui.Text(c, locales.PatchNotAPicture()).TextColor(th.TextMuted)
+						ui.Text(locales.PatchNotAPicture()).Style(s.TextColor(s.Palette.TextMuted))
 					}
 				})
 			})
@@ -365,44 +373,72 @@ func sideBySide(c *ui.Context, ps *pictureState) {
 // overlaid shows a picture's sides one over the other, in one frame as
 // large as both, from its top-left corner, as their pixels line up: the
 // after side swiped in over the before one, faded in over it, or the
-// difference of the two.
-func (a *App) overlaid(c *ui.Context, pv *patchView) {
-	th, o, ps := c.Theme(), a.diffOpts(), &pv.pics
+// difference of the two, as mode says.
+func (a *App) overlaid(pv *patchView, mode int) {
+	o, ps := a.diffOpts(), &pv.pics
 	before, after := ps.images[0], ps.images[1]
 	w0, h0 := ui.ImageSize(before)
 	w1, h1 := ui.ImageSize(after)
 	w, h := max(w0, w1), max(h0, h1)
-	s := pictureScale(w, h)
-	mode := o.picture
+	scale := pictureScale(w, h)
 	if mode == pictureDifference {
-		a.makeDifference(c, pv)
+		a.keep(func() { a.makeDifference(pv) })
 	}
 	// frame is where the sides show in r, the box of the frame's element.
-	frame := func(r ui.Rect) ui.Rect { return fitIn(r, w*s, h*s) }
+	frame := func(r ui.Rect) ui.Rect { return fitIn(r, w*scale, h*scale) }
 	side := func(fr ui.Rect, iw, ih float32) ui.Rect {
 		return ui.Rect{X: fr.X, Y: fr.Y, W: fr.W * iw / w, H: fr.H * ih / h}
 	}
-	ui.Column(c).Fill().Gap(spaceM).Padding(spaceXL).Children(func() {
-		ui.Row(c).Gap(spaceM).Children(func() {
-			ui.Text(c, locales.PatchBefore()).FontSize(textSmall).Bold()
-			ui.Text(c, ps.about[0]).FontSize(textSmall).TextColor(th.TextMuted)
-			ui.Spacer(c)
-			ui.Text(c, locales.PatchAfter()).FontSize(textSmall).Bold()
-			ui.Text(c, ps.about[1]).FontSize(textSmall).TextColor(th.TextMuted)
+	// Where the slider stands is the view's own, kept in the options for
+	// the next picture: a drag is not a change of the state.
+	at := &o.swipe
+	if mode == pictureOnion {
+		at = &o.onion
+	}
+	v := ui.NewSignal(*at)
+	var box ui.Element
+	ui.Watch(v.Get, func(x, _ float64) {
+		*at = x
+		if box.Valid() {
+			box.Repaint()
+		}
+	})
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(spaceM), s.Padding(spaceXL)).Children(func() {
+		ui.Row().Style(s.Gap(spaceM)).Children(func() {
+			ui.Text(locales.PatchBefore()).Style(s.FontSize(textSmall), s.FontWeight(s.Bold))
+			ui.Text(ps.about[0]).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+			ui.Spacer()
+			ui.Text(locales.PatchAfter()).Style(s.FontSize(textSmall), s.FontWeight(s.Bold))
+			ui.Text(ps.about[1]).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 		})
-		box := ui.Column(c).Grow(1).FillWidth().Role(ui.RoleImage).Label(locales.PictureCompare())
+		box = ui.Column().Style(s.Grow(1), s.Width(s.Fill)).Role(ui.RoleImage).Label(locales.PictureCompare())
 		switch mode {
 		case pictureSwipe:
-			if box.Pressed() {
-				x, _, _ := box.PointerPosition()
+			// A press, and a drag from it, swipe to where the pointer is.
+			pressed := false
+			swipe := func(x float32) {
 				b := box.LayoutBounds()
 				if fr := frame(ui.Rect{W: b.W, H: b.H}); fr.W > 0 {
-					o.swipe = min(max(float64((x-fr.X)/fr.W), 0), 1)
+					v.Set(min(max(float64((x-fr.X)/fr.W), 0), 1))
 				}
 			}
-			box.Cursor(ui.CursorResizeEW).Draw(func(p *ui.Painter, r ui.Rect) {
+			box.Style(s.Cursor(s.CursorResizeEW)).OnPointer(func(ev ui.PointerEvent) {
+				switch ev.Kind {
+				case ui.PointerPress:
+					pressed = ev.Button == 0
+					if pressed {
+						swipe(ev.X)
+					}
+				case ui.PointerMove:
+					if pressed {
+						swipe(ev.X)
+					}
+				default:
+					pressed = false
+				}
+			}).Draw(func(p *ui.Painter, r ui.Rect) {
 				fr := frame(r)
-				x := fr.X + fr.W*float32(o.swipe)
+				x := fr.X + fr.W*float32(v.Peek())
 				p.Clip(ui.Rect{X: fr.X, Y: fr.Y, W: x - fr.X, H: fr.H}, 0, func() {
 					checkers(p, fr)
 					p.Image(before, side(fr, w0, h0), ui.FillBox)
@@ -411,7 +447,7 @@ func (a *App) overlaid(c *ui.Context, pv *patchView) {
 					checkers(p, fr)
 					p.Image(after, side(fr, w1, h1), ui.FillBox)
 				})
-				p.Line(x, fr.Y, x, fr.Y+fr.H, 2, th.Accent)
+				p.Line(x, fr.Y, x, fr.Y+fr.H, 2, s.Palette.Accent)
 			})
 		case pictureOnion:
 			box.Draw(func(p *ui.Painter, r ui.Rect) {
@@ -419,59 +455,66 @@ func (a *App) overlaid(c *ui.Context, pv *patchView) {
 				checkers(p, fr)
 				p.Image(before, side(fr, w0, h0), ui.FillBox)
 			}).Children(func() {
-				ui.Column(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).Opacity(float32(o.onion)).Draw(func(p *ui.Painter, r ui.Rect) {
+				ui.Column().Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
+					s.Opacity(func() float64 { return v.Get() })).Draw(func(p *ui.Painter, r ui.Rect) {
 					p.Image(after, side(frame(r), w1, h1), ui.FillBox)
 				})
 			})
 		case pictureDifference:
-			switch {
-			case ps.tooLarge:
-				box.Center().Children(func() {
-					ui.Text(c, locales.PictureTooLargeToCompare()).TextColor(th.TextMuted)
-				})
-			case ps.diff == nil:
-				box.Children(func() { loading(c, "") })
-			default:
-				d := ps.diff
-				box.Draw(func(p *ui.Painter, r ui.Rect) {
-					fr := frame(r)
-					p.Fill(fr, ui.RGB(0, 0, 0), 0)
-					p.Image(d, fr, ui.FillBox)
-				})
+			type made struct {
+				diff     ui.ImageSource
+				tooLarge bool
 			}
+			box.Children(func() {
+				ui.DynamicOn(live(a, func() made { return made{ps.diff, ps.tooLarge} }), func(m made) {
+					switch {
+					case m.tooLarge:
+						ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+							ui.Text(locales.PictureTooLargeToCompare()).Style(s.TextColor(s.Palette.TextMuted))
+						})
+					case m.diff == nil:
+						loading("")
+					default:
+						ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Draw(func(p *ui.Painter, r ui.Rect) {
+							fr := frame(r)
+							p.Fill(fr, s.RGB(0, 0, 0), 0)
+							p.Image(m.diff, fr, ui.FillBox)
+						})
+					}
+				})
+			})
 		}
 		switch mode {
 		case pictureSwipe, pictureOnion:
-			v := &o.swipe
-			if mode == pictureOnion {
-				v = &o.onion
-			}
-			ui.Row(c.Key(mode)).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, locales.PatchBefore()).FontSize(textSmall).TextColor(th.TextMuted)
-				ui.Slider(c, v, 0, 1).Grow(1).Label(locales.PictureCompare())
-				ui.Text(c, locales.PatchAfter()).FontSize(textSmall).TextColor(th.TextMuted)
+			ui.Row().Style(s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+				ui.Text(locales.PatchBefore()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+				ui.Slider(v, 0, 1).Style(s.Grow(1)).Label(locales.PictureCompare())
+				ui.Text(locales.PatchAfter()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 			})
 		case pictureDifference:
-			if ps.diff != nil {
-				msg := locales.PictureNoPixelsDiffer()
-				if ps.differ > 0 {
-					msg = locales.PicturePixelsDiffer(ps.differ)
+			ui.Text(a.text(func() string {
+				switch {
+				case ps.diff == nil:
+					return ""
+				case ps.differ > 0:
+					return locales.PicturePixelsDiffer(ps.differ)
 				}
-				ui.Text(c, msg).FontSize(textSmall).TextColor(th.TextMuted)
-			}
+				return locales.PictureNoPixelsDiffer()
+			})).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 		}
 	})
 }
 
 // makeDifference makes the difference of pv's sides off the main
 // thread, once.
-func (a *App) makeDifference(c *ui.Context, pv *patchView) {
+func (a *App) makeDifference(pv *patchView) {
 	ps := &pv.pics
 	if ps.diffAsked {
 		return
 	}
 	ps.diffAsked = true
-	t := c.Theme().Text
+	// An SVG side is drawn in the text's color of the theme shown.
+	t := a.ctx.Theme().Text
 	current := color.NRGBA{t.R, t.G, t.B, t.A}
 	gen, update, sides, images, stale, life := pv.gen, a.Update, ps.sides, ps.images, pv.stale, pv.life
 	a.goWork(nil, func() {
@@ -582,9 +625,9 @@ func checkers(p *ui.Painter, r ui.Rect) {
 		return
 	}
 	th := p.Theme()
-	tint := ui.RGB(255, 255, 255)
+	tint := s.RGB(255, 255, 255)
 	if th.Dark {
-		tint = th.Surface.Mix(ui.RGB(255, 255, 255), 0.12)
+		tint = th.Surface.Mix(s.RGB(255, 255, 255), 0.12)
 	}
 	const most = 256 * checkerCell
 	for y := r.Y; y < r.Y+r.H; y += most {

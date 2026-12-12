@@ -26,11 +26,13 @@ func TestNewWindow(t *testing.T) {
 	one.Git("worktree", "add", "-q", other, "-b", "topic")
 	var opened [][]string
 	h.app.NewWindow = func(paths []string) { opened = append(opened, paths) }
+	h.app.Changed()
 	var told []settings.Settings
 	h.app.SettingsChanged = func(s settings.Settings) { told = append(told, s) }
 	h.trust.Set(one.GitDir(), true)
 	h.app.Open(one.Dir)
 	h.app.Open(two.Dir)
+	h.app.Changed()
 	h.until("both tabs", func() bool { return len(h.app.tabs) == 2 && h.tt.HasText("No local changes") })
 	if !h.app.Has(one.Dir) || h.app.Has(other) {
 		t.Fatal("Has")
@@ -52,6 +54,7 @@ func TestNewWindow(t *testing.T) {
 
 	// A worktree, from the sidebar.
 	h.app.active = 0
+	h.app.Changed()
 	label := "wt  topic"
 	h.menu(label, "Open in New Window")
 	if len(opened) != 3 || len(opened[2]) != 1 || library.Clean(opened[2][0]) != library.Clean(other) {
@@ -60,17 +63,20 @@ func TestNewWindow(t *testing.T) {
 
 	// A setting changed here is told; one changed elsewhere is used.
 	h.app.setSidebar(false)
+	h.app.Changed()
 	if len(told) != 1 || !told[0].NoSidebar {
 		t.Fatalf("told %+v", told)
 	}
 	// The diff's layout too.
 	h.app.keepSettingsOr(locales.DiffSettingsNotSaved)
+	h.app.Changed()
 	if len(told) != 2 {
 		t.Fatalf("told %+v", told)
 	}
 	s := h.app.Settings
 	s.NoSidebar = false
 	h.app.UseSettings(s)
+	h.app.Changed()
 	h.until("the sidebar back", h.shows("Repository sections"))
 }
 
@@ -92,6 +98,7 @@ func TestOpenResolvesOffTheMainThread(t *testing.T) {
 		<-release
 		return library.Clean(p)
 	}
+	h.app.Changed()
 	done := make(chan struct{})
 	go func() {
 		h.app.Open(r.Dir)
@@ -129,6 +136,7 @@ func TestOpenShowsAnotherWindowsTab(t *testing.T) {
 	}
 	h.app.Open(r.Dir)
 	h.app.Open(r2.Dir)
+	h.app.Changed()
 	other := NewApp(Deps{Runner: h.runner, Trust: h.trust, Library: h.lib, Settings: settings.Defaults,
 		Update: func(fn func()) { h.updates <- fn }})
 	// Its write of the library goes to the harness' folder, and must end
@@ -141,9 +149,11 @@ func TestOpenShowsAnotherWindowsTab(t *testing.T) {
 			return false
 		}
 		h.app.Open(p)
+		h.app.Changed()
 		shown++
 		return true
 	}
+	h.app.Changed()
 	other.Open(r.Dir)
 	if len(other.tabs) != 0 || shown != 1 || h.app.current().s.Path != r.Dir {
 		t.Fatalf("%d tabs here, shown %d", len(other.tabs), shown)
@@ -151,6 +161,7 @@ func TestOpenShowsAnotherWindowsTab(t *testing.T) {
 
 	// Under another name, it is known once resolved.
 	h.app.Open(r2.Dir)
+	h.app.Changed()
 	other.Open(link)
 	h.note()
 	for _, o := range other.tabs {

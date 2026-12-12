@@ -18,6 +18,7 @@ func TestRefPrefsAndLinksWrittenBeforeQuit(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 
@@ -25,6 +26,7 @@ func TestRefPrefsAndLinksWrittenBeforeQuit(t *testing.T) {
 	h.app.openLinks(tb)
 	h.app.links.rules[0] = issuelink.Rule{Pattern: `\bPROJ-(\d+)\b`, URL: "https://jira.example.com/browse/PROJ-$1"}
 	h.app.saveLinks()
+	h.app.Changed()
 	if !h.app.WaitWrites(time.Minute) {
 		t.Fatal("the writes did not end")
 	}

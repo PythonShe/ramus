@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -101,93 +102,101 @@ func (d *remoteCheckout) relation() (text string, ff, behind bool) {
 	return locales.RemoteCheckoutDiverged(name, short, b.Ahead, b.Behind), false, true
 }
 
-func (a *App) remoteCheckoutView(c *ui.Context) {
+func (a *App) remoteCheckoutView() {
 	d := &a.remoteUI
-	if !d.open || d.t == nil {
-		return
-	}
-	t := d.t
-	if d.unread {
-		a.readLocal(d)
-		if !d.open {
+	a.modal(&d.open, func(ui.Element) {
+		t := d.t
+		if t == nil {
 			return
 		}
-	}
-	th := c.Theme()
-	name := strings.TrimPrefix(d.local.Name, "refs/heads/")
-	short := strings.TrimPrefix(d.remote, "refs/remotes/")
-	text, ff, behind := d.relation()
-	current := !t.s.State.Head.Detached && t.s.State.Head.Target == d.local.Name
-	canSwitch, canReset := true, !d.unread
-	if d.early {
-		// Opened before the details were read, the dialog was laid out as
-		// for a branch that does not track the remote one, all it could
-		// say then; it keeps that shape as they land, so that nothing moves
-		// under the pointer. A fast-forward is a reset too, and takes the
-		// Reset button; what git would refuse, for a branch checked out in
-		// another worktree, is disabled.
-		elsewhere := d.local.Worktree != ""
-		canSwitch, canReset = !elsewhere, !d.unread && behind
-		ff, behind = false, true
-	}
-	submit := func(op write.Op, err error) {
-		if err == nil {
-			_, err = t.s.Submit(op)
-		}
-		if err != nil {
-			d.err = errText(err)
-			return
-		}
-		d.open = false
-	}
-	reset := func() {
-		submit(write.CheckoutRemote(t.s.Where(), d.remote, name, d.local.Commit, true, write.CarryChanges, t.s.Seen()))
-	}
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			ui.Text(c, locales.RemoteCheckoutExists(redact.Control(name))).Bold()
-			if d.early {
-				texts := []string{redact.Control(text)}
-				if d.local.Worktree != "" {
-					texts = append(texts, locales.RemoteCheckoutElsewhereTitle(redact.Control(name)))
-				}
-				inRoomOf(c, redact.Control(locales.RemoteCheckoutNotTracking(name, short)), texts...)
-			} else {
-				ui.Text(c, redact.Control(text)).Selectable()
+		a.keep(func() {
+			if d.open && d.unread {
+				a.readLocal(d)
 			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				if !current && nameButton(c, locales.RemoteCheckoutSwitch(redact.Control(name))).Disabled(!canSwitch).Clicked() {
-					submit(write.Switch(t.s.Where(), d.local.Name, t.s.Seen()), nil)
-				}
+		})
+		name := strings.TrimPrefix(d.local.Name, "refs/heads/")
+		short := strings.TrimPrefix(d.remote, "refs/remotes/")
+		_, ff, behind := d.relation()
+		current := func() bool { return !t.s.State.Head.Detached && t.s.State.Head.Target == d.local.Name }
+		canSwitch := func() bool { return true }
+		canReset := func() bool { return !d.unread }
+		if d.early {
+			// Opened before the details were read, the dialog was laid out as
+			// for a branch that does not track the remote one, all it could
+			// say then; it keeps that shape as they land, so that nothing moves
+			// under the pointer. A fast-forward is a reset too, and takes the
+			// Reset button; what git would refuse, for a branch checked out in
+			// another worktree, is disabled.
+			canSwitch = func() bool { return d.local.Worktree == "" }
+			canReset = func() bool {
+				_, _, behind := d.relation()
+				return !d.unread && behind
+			}
+			ff, behind = false, true
+		}
+		submit := func(op write.Op, err error) {
+			if err == nil {
+				_, err = t.s.Submit(op)
+			}
+			if err != nil {
+				d.err = errText(err)
+				return
+			}
+			d.open = false
+		}
+		reset := func() {
+			submit(write.CheckoutRemote(t.s.Where(), d.remote, name, d.local.Commit, true, write.CarryChanges, t.s.Seen()))
+		}
+		asNew := func() {
+			if strings.TrimSpace(d.other) != "" {
+				submit(write.CheckoutRemote(t.s.Where(), d.remote, strings.TrimSpace(d.other), "", false, write.CarryChanges, t.s.Seen()))
+			}
+		}
+		dialogBox().Style(s.Width(dialogNarrow)).Children(func() {
+			ui.Text(locales.RemoteCheckoutExists(redact.Control(name))).Style(s.FontWeight(s.Bold))
+			if d.early {
+				inRoomOf(redact.Control(locales.RemoteCheckoutNotTracking(name, short)), live(a, func() []string {
+					text, _, _ := d.relation()
+					texts := []string{redact.Control(text)}
+					if d.local.Worktree != "" {
+						texts = append(texts, locales.RemoteCheckoutElsewhereTitle(redact.Control(name)))
+					}
+					return texts
+				}))
+			} else {
+				ui.Text(a.text(func() string {
+					text, _, _ := d.relation()
+					return redact.Control(text)
+				})).Selectable()
+			}
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.Show(a.when(func() bool { return !current() }), func() {
+					nameButton(locales.RemoteCheckoutSwitch(redact.Control(name))).Disabled(a.when(func() bool { return !canSwitch() })).
+						OnClick(a.on(func() { submit(write.Switch(t.s.Where(), d.local.Name, t.s.Seen()), nil) }))
+				})
 				switch {
 				case ff:
-					if ui.PrimaryButton(c, locales.RemoteCheckoutFastForward()).Clicked() {
-						reset()
-					}
+					ui.PrimaryButton(locales.RemoteCheckoutFastForward()).OnClick(a.on(reset))
 				case behind:
-					if nameButton(c, locales.RemoteCheckoutReset(redact.Control(short))).Disabled(!canReset).Clicked() {
-						reset()
-					}
+					nameButton(locales.RemoteCheckoutReset(redact.Control(short))).Disabled(a.when(func() bool { return !canReset() })).
+						OnClick(a.on(reset))
 				}
 			})
 			if behind && !ff {
-				ui.Text(c, locales.RemoteCheckoutResetNote(redact.Control(name))).FontSize(textSmall).TextColor(th.TextMuted)
+				ui.Text(locales.RemoteCheckoutResetNote(redact.Control(name))).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 			}
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-				in := ui.TextInput(c, &d.other).Label(locales.CommonNewBranch()).Placeholder(locales.CommonNewBranch()).Grow(1)
-				ok := strings.TrimSpace(d.other) != ""
-				if ui.Button(c, locales.RemoteCheckoutAsNew()).Disabled(!ok).Clicked() || ok && in.Submitted() {
-					submit(write.CheckoutRemote(t.s.Where(), d.remote, strings.TrimSpace(d.other), "", false, write.CarryChanges, t.s.Seen()))
-				}
+			ui.Row().Style(s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+				ui.TextInput(field(a, &d.other)).Placeholder(locales.CommonNewBranch()).OnSubmit(a.on(asNew)).
+					Label(locales.CommonNewBranch()).Style(s.Grow(1))
+				ui.Button(locales.RemoteCheckoutAsNew()).Disabled(a.when(func() bool { return strings.TrimSpace(d.other) == "" })).
+					OnClick(a.on(asNew))
 			})
-			if d.err != "" {
-				ui.Text(c, d.err).FontSize(textSmall).TextColor(th.Danger).Selectable()
-			}
-			ui.Row(c).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
-					d.open = false
-				}
+			ui.Show(a.when(func() bool { return d.err != "" }), func() {
+				ui.Text(a.text(func() string { return d.err })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger)).Selectable()
+			})
+			ui.Row().Children(func() {
+				ui.Spacer()
+				ui.Button(locales.CommonCancel()).OnClick(a.on(func() { d.open = false }))
 			})
 		})
 	})
@@ -195,27 +204,25 @@ func (a *App) remoteCheckoutView(c *ui.Context) {
 
 // inRoomOf shows the first of texts whose lines fit in the lines room
 // takes in the dialog, or else the last cut to them, in the room room
-// takes: what was laid out stays where it was whatever is said.
-func inRoomOf(c *ui.Context, room string, texts ...string) {
-	lines := func(s string) int {
-		_, h := c.MeasureText(dialogNarrow, ui.Span{Text: s})
-		_, line := c.MeasureText(0, ui.Span{Text: s})
-		if line <= 0 {
-			return 1
-		}
-		return max(1, int(h/line+0.5))
+// takes: what was laid out stays where it was whatever is said. texts
+// is followed as it changes.
+func inRoomOf(room string, texts func() []string) {
+	c := ui.Current()
+	lines := func(str string) int {
+		return max(1, len(ui.ShapeText(str, s.FontSize(c.Theme().FontSize), dialogNarrow).Lines))
 	}
-	n := lines(room)
-	shown := texts[len(texts)-1]
-	for _, s := range texts {
-		if lines(s) <= n {
-			shown = s
-			break
-		}
-	}
-	ui.Column(c).Children(func() {
-		ui.Text(c, room).Invisible()
-		ui.Text(c, shown).Selectable().MaxLines(n).Absolute().Top(0).Left(0).Right(0)
+	n := ui.NewMemo(func() int { return lines(room) })
+	ui.Column().Children(func() {
+		ui.Text(room).Style(s.Invisible(true))
+		ui.Text(func() string {
+			ts := texts()
+			for _, str := range ts {
+				if lines(str) <= n.Get() {
+					return str
+				}
+			}
+			return ts[len(ts)-1]
+		}).Selectable().Style(s.MaxLines(n.Get), s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0))
 	})
 }
 
@@ -236,25 +243,21 @@ func (a *App) readLocal(d *remoteCheckout) {
 	}
 }
 
-func (a *App) elsewhereView(c *ui.Context) {
+func (a *App) elsewhereView() {
 	d := &a.elsewhereUI
-	if !d.open {
-		return
-	}
-	name := strings.TrimPrefix(d.branch, "refs/heads/")
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			ui.Text(c, locales.RemoteCheckoutElsewhereTitle(redact.Control(name))).Bold()
-			ui.Text(c, locales.RemoteCheckoutElsewhereMessage(d.folder)).Selectable()
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
+	a.modal(&d.open, func(ui.Element) {
+		name := strings.TrimPrefix(d.branch, "refs/heads/")
+		folder := d.folder
+		dialogBox().Style(s.Width(dialogNarrow)).Children(func() {
+			ui.Text(locales.RemoteCheckoutElsewhereTitle(redact.Control(name))).Style(s.FontWeight(s.Bold))
+			ui.Text(locales.RemoteCheckoutElsewhereMessage(folder)).Selectable()
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				ui.Button(locales.CommonCancel()).OnClick(a.on(func() { d.open = false }))
+				primaryNameButton(locales.RemoteCheckoutOpen(filepath.Base(folder))).OnClick(a.on(func() {
 					d.open = false
-				}
-				if primaryNameButton(c, locales.RemoteCheckoutOpen(filepath.Base(d.folder))).Clicked() {
-					d.open = false
-					a.Open(d.folder)
-				}
+					a.Open(folder)
+				}))
 			})
 		})
 	})

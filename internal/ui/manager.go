@@ -3,6 +3,7 @@ package ui
 import (
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/library"
@@ -12,7 +13,6 @@ import (
 type managerState struct {
 	open      bool
 	query     string
-	list      ui.ListState
 	chosen    int
 	groupName string
 	// repos is what the list shows, read when the query changes, since
@@ -27,124 +27,127 @@ func (a *App) openManager() {
 	m.open, m.dirty = true, true
 }
 
+// managerRow is a repository as the list of them shows it.
+type managerRow struct {
+	name, path         string
+	favourite, noFetch bool
+}
+
 // managerView lists every known repository, searchable, with favourites
 // and groups.
-func (a *App) managerView(c *ui.Context) {
+func (a *App) managerView() {
 	m := &a.manager
-	if !m.open || a.Library == nil {
+	if a.Library == nil {
 		return
 	}
-	th := c.Theme()
-	if m.dirty || m.shown != m.query {
-		m.repos, m.shown, m.dirty = a.Library.Search(m.query), m.query, false
-		m.list = ui.ListState{}
-		m.chosen = -1
-	}
-	repos := m.repos
-	var act func()
-	a.modal(c, &m.open, func() {
-		dialogBox(c).Width(dialogWide).Height(560).Children(func() {
-			ui.Text(c, locales.ManagerTitle()).Bold()
-			ui.SearchField(c, &m.query).Label(locales.ManagerSearchLabel()).Placeholder(locales.ManagerSearchPlaceholder()).AutoFocus()
-			m.list.Selected = &m.chosen
-			m.list.Key = func(i int) any { return repos[i].Path }
-			m.list.Label = func(i int) string { return repos[i].Name }
-			l := ui.List(c, &m.list, len(repos), func(i int) {
-				r := repos[i]
-				ui.Row(c).Padding(rowTallPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
+	a.keep(func() {
+		if m.open && (m.dirty || m.shown != m.query) {
+			m.repos, m.shown, m.dirty = a.Library.Search(m.query), m.query, false
+			m.chosen = -1
+		}
+	})
+	a.modal(&m.open, func(ui.Element) {
+		openRepo := func(path string) {
+			a.Open(path)
+			m.open = false
+			a.changed()
+		}
+		rows := live(a, func() []managerRow {
+			out := make([]managerRow, len(m.repos))
+			for i, r := range m.repos {
+				out[i] = managerRow{r.Name, r.Path, r.Favourite, r.NoFetch}
+			}
+			return out
+		})
+		dialogBox().Style(s.Width(dialogWide), s.Height(560)).Children(func() {
+			ui.Text(locales.ManagerTitle()).Style(s.FontWeight(s.Bold))
+			ui.SearchField(field(a, &m.query)).Placeholder(locales.ManagerSearchPlaceholder()).Label(locales.ManagerSearchLabel()).AutoFocus()
+			sel := chosenKey(a, &m.chosen, func() []string {
+				keys := make([]string, len(m.repos))
+				for i, r := range m.repos {
+					keys[i] = r.Path
+				}
+				return keys
+			})
+			ui.List(rows, func(r managerRow) string { return r.path }, func(r managerRow, _ ui.ListRow) {
+				ui.Row().Style(s.Padding(rowTallPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
 					star := glyphs().star
-					if r.Favourite {
+					if r.favourite {
 						star = glyphs().starFill
 					}
-					if iconButton(c, star, favLabel(r)).Padding(0, spaceXS).Clicked() {
-						path, on := r.Path, !r.Favourite
-						act = func() { a.libraryWrite(func(l *library.Library) error { return l.SetFavourite(path, on) }) }
-					}
-					if ui.Column(c).Grow(1).Children(func() {
-						ui.Text(c, r.Name).SingleLine()
-						ui.Text(c, r.Path).SingleLine().FontSize(textSmall).TextColor(th.TextMuted)
+					iconButton(star, favLabel(r.name, r.favourite)).Style(s.Padding(0, spaceXS)).OnClick(a.on(func() {
+						path, on := r.path, !r.favourite
+						a.libraryWrite(func(l *library.Library) error { return l.SetFavourite(path, on) })
+					}))
+					ui.Column().Style(s.Grow(1)).Children(func() {
+						ui.Text(r.name).Style(s.SingleLine(true))
+						ui.Text(r.path).Style(s.SingleLine(true), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
 					}).ContextMenu(func(menu *ui.Menu) {
-						if menu.Item(locales.ManagerOpen()).Chosen() {
-							p := r.Path
-							act = func() { a.Open(p); m.open = false }
-						}
-						if a.Settings.FetchEvery() > 0 && menu.Item(locales.ManagerFetchInBackground()).Checked(!r.NoFetch).Chosen() {
-							p, off := r.Path, !r.NoFetch
-							act = func() { a.setFetchOff(p, off) }
+						menu.Item(locales.ManagerOpen()).OnClick(func() { openRepo(r.path) })
+						if a.Settings.FetchEvery() > 0 {
+							p, off := r.path, !r.noFetch
+							menu.Item(locales.ManagerFetchInBackground()).Checked(!r.noFetch).OnClick(a.on(func() { a.setFetchOff(p, off) }))
 						}
 						menu.Separator()
-						if menu.Item(locales.ManagerForget()).Chosen() {
-							p := r.Path
-							act = func() { a.libraryWrite(func(l *library.Library) error { return l.Forget(p) }) }
-						}
-					}).RowClicked() {
-						p := r.Path
-						act = func() { a.Open(p); m.open = false }
-					}
+						menu.Item(locales.ManagerForget()).OnClick(a.on(func() {
+							p := r.path
+							a.libraryWrite(func(l *library.Library) error { return l.Forget(p) })
+						}))
+					}).OnClick(func() { openRepo(r.path) })
 				})
-			}).Label(locales.ManagerKnown()).Grow(1)
-			if l.Submitted() && m.chosen >= 0 && m.chosen < len(repos) {
-				p := repos[m.chosen].Path
-				act = func() { a.Open(p); m.open = false }
-			}
-			a.groupsPanel(c, &act)
+			}).Select(sel).
+				RowLabel(func(r managerRow) string { return r.name }).
+				OnActivate(func(r managerRow) { openRepo(r.path) }).
+				Label(locales.ManagerKnown()).Style(s.Grow(1))
+			a.groupsPanel()
 		})
 	})
-	if act != nil {
-		act()
-	}
 }
 
-func favLabel(r library.Repo) string {
-	if r.Favourite {
-		return locales.ManagerUnmarkFavourite(r.Name)
+func favLabel(name string, favourite bool) string {
+	if favourite {
+		return locales.ManagerUnmarkFavourite(name)
 	}
-	return locales.ManagerMarkFavourite(r.Name)
+	return locales.ManagerMarkFavourite(name)
 }
 
-func (a *App) groupsPanel(c *ui.Context, act *func()) {
+func (a *App) groupsPanel() {
 	m := &a.manager
-	th := c.Theme()
-	groups := a.Library.Groups()
-	ui.Column(c).Gap(spaceM).Children(func() {
-		ui.Text(c, locales.ManagerGroups()).Bold()
-		for _, g := range groups {
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, locales.ManagerGroupCount(g.Name, len(g.Paths))).Grow(1).MinWidth(leastBesideNamedW)
-				if nameButton(c, locales.ManagerOpenGroup(g.Name)).Clicked() {
-					paths := g.Paths
-					*act = func() {
-						for _, p := range paths {
-							a.Open(p)
-						}
-						m.open = false
+	groups := live(a, a.Library.Groups)
+	ui.Column().Style(s.Gap(spaceM)).Children(func() {
+		ui.Text(locales.ManagerGroups()).Style(s.FontWeight(s.Bold))
+		ui.For(groups, func(g library.Group) string { return g.Name }, func(g library.Group) {
+			ui.Row().Style(s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+				ui.Text(locales.ManagerGroupCount(g.Name, len(g.Paths))).Style(s.Grow(1), s.MinWidth(leastBesideNamedW))
+				nameButton(locales.ManagerOpenGroup(g.Name)).OnClick(a.on(func() {
+					for _, p := range g.Paths {
+						a.Open(p)
 					}
-				}
-				if nameButton(c, locales.ManagerDeleteGroup(g.Name)).Clicked() {
+					m.open = false
+				}))
+				nameButton(locales.ManagerDeleteGroup(g.Name)).OnClick(a.on(func() {
 					name := g.Name
-					*act = func() { a.libraryWrite(func(l *library.Library) error { return l.SetGroup(name, nil) }) }
-				}
+					a.libraryWrite(func(l *library.Library) error { return l.SetGroup(name, nil) })
+				}))
 			})
-		}
-		if len(a.tabs) == 0 {
-			if len(groups) == 0 {
-				ui.Text(c, locales.ManagerNoGroups()).TextColor(th.TextMuted)
-			}
-			return
-		}
-		ui.Row(c).Gap(spaceM).Children(func() {
-			ui.TextInput(c, &m.groupName).Label(locales.ManagerGroupName()).Placeholder(locales.ManagerGroupName()).Grow(1)
-			if ui.Button(c, locales.ManagerSaveGroup()).Disabled(strings.TrimSpace(m.groupName) == "").Clicked() {
-				name := m.groupName
-				var paths []string
-				for _, t := range a.tabs {
-					paths = append(paths, t.s.Path)
-				}
-				*act = func() {
+		})
+		ui.Show(a.when(func() bool { return len(a.tabs) == 0 }), func() {
+			ui.Show(func() bool { return len(groups()) == 0 }, func() {
+				ui.Text(locales.ManagerNoGroups()).Style(s.TextColor(s.Palette.TextMuted))
+			})
+		}, func() {
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.TextInput(field(a, &m.groupName)).Placeholder(locales.ManagerGroupName()).Label(locales.ManagerGroupName()).Style(s.Grow(1))
+				ui.Button(locales.ManagerSaveGroup()).Disabled(a.when(func() bool { return strings.TrimSpace(m.groupName) == "" })).OnClick(a.on(func() {
+					name := m.groupName
+					var paths []string
+					for _, t := range a.tabs {
+						paths = append(paths, t.s.Path)
+					}
 					m.groupName = ""
 					a.libraryWrite(func(l *library.Library) error { return l.SetGroup(name, paths) })
-				}
-			}
+				}))
+			})
 		})
 	})
 }
@@ -157,11 +160,30 @@ func (a *App) libraryWrite(fn func(*library.Library) error) {
 		err := fn(lib)
 		return func() {
 			update(func() {
-				a.manager.dirty = true
 				if err != nil {
 					a.notice = errText(err)
 				}
+				// A write that failed may still have changed the library
+				// read in memory.
+				a.libraryWritten()
 			})
 		}
 	})
+}
+
+// libraryWritten has this window and the others show the library as this
+// window just changed it.
+func (a *App) libraryWritten() {
+	a.manager.dirty = true
+	if a.LibraryWritten != nil {
+		a.LibraryWritten()
+	}
+}
+
+// LibraryChanged tells the app that another window changed the library:
+// what shows it reads it again. Call it on the main thread, in the
+// window's Update.
+func (a *App) LibraryChanged() {
+	a.manager.dirty = true
+	a.changed()
 }

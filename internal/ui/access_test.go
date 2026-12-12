@@ -13,7 +13,7 @@ import (
 )
 
 // named are the roles a screen reader must have a name for.
-var named = map[ui.Role]bool{
+var named = map[ui.AccessRole]bool{
 	ui.RoleButton: true, ui.RoleLink: true, ui.RoleCheckBox: true, ui.RoleRadio: true, ui.RoleSwitch: true,
 	ui.RoleSlider: true, ui.RoleTextField: true, ui.RolePopUpButton: true, ui.RoleTab: true, ui.RoleMenuButton: true,
 	ui.RoleToggleButton: true, ui.RoleComboBox: true, ui.RoleDisclosure: true, ui.RoleListItem: true, ui.RoleTreeItem: true,
@@ -47,14 +47,14 @@ func (h *harness) settle() {
 			since = time.Now()
 		case <-time.After(10 * time.Millisecond):
 		}
-		if h.tt.FramePending() || h.runner.Commands() > 0 {
+		if h.tt.FrameRequested() || h.runner.Commands() > 0 {
 			since = time.Now()
 			// The tester's clock stands still: a toast showing would ask
 			// for frames until its time ran out.
 			h.tt.Advance(100 * time.Millisecond)
 		}
 		if time.Now().After(deadline) {
-			h.t.Fatalf("never settled: frame pending %v, %d git commands running", h.tt.FramePending(), h.runner.Commands())
+			h.t.Fatalf("never settled: frame pending %v, %d git commands running", h.tt.FrameRequested(), h.runner.Commands())
 		}
 	}
 }
@@ -81,23 +81,26 @@ func TestAccessibility(t *testing.T) {
 	r.Write("new.txt", "n\n")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("a.txt"))
 	h.click("a.txt")
 	h.until("the patch", func() bool { return h.app.current().cv.diff.pv.d != nil })
 	unnamed(h, "changes")
 	staged := "staged added st.txt, 1 line added, 0 deleted"
-	h.until("the changes counted", func() bool { _, ok := h.tt.Access(staged); return ok })
-	if a, ok := h.tt.Access(staged); !ok || a.Role != ui.RoleListItem || a.PosInSet != 2 || a.SetSize != 5 {
+	h.until("the changes counted", func() bool { _, ok := h.tt.AccessNamed(staged); return ok })
+	if a, ok := h.tt.AccessNamed(staged); !ok || a.Role != ui.RoleListItem || a.PosInSet != 2 || a.SetSize != 5 {
 		t.Errorf("the staged row reads as %+v, %v", a, ok)
 	}
 
 	tb := h.app.current()
 	for _, sel := range []string{"history", "log", "snapshots", "reflog", "stats", "refs", "stashes"} {
 		tb.sel = sel
+		h.app.Changed()
 		h.settle()
 		unnamed(h, sel)
 	}
 	tb.sel = "history"
+	h.app.Changed()
 	h.until("the merge", h.shows("merge side"))
 	parents := strings.Fields(r.Git("log", "-1", "--format=%p", "HEAD"))
 	want := "merge of " + parents[0] + " and " + parents[1] + ", merge side"
@@ -118,23 +121,29 @@ func TestAccessibility(t *testing.T) {
 	unnamed(h, "commit detail")
 
 	h.app.ShowFile(filepath.Join(r.Dir, "a.txt"), true)
+	h.app.Changed()
 	h.until("the blame", func() bool { return tb.file.path == "a.txt" })
 	h.settle()
 	unnamed(h, "blame")
 	for _, open := range []struct {
 		name string
 		fn   func()
-	}{{"settings", h.app.openSettings}, {"manager", h.app.openManager}, {"palette", func() { h.app.palette.open = true }}, {"clone", h.app.ShowClone}, {"keys", h.app.openKeys}, {"diagnostics", h.app.openDiagnostics},
-		{"new worktree", func() { h.app.openAddWorktree(tb, "refs/heads/side") }},
+	}{{"settings", h.app.openSettings}, {"manager", h.app.openManager}, {"palette", func() { h.app.palette.open = true; h.app.Changed() }}, {"clone", h.app.ShowClone}, {"keys", h.app.openKeys}, {"diagnostics", h.app.openDiagnostics},
+		{"new worktree", func() { h.app.openAddWorktree(tb, "refs/heads/side"); h.app.Changed() }},
 		{"remove worktree", func() {
 			h.app.worktreeRemoveUI = worktreeRemoval{open: true, t: tb, wt: repo.Worktree{Path: r.Dir + "-x", Branch: "refs/heads/side"}}
+			h.app.Changed()
 		}},
-		{"lock worktree", func() { h.app.worktreeLockUI = worktreeLock{open: true, t: tb, path: r.Dir + "-x"} }},
+		{"lock worktree", func() { h.app.worktreeLockUI = worktreeLock{open: true, t: tb, path: r.Dir + "-x"}; h.app.Changed() }},
 		{"remote checkout", func() {
 			h.app.remoteUI = remoteCheckout{open: true, t: tb, remote: "refs/remotes/origin/side", other: "origin-side",
 				local: session.BranchInfo{Name: "refs/heads/side", Upstream: "refs/remotes/origin/side", Ahead: 1, Behind: 2}}
+			h.app.Changed()
 		}},
-		{"elsewhere", func() { h.app.elsewhereUI = elsewhere{open: true, branch: "refs/heads/side", folder: r.Dir + "-x"} }}} {
+		{"elsewhere", func() {
+			h.app.elsewhereUI = elsewhere{open: true, branch: "refs/heads/side", folder: r.Dir + "-x"}
+			h.app.Changed()
+		}}} {
 		open.fn()
 		h.settle()
 		unnamed(h, open.name)

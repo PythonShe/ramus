@@ -23,6 +23,7 @@ func TestFileHistoryAndBlame(t *testing.T) {
 	h.trust.Set(r.GitDir(), true)
 
 	h.app.ShowFile(filepath.Join(r.Dir, "src", "b.go"), false)
+	h.app.Changed()
 	h.until("the history", func() bool { return hasExact(h, "add a") && hasExact(h, "rename to b") && hasExact(h, "add B") })
 	if !hasExact(h, "as src/a.go") {
 		t.Fatalf("the old name is not shown: %q", h.tt.Texts())
@@ -41,6 +42,7 @@ func TestFileHistoryAndBlame(t *testing.T) {
 
 	// Restore the file as it was before B; the change is left unstaged.
 	h.app.ShowFile(filepath.Join(r.Dir, "src", "b.go"), false)
+	h.app.Changed()
 	h.until("the history again", func() bool { return hasExact(h, "rename to b") })
 	h.menu("rename to b", "Restore File as of This Commit…")
 	h.click("Restore")
@@ -54,6 +56,7 @@ func TestFileHistoryAndBlame(t *testing.T) {
 
 	// A folder's history, from the menu of the same tab.
 	h.app.ShowFile(filepath.Join(r.Dir, "src"), false)
+	h.app.Changed()
 	h.until("the folder", func() bool { return tb.file.path == "src/" && hasExact(h, "add B") && !hasExact(h, "Blame") })
 	if len(h.app.tabs) != 1 {
 		t.Fatalf("%d tabs", len(h.app.tabs))
@@ -70,12 +73,14 @@ func TestBlameOutlivesOtherWrites(t *testing.T) {
 	r.Commit("one")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	fs := &tb.file
 	r.Write("z.txt", "z\n")
 	h.until("z listed", func() bool { return hasExact(h, "z.txt") })
 	h.app.showFile(tb, "one.txt", true)
+	h.app.Changed()
 	h.until("the blame", func() bool { return fs.blameDone && fs.text != nil && !h.tt.HasText("Blaming") })
 	text := &fs.text[0]
 	fs.bpicked.Add(1)
@@ -104,11 +109,13 @@ func TestBlameOutlivesOtherWrites(t *testing.T) {
 
 	// The view left, the blame is let go, and made again when shown.
 	tb.sel = "changes"
+	h.app.Changed()
 	h.until("the changes", func() bool { return hasExact(h, "z.txt") })
 	if fs.text != nil || fs.bcommits != nil {
 		t.Fatal("the blame kept after the view was left")
 	}
 	h.app.showFile(tb, "one.txt", true)
+	h.app.Changed()
 	h.until("blamed when shown", func() bool { return fs.blameDone && string(fs.text) == "a\nb\nc\nd\n" })
 }
 
@@ -128,6 +135,7 @@ func TestLineHistory(t *testing.T) {
 	h.trust.Set(r.GitDir(), true)
 
 	h.app.ShowFile(filepath.Join(r.Dir, "g.txt"), true)
+	h.app.Changed()
 	h.until("the blame", func() bool { return hasExact(h, "BETA") && !h.tt.HasText("Blaming") })
 	h.menu("BETA", "History of This Line")
 	h.until("the line history", func() bool { return hasExact(h, "Line 2") && hasExact(h, "shout beta") && hasExact(h, "add f") })
@@ -157,11 +165,14 @@ func TestShowFileBeforeGit(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith("src/b.go")
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	runner := h.app.Runner
 	h.app.Runner = nil
 	h.app.ShowFile(filepath.Join(r.Dir, "src", "b.go"), false)
+	h.app.Changed()
 	h.until("the repository asked for", func() bool { return len(h.app.pending) > 0 })
 	h.app.SetRunner(runner, nil)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the file", func() bool { return tb.sel == "file" && tb.file.path == "src/b.go" })
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/crashlog"
@@ -29,11 +30,10 @@ type Update interface {
 	Install(ctx context.Context, progress func(done, total int64)) error
 }
 
-// About is the About window: the app's name and version and a check for
-// a newer one, and, a click away, the license of everything the app is
-// built from.
+// About is the About pane of the settings: the app's name and version
+// and a check for a newer one, and, a click away, the license of
+// everything the app is built from.
 type About struct {
-	themes  themes
 	Version string
 	// Icon is the app's icon for a light appearance, IconDark for a dark
 	// one.
@@ -41,7 +41,7 @@ type About struct {
 	// Check asks for a version newer than the running one, nil when there
 	// is none; it runs off the main thread.
 	Check func(ctx context.Context) (Update, error)
-	// Update runs fn on the main thread and builds the view again.
+	// Update runs fn on the main thread.
 	Update func(fn func())
 	// Relaunch restarts the app, into an update installed.
 	Relaunch func()
@@ -63,7 +63,9 @@ type About struct {
 	// is the one shown, reflowed, of notice shown.
 	chosen, shown int
 	text          string
-	list          ui.ListState
+	// rev counts the changes of the state, which what the view shows of
+	// it follows, as App's.
+	rev *ui.Signal[uint64]
 }
 
 type updateState int
@@ -78,8 +80,10 @@ const (
 	updateFailed
 )
 
-// NewAbout is the About window of the app at version.
-func NewAbout(version string) *About { return &About{Version: version, chosen: -1, shown: -1} }
+// NewAbout is the About pane of the app at version.
+func NewAbout(version string) *About {
+	return &About{Version: version, chosen: -1, shown: -1, rev: ui.NewSignal[uint64](0)}
+}
 
 // CheckNow checks for a newer version, as the button does, unless a check
 // or an install is under way.
@@ -88,7 +92,7 @@ func (ab *About) CheckNow() {
 		return
 	}
 	ctx := ab.begin(updateChecking)
-	check, update := ab.Check, ab.Update
+	check, update := ab.Check, ab.update
 	goRecover(ab.Crash, func() {
 		u, err := check(ctx)
 		update(func() {
@@ -121,7 +125,7 @@ func (ab *About) install() {
 	u := ab.found
 	ctx := ab.begin(updateInstalling)
 	ab.done = -1 // of unknown length until the download says its size
-	update, relaunch := ab.Update, ab.Relaunch
+	update, relaunch := ab.update, ab.Relaunch
 	goRecover(ab.Crash, func() {
 		err := u.Install(ctx, func(done, total int64) {
 			if total > 0 {
@@ -153,7 +157,8 @@ func (ab *About) begin(s updateState) context.Context {
 	return ctx
 }
 
-// Close stops a check or an install under way, as the window closes.
+// Close stops a check or an install under way, as the window closes:
+// closing the settings leaves it running.
 func (ab *About) Close() {
 	if ab.cancel != nil {
 		ab.cancel()
@@ -162,50 +167,47 @@ func (ab *About) Close() {
 	ab.upd = updateIdle
 }
 
-// aboutIconSize is the app's icon in the About window, and aboutStatusW
+// aboutIconSize is the app's icon in the About pane, and aboutStatusW
 // the widest a line about an update runs before it wraps.
 const (
-	aboutIconSize = 104
+	aboutIconSize = 80
 	aboutStatusW  = 280
 )
 
-// View builds the About window.
-func (ab *About) View(c *ui.Context) {
-	ab.themes.apply(c, "")
-	th := c.Theme()
-	ui.Column(c).Fill().Background(th.Background).Children(func() {
-		if ab.licenses {
-			ab.licensesView(c)
-			return
-		}
-		// The name sits in the middle of the room over the last lines,
-		// which stay at the foot of the window whatever its height.
-		ui.Column(c).Fill().AlignItems(ui.Center).Padding(space3XL, space3XL, spaceXL, space3XL).Children(func() {
-			ui.Spacer(c)
-			if icon := ab.Icon; icon != nil {
-				if th.Dark && ab.IconDark != nil {
-					icon = ab.IconDark
+// View builds the About pane, which fills the room under the settings'
+// heading.
+func (ab *About) View() {
+	c := ui.Current()
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		ui.Show(ab.when(func() bool { return ab.licenses }), ab.licensesView, func() {
+			// The name sits in the middle of the room over the last lines,
+			// which stay at the foot of the pane whatever its height.
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Padding(0, dialogPad, spaceXL, dialogPad)).Children(func() {
+				ui.Spacer()
+				if ab.Icon != nil {
+					ui.Image(func() ui.ImageSource {
+						if c.Theme().Dark && ab.IconDark != nil {
+							return ab.IconDark
+						}
+						return ab.Icon
+					}).Style(s.Width(aboutIconSize), s.Height(aboutIconSize), s.Margin(0, 0, spaceL, 0)).Role(ui.RoleNone)
 				}
-				ui.Image(c, icon).Width(aboutIconSize).Height(aboutIconSize).Role(ui.RoleNone).Margin(0, 0, spaceL, 0)
-			}
-			ui.Text(c, locales.AboutName()).FontSize(textDisplay).Bold()
-			ui.Text(c, locales.AboutVersion(ab.Version)).FontSize(textSmall).TextColor(th.TextMuted).Selectable().Margin(space2XS, 0, 0, 0)
-			ab.updates(c)
-			ui.Spacer(c)
-			b := ui.ButtonBase(c).Radius(th.Radius).Padding(spaceXS, spaceM)
-			if b.Hovered() {
-				b.Background(th.SurfaceHover)
-			}
-			b.Children(func() {
-				ui.Row(c).Gap(spaceXS).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, locales.AboutLicenses()).FontSize(textSmall).TextColor(th.TextMuted)
-					ui.Icon(c, glyphs().chevronRight).FontSize(iconSmall).TextColor(th.TextMuted)
+				ui.Text(locales.AboutName()).Style(s.FontSize(textDisplay), s.FontWeight(s.Bold))
+				ui.Text(locales.AboutVersion(ab.Version)).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Margin(space2XS, 0, 0, 0)).Selectable()
+				ab.updates()
+				ui.Spacer()
+				b := ui.ButtonBase().Style(s.Radius(radiusControl), s.Padding(spaceXS, spaceM), s.Hover(s.Background(s.Palette.SurfaceHover)))
+				b.Children(func() {
+					ui.Row().Style(s.Gap(spaceXS), s.Align(s.Center)).Children(func() {
+						ui.Text(locales.AboutLicenses()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+						ui.Icon(glyphs().chevronRight).Style(s.FontSize(iconSmall), s.TextColor(s.Palette.TextMuted))
+					})
 				})
+				b.OnClick(ab.on(func() {
+					ab.licenses, ab.chosen = true, -1
+				}))
+				ui.Text(locales.AboutCopyright()).Style(s.FontSize(textCaption), s.TextColor(s.Palette.TextMuted), s.Margin(spaceXS, 0, 0, 0))
 			})
-			if b.Clicked() {
-				ab.licenses, ab.chosen = true, -1
-			}
-			ui.Text(c, locales.AboutCopyright()).FontSize(textCaption).TextColor(th.TextMuted).Margin(spaceXS, 0, 0, 0)
 		})
 	})
 }
@@ -213,48 +215,50 @@ func (ab *About) View(c *ui.Context) {
 // updates is the check for a newer version: a button, then what it found.
 // The line under the button has its room before it has anything to say,
 // so that what is above does not move as it comes.
-func (ab *About) updates(c *ui.Context) {
-	th := c.Theme()
-	ui.Column(c).AlignItems(ui.Center).Gap(spaceM).Margin(space2XL, 0, 0, 0).Children(func() {
-		status := func(s string, col ui.Color) {
-			ui.Text(c, s).FontSize(textSmall).TextColor(col).TextAlign(ui.Center).MaxWidth(aboutStatusW).MinHeight(spaceXL)
+func (ab *About) updates() {
+	ui.Column().Style(s.Align(s.Center), s.Gap(spaceM), s.Margin(space2XL, 0, 0, 0)).Children(func() {
+		status := func(text func() string, col s.Color) {
+			ui.Text(aboutLive(ab, text)).Style(s.FontSize(textSmall), s.TextColor(col), s.TextAlign(s.Center), s.MaxWidth(aboutStatusW), s.MinHeight(spaceXL))
 		}
-		switch ab.upd {
-		case updateFound:
-			if ui.PrimaryButton(c, locales.AboutInstallUpdate()).Clicked() {
-				ab.install()
+		ui.DynamicOn(aboutLive(ab, func() updateState { return ab.upd }), func(upd updateState) {
+			switch upd {
+			case updateFound:
+				ui.PrimaryButton(locales.AboutInstallUpdate()).OnClick(ab.on(ab.install))
+				status(func() string { return locales.AboutUpdateFound(ab.found.Version()) }, s.Palette.Text)
+				return
+			case updateInstalling:
+				ui.ProgressBar(aboutLive(ab, func() float64 { return ab.done })).Style(s.Width(200), s.Margin(spaceM, 0)).Label(locales.AboutInstalling(ab.found.Version()))
+				status(func() string { return locales.AboutInstalling(ab.found.Version()) }, s.Palette.TextMuted)
+				return
 			}
-			status(locales.AboutUpdateFound(ab.found.Version()), th.Text)
-			return
-		case updateInstalling:
-			ui.Progress(c, ab.done).Width(200).Label(locales.AboutInstalling(ab.found.Version())).Margin(spaceM, 0)
-			status(locales.AboutInstalling(ab.found.Version()), th.TextMuted)
-			return
-		}
-		b := ui.Button(c, locales.AboutCheckForUpdates()).Disabled(ab.upd == updateChecking || ab.Check == nil)
-		if b.Clicked() {
-			ab.CheckNow()
-		}
-		switch ab.upd {
-		case updateChecking:
-			status(locales.AboutChecking(), th.TextMuted)
-		case updateNone:
-			status(locales.AboutUpToDate(), th.TextMuted)
-		case updateOff:
-			status(locales.AboutUpdatesOff(), th.TextMuted)
-		case updateFailed:
-			status(ab.err, th.Danger)
-		default:
-			status("", th.TextMuted)
-		}
+			ui.Button(locales.AboutCheckForUpdates()).Disabled(upd == updateChecking || ab.Check == nil).OnClick(ab.on(ab.CheckNow))
+			switch upd {
+			case updateChecking:
+				status(locales.AboutChecking, s.Palette.TextMuted)
+			case updateNone:
+				status(locales.AboutUpToDate, s.Palette.TextMuted)
+			case updateOff:
+				status(locales.AboutUpdatesOff, s.Palette.TextMuted)
+			case updateFailed:
+				status(func() string { return ab.err }, s.Palette.Danger)
+			default:
+				status(func() string { return "" }, s.Palette.TextMuted)
+			}
+		})
 	})
+}
+
+// aboutPage is what the licenses page shows: why they could not be
+// read, one license in full, or the list of them.
+type aboutPage struct {
+	err    bool
+	chosen int
 }
 
 // licensesView lists the licenses, or shows the one chosen in full, under
 // a bar that goes back: from a license to the list, from the list to the
 // app's name.
-func (ab *About) licensesView(c *ui.Context) {
-	th := c.Theme()
+func (ab *About) licensesView() {
 	if !ab.read {
 		ab.read = true
 		n, err := licenses.All()
@@ -263,70 +267,121 @@ func (ab *About) licensesView(c *ui.Context) {
 			ab.noticesErr = locales.AboutLicensesFailed(errText(err))
 		}
 	}
-	one := ab.noticesErr == "" && ab.chosen >= 0 && ab.chosen < len(ab.notices)
-	title := locales.AboutLicenses()
-	if one {
-		title = ab.notices[ab.chosen].Name
-	}
-	ui.Row(c).Padding(spaceM, insetX).Gap(spaceM).AlignItems(ui.Center).MinHeight(barHeight).Children(func() {
-		back := ui.ButtonBase(c).Label(locales.AboutBack()).Tooltip(locales.AboutBack()).Size(controlHeight, controlHeight).Radius(th.Radius).Center().Shrink(0)
-		if back.Hovered() {
-			back.Background(th.SurfaceHover)
-		}
-		back.Children(func() { ui.Icon(c, glyphs().chevronLeft).FontSize(iconSmall).TextColor(th.TextMuted) })
-		// After the build, which still shows the license it leaves.
-		back.OnClick(func() {
-			if one {
+	one := func() bool { return ab.noticesErr == "" && ab.chosen >= 0 && ab.chosen < len(ab.notices) }
+	ui.Row().Style(s.Padding(spaceM, insetX), s.Gap(spaceM), s.Align(s.Center), s.MinHeight(barHeight)).Children(func() {
+		back := ui.ButtonBase().Label(locales.AboutBack()).Tooltip(locales.AboutBack()).Style(s.Width(controlHeight), s.Height(controlHeight),
+			s.Radius(radiusControl), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Hover(s.Background(s.Palette.SurfaceHover)))
+		back.Children(func() {
+			ui.Icon(glyphs().chevronLeft).Style(s.FontSize(iconSmall), s.TextColor(s.Palette.TextMuted))
+		})
+		back.OnClick(ab.on(func() {
+			if one() {
 				ab.chosen = -1
 			} else {
 				ab.licenses = false
 			}
-		})
-		ui.Text(c, title).Bold().SingleLine().TruncateMiddle().TextAlign(ui.Center).Grow(1).Shrink(1)
+		}))
+		ui.Text(aboutLive(ab, func() string {
+			if one() {
+				return ab.notices[ab.chosen].Name
+			}
+			return locales.AboutLicenses()
+		})).Style(s.FontWeight(s.Bold), s.SingleLine(true), s.TextAlign(s.Center), s.Grow(1), s.Shrink(1)).TruncateMiddle()
 		// As wide as the button, for the title to sit in the middle.
-		ui.Box(c).Width(controlHeight).Shrink(0)
+		ui.Box().Style(s.Width(controlHeight), s.NoShrink(true))
 	})
-	ui.Box(c).Height(1).FillWidth().Background(hairline(th))
-	switch {
-	case ab.noticesErr != "":
-		ui.Text(c, ab.noticesErr).TextColor(th.Danger).Padding(spaceM, insetX)
-	case one:
-		if ab.shown != ab.chosen {
-			ab.shown, ab.text = ab.chosen, reflow(ab.notices[ab.chosen].Text)
+	ui.Box().Style(s.Height(1), s.Width(s.Fill), s.Background(hairline()))
+	ui.DynamicOn(aboutLive(ab, func() aboutPage {
+		switch {
+		case ab.noticesErr != "":
+			return aboutPage{err: true}
+		case one():
+			return aboutPage{chosen: ab.chosen}
 		}
-		ui.Scroll(c).Grow(1).FillWidth().Children(func() {
-			ui.Text(c, ab.text).FontSize(textSmall).TextColor(th.TextMuted).Selectable().Padding(spaceL, spaceXL, spaceXL, spaceXL)
-		})
-	default:
-		ab.list.Label = func(i int) string { return ab.notices[i].Name }
-		ui.List(c, &ab.list, len(ab.notices), func(i int) {
-			n := ab.notices[i]
-			row := ui.Row(c).Padding(spaceS, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Radius(th.Radius).
-				Role(ui.RoleButton).Focusable().Cursor(ui.CursorPointer)
-			if row.Hovered() {
-				row.Background(th.SurfaceHover)
+		return aboutPage{chosen: -1}
+	}), func(page aboutPage) {
+		switch {
+		case page.err:
+			ui.Text(ab.noticesErr).Style(s.TextColor(s.Palette.Danger), s.Padding(spaceM, insetX))
+		case page.chosen >= 0:
+			if ab.shown != page.chosen {
+				ab.shown, ab.text = page.chosen, reflow(ab.notices[page.chosen].Text)
 			}
-			row.Children(func() {
-				// Not grown: what grows starts from nothing, and the
-				// license's name would take its room before the name.
-				ui.Row(c).Gap(spaceS).AlignItems(ui.Baseline).Shrink(1).Children(func() {
-					ui.Text(c, n.Name).SingleLine().TruncateMiddle().Shrink(1)
-					if n.Version != "" {
-						ui.Text(c, n.Version).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Shrink(0)
-					}
-				})
-				ui.Spacer(c)
-				if n.Kind != "" {
-					// The name is read whole before the license's is.
-					ui.Text(c, n.Kind).FontSize(textCaption).TextColor(th.TextMuted).SingleLine().TextAlign(ui.End).Shrink(100).MinWidth(space3XL)
-				}
-				ui.Icon(c, glyphs().chevronRight).FontSize(iconSmall).TextColor(th.TextMuted.Alpha(0.6))
+			ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
+				ui.Text(ab.text).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(spaceL, spaceXL, spaceXL, spaceXL)).Selectable()
 			})
-			if row.Clicked() {
-				ab.chosen = i
-			}
-		}).Label(locales.AboutLicenses()).Grow(1).Padding(spaceS, spaceS)
+		default:
+			ab.licenseList()
+		}
+	})
+}
+
+// licenseList is the list of the licenses, each a click away from its
+// text.
+func (ab *About) licenseList() {
+	idx := make([]int, len(ab.notices))
+	for i := range idx {
+		idx[i] = i
 	}
+	ui.List(idx, func(i int) int { return i }, func(i int, _ ui.ListRow) {
+		n := ab.notices[i]
+		row := ui.Row().Style(s.Padding(spaceS, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill), s.Radius(radiusControl), s.Cursor(s.CursorPointer),
+			s.Hover(s.Background(s.Palette.SurfaceHover))).Role(ui.RoleButton).Focusable()
+		row.Children(func() {
+			// Not grown: what grows starts from nothing, and the
+			// license's name would take its room before the name.
+			ui.Row().Style(s.Gap(spaceS), s.Align(s.Baseline), s.Shrink(1)).Children(func() {
+				ui.Text(n.Name).Style(s.SingleLine(true), s.Shrink(1)).TruncateMiddle()
+				if n.Version != "" {
+					ui.Text(n.Version).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
+				}
+			})
+			ui.Spacer()
+			if n.Kind != "" {
+				// The name is read whole before the license's is.
+				ui.Text(n.Kind).Style(s.FontSize(textCaption), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.TextAlign(s.End), s.Shrink(100), s.MinWidth(space3XL))
+			}
+			ui.Icon(glyphs().chevronRight).Style(s.FontSize(iconSmall), s.TextColor(s.Palette.TextMuted.Alpha(0.6)))
+		})
+		row.OnClick(ab.on(func() {
+			ab.chosen = i
+		}))
+	}).RowLabel(func(i int) string { return ab.notices[i].Name }).
+		Label(locales.AboutLicenses()).Style(s.Grow(1), s.Padding(spaceS, spaceS))
+}
+
+// aboutLive is a binding of fn to the About pane's state, as live is
+// of the app's: fn runs again whenever the state changes.
+func aboutLive[T any](ab *About, fn func() T) func() T {
+	return func() T {
+		ab.rev.Get()
+		return fn()
+	}
+}
+
+// when is aboutLive for a condition.
+func (ab *About) when(fn func() bool) func() bool { return aboutLive(ab, fn) }
+
+// on is a handler that changes the About pane's state: fn, then
+// changed.
+func (ab *About) on(fn func()) func() {
+	return func() {
+		fn()
+		ab.changed()
+	}
+}
+
+// changed is called after the About pane's state changed, on the main
+// thread: what its view shows of it runs again.
+func (ab *About) changed() { ab.rev.Update(func(n uint64) uint64 { return n + 1 }) }
+
+// update runs fn on the main thread through Update, as a change of the
+// state.
+func (ab *About) update(fn func()) {
+	ab.Update(func() {
+		fn()
+		ab.changed()
+	})
 }
 
 // reflow joins the lines of each paragraph of a license, which its file

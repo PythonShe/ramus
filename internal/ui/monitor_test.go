@@ -16,6 +16,7 @@ func TestMonitorOffer(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	tb := h.app.current()
 	rp := tb.s.Repo
@@ -33,6 +34,7 @@ func TestMonitorOffer(t *testing.T) {
 	}
 	a.Cmds, a.Daemon = keep, ""
 	tb.s.State.Monitor = &a
+	h.app.Changed()
 	h.until("the offer", h.shows("git config core.untrackedCache true"))
 	h.click("Turn On")
 	tb2 := tb

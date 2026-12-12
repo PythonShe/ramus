@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/history"
@@ -40,11 +41,21 @@ var historySlide = ui.Animation{Duration: 200 * time.Millisecond}
 
 // historyState is a tab's history list and the commit chosen in it.
 type historyState struct {
-	list   ui.ListState
-	chosen int
-	// shownIDs are the commits whose authors the frame showed, whose
-	// pictures the next asks for.
-	shownIDs [][]byte
+	// list is the history list while it shows, nil otherwise. Its items
+	// are its rows' commits, by their numbers in the snapshot (itemsOf):
+	// a list of millions costs a uint32 a row, and its rows read what
+	// they show from the snapshot.
+	list *ui.ListElement[uint32, string]
+	// items are the list's items, of itemsSnap, of the load itemsLoad,
+	// whose commits itemsOID names.
+	items     []uint32
+	itemsSnap *lanes.Snapshot
+	itemsLoad histLoad
+	itemsOID  func(uint32) []byte
+	// rowsMade counts the rows the list made, a row a commit while it
+	// stays in view: a test tells by it a row kept from one made anew.
+	rowsMade int
+	chosen   int
 	// loadFor is the load of history shown, snapFor its snapshot.
 	loadFor histLoad
 	snapFor *lanes.Snapshot
@@ -59,9 +70,10 @@ type historyState struct {
 	inflight int
 	frame    uint64
 
-	// labels are built for the refs and the history (its stashes and
-	// tags) they were built from.
+	// labels are built for the refs, the history (its stashes and tags)
+	// and HEAD they were built from.
 	labelsFor, labelsHist *refs.List
+	labelsHead            headOf
 	labels                map[string][]refLabel
 
 	// want is a commit to choose once it is found in the list: the one
@@ -78,10 +90,14 @@ type historyState struct {
 	// last laid out, once countLaid.
 	countRoom float32
 	countLaid bool
-	// find is the go-to field; focusFind asks it for the focus, and
-	// focusList the list, once they are built.
-	find                 ui.Handle
-	focusFind, focusList bool
+	// find is the go-to field while it shows; focusFind asks it for the
+	// focus, and listFocus the list, once they are built.
+	find                 *ui.TextInputElement
+	focusFind, listFocus bool
+	// toRow, when above 0, is one past the row to scroll the list to
+	// once it is built, at toAlign.
+	toRow   int
+	toAlign s.Alignment
 	// started is set once the history chose its first commit by itself.
 	started bool
 	// jumpN numbers the go-to requests; only the latest is answered.
@@ -90,27 +106,27 @@ type historyState struct {
 	// picked are the commits chosen together, by object id; pickedN is
 	// how many of them the history shows and merges how many of those
 	// are merges, as counted for mergesFor.
-	picked    ui.Selection[string]
+	picked    *ui.Set[string]
 	pickedN   int
 	merges    int
 	mergesFor pickedKey
 	path      ui.Path
 	detail    commitView
 	detailW   float32
-	// rowW is the list's width as last laid out, 0 before, when its pane
-	// was rowPane wide; pane is its pane's width in this pass, and
-	// lastPane in the pass before, which rowW was measured in. colRoom is
-	// the width the columns were last laid out for.
-	rowW, rowPane, pane, lastPane, colRoom float32
-	// cols are the columns as laid out in this frame; colDrag a divider
-	// being dragged.
-	cols    histLayout
-	colDrag colDrag
+	// rowW is the list's width as last laid out, 0 before, which room
+	// follows; colRoom is the width the columns were last laid out for.
+	rowW, colRoom float32
+	room          *ui.Signal[float32]
+	// cols are the columns as last laid out; drag a divider being
+	// dragged.
+	cols histLayout
+	drag *ui.Signal[colDrag]
 	// msgWant is the room the message would like: its widest subject
 	// shown since history loaded, with its labels, up to
-	// historyMessageWant.
+	// historyMessageWant. measured are the commits whose subjects it
+	// took in, read again as the labels change.
 	msgWant  float32
-	widthKey listWidthKey
+	measured map[string]bool
 	chosenID []byte
 	// inView are the commits of the rows the list showed, first to last,
 	// of viewSnap's rows viewFirst to viewLast, in one buffer: a history
@@ -120,23 +136,15 @@ type historyState struct {
 	viewSnap            *lanes.Snapshot
 	viewFirst, viewLast int
 	keep                [][]byte
-	// scroll slides the list to its top as commits land there: tracked
-	// only while it slides, for the list to keep its place by its rows
-	// otherwise. slideFrom is the frame the commits landed in, 0 for
-	// none: the slide starts in the next, from where the list laid the
-	// rows it showed out in it.
-	scroll    ui.ScrollState
-	slideFrom uint64
+	// scroll is where the list shows its rows, which slides it to its
+	// top as commits land there. A slide on its way stops first, at
+	// slideY, where the rows it showed went (slideStop); slider starts
+	// the next once the list shows them there.
+	scroll    *ui.ScrollState
+	slider    *ui.FrameLoop
+	slideStop bool
+	slideY    float32
 	filter    historyFilter
-}
-
-// listWidthKey is what sets the width of the history list: the window's,
-// the sidebar's and the commit's beside it.
-type listWidthKey struct {
-	window, side, sideOut float32
-	noSidebar             bool
-	split, listW          float32
-	patch                 bool
 }
 
 // histLoad names one load of history: the refs, the view and the reload
@@ -149,7 +157,8 @@ type histLoad struct {
 func loadOf(h session.HistoryState) histLoad { return histLoad{h.For, h.View, h.Load} }
 
 func newHistoryState() historyState {
-	return historyState{chosen: -1, detailW: 640, detail: commitView{}, asked: map[int]bool{}}
+	return historyState{chosen: -1, detailW: 640, detail: commitView{}, asked: map[int]bool{},
+		picked: ui.NewSet[string](), room: ui.NewSignal[float32](0), drag: ui.NewSignal(colDrag{}), scroll: ui.NewScrollState()}
 }
 
 type labelKind uint8
@@ -187,139 +196,243 @@ func (l refLabel) name() string {
 	return redact.Control(l.text)
 }
 
+// historyShows is what history shows in place of the list: nothing yet,
+// why it shows no commits, or the list.
+type historyShows struct {
+	what     uint8
+	err      string
+	failed   bool
+	filtered bool
+}
+
+const (
+	historyLoading uint8 = iota
+	historyNone
+	historyRows
+)
+
+func showsOf(h session.HistoryState) historyShows {
+	switch {
+	case h.Snap == nil && h.Err == nil:
+		return historyShows{what: historyLoading}
+	case h.Snap == nil || h.Snap.Len() == 0:
+		k := historyShows{what: historyNone, filtered: h.Filtered}
+		if h.Err != nil {
+			k.err, k.failed = errText(h.Err), true
+		}
+		return k
+	}
+	return historyShows{what: historyRows}
+}
+
 // historyView is the history list beside the chosen commit.
-func (a *App) historyView(c *ui.Context, t *tab) {
+func (a *App) historyView(t *tab) {
+	hv := &t.hist
+	a.keepShown(t, "history", func() { a.keepHistory(t) })
+	chosen := a.when(func() bool { return hv.chosenID != nil })
+	a.listBesideCommit(&hv.detailW, 640, &hv.detail, chosen, func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			a.bisectBar(t)
+			a.historyBar(t)
+			ui.DynamicOn(live(a, func() historyShows { return showsOf(t.s.History) }), func(k historyShows) {
+				switch k.what {
+				case historyLoading:
+					loading("")
+				case historyNone:
+					a.historyEmpty(t, k)
+				default:
+					a.historyList(t)
+					// Under the list: above it, its coming would move the rows
+					// away from the pointer that picked them.
+					a.pickedBar(t, live(a, func() session.HistoryState { return t.s.History }))
+				}
+			})
+		})
+	}, func() { a.commitDetail(t, live(a, func() []byte { return hv.chosenID }), &hv.detail) }).Style(s.Width(s.Fill), s.Height(s.Fill))
+}
+
+// keepHistory keeps the history in step with the state: it loads it,
+// follows it as it loads again, chooses the commit wanted once it is
+// found, and keeps the commit chosen in step with its row.
+func (a *App) keepHistory(t *tab) {
 	hv := &t.hist
 	a.loadRefPrefs(t)
-	// Set before the list is built, for Choose to work from the first frame.
-	hv.list.Selected, hv.list.Selection = &hv.chosen, &hv.picked
 	a.keepInView(t, t.s.History)
 	t.s.LoadHistory()
 	h := t.s.History
 	hv.frame++
-	// The pictures of the authors of the rows shown in the last frame.
-	a.syncAvatars(t, hv.shownIDs)
-	hv.shownIDs = hv.shownIDs[:0]
+	// The pictures of the authors of the rows in view.
+	a.syncAuthors(t)
 	a.followHistory(t, h)
-	switch {
-	case hv.slideFrom == 0:
-	case hv.frame > hv.slideFrom:
-		hv.scroll.ScrollTo(0, 0, historySlide)
-		hv.slideFrom = 0
-	default:
-		c.AnimationFrame()
-	}
 	a.startAtHead(t, h)
 	a.findWanted(t, h)
 	a.buildLabels(hv, t.s.State, h)
-	chosen := hv.chosenID != nil
-	hv.lastPane, hv.pane = hv.pane, listPane(hv.detailW, &hv.detail, chosen)
-	listBesideCommit(c, &hv.detailW, 640, &hv.detail, chosen, &hv.list, func() {
-		ui.Column(c).Fill().Children(func() {
-			a.bisectBar(c, t)
-			a.historyBar(c, t, h)
-			switch {
-			case h.Snap == nil && h.Err == nil:
-				loading(c, "")
-				return
-			case h.Snap == nil || h.Snap.Len() == 0:
-				a.historyEmpty(c, t, h)
-				return
-			}
-			a.historyList(c, t, h)
-			// Under the list: above it, its coming would move the rows
-			// away from the pointer that picked them.
-			a.pickedBar(c, t, h)
-		})
-	}, func() { a.commitDetail(c, t, hv.chosenID, &hv.detail) }).Fill()
-	if hv.chosen >= 0 && h.Snap != nil && hv.chosen < h.Snap.Len() {
-		id := h.OID(h.Snap.Commit(hv.chosen))
-		if string(id) != string(hv.chosenID) {
-			// A row chosen by hand outranks a go-to still resolving, and a
-			// commit still looked for in the list. A copy: id may point
-			// into the commit-graph's mapping, which goes when the
-			// repository reopens.
-			hv.chosenID = slices.Clone(id)
-			hv.jumpN++
-			hv.jumpErr = ""
-			hv.want, hv.wantFor, hv.wantFrom = nil, nil, 0
-		}
+	a.measureShown(t, h)
+	hv.syncChosen(h)
+}
+
+// syncChosen keeps chosenID on the commit of the row chosen.
+func (hv *historyState) syncChosen(h session.HistoryState) {
+	if hv.chosen < 0 || h.Snap == nil || hv.chosen >= h.Snap.Len() {
+		return
 	}
+	id := h.OID(h.Snap.Commit(hv.chosen))
+	if string(id) != string(hv.chosenID) {
+		// A row chosen by hand outranks a go-to still resolving, and a
+		// commit still looked for in the list. A copy: id may point
+		// into the commit-graph's mapping, which goes when the
+		// repository reopens.
+		hv.chosenID = slices.Clone(id)
+		hv.jumpN++
+		hv.jumpErr = ""
+		hv.want, hv.wantFor, hv.wantFrom = nil, nil, 0
+	}
+}
+
+// syncAuthors asks for the pictures of the authors of the rows in view,
+// while their column shows.
+func (a *App) syncAuthors(t *tab) {
+	var ids [][]byte
+	if t.hist.cols.shown[colAuthor] {
+		ids = t.hist.inView
+	}
+	a.syncAvatars(t, ids)
 }
 
 // historyEmpty says why history shows no commits, with the way out where
 // there is one: the filter cleared, or the load tried again.
-func (a *App) historyEmpty(c *ui.Context, t *tab, h session.HistoryState) {
+func (a *App) historyEmpty(t *tab, k historyShows) {
 	msg, action := locales.HistoryNoCommits(), ""
 	var act func()
 	switch {
-	case h.Err != nil:
-		msg, action, act = errText(h.Err), locales.RepoTryAgain(), func() { a.reload(t) }
-	case h.Filtered:
+	case k.failed:
+		msg, action, act = k.err, locales.RepoTryAgain(), func() { a.reload(t) }
+	case k.filtered:
 		msg, action, act = locales.HistoryNoMatch(), locales.HistoryFilterClearAll(), func() { a.clearHistoryFilter(t) }
 	}
-	ui.Column(c).Fill().Center().Gap(spaceL).Children(func() {
-		ui.Text(c, msg).TextColor(c.Theme().TextMuted).Selectable()
-		if act != nil && ui.Button(c, action).Clicked() {
-			act()
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(spaceL)).Children(func() {
+		ui.Text(msg).Style(s.TextColor(s.Palette.TextMuted)).Selectable()
+		if act != nil {
+			ui.Button(action).OnClick(a.on(act))
 		}
 	})
 }
 
-func (a *App) historyBar(c *ui.Context, t *tab, h session.HistoryState) {
-	th := c.Theme()
+func (a *App) historyBar(t *tab) {
 	hv := &t.hist
-	ui.Row(c).Padding(barPadY, insetX).MinHeight(barHeight).Gap(spaceM).AlignItems(ui.Center).Children(func() {
-		in := ui.SearchField(c, &hv.jump).Placeholder(locales.HistoryGoTo()).Label(locales.HistoryGoTo()).
-			Bind(&hv.find).Grow(1).MinWidth(leastFieldW)
+	ui.Row().Style(s.Padding(barPadY, insetX), s.MinHeight(barHeight), s.Gap(spaceM), s.Align(s.Center)).Children(func() {
+		jump := field(a, &hv.jump)
+		in := ui.SearchField(jump).Placeholder(locales.HistoryGoTo())
+		in.Label(locales.HistoryGoTo()).Style(s.Grow(1), s.MinWidth(leastFieldW))
+		hv.find = in
+		ui.OnCleanup(func() {
+			if hv.find == in {
+				hv.find = nil
+			}
+		})
 		if hv.focusFind {
 			hv.focusFind = false
-			hv.find.SelectAll(c)
+			in.AutoFocus()
+			in.SetTextSelection(0, math.MaxInt)
 		}
-		if in.Changed() {
-			// What it said was of the text before.
-			hv.jumpErr = ""
-		}
-		if in.Submitted() && strings.TrimSpace(hv.jump) != "" {
-			a.jumpTo(t, strings.TrimSpace(hv.jump))
-		}
-		if hv.jumpErr != "" {
-			ui.Text(c, hv.jumpErr).FontSize(textSmall).TextColor(th.Danger).SingleLine().Shrink(1).MinWidth(0)
-		}
+		// What it said was of the text before.
+		in.OnChange(a.on(func() { hv.jumpErr = "" }))
+		in.OnSubmit(a.on(func() {
+			if rev := strings.TrimSpace(jump.Peek()); rev != "" {
+				a.jumpTo(t, rev)
+			}
+		}))
+		ui.Show(a.when(func() bool { return hv.jumpErr != "" }), func() {
+			ui.Text(a.text(func() string { return hv.jumpErr })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger), s.SingleLine(true), s.Shrink(1), s.MinWidth(0))
+		})
 		// The count gives way before the field does: whole while the field
 		// keeps its least width, else the number alone, said whole to the
 		// pointer and to a screen reader, and cut only past that.
+		status := ui.NewMemo(a.text(func() string { return historyStatus(t.s.History) }))
+		short := ui.NewMemo(a.text(func() string { return historyStatusShort(t.s.History) }))
+		statusW := ui.NewMemo(func() float32 { return ui.ShapeText(status.Get(), s.FontSize(textSmall), 0).Width })
+		cut := ui.NewSignal(false)
 		var count ui.Element
-		ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
-			status, shown := historyStatus(h), historyStatusShort(h)
-			if w, _ := c.MeasureText(0, ui.Span{Text: status, Size: textSmall}); !hv.countLaid || w <= hv.countRoom {
-				shown = status
+		ui.Row().Style(s.Gap(spaceS), s.Align(s.Center), s.Shrink(1), s.MinWidth(0)).Children(func() {
+			ui.Show(a.when(func() bool { h := t.s.History; return h.Snap != nil && !h.Done }), func() {
+				ui.Spinner().Style(s.FontSize(textSmall)).Label(status.Get)
+			})
+			count = ui.Text(func() string {
+				if cut.Get() {
+					return short.Get()
+				}
+				return status.Get()
+			}).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1), s.MinWidth(0)).
+				Label(status.Get).Tooltip(func() string {
+				if cut.Get() && short.Get() != status.Get() {
+					return status.Get()
+				}
+				return ""
+			})
+		})
+		a.filterButton(t)
+		// The room the count has: its own and what the field has past its
+		// least width, as last laid out, -1 before. The count takes it in
+		// the next frame.
+		inSize, countSize := in.Size(), count.Size()
+		room := ui.NewMemo(func() float32 {
+			fw := inSize.Get().Width
+			if fw <= 0 {
+				return -1
 			}
-			if h.Snap != nil && !h.Done {
-				ui.Spinner(c).FontSize(textSmall).Label(status)
-			}
-			count = ui.Text(c, shown).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Shrink(1).MinWidth(0)
-			if shown != status {
-				count.Label(status).Tooltip(status)
+			return max(0, fw-leastFieldW) + countSize.Get().Width
+		})
+		ui.Watch(room.Get, func(r, _ float32) {
+			if r >= 0 {
+				hv.countRoom, hv.countLaid = r, true
 			}
 		})
-		a.filterButton(c, t)
-		// The room the count has: its own and what the field has past its
-		// least width, as last laid out. The count takes it in the next
-		// frame.
-		if fw := in.LayoutBounds().W; fw > 0 {
-			if room := max(0, fw-leastFieldW) + count.LayoutBounds().W; !hv.countLaid || room != hv.countRoom {
-				hv.countRoom, hv.countLaid = room, true
-				c.AnimationFrame()
-			}
-		}
+		ui.Watch(func() bool { r := room.Get(); return r >= 0 && statusW.Get() > r }, func(c, _ bool) { cut.Set(c) })
 	})
-	a.filterBar(c, t)
+	a.filterBar(t)
 }
 
 // focusHistoryFind puts the keyboard focus in history's go-to field, its
-// text chosen, once History shows.
-func (a *App) focusHistoryFind(t *tab) { t.hist.focusFind = true }
+// text chosen, at once or once History shows.
+func (a *App) focusHistoryFind(t *tab) {
+	hv := &t.hist
+	if in := hv.find; in != nil && in.Valid() {
+		hv.focusFind = false
+		in.Focus()
+		in.SetTextSelection(0, math.MaxInt)
+		return
+	}
+	hv.focusFind = true
+}
+
+// focusList gives the history list the keyboard focus, at once or once
+// it is built.
+func (hv *historyState) focusList() {
+	if hv.list != nil && hv.list.Valid() {
+		hv.list.Focus()
+		return
+	}
+	hv.listFocus = true
+}
+
+// shown returns the first and last rows the list showed in its last
+// frame; last is below first for none.
+func (hv *historyState) shown() (first, last int) {
+	if hv.list == nil || !hv.list.Valid() {
+		return 0, -1
+	}
+	first, end := hv.list.Visible()
+	return first, end - 1
+}
+
+// scrollList scrolls the list to row i at align, once it is built.
+func (hv *historyState) scrollList(i int, align s.Alignment) {
+	if hv.list != nil && hv.list.Valid() {
+		hv.list.ScrollTo(i, align)
+		return
+	}
+	hv.toRow, hv.toAlign = i+1, align
+}
 
 // followHistory keeps the place and the choice on their commits as
 // history loads again. Commits laid on top of the history shown move its
@@ -348,52 +461,48 @@ func (a *App) followHistory(t *tab, h session.HistoryState) {
 	clear(hv.asked)
 	hv.prunePicked(h)
 	if h.Text != nil && h.Names >= hv.text.names {
-		// In this frame, before the rows: one landing on top shows with
-		// its text, never a frame without it.
+		// Before the rows: one landing on top shows with its text, never
+		// a frame without it.
 		a.gotText(t, hv.text.gen, nil, h.Text, h.Names, nil)
 	}
-	first, last := hv.list.Visible()
+	first, last := hv.shown()
 	// A list on its way to its top, rows that came above it sliding in,
 	// shows its top.
 	atTop := last >= first && hv.atTop(first)
 	shown := last - first + 1
-	if hv.scroll.Scrolling() || hv.slideFrom != 0 {
-		// A slide on its way stops: the rows moved under it. The next
-		// starts from where they are.
-		hv.scroll, hv.slideFrom = ui.ScrollState{}, 0
-	}
 	switch {
 	case prev == nil || h.Snap == nil || prevLoad == hv.loadFor:
 		// The first rows, or more of the same load.
 	case h.Base == prev:
-		if h.Added > historyFollow && hv.chosen >= 0 {
-			// Past where the list looks for the rows' keys.
-			hv.list.Choose(hv.chosen + h.Added)
+		if hv.chosen >= 0 {
+			// Its row went down by as many; the list finds it by its key.
+			hv.chosen += h.Added
 		}
 		switch {
 		case atTop:
 			// From where the rows shown went, mid-slide or not.
 			hv.slideDown(first+h.Added, first+h.Added, shown)
 		case h.Added > historyFollow && last >= first:
-			hv.list.ScrollTo(first+h.Added, ui.Start)
+			// Past where the list looks for the rows' keys.
+			hv.scrollList(first+h.Added, s.Start)
 		}
 	case h.Found != nil:
 		row, ok := h.Found[string(hv.chosenID)]
 		if !ok {
 			row = -1
 		}
-		hv.list.Choose(row)
+		hv.chosen = row
 		k, at := hv.survivor(h.Found)
 		switch {
 		case atTop && k >= 0:
 			hv.slideDown(at-k, at-k, shown)
 		case atTop:
-			hv.list.ScrollTo(0, ui.Start)
+			hv.toTop()
 		case k >= 0:
-			hv.list.ScrollTo(max(0, at-k), ui.Start)
+			hv.scrollList(max(0, at-k), s.Start)
 		}
 	default:
-		hv.list.Choose(-1)
+		hv.chosen = -1
 		if hv.chosenID != nil {
 			hv.want, hv.wantFor = hv.chosenID, nil
 		}
@@ -403,20 +512,40 @@ func (a *App) followHistory(t *tab, h session.HistoryState) {
 // atTop reports whether the list, first row first, shows its top or
 // slides to it.
 func (hv *historyState) atTop(first int) bool {
-	return first == 0 || hv.scroll.Scrolling() || hv.slideFrom != 0
+	return first == 0 || hv.scroll.Scrolling() || hv.slideStop
 }
 
-// slideDown shows the top of the list, which n rows came above: from
-// row top, where the rows it showed went, it slides there in the frames
-// after this one, which lays them out where they showed. Rows that went
-// (n below 0), and more than it shows, it shows at once.
+// slideDown shows the top of the list, which n rows came above, row top
+// now where the rows it showed went: the list keeps them where they
+// showed, by their keys, and slides from there to its top once it laid
+// them out. Rows that went (n below 0), and more than it shows, it shows
+// at once.
 func (hv *historyState) slideDown(n, top, shown int) {
-	if n <= 0 || n > shown || top <= 0 {
-		hv.list.ScrollTo(0, ui.Start)
+	if n <= 0 || n > shown || top <= 0 || hv.slider == nil {
+		hv.toTop()
 		return
 	}
-	hv.list.ScrollTo(top, ui.Start)
-	hv.slideFrom = hv.frame
+	if !hv.scroll.Scrolling() && !hv.slideStop {
+		hv.scroll.ScrollTo(0, 0, historySlide)
+		return
+	}
+	// A slide on its way moves the list by points, not by rows: the rows
+	// moved under it. It stops where they went, and the next starts from
+	// there.
+	y := hv.scroll.Y()
+	if hv.slideStop {
+		y = hv.slideY
+	}
+	in := y - float32(math.Floor(float64(y/historyRowHeight)))*historyRowHeight
+	hv.slideY, hv.slideStop = float32(top)*historyRowHeight+in, true
+	hv.scroll.ScrollTo(0, hv.slideY)
+	hv.slider.Start()
+}
+
+// toTop shows the top of the list at once, a slide on its way stopped.
+func (hv *historyState) toTop() {
+	hv.slideStop = false
+	hv.scroll.ScrollTo(0, 0)
 }
 
 // survivor returns the first commit in view that a history laid out
@@ -546,7 +675,7 @@ func (a *App) startAtHead(t *tab, h session.HistoryState) {
 		// Found further down, it is scrolled to, unless the user
 		// scrolled the list meanwhile.
 		a.showCommit(t, bytes.Clone(id))
-		first, _ := hv.list.Visible()
+		first, _ := hv.shown()
 		hv.wantFrom = first + 1
 		return
 	}
@@ -554,9 +683,8 @@ func (a *App) startAtHead(t *tab, h session.HistoryState) {
 	// nothing to look for, which would scroll the list back there once
 	// found. A copy: the id may point into the commit-graph's mapping.
 	hv.chosenID = bytes.Clone(top)
-	hv.list.Choose(0)
-	hv.picked.Clear()
-	hv.picked.Add(string(top))
+	hv.chosen = 0
+	hv.picked.Replace(string(top))
 }
 
 // findWanted looks for the wanted commit in each new snapshot, so a
@@ -581,34 +709,45 @@ func (a *App) findWanted(t *tab, h session.HistoryState) {
 		}
 		from := hv.wantFrom
 		hv.want, hv.wantFrom, hv.chosenID = nil, 0, want
-		hv.list.Choose(row)
+		hv.chosen = row
 		// Picked as a click picks it, for the choice to follow the commit
 		// as commits land above it: the list keeps the app's choice on its
 		// item while the item is picked.
-		hv.picked.Clear()
-		hv.picked.Add(string(want))
-		if first, _ := hv.list.Visible(); from == 0 || first == from-1 {
-			hv.list.ScrollTo(row, ui.Center)
+		hv.picked.Replace(string(want))
+		if first, _ := hv.shown(); from == 0 || first == from-1 {
+			hv.scrollList(row, s.Center)
 		}
 	})
 }
 
+// headOf is what the labels show of HEAD: the branch checked out, or
+// the commit it is detached at.
+type headOf struct {
+	target, oid string
+	detached    bool
+}
+
+func headKey(h refs.Head) headOf { return headOf{h.Target, string(h.OID), h.Detached} }
+
 // buildLabels maps commits to the refs that point at them, when the refs
-// change.
+// or HEAD change: a checkout of a branch moves no ref.
 //
 // They are built off the main thread: tens of thousands of refs take
 // milliseconds. The labels shown stay until the new ones come.
 func (a *App) buildLabels(hv *historyState, st session.State, h session.HistoryState) {
-	if st.Refs == hv.labelsFor && h.For == hv.labelsHist {
+	head := headKey(st.Head)
+	if st.Refs == hv.labelsFor && h.For == hv.labelsHist && head == hv.labelsHead {
 		return
 	}
-	hv.labelsFor, hv.labelsHist = st.Refs, h.For
+	hv.labelsFor, hv.labelsHist, hv.labelsHead = st.Refs, h.For, head
 	refs, hist, update := st.Refs, h.For, a.Update
 	a.goWork(nil, func() {
 		labels := labelMap(st, h)
 		update(func() {
-			if hv.labelsFor == refs && hv.labelsHist == hist {
+			if hv.labelsFor == refs && hv.labelsHist == hist && hv.labelsHead == head {
 				hv.labels = labels
+				// The subjects are measured again with their labels.
+				hv.measured = nil
 			}
 		})
 	})
@@ -797,81 +936,235 @@ func (hv *historyState) historyMerged(h session.HistoryState, i int) string {
 // rowRefs is how many of the refs at a commit its row shows by name.
 const rowRefs = 3
 
-func (a *App) historyList(c *ui.Context, t *tab, h session.HistoryState) {
+// historyKey is the key of row i of h: its commit's object id, "" past
+// its rows.
+func historyKey(h session.HistoryState, i int) string {
+	if h.Snap == nil || i < 0 || i >= h.Snap.Len() {
+		return ""
+	}
+	return string(h.OID(h.Snap.Commit(i)))
+}
+
+// itemsOf are the list's items for h: its rows' commits, by their
+// numbers in its snapshot. A commit keeps its item as rows come above it
+// or go, for the list to keep its row, and glide it to its new place,
+// rather than make it anew. The items are one slice, written over from
+// one snapshot to the next, which the list is given at once.
+func (hv *historyState) itemsOf(h session.HistoryState) []uint32 {
+	sn := h.Snap
+	if sn == nil {
+		hv.items, hv.itemsSnap, hv.itemsOID = hv.items[:0], nil, nil
+		return nil
+	}
+	if sn == hv.itemsSnap {
+		return hv.items
+	}
+	n, had := sn.Len(), len(hv.items)
+	from := 0
+	switch {
+	case hv.itemsSnap != nil && h.Base == hv.itemsSnap && h.Added+had == n:
+		// Commits on top of the rows before, which move down under them.
+		hv.items = slices.Grow(hv.items, h.Added)[:n]
+		copy(hv.items[h.Added:], hv.items[:had])
+		for i := range h.Added {
+			hv.items[i] = sn.Commit(i)
+		}
+		from = n
+	case hv.itemsSnap != nil && loadOf(h) == hv.itemsLoad && n >= had && (had == 0 || sn.Commit(had-1) == hv.items[had-1]):
+		// More rows of the same load, under those before.
+		from = had
+	}
+	hv.items = hv.items[:from]
+	for i := from; i < n; i++ {
+		hv.items = append(hv.items, sn.Commit(i))
+	}
+	hv.itemsSnap, hv.itemsLoad, hv.itemsOID = sn, loadOf(h), h.OID
+	return hv.items
+}
+
+// rowOf is the row of the commit of key k in h, -1 for none: looked for
+// where it is likely first, before the whole history: the row chosen,
+// the rows in view, the rows around the one chosen, where the keys step
+// to, and the first and the last rows, where Home and End go.
+func (hv *historyState) rowOf(h session.HistoryState, k string) int {
+	if k == "" || h.Snap == nil {
+		return -1
+	}
+	n := h.Snap.Len()
+	at := func(i int) bool { return i >= 0 && i < n && string(h.OID(h.Snap.Commit(i))) == k }
+	if at(hv.chosen) {
+		return hv.chosen
+	}
+	first, last := hv.shown()
+	for i := first; i <= last; i++ {
+		if at(i) {
+			return i
+		}
+	}
+	for d := 1; d <= historyFollow; d++ {
+		if at(hv.chosen + d) {
+			return hv.chosen + d
+		}
+		if at(hv.chosen - d) {
+			return hv.chosen - d
+		}
+	}
+	for d := range min(n, historyFollow) {
+		if at(d) {
+			return d
+		}
+		if at(n - 1 - d) {
+			return n - 1 - d
+		}
+	}
+	for i := range n {
+		if at(i) {
+			return i
+		}
+	}
+	return -1
+}
+
+// historyChoice is the key of the row chosen, for the list's Select,
+// kept in step with hv.chosen: a row chosen sets it, and the key follows
+// it as the history changes.
+func (a *App) historyChoice(t *tab) *ui.Signal[string] {
 	hv := &t.hist
-	snap := h.Snap
+	keyAt := func() string { return historyKey(t.s.History, hv.chosen) }
+	sig := ui.NewSignal(ui.Untrack(keyAt))
+	ui.Watch(sig.Get, func(k, _ string) {
+		n := hv.rowOf(t.s.History, k)
+		if n != hv.chosen && (n >= 0 || keyAt() != k) {
+			hv.chosen = n
+			a.changed()
+		}
+	})
+	ui.Watch(live(a, keyAt), func(k, _ string) { sig.Set(k) })
+	return sig
+}
+
+func (a *App) historyList(t *tab) {
+	hv := &t.hist
+	snap := ui.NewMemo(live(a, func() *lanes.Snapshot { return t.s.History.Snap }))
+	lay := a.historyHeader(t, snap.Get, hv.room)
+	var el ui.Element
 	// Keyed by object id, for the place and the choice to follow their
 	// commits from one load to the next.
-	hv.list.Key = func(i int) any { return string(h.OID(snap.Commit(i))) }
-	// Rows glide to their places as commits come or go, as a reset or a
-	// forced update takes them, rather than jump there.
-	hv.list.MoveAnimation = &historySlide
-	hv.list.DragRows = nil
-	if t.s.Queue != nil {
-		hv.list.DragRows = func(rows []int) any {
+	l := ui.List(func() []uint32 { snap.Get(); return hv.itemsOf(t.s.History) }, func(c uint32) string { return string(hv.itemsOID(c)) },
+		func(_ uint32, r ui.ListRow) { a.historyRowView(t, r, &el, lay) }).
+		RowHeight(historyRowHeight).
+		// Rows glide to their places as commits come or go, as a reset or a
+		// forced update takes them, rather than jump there.
+		MoveAnimation(historySlide).
+		SelectMany(hv.picked).Select(a.historyChoice(t)).
+		DragRows(func(rows []int) any {
+			h := t.s.History
+			if t.s.Queue == nil || h.Snap == nil {
+				return nil
+			}
 			ids := make(draggedCommits, len(rows))
 			for k, r := range rows {
-				ids[k] = hex.EncodeToString(h.OID(snap.Commit(r)))
+				ids[k] = hex.EncodeToString(h.OID(h.Snap.Commit(r)))
 			}
 			return ids
+		}).
+		OnWidth(func(w float32) {
+			hv.rowW = w
+			hv.room.Set(w)
+		}).
+		Label(locales.HistoryCommits())
+	l.Style(s.Grow(1))
+	l.TrackScroll(hv.scroll)
+	el = l.Element
+	hv.list = l
+	// Given back the focus as a commit is chosen in it or none is.
+	pointWhileMade(&hv.detail.list, l.Element)
+	var tries int
+	hv.slider = ui.OnFrame(func(ui.Frame) bool {
+		if !hv.slideStop {
+			return false
 		}
-	}
-	hv.list.Label = func(i int) string {
-		s, au, _, w, ok := a.historyRow(t, h, i)
-		if !ok {
-			return locales.HistoryRowLoading()
+		// The next slide starts once the list shows the rows where the
+		// last stopped.
+		if tries++; tries < 4 && abs(hv.scroll.Y()-hv.slideY) > 0.5 {
+			return true
 		}
-		date := w.Format("2006-01-02 15:04")
-		out := locales.HistoryRow(s, au, date)
-		if m := hv.historyMerged(h, i); m != "" {
-			out = locales.HistoryRowMerge(m, s, au, date)
+		tries, hv.slideStop = 0, false
+		hv.scroll.ScrollTo(0, 0, historySlide)
+		return false
+	})
+	ui.OnCleanup(func() {
+		if hv.list == l {
+			hv.list, hv.slider, hv.slideStop = nil, nil, false
 		}
-		if labels := hv.labels[string(h.OID(snap.Commit(i)))]; len(labels) > 0 {
-			// The refs the row shows, named, as the row draws them: a
-			// commit can have tens of thousands, too many to read out or
-			// to format on every frame.
-			names := make([]string, 0, min(len(labels), rowRefs))
-			for _, l := range labels[:min(len(labels), rowRefs)] {
-				names = append(names, locales.HistoryRefNamed(l.kind.word(), l.name()))
-			}
-			refs := strings.Join(names, ", ")
-			if len(labels) > rowRefs {
-				refs = locales.HistoryRefsMore(refs, len(labels)-rowRefs)
-			}
-			out = locales.HistoryRowAt(out, refs)
-		}
-		return out
-	}
-	a.historyHeader(c, hv, snap)
-	l := ui.List(c, &hv.list, snap.Len()).Rows(func(r ui.ListRow) { a.historyRowView(c, t, h, r) }).Label(locales.HistoryCommits()).Grow(1)
-	if hv.scroll.Scrolling() {
-		l.TrackScroll(&hv.scroll)
+	})
+	if hv.toRow > 0 {
+		l.ScrollTo(hv.toRow-1, hv.toAlign)
+		hv.toRow = 0
 	}
 	// Keys for the chosen commit while the list has the focus: Copy
 	// copies its hash, and Option with Up and Down goes to its child and
 	// its parent, as the arrows go to the rows above and below.
-	hv.list.OnShortcut(c, ui.Cmd, ui.KeyC, func() { a.copyChosen(t, h) })
-	hv.list.OnShortcut(c, ui.Alt, ui.KeyDown, func() { a.chooseRelative(t, false) })
-	hv.list.OnShortcut(c, ui.Alt, ui.KeyUp, func() { a.chooseRelative(t, true) })
+	l.OnShortcut(ui.Cmd, ui.KeyC, a.on(func() { a.copyChosen(t, t.s.History) }))
+	l.OnShortcut(ui.Alt, ui.KeyDown, a.on(func() { a.chooseRelative(t, false) }))
+	l.OnShortcut(ui.Alt, ui.KeyUp, a.on(func() { a.chooseRelative(t, true) }))
 	// Escape lets go of the commits picked with the chosen one; with
 	// none, it is left to what else takes it, as a patch open beside.
-	if hv.picked.Len() > 1 {
-		hv.list.OnShortcut(c, 0, ui.KeyEscape, func() { hv.unpick() })
+	l.OnKey(func(k ui.KeyEvent) bool {
+		if k.Key != ui.KeyEscape || k.Mods != 0 || hv.picked.PeekLen() < 2 {
+			return false
+		}
+		hv.unpick()
+		a.changed()
+		return true
+	})
+	if hv.listFocus {
+		hv.listFocus = false
+		l.AutoFocus()
 	}
-	if hv.focusList && hv.list.Focus(c) {
-		hv.focusList = false
+	// The rows in view, as the list scrolls or is resized: the commits to
+	// keep in view, their authors' pictures and the room their subjects
+	// would like.
+	ui.Watch(func() [2]int {
+		hv.scroll.Y()
+		hv.scroll.MaxY()
+		first, end := l.Visible()
+		return [2]int{first, end}
+	}, func([2]int, [2]int) {
+		h := t.s.History
+		a.keepInView(t, h)
+		a.syncAuthors(t)
+		if a.measureShown(t, h) {
+			a.changed()
+		}
+	})
+}
+
+// historyRowLabel is what a history row reads as to a screen reader: its
+// commit's text rt, and the refs at it, labels.
+func historyRowLabel(rt rowText, labels []refLabel) string {
+	if !rt.ok {
+		return locales.HistoryRowLoading()
 	}
-	// The list's width is known once it is laid out, after the columns
-	// were: when what sets it changes, a frame more measures it, and one
-	// more lays the columns out for it.
-	ww, _ := c.Size()
-	key := listWidthKey{ww, t.sideW, t.sideOut, a.Settings.NoSidebar, hv.detailW, hv.detail.listW, hv.detail.patchOpen()}
-	w := l.LayoutBounds().W
-	if key != hv.widthKey || w != hv.rowW {
-		hv.widthKey = key
-		c.AnimationFrame()
+	date := rt.when.Format("2006-01-02 15:04")
+	out := locales.HistoryRow(rt.subject, rt.author, date)
+	if rt.merged != "" {
+		out = locales.HistoryRowMerge(rt.merged, rt.subject, rt.author, date)
 	}
-	hv.rowW, hv.rowPane = w, hv.lastPane
+	if len(labels) > 0 {
+		// The refs the row shows, named, as the row draws them: a
+		// commit can have tens of thousands, too many to read out.
+		names := make([]string, 0, min(len(labels), rowRefs))
+		for _, l := range labels[:min(len(labels), rowRefs)] {
+			names = append(names, locales.HistoryRefNamed(l.kind.word(), l.name()))
+		}
+		refs := strings.Join(names, ", ")
+		if len(labels) > rowRefs {
+			refs = locales.HistoryRefsMore(refs, len(labels)-rowRefs)
+		}
+		out = locales.HistoryRowAt(out, refs)
+	}
+	return out
 }
 
 // unpick lets go of the commits picked, the chosen one kept.
@@ -923,17 +1216,6 @@ func (a *App) chooseRelative(t *tab, child bool) {
 	}
 }
 
-// roomW is the width the list has in this pass: as last laid out, and
-// what its pane gained or lost since. Measured alone, a file's patch
-// opening beside the commit would show the columns a frame or two at
-// the width the list had before, over the edge of the narrower one.
-func (hv *historyState) roomW() float32 {
-	if hv.rowW == 0 || hv.rowPane == 0 {
-		return hv.rowW
-	}
-	return max(0, hv.rowW+hv.pane-hv.rowPane)
-}
-
 // keepInView tells the session the commits to find again in a history
 // laid out anew: the ones in view and the one chosen.
 func (a *App) keepInView(t *tab, h session.HistoryState) {
@@ -942,7 +1224,7 @@ func (a *App) keepInView(t *tab, h session.HistoryState) {
 		return
 	}
 	// Only of the rows the list laid out: a history just come is not.
-	first, last := hv.list.Visible()
+	first, last := hv.shown()
 	if h.Snap == hv.snapFor && last >= first && last < h.Snap.Len() &&
 		(h.Snap != hv.viewSnap || first != hv.viewFirst || last != hv.viewLast) {
 		hv.viewSnap, hv.viewFirst, hv.viewLast = h.Snap, first, last
@@ -964,139 +1246,295 @@ func (a *App) keepInView(t *tab, h session.HistoryState) {
 	t.s.ShowsTop(last < first || hv.atTop(first))
 }
 
-func (a *App) historyRowView(c *ui.Context, t *tab, h session.HistoryState, lr ui.ListRow) {
-	th := c.Theme()
-	hv := &t.hist
-	i, k, chosen := lr.Index, rowInk(lr), lr.Emphasized()
-	// Tooltips only on the row under the pointer, the one that can show
-	// them: the others' would be made for nothing on every frame.
-	hovered := lr.Hovered()
-	snap := h.Snap
+// rowText is what a history row shows of its commit's text: none until
+// it is read (ok).
+type rowText struct {
+	subject, author, email, merged string
+	when                           time.Time
+	ok, odd                        bool
+}
+
+func (a *App) historyRowText(t *tab, h session.HistoryState, i int) rowText {
 	subject, author, email, when, ok := a.historyRow(t, h, i)
-	id := h.OID(snap.Commit(i))
-	lay := &hv.cols
-	gw := lay.w[colGraph]
-	style := lay.graphStyle()
-	cols := style.Columns(gw)
-	r, buf := snap.Row(i, cols, hv.buf)
-	hv.buf = buf
-	// No gap: the one after each column opens and closes with it, as the
-	// header's divider; the free room at the end follows.
-	row := ui.Row(c).Height(historyRowHeight).Padding(0, insetX).PaddingEnd(insetX + lay.end).AlignItems(ui.Center).FillWidth()
-	// gap stands for the divider after column k, shown or kept as the
-	// column shut.
-	gap := func(k histColumn, e ui.Element) {
-		switch {
-		case lay.shown[k]:
-			e.MarginEnd(lay.gap(k))
-		case lay.handle[k]:
-			ui.Box(c).Width(lay.gap(k))
-		}
+	if !ok {
+		return rowText{}
 	}
-	row.Children(func() {
-		var g ui.Element
-		if lay.shown[colGraph] {
-			gk := graph.Ink{Dark: th.Dark, Cut: th.TextMuted, Chosen: chosen, Solid: th.AccentText}
-			g = ui.Box(c).Width(gw).Height(historyRowHeight).Clip().Opacity(lay.fade(colGraph)).
-				Role(ui.RoleImage).Label(describeRow(r, hv.historyMerged(h, i))).
-				Draw(func(p *ui.Painter, rect ui.Rect) {
-					// Read again here: the edges built above are reused by
-					// the next row.
-					var lr lanes.Row
-					lr, hv.buf = snap.Row(i, cols, hv.buf)
-					graph.Paint(p, rect, lr, style, gk, &hv.path)
-				})
+	rt := rowText{subject: subject, author: author, email: email, when: when, ok: true}
+	if ch, j := t.hist.loaded(h, i); ch != nil {
+		rt.odd, rt.merged = ch.Odd(j), ch.Merged(j)
+	}
+	return rt
+}
+
+// laneRow is the graph's row i of h, as the graph column draws it.
+func (hv *historyState) laneRow(h session.HistoryState, i int, l histLayout) lanes.Row {
+	var r lanes.Row
+	r, hv.buf = h.Snap.Row(i, l.graphStyle().Columns(l.w[colGraph]), hv.buf)
+	return r
+}
+
+// steady is fn's value while it is ok, else the one it last had: what
+// a history row shows of its commit while the list has yet to give it
+// its new index.
+func steady[T any](fn func() (T, bool)) func() T {
+	var last T
+	return func() T {
+		if v, ok := fn(); ok {
+			last = v
 		}
-		gap(colGraph, g)
-		ui.Row(c).Gap(spaceM).AlignItems(ui.Center).Grow(1).Shrink(1).MarginEnd(spaceM).Children(func() {
-			labels := hv.labels[string(id)]
-			// The refs give way to the subject, which the row is read by:
-			// as many as leave it its least, the rest counted.
-			n := rowChips(c, labels, lay.messageW(hv.roomW())-historySubjectMin)
-			for _, l := range labels[:n] {
-				rowChip(c, l, chosen).Shrink(1)
-			}
-			if more := len(labels) - n; more > 0 {
-				plus := ui.Text(c, "+"+strconv.Itoa(more)).FontSize(textCaption).TextColor(k.Muted).SingleLine()
-				if hovered {
-					plus.Tooltip(hiddenRefs(labels[n:]))
-				}
-			}
-			if !ok {
-				ui.Text(c, "…").TextColor(k.Muted).Grow(1)
-				return
-			}
-			hv.wantMessage(c, subject, labels)
-			subj := ui.Text(c, subject).SingleLine().Grow(1).Shrink(1)
-			if hovered {
-				// The column cuts a long subject short.
-				subj.Tooltip(subject)
-			}
-			if ch, j := hv.loaded(h, i); ch != nil && ch.Odd(j) {
-				subj.TextColor(k.Warning).Description(locales.HistoryBadEncoding())
-			}
-		})
-		if !ok {
-			return
-		}
-		for col := colAuthor; col < histColumns; col++ {
-			if !lay.shown[col] {
-				gap(col, ui.Element{})
-				continue
-			}
-			var e ui.Element
-			switch col {
-			case colAuthor:
-				// A copy: the id may be in the commit-graph's mapping,
-				// which can go before the next frame reads it.
-				hv.shownIDs = append(hv.shownIDs, bytes.Clone(id))
-				e = ui.Row(c).Gap(spaceXS).AlignItems(ui.Center).Clip().Children(func() {
-					// The name beside it says who it is.
-					a.avatar(c, t, author, email, avatarRow).Role(ui.RoleNone).Label("")
-					ui.Text(c, author).SingleLine().Grow(1).Shrink(1).MinWidth(0)
-				})
-			case colDate:
-				e = ui.Text(c, when.Format("2006-01-02 15:04"))
-				if hovered {
-					e.Tooltip(since(a.Now(), when))
-				}
-			default:
-				e = ui.Text(c, hex.EncodeToString(id)[:8]).Font("monospace").FontSize(textSmall)
-			}
-			e.SingleLine().Width(lay.w[col]).Opacity(lay.fade(col)).TextColor(k.Muted)
-			gap(col, e)
-		}
-	})
-	row.ContextMenu(func(m *ui.Menu) {
-		a.commitMenu(m, t, h, i, r.Merges)
-	})
-	if t.s.Queue != nil {
-		if _, over := ui.DragOver[draggedCommits](row); over {
-			row.Background(th.Accent.Alpha(0.16))
-		}
-		if v, ok := ui.Drop[draggedCommits](row); ok {
-			a.dropOnCommit(t, h, hex.EncodeToString(id), v)
-		}
+		return last
 	}
 }
 
-// wantMessage widens the room the message would like to fit a subject
-// shown with its labels. It measures the text, never the cell, whose
-// width the columns decide: the columns follow it, not it them.
-func (hv *historyState) wantMessage(c *ui.Context, subject string, labels []refLabel) {
-	if hv.msgWant >= historyMessageWant {
+// rowAt is the history and a history row's index in it, ok while that
+// is the row of the row's commit.
+type rowAt struct {
+	h  session.HistoryState
+	i  int
+	ok bool
+}
+
+// chipsShown is which chips a row shows: those of the labels starting at
+// first, len of them, n by name.
+type chipsShown struct {
+	first  *refLabel
+	len, n int
+}
+
+// graphPaint is what a row's graph is painted from.
+type graphPaint struct {
+	snap   *lanes.Snapshot
+	row    int
+	w      float32
+	lanes  int
+	chosen bool
+}
+
+func (a *App) historyRowView(t *tab, lr ui.ListRow, list *ui.Element, lay func() histLayout) {
+	hv := &t.hist
+	k := rowInk(lr, list)
+	h0, i0 := t.s.History, ui.Untrack(lr.Index)
+	if h0.Snap == nil || i0 >= h0.Snap.Len() {
 		return
 	}
-	w, _ := c.MeasureText(0, ui.Span{Text: subject})
+	hv.rowsMade++
+	// A copy: the id may be in the commit-graph's mapping, which can go
+	// before the row does.
+	id := string(h0.OID(h0.Snap.Commit(i0)))
+	// cur is the history and the row's index in it, ok while that is
+	// its commit's row: the list keeps the row as rows come above it or
+	// go, and gives it its new index once it lays out the history that
+	// moved it. Until then what the row shows stays (steady).
+	// Of one snapshot, an index is always the same commit: the row's
+	// bindings, run again as the app changes, compare it once.
+	var seen *lanes.Snapshot
+	var seenI int
+	var seenOK bool
+	cur := func() rowAt {
+		h, i := t.s.History, lr.Index()
+		if h.Snap != seen || i != seenI {
+			seen, seenI, seenOK = h.Snap, i, historyKey(h, i) == id
+		}
+		return rowAt{h, i, seenOK}
+	}
+	txt := ui.NewMemo(live(a, steady(func() (rowText, bool) {
+		if c := cur(); c.ok {
+			return a.historyRowText(t, c.h, c.i), true
+		}
+		return rowText{}, false
+	})))
+	ok := func() bool { return txt.Get().ok }
+	labels := ui.NewMemoFunc(live(a, func() []refLabel { return hv.labels[id] }), slices.Equal)
+	widths := ui.NewMemoFunc(func() []float32 {
+		ls := labels.Get()
+		w := make([]float32, min(len(ls), rowRefs))
+		for j := range w {
+			w[j] = chipWidth(ls[j])
+		}
+		return w
+	}, slices.Equal)
+	lr.Element().Label(func() string { return historyRowLabel(txt.Get(), labels.Get()) })
+	// No gap: the one after each column opens and closes with it, as the
+	// header's divider; the free room at the end follows.
+	row := ui.Row().Style(s.Height(historyRowHeight), s.Padding(0, insetX), s.PaddingEnd(func() float32 { return insetX + lay().end }),
+		s.Align(s.Center), s.Width(s.Fill))
+	// gap stands for the divider after column k, shown or kept as the
+	// column shut: after the graph always, after the others once the
+	// row's text is read, as they are.
+	gap := func(col histColumn) {
+		ui.Box().Style(s.Width(func() float32 {
+			if col != colGraph && !ok() {
+				return 0
+			}
+			return lay().cellGap(col)
+		}))
+	}
+	row.Children(func() {
+		g := ui.Box().Style(s.Width(func() float32 { return lay().w[colGraph] }), s.Height(historyRowHeight), s.Overflow(s.Clip),
+			ui.LiveOpacity(func() float32 { return lay().fade(colGraph) })).
+			Hidden(func() bool { return !lay().shown[colGraph] }).
+			Role(ui.RoleImage).Label(live(a, steady(func() (string, bool) {
+			if c := cur(); c.ok {
+				return describeRow(hv.laneRow(c.h, c.i, lay()), txt.Get().merged), true
+			}
+			return "", false
+		})))
+		g.Draw(func(p *ui.Painter, rect ui.Rect) {
+			c := ui.Untrack(cur)
+			if !c.ok {
+				return
+			}
+			// Read again here: the edges are in a buffer every row reuses.
+			l := hv.cols
+			gk := graph.Ink{Dark: p.Theme().Dark, Cut: s.Palette.TextMuted, Chosen: ui.Untrack(k.accented), Solid: s.Palette.AccentText}
+			graph.Paint(p, rect, hv.laneRow(c.h, c.i, l), l.graphStyle(), gk, &hv.path)
+		})
+		ui.Watch(live(a, func() graphPaint {
+			l := lay()
+			return graphPaint{t.s.History.Snap, lr.Index(), l.w[colGraph], l.lanes, k.accented()}
+		}), func(graphPaint, graphPaint) { g.Repaint() })
+		gap(colGraph)
+		ui.Row().Style(s.Gap(spaceM), s.Align(s.Center), s.Grow(1), s.Shrink(1), s.MarginEnd(spaceM)).Children(func() {
+			// The refs give way to the subject, which the row is read by:
+			// as many as leave it its least, the rest counted.
+			ui.DynamicOn(func() chipsShown {
+				ls := labels.Get()
+				c := chipsShown{len: len(ls)}
+				if len(ls) > 0 {
+					c.first = &ls[0]
+					c.n = rowChips(ls, widths.Get(), lay().messageW(hv.room.Get())-historySubjectMin)
+				}
+				return c
+			}, func(c chipsShown) {
+				ls := ui.Untrack(labels.Get)
+				for _, l := range ls[:c.n] {
+					rowChip(l, k.accented).Style(s.Shrink(1))
+				}
+				if more := len(ls) - c.n; more > 0 {
+					ui.Text("+"+strconv.Itoa(more)).Style(s.FontSize(textCaption), s.TextColor(k.Muted), s.SingleLine(true)).
+						Tooltip(hiddenRefs(ls[c.n:]))
+				}
+			})
+			ui.Show(ok, func() {
+				subject := func() string { return txt.Get().subject }
+				odd := func() bool { return txt.Get().odd }
+				// The column cuts a long subject short. One that did not
+				// decode is in the warning colour, which a state style
+				// cannot give: the row's ink changes with its focus.
+				text := func() ui.Element {
+					return ui.Text(subject).Style(s.SingleLine(true), s.Grow(1), s.Shrink(1)).Tooltip(subject)
+				}
+				ui.Show(odd, func() {
+					text().Style(s.TextColor(k.Warning)).Description(locales.HistoryBadEncoding())
+				}, func() { text() })
+			}, func() {
+				ui.Text("…").Style(s.TextColor(k.Muted), s.Grow(1))
+			})
+		})
+		for col := colAuthor; col < histColumns; col++ {
+			var e ui.Element
+			switch col {
+			case colAuthor:
+				e = ui.Row().Style(s.Gap(spaceXS), s.Align(s.Center), s.Overflow(s.Clip)).Children(func() {
+					ui.DynamicOn(func() [2]string { rt := txt.Get(); return [2]string{rt.author, rt.email} }, func(who [2]string) {
+						// The name beside it says who it is.
+						a.avatar(t, who[0], who[1], avatarRow).Role(ui.RoleNone).Label("")
+						ui.Text(who[0]).Style(s.SingleLine(true), s.Grow(1), s.Shrink(1), s.MinWidth(0))
+					})
+				})
+			case colDate:
+				e = ui.Text(func() string { return txt.Get().when.Format("2006-01-02 15:04") }).Tooltip(func() string {
+					if rt := txt.Get(); rt.ok {
+						return since(a.clock(), rt.when)
+					}
+					return ""
+				})
+			default:
+				e = ui.Text(hex.EncodeToString([]byte(id))[:8]).Style(s.Font("monospace"), s.FontSize(textSmall))
+			}
+			e.Style(s.SingleLine(true), s.Width(func() float32 { return lay().w[col] }), ui.LiveOpacity(func() float32 { return lay().fade(col) }), s.TextColor(k.Muted)).
+				Hidden(func() bool { return !ok() || !lay().shown[col] })
+			gap(col)
+		}
+	})
+	row.ContextMenu(func(m *ui.Menu) {
+		if c := ui.Untrack(cur); c.ok {
+			a.commitMenu(m, t, c.h, c.i, hv.laneRow(c.h, c.i, hv.cols).Merges)
+		}
+	})
+	over := ui.NewSignal(false)
+	row.Style(s.Background(func() s.Color {
+		if over.Get() {
+			return s.Palette.Accent.Alpha(0.16)
+		}
+		return s.Transparent
+	}))
+	row.OnDragOver(func(_ draggedCommits, in bool) { over.Set(in && t.s.Queue != nil) })
+	row.OnDrop(func(v draggedCommits, _ ui.Point) {
+		if c := ui.Untrack(cur); c.ok && t.s.Queue != nil {
+			a.dropOnCommit(t, c.h, hex.EncodeToString([]byte(id)), v)
+			a.changed()
+		}
+	})
+}
+
+// measuredMax bounds the commits whose subjects msgWant took in that it
+// keeps, past which it measures them again.
+const measuredMax = 4096
+
+// measureShown widens the room the message would like to fit the
+// subjects of the rows in view, as read, and reports whether it did.
+func (a *App) measureShown(t *tab, h session.HistoryState) bool {
+	hv := &t.hist
+	first, last := hv.shown()
+	if hv.msgWant >= historyMessageWant || h.Snap == nil || last >= h.Snap.Len() {
+		return false
+	}
+	if hv.measured == nil || len(hv.measured) > measuredMax {
+		hv.measured = map[string]bool{}
+	}
+	body := a.bodyText()
+	grew := false
+	for i := first; i <= last; i++ {
+		id := h.OID(h.Snap.Commit(i))
+		ch, k := hv.loaded(h, i)
+		if ch == nil || hv.measured[string(id)] {
+			continue
+		}
+		hv.measured[string(id)] = true
+		subject, _, _ := ch.Row(k)
+		grew = hv.wantMessage(subject, hv.labels[string(id)], body) || grew
+	}
+	return grew
+}
+
+// bodyText is the style of the rows' text, as measured.
+func (a *App) bodyText() s.Attr {
+	if c := a.ctx; c != nil {
+		return s.FontSize(c.Theme().FontSize)
+	}
+	return s.Of()
+}
+
+// wantMessage widens the room the message would like to fit a subject
+// shown with its labels, and reports whether it did. It measures the
+// text, never the cell, whose width the columns decide: the columns
+// follow it, not it them.
+func (hv *historyState) wantMessage(subject string, labels []refLabel, body s.Attr) bool {
+	if hv.msgWant >= historyMessageWant {
+		return false
+	}
+	w := ui.ShapeText(subject, body, 0).Width
 	for _, l := range labels[:min(len(labels), rowRefs)] {
-		w += chipWidth(c, l) + spaceM
+		w += chipWidth(l) + spaceM
 	}
 	// In steps, for a few subjects a point apart not to lay out again.
 	w = min(historyMessageWant, float32(math.Ceil(float64(w)/spaceM))*spaceM)
 	if w > hv.msgWant {
 		hv.msgWant = w
-		c.AnimationFrame()
+		return true
 	}
+	return false
 }
 
 // graphWidth fits the graph column to the lanes the history uses.
@@ -1129,22 +1567,21 @@ const refChipMax = 160
 const historySubjectMin = 120
 
 // chipWidth is how wide refChip draws l.
-func chipWidth(c *ui.Context, l refLabel) float32 {
-	w, _ := c.MeasureText(0, ui.Span{Text: l.name(), Size: textCaption})
-	return min(w, refChipMax) + 2*spaceS
+func chipWidth(l refLabel) float32 {
+	return min(ui.ShapeText(l.name(), s.FontSize(textCaption), 0).Width, refChipMax) + 2*spaceS
 }
 
 // rowChips is how many of labels a row shows by name in room: up to
-// rowRefs, as many as fit beside the count of the rest.
-func rowChips(c *ui.Context, labels []refLabel, room float32) int {
-	for n := min(len(labels), rowRefs); n > 0; n-- {
+// rowRefs, as many as fit beside the count of the rest. widths are the
+// chips' of the first of them (chipWidth).
+func rowChips(labels []refLabel, widths []float32, room float32) int {
+	for n := min(len(labels), rowRefs, len(widths)); n > 0; n-- {
 		var w float32
-		for _, l := range labels[:n] {
-			w += chipWidth(c, l) + spaceM
+		for _, cw := range widths[:n] {
+			w += cw + spaceM
 		}
 		if rest := len(labels) - n; rest > 0 {
-			pw, _ := c.MeasureText(0, ui.Span{Text: "+" + strconv.Itoa(rest), Size: textCaption})
-			w += pw + spaceM
+			w += ui.ShapeText("+"+strconv.Itoa(rest), s.FontSize(textCaption), 0).Width + spaceM
 		}
 		if w <= room {
 			return n
@@ -1168,47 +1605,50 @@ func hiddenRefs(labels []refLabel) string {
 	return out
 }
 
-func refChip(c *ui.Context, l refLabel) { rowChip(c, l, false) }
+func refChip(l refLabel) { rowChip(l, nil) }
 
-// rowChip is the chip of ref l; on a chosen row, drawn on the accent, in
-// AccentText, as the theme's colours there are lost.
-func rowChip(c *ui.Context, l refLabel, chosen bool) ui.Element {
-	th := c.Theme()
-	col := th.Accent
+// rowChip is the chip of ref l; on a row shown in the accent while chosen
+// reports so (nil never), drawn on the accent, in AccentText, as the
+// theme's colours there are lost.
+func rowChip(l refLabel, chosen func() bool) ui.Element {
+	col := s.Palette.Accent
 	switch l.kind {
 	case labelRemote:
-		col = th.TextMuted
+		col = s.Palette.TextMuted
 	case labelTag:
-		col = th.Warning
+		col = s.Palette.Warning
 	case labelHead:
-		col = th.Danger
+		col = s.Palette.Danger
 	case labelStash, labelBisectGood:
-		col = th.Success
+		col = s.Palette.Success
 	case labelBisectBad:
-		col = th.Danger
+		col = s.Palette.Danger
 	case labelBisectSkip:
-		col = th.TextMuted
+		col = s.Palette.TextMuted
 	}
-	fill := col.Alpha(0.16)
-	if chosen {
-		col, fill = th.AccentText.Alpha(0.7), th.AccentText.Alpha(0.2)
+	on := func() bool { return chosen != nil && chosen() }
+	pick := func(plain, accent s.Color) func() s.Color {
+		return func() s.Color {
+			if on() {
+				return accent
+			}
+			return plain
+		}
 	}
-	chip := ui.Text(c, l.name()).FontSize(textCaption).SingleLine().TruncateMiddle().MaxWidth(refChipMax).Padding(1, spaceS).Radius(radiusSmall).
-		Description(l.kind.word()).Tooltip(l.name())
-	if chosen {
-		chip.TextColor(th.AccentText)
-	}
+	attrs := []s.Attr{s.FontSize(textCaption), s.SingleLine(true), s.MaxWidth(refChipMax), s.Padding(1, spaceS), s.Radius(radiusSmall),
+		s.When(on, s.TextColor(s.Palette.AccentText))}
+	fill := pick(col.Alpha(0.16), s.Palette.AccentText.Alpha(0.2))
 	switch l.kind {
 	case labelTag:
 		// Outlined, so a tag is told from a branch of the same name by
 		// more than its colour.
-		chip.Border(1, col)
+		attrs = append(attrs, s.BorderWidth(1), s.BorderColor(pick(col, s.Palette.AccentText.Alpha(0.7))))
 	case labelCurrent:
-		chip.Bold().Background(fill)
+		attrs = append(attrs, s.FontWeight(s.Bold), s.Background(fill))
 	default:
-		chip.Background(fill)
+		attrs = append(attrs, s.Background(fill))
 	}
-	return chip
+	return ui.Text(l.name()).Style(attrs...).TruncateMiddle().Description(l.kind.word()).Tooltip(l.name())
 }
 
 // word names what a label is, for screen readers.
@@ -1250,48 +1690,44 @@ func (a *App) commitMenu(m *ui.Menu, t *tab, h session.HistoryState, i, merges i
 		return
 	}
 	merge := merges > 0
-	if m.Item(locales.CommonCopyHash()).Chosen() {
-		a.clip = hex.EncodeToString(id)
-	}
-	if m.Item(locales.HistoryCopyMessage()).Chosen() {
-		var copyMessage func()
-		copyMessage = func() {
-			t.s.LoadCommit(id, func(d session.CommitDetail) {
-				switch {
-				case reopened(d.Err):
-					a.askAgain(t, copyMessage)
-				case d.Err != nil:
-					a.tell(t, errText(d.Err))
-				case d.Done:
-					a.clip = copiedMessage(d.Commit.Message)
-				}
-			})
-		}
-		copyMessage()
-	}
-	if m.Item(locales.HistoryCopyPatch()).Disabled(merge).Chosen() {
-		a.copyPatch(t, id)
-	}
+	m.Item(locales.CommonCopyHash()).OnClick(a.on(func() { a.clip = hex.EncodeToString(id) }))
+	m.Item(locales.HistoryCopyMessage()).OnClick(a.on(func() { a.copyMessage(t, id) }))
+	m.Item(locales.HistoryCopyPatch()).Disabled(merge).OnClick(a.on(func() { a.copyPatch(t, id) }))
 	if _, author, email, _, ok := a.historyRow(t, h, i); ok && email != "" {
 		m.Separator()
-		if m.Item(locales.HistoryShowAuthorCommits(redact.Control(author))).Chosen() {
+		m.Item(locales.HistoryShowAuthorCommits(redact.Control(author))).OnClick(a.on(func() {
 			a.showPersonHistory(t, redact.Control(author), email)
-		}
+		}))
 	}
 	m.Separator()
 	a.commitItems(m, t, id, merges)
+}
+
+// copyMessage puts commit id's message on the clipboard once read, asked
+// again of the repository opened again under the read.
+func (a *App) copyMessage(t *tab, id []byte) {
+	t.s.LoadCommit(id, func(d session.CommitDetail) {
+		switch {
+		case reopened(d.Err):
+			a.askAgain(t, func() { a.copyMessage(t, id) })
+		case d.Err != nil:
+			a.tell(t, errText(d.Err))
+		case d.Done:
+			a.clip = copiedMessage(d.Commit.Message)
+		}
+	})
 }
 
 // copyMany adds to a menu what copies the hashes and the subjects of
 // commits picked (hex, newest first), one a line, oldest first, as
 // git log --reverse lists them.
 func (a *App) copyMany(m *ui.Menu, t *tab, ids func() []string, n int) {
-	if m.Item(locales.HistoryCopyHashes(n)).Chosen() {
+	m.Item(locales.HistoryCopyHashes(n)).OnClick(a.on(func() {
 		list := ids()
 		slices.Reverse(list)
 		a.clip = strings.Join(list, "\n") + "\n"
-	}
-	if m.Item(locales.HistoryCopySubjects(n)).Chosen() {
+	}))
+	m.Item(locales.HistoryCopySubjects(n)).OnClick(a.on(func() {
 		var oids [][]byte
 		for _, id := range ids() {
 			if b, err := hex.DecodeString(id); err == nil {
@@ -1300,7 +1736,7 @@ func (a *App) copyMany(m *ui.Menu, t *tab, ids func() []string, n int) {
 		}
 		slices.Reverse(oids)
 		a.copySubjects(t, oids)
-	}
+	}))
 }
 
 // copySubjects puts the subjects of commits oids on the clipboard, one a

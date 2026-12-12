@@ -96,6 +96,7 @@ func main() {
 	}}
 	ws.deps.RoleKeys = func() map[string]string { return ws.roleKeys }
 	ws.deps.Icon, ws.deps.IconDark = edgeIcons()
+	ws.deps.Version = mygo.App.Version()
 	var saved []layout.Window
 	var layoutErr error
 	if probe == "" {
@@ -245,7 +246,7 @@ func findGit(ws *windows, crash *crashlog.Log) {
 				if w.win == nil {
 					w.app.SetRunner(r, err)
 				} else {
-					w.win.Update(func() { w.app.SetRunner(r, err) })
+					w.win.Update(func() { w.app.SetRunner(r, err); w.app.Changed() })
 				}
 			}
 		})
@@ -338,7 +339,7 @@ func runTool(req cli.Request) {
 		win.OnClosed(func() { mygo.App.Exit(code) })
 		go func() {
 			r, _, _, err := lookGit()
-			win.Update(func() { app.SetRunner(r, err) })
+			win.Update(func() { app.SetRunner(r, err); app.Changed() })
 		}()
 	})
 	if err := mygo.App.Run(); err != nil {
@@ -414,11 +415,11 @@ func menu(ws *windows) *mygo.Menu {
 			}
 			fn(w.app)
 			if w.win != nil {
-				w.win.Invalidate()
+				w.win.Update(w.app.Changed)
 			}
 		}
 	}
-	about := func(*mygo.MenuItem, *mygo.Window) { ws.showAbout() }
+	about := act((*ui.App).ShowAbout)
 	mac := runtime.GOOS == "darwin"
 	settingsItem := &mygo.MenuItem{Label: locales.MenuSettings(), Accelerator: key("settings"), Click: act((*ui.App).ShowSettings)}
 	// macOS has About and Settings in the app's menu, the others About in
@@ -498,7 +499,7 @@ func menu(ws *windows) *mygo.Menu {
 					w.win.Close()
 				}
 				if w.win != nil {
-					w.win.Invalidate()
+					w.win.Update(w.app.Changed)
 				}
 			}},
 			{Label: locales.MenuCloseWindow(), Accelerator: "CmdOrCtrl+Shift+W", Click: func(_ *mygo.MenuItem, win *mygo.Window) {

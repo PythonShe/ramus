@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -91,9 +92,7 @@ func (a *App) commands(query string) []command {
 		cmds = append(cmds, cmd("crash-reports", func() { a.goOpen(nil, tools.Reveal, dir) }))
 	}
 	cmds = append(cmds, cmd("diagnostics", a.openDiagnostics))
-	if a.ShowAbout != nil {
-		cmds = append(cmds, cmd("about", a.ShowAbout))
-	}
+	cmds = append(cmds, cmd("about", a.ShowAbout))
 	if a.NewWindow != nil {
 		cmds = append(cmds, cmd("new-window", func() { a.NewWindow(nil) }))
 	}
@@ -361,80 +360,112 @@ const (
 	paletteListMin   = 120
 )
 
+// paletteRow is a command as the palette lists it: its value, the label
+// made unique, which says which was chosen.
+type paletteRow struct {
+	value, label, id string
+}
+
 // paletteView is the command palette: Cmd+Shift+P or Cmd+K, type, Enter.
-func (a *App) paletteView(c *ui.Context) {
+func (a *App) paletteView() {
+	c := ui.Current()
 	p := &a.palette
-	if !p.open {
-		return
-	}
-	cmds := match(a.commands(p.query), p.query)
-	// The options' values are the labels, made unique: two branches
-	// whose names differ only in what redact.Control takes out read
-	// alike, and the value says which command was chosen.
-	values := make([]string, len(cmds))
-	seen := map[string]int{}
-	for i, cmd := range cmds {
-		values[i] = cmd.label
-		if n := seen[cmd.label]; n > 0 {
-			values[i] += "\x00" + strconv.Itoa(n)
+	a.keep(func() {
+		if !p.open {
+			p.query = ""
 		}
-		seen[cmd.label]++
-	}
-	var run func()
-	th := c.Theme()
-	_, wh := c.Size()
-	a.dialogBase(c, &p.open, func(back, panel ui.Element) {
-		back.Background(ui.RGBA(0, 0, 0, 0.4))
-		panel.Radius(radiusPanel).Background(th.Background).Shadow(0, 10, 30, 0, ui.RGBA(0, 0, 0, 0.3))
-		cb := ui.ComboboxBase(c, &p.query)
+	})
+	a.dialogBase(&p.open, func(back, panel ui.Element) {
+		// The commands matching the query: the rows that list them, and
+		// each by its row's value.
+		type matched struct {
+			rows    []paletteRow
+			byValue map[string]command
+		}
+		found := ui.NewMemoFunc(live(a, func() matched {
+			cmds := match(a.commands(p.query), p.query)
+			// The options' values are the labels, made unique: two
+			// branches whose names differ only in what redact.Control
+			// takes out read alike, and the value says which command was
+			// chosen.
+			m := matched{byValue: make(map[string]command, len(cmds))}
+			seen := map[string]int{}
+			for _, cmd := range cmds {
+				value := cmd.label
+				if n := seen[cmd.label]; n > 0 {
+					value += "\x00" + strconv.Itoa(n)
+				}
+				seen[cmd.label]++
+				if !cmd.hidden {
+					m.rows = append(m.rows, paletteRow{value, cmd.label, cmd.id})
+					m.byValue[value] = cmd
+				}
+			}
+			return m
+		}), nil)
+		run := func(value string) {
+			if cmd, ok := found.Peek().byValue[value]; ok {
+				p.open, p.query = false, ""
+				cmd.run()
+				a.changed()
+			}
+		}
+		back.Style(s.Background(s.RGBA(0, 0, 0, 0.4)))
+		panel.Style(s.Radius(radiusPanel), s.Background(s.Palette.Background), s.Shadow(paletteShadow))
+		cb := ui.ComboboxBase(field(a, &p.query))
 		// The field is the whole dialog, border and all, so that the
 		// commands open under all of it, edge to edge.
-		cb.Input.AutoFocus().Placeholder(locales.PalettePlaceholder()).Label(locales.PaletteLabel()).Width(paletteW).
-			Padding(spaceXL, palettePadX).Radius(radiusPanel).Border(1, hairline(th))
+		cb.Input.Placeholder(locales.PalettePlaceholder()).AutoFocus().Label(locales.PaletteLabel()).
+			Style(s.Width(paletteW), s.Padding(spaceXL, palettePadX), s.Radius(radiusPanel), s.BorderWidth(1), s.BorderColor(hairline()))
+		// Enter with no command highlighted runs the first that matches:
+		// the combobox chooses only one highlighted.
+		cb.Input.OnSubmit(func() {
+			if rows := found.Peek().rows; len(rows) > 0 {
+				run(rows[0].value)
+			}
+		})
 		cb.Popup(func(list ui.Element) {
 			// ComboboxBase gives its popup no look: without one the
 			// commands are drawn over the window as they are.
-			list.Margin(spaceS, 0, 0, 0).Width(paletteW).Radius(radiusPanel).Background(th.Background).Border(1, hairline(th)).Clip().
-				Shadow(0, 10, 30, 0, ui.RGBA(0, 0, 0, 0.3))
+			list.Style(s.Margin(spaceS, 0, 0, 0), s.Width(paletteW), s.Radius(radiusPanel), s.Background(s.Palette.Background),
+				s.BorderWidth(1), s.BorderColor(hairline()), s.Overflow(s.Clip), s.Shadow(paletteShadow))
 			// The dialog is in the middle of the window: the commands
 			// have the half under it.
-			ui.Scroll(c).MaxHeight(max(min(paletteListH, wh/2-paletteListClear), paletteListMin)).Padding(spaceXS).Children(func() {
-				km := a.keys()
-				for i, cmd := range cmds {
-					if cmd.hidden {
-						continue
-					}
+			size := c.Size()
+			ui.ScrollView().Style(s.MaxHeight(func() float32 {
+				return max(min(paletteListH, size.Get().Height/2-paletteListClear), paletteListMin)
+			}), s.Padding(spaceXS)).Children(func() {
+				ui.For(func() []paletteRow { return found.Get().rows }, func(r paletteRow) string { return r.value }, func(r paletteRow) {
 					// Its text under the field's, its corners following
 					// the list's.
-					item := cb.Item(values[i]).Padding(spaceS, palettePadX-spaceXS).Gap(spaceXL).Radius(radiusPanel - spaceXS - 1)
-					keys := th.TextMuted
-					if item.Highlighted() {
-						item.Background(th.Accent).TextColor(th.AccentText)
-						keys = th.AccentText.Alpha(0.8)
-					}
+					item := cb.Item(r.value).Style(s.Padding(spaceS, palettePadX-spaceXS), s.Gap(spaceXL), s.Radius(radiusPanel-spaceXS-1),
+						s.Checked(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText)))
+					item.OnClick(func() { run(r.value) })
 					item.Children(func() {
-						ui.Text(c, cmd.label).SingleLine().Grow(1).Shrink(1).MinWidth(0)
-						if ks := km.byID[cmd.id]; cmd.id != "" && len(ks) > 0 {
-							ui.Text(c, ks[0].label()).FontSize(textSmall).TextColor(keys)
+						ui.Text(r.label).Style(s.SingleLine(true), s.Grow(1), s.Shrink(1), s.MinWidth(0))
+						if r.id == "" {
+							return
 						}
+						keys := a.text(func() string {
+							if ks := a.keys().byID[r.id]; len(ks) > 0 {
+								return ks[0].label()
+							}
+							return ""
+						})
+						ui.Show(func() bool { return keys() != "" }, func() {
+							ui.Text(keys).Style(s.FontSize(textSmall), s.TextColor(func() s.Color {
+								if v, ok := cb.Highlighted(); ok && v == r.value {
+									return s.Palette.AccentText.Alpha(0.8)
+								}
+								return s.Palette.TextMuted
+							}))
+						})
 					})
-				}
+				})
 			})
 		})
-		if value, ok := cb.Chosen(); ok {
-			for i, cmd := range cmds {
-				if values[i] == value && !cmd.hidden {
-					run = cmd.run
-					break
-				}
-			}
-		}
 	})
-	if run != nil {
-		p.open, p.query = false, ""
-		run()
-	}
-	if !p.open {
-		p.query = ""
-	}
 }
+
+// paletteShadow is the shadow under the palette and its commands.
+var paletteShadow = s.BoxShadow{Y: 10, Blur: 30, Color: s.RGBA(0, 0, 0, 0.3)}

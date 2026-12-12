@@ -22,10 +22,12 @@ func TestLibraryKeepsOnlyRepositories(t *testing.T) {
 	os.WriteFile(file, []byte("x"), 0o600)
 	for _, p := range []string{plain, filepath.Join(t.TempDir(), "typo"), file} {
 		h.app.Open(p)
+		h.app.Changed()
 	}
 	r := h.repoWith()
 	h.app.Open(r.Dir)
 	h.app.WaitWrites(time.Minute)
+	h.app.Changed()
 	if got := h.lib.Recent(10); len(got) != 1 || got[0].Path != library.Clean(r.Dir) {
 		t.Fatalf("library has %+v", got)
 	}
@@ -46,6 +48,7 @@ func TestLibraryKeepsTheRepositoryOfAFolder(t *testing.T) {
 	r.Commit("with lib")
 	h.app.Open(filepath.Join(r.Dir, "src", "deep"))
 	h.app.Open(filepath.Join(r.Dir, "lib", "s"))
+	h.app.Changed()
 	if !h.app.WaitWrites(time.Minute) {
 		t.Fatal("the library was not written in time")
 	}
@@ -67,6 +70,7 @@ func TestWaitWritesHasTheLibraryWritten(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	if !h.app.WaitWrites(time.Minute) {
 		t.Fatal("the library was not written in time")
 	}

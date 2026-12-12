@@ -9,11 +9,10 @@ import (
 	mygoui "github.com/egoist/mygo/ui"
 
 	"ramus/internal/ui"
-	"ramus/locales"
 )
 
-// The app's icon, as the About window and the window with no repository
-// open show it.
+// The app's icon, which the window with no repository open and the
+// settings' About show.
 var (
 	//go:embed assets/app-icon/monogram/svg/icon-light.svg
 	iconLight []byte
@@ -39,56 +38,6 @@ func edgeIcons() (light, dark *mygoui.SVG) {
 		return s
 	}
 	return crop(iconLight), crop(iconDark)
-}
-
-// aboutWindow is the About window, nil while it is not open.
-type aboutWindow struct {
-	win   *mygo.Window
-	about *ui.About
-}
-
-// showAbout opens the About window, or brings it forward.
-func (ws *windows) showAbout() {
-	if a := ws.about; a != nil {
-		a.win.Restore()
-		a.win.Focus()
-		return
-	}
-	a := &aboutWindow{about: ui.NewAbout(mygo.App.Version())}
-	ab := a.about
-	if s, err := mygoui.ParseSVG(iconLight); err == nil {
-		ab.Icon = s
-	}
-	if s, err := mygoui.ParseSVG(iconDark); err == nil {
-		ab.IconDark = s
-	}
-	ab.Check = checkUpdate
-	ab.Crash = ws.deps.Crash
-	ab.Update = func(fn func()) {
-		mygo.RunOnMain(func() {
-			if a.win != nil {
-				a.win.Update(fn)
-			}
-		})
-	}
-	ab.Relaunch = func() { mygo.App.Relaunch() }
-	a.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:             locales.MenuAbout(),
-		Width:             380,
-		Height:            480,
-		MinWidth:          340,
-		MinHeight:         440,
-		DisableMinimize:   true,
-		DisableFullScreen: true,
-		Content:           mygoui.View(ab.View),
-	})
-	a.win.OnClosed(func() {
-		ab.Close()
-		a.win = nil
-		ws.about = nil
-	})
-	ws.about = a
-	a.win.Focus()
 }
 
 // checkUpdate asks the releases on GitHub for a newer version: the one

@@ -35,9 +35,11 @@ func TestLeftViewReadsAgain(t *testing.T) {
 	h := newHarness(t)
 	runner := run.New(g, gittest.Env(), 8)
 	h.app.Runner = runner
+	h.app.Changed()
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 	// The repository's cat-file process counts as running throughout.
 	h.settle()
@@ -47,22 +49,26 @@ func TestLeftViewReadsAgain(t *testing.T) {
 	base := runner.Running()
 
 	h.app.ShowFile(filepath.Join(r.Dir, "README"), false)
+	h.app.Changed()
 	h.until("the file history running", func() bool { return runner.Running() > base })
 	h.click("Changes")
 	h.until("the file history stopped", func() bool { return runner.Running() == base })
 
 	os.Remove(flag)
 	h.app.current().sel = "file"
+	h.app.Changed()
 	h.until("the file history read again", h.shows("one"))
 
 	// A tab in the background stops what its view reads.
 	os.WriteFile(flag, nil, 0o644)
 	h.app.current().file.logKey = ""
+	h.app.Changed()
 	h.until("reading again", func() bool { return runner.Running() > base })
 	first := h.app.current()
 	other := h.repoWith()
 	h.trust.Set(other.GitDir(), true)
 	h.app.Open(other.Dir)
+	h.app.Changed()
 	h.until("the other tab", func() bool {
 		// The hanging git is the only sleep 667 on the machine: no other
 		// test hangs its git for as long.

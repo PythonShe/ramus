@@ -20,6 +20,7 @@ func TestDependencyFoldersHidden(t *testing.T) {
 	r.Write("notes.md", "x")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the changes", h.shows("notes.md"))
 	if !h.tt.HasText("pkg/") || h.tt.HasText("node_modules/") {
 		t.Fatalf("texts %q", h.tt.Texts())
@@ -27,16 +28,18 @@ func TestDependencyFoldersHidden(t *testing.T) {
 
 	h.app.openSettings()
 	h.app.settingsUI.pane = paneRepositories
+	h.app.Changed()
 	h.tt.Frame()
 	sw, ok := h.tt.AccessByRole(ui.RoleSwitch, "Hide dependency folders git does not track")
 	if !ok || !sw.Checked {
 		t.Fatalf("the switch: %+v %v", sw, ok)
 	}
-	h.tt.ClickAt(sw.Bounds.X+sw.Bounds.W/2, sw.Bounds.Y+sw.Bounds.H/2)
+	h.tt.ClickAt(pt(sw.Bounds.X+sw.Bounds.W/2, sw.Bounds.Y+sw.Bounds.H/2))
 	h.tt.Frame()
 	if !h.app.Settings.ShowDependencyFolders {
 		t.Fatal("the switch changed no setting")
 	}
 	h.app.settingsUI.open = false
+	h.app.Changed()
 	h.until("shown", h.shows("node_modules/"))
 }

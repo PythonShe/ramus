@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/drafts"
@@ -53,7 +54,7 @@ type commitState struct {
 	errChecked   bool
 	withoutHooks bool
 	lastRun      commitRun
-	// wasAmend is amend as of the last frame, to load HEAD's message
+	// wasAmend is amend as the state last settled, to load HEAD's message
 	// when amend is turned on over an empty editor; amendMsg is the
 	// message so loaded, which turning amend off takes away again while
 	// it is not edited; amendOf is the commit it is of, which the amend
@@ -124,161 +125,182 @@ func coAuthorList(s string) []string {
 }
 
 // commitBox is the message editor under the changes list.
-func (a *App) commitBox(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) commitBox(t *tab) {
 	cs := &t.commit
-	if t.s.Queue == nil {
-		return
-	}
-	if (cs.setup == nil || cs.reload) && !cs.loading {
-		cs.loading, cs.reload = true, false
-		t.s.LoadCommitSetup(func(setup session.CommitSetup) {
-			cs.loading, cs.setup = false, &setup
-			cs.encoding, cs.encodingRead = setup.Encoding, true
-			cs.sign = setup.Sign
-			cs.fillTemplate()
-		})
-	}
-	a.loadDraft(t)
-	followOperation(t)
-	switch {
-	case cs.amend && !cs.wasAmend && cs.untouched():
-		// HEAD as it is now: a commit made in a terminal or a switch
-		// since the setup was read moved it. It takes the template's
-		// place, which an amend would otherwise make HEAD's message.
-		t.s.HeadMessage(func(id, msg string, err error) {
-			if err != nil || !cs.amend || !cs.untouched() {
-				return
-			}
-			cs.subject, cs.body = message.Split(msg)
-			cs.amendMsg, cs.amendOf = msg, id
-		})
-	case !cs.amend && cs.wasAmend && cs.amendMsg != "":
-		if cs.holds(cs.amendMsg) {
-			cs.subject, cs.body = "", ""
-			cs.fillTemplate()
+	a.keep(func() {
+		if t.s.Queue == nil {
+			return
 		}
-		cs.amendMsg = ""
-	}
-	if !cs.amend {
-		cs.amendOf = ""
-	}
-	cs.wasAmend = cs.amend
-	followTrack(t)
-	a.keepDraft(t)
-	a.confirmView(c, &cs.confirm)
-	if commitHidden(t) {
-		return
-	}
-	if e := cs.errLog; e != nil && !cs.errChecked && !e.Running {
-		// The box tells of the failure, with its way out; the error bar
-		// tells it again only with one of its own, as a lock to remove.
-		cs.errChecked = true
-		if len(a.diagnose(t, e).fixes) == 0 {
-			t.failSeen = e
-		}
-	}
-	head := t.s.State.Head
-	op := t.s.State.Operation
-	ui.Column(c).Padding(spaceM, insetX).Gap(spaceS).Background(th.Surface).FillWidth().Children(func() {
-		ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Children(func() {
-			ui.TextInput(c, &cs.subject).Label(locales.CommitBoxSummary()).Placeholder(locales.CommitBoxSummary()).Grow(1).Disabled(cs.busy)
-			a.coAuthorButton(c, t)
-			if cs.setup != nil && len(cs.setup.Recent) > 0 {
-				recent := cs.setup.Recent
-				ui.PopoverMenuButton(c, locales.CommitBoxRecent(), func(m *ui.Menu) {
-					for _, msg := range recent {
-						subject, _ := message.Split(msg)
-						if m.Item(redact.Control(subject)).Chosen() {
-							cs.chooseRecent(msg)
-						}
-					}
-				})
-			}
-		})
-		ui.TextArea(c, &cs.body).Label(locales.CommitBoxDescription()).Placeholder(locales.CommitBoxDescription()).Lines(2, 8).FillWidth().Disabled(cs.busy)
-		coAuthorChips(c, cs)
-		ui.Row(c).Gap(spaceL).Children(func() {
-			// git amends nothing while a merge, cherry-pick or revert
-			// waits for its commit.
-			ui.Checkbox(c, &cs.amend, locales.CommitBoxAmend()).Disabled(cs.busy || head.Unborn || len(head.OID) == 0 || operationCommit(op))
-			ui.Checkbox(c, &cs.signOff, locales.CommitBoxSignOff())
-			if cs.setup != nil && cs.setup.CanSign {
-				ui.Checkbox(c, &cs.sign, locales.CommitBoxSign())
-			}
-			ui.Checkbox(c, &cs.noVerify, locales.CommitBoxSkipHooks())
-		})
-		if cs.err != "" {
-			a.commitError(c, t)
-		}
-		ready, why := commitWhyNot(t)
-		upstream, pushed := amendsPushed(t)
-		ui.Row(c).Gap(spaceM).Children(func() {
-			branch := strings.TrimPrefix(head.Target, "refs/heads/")
-			label := locales.CommitBoxCommitTo(redact.Control(branch))
-			switch {
-			case cs.busy:
-				label = locales.CommitBoxCommitting()
-			case cs.amend && pushed:
-				label = locales.CommitBoxAmendPushed()
-			case cs.amend:
-				label = locales.CommitBoxAmendLast()
-			case operationCommit(op):
-				label = locales.CommitBoxCommitOperation(operationKey(op))
-			case head.Detached:
-				label = locales.CommitBoxCommit()
-			}
-			if ui.PrimaryButton(c, label).Tooltip(why).Disabled(!ready).Grow(1).Clicked() {
-				a.startCommit(t, commitRun{})
-			}
-			second := locales.CommitBoxCommitAndPush()
-			switch {
-			case cs.amend && pushed:
-				second = locales.CommitBoxAmendAndForcePush()
-			case cs.amend:
-				second = locales.CommitBoxAmendAndPush()
-			}
-			if ui.Button(c, second).Disabled(!ready || head.Detached).Clicked() {
-				a.commitAndPush(t, upstream, pushed)
-			}
-		})
-		if cs.busy {
-			ui.Row(c).Gap(spaceS).AlignItems(ui.Center).FillWidth().Children(func() {
-				ui.Spinner(c).FontSize(textSmall).Label(locales.CommitBoxCommitting())
-				if line := runningLine(cs.running); line != "" {
-					ui.Text(c, line).FontSize(textSmall).TextColor(th.TextMuted).SingleLine().TruncateMiddle().Shrink(1)
-				}
+		if (cs.setup == nil || cs.reload) && !cs.loading {
+			cs.loading, cs.reload = true, false
+			t.s.LoadCommitSetup(func(setup session.CommitSetup) {
+				cs.loading, cs.setup = false, &setup
+				cs.encoding, cs.encodingRead = setup.Encoding, true
+				cs.sign = setup.Sign
+				cs.fillTemplate()
 			})
 		}
+		a.loadDraft(t)
+		followOperation(t)
+		switch {
+		case cs.amend && !cs.wasAmend && cs.untouched():
+			// HEAD as it is now: a commit made in a terminal or a switch
+			// since the setup was read moved it. It takes the template's
+			// place, which an amend would otherwise make HEAD's message.
+			t.s.HeadMessage(func(id, msg string, err error) {
+				if err != nil || !cs.amend || !cs.untouched() {
+					return
+				}
+				cs.subject, cs.body = message.Split(msg)
+				cs.amendMsg, cs.amendOf = msg, id
+			})
+		case !cs.amend && cs.wasAmend && cs.amendMsg != "":
+			if cs.holds(cs.amendMsg) {
+				cs.subject, cs.body = "", ""
+				cs.fillTemplate()
+			}
+			cs.amendMsg = ""
+		}
+		if !cs.amend {
+			cs.amendOf = ""
+		}
+		cs.wasAmend = cs.amend
+		followTrack(t)
+		a.keepDraft(t)
+		if commitHidden(t) {
+			return
+		}
+		if e := cs.errLog; e != nil && !cs.errChecked && !e.Running {
+			// The box tells of the failure, with its way out; the error bar
+			// tells it again only with one of its own, as a lock to remove.
+			cs.errChecked = true
+			if len(a.diagnose(t, e).fixes) == 0 {
+				t.failSeen = e
+			}
+		}
+	})
+	ui.Show(a.when(func() bool { return t.s.Queue != nil }), func() {
+		a.confirmView(&cs.confirm)
+		ui.Show(a.when(func() bool { return !commitHidden(t) }), func() { a.commitEditor(t) })
+	})
+}
+
+// commitEditor is the commit box's fields and buttons.
+func (a *App) commitEditor(t *tab) {
+	cs := &t.commit
+	busy := a.when(func() bool { return cs.busy })
+	ui.Column().Style(s.Padding(spaceM, insetX), s.Gap(spaceS), s.Background(s.Palette.Surface), s.Width(s.Fill)).Children(func() {
+		ui.Row().Style(s.Gap(spaceS), s.Align(s.Center)).Children(func() {
+			ui.TextInput(field(a, &cs.subject)).Placeholder(locales.CommitBoxSummary()).Label(locales.CommitBoxSummary()).Disabled(busy).Style(s.Grow(1))
+			a.coAuthorButton(t)
+			ui.Show(a.when(func() bool { return cs.setup != nil && len(cs.setup.Recent) > 0 }), func() {
+				ui.PopoverMenuButton(locales.CommitBoxRecent(), func(m *ui.Menu) {
+					if cs.setup == nil {
+						return
+					}
+					for _, msg := range cs.setup.Recent {
+						subject, _ := message.Split(msg)
+						m.Item(redact.Control(subject)).OnClick(a.on(func() { cs.chooseRecent(msg) }))
+					}
+				})
+			})
+		})
+		ui.TextArea(field(a, &cs.body)).Placeholder(locales.CommitBoxDescription()).Lines(2, 8).Label(locales.CommitBoxDescription()).Disabled(busy).Style(s.Width(s.Fill))
+		a.coAuthorChips(cs)
+		ui.Row().Style(s.Gap(spaceL)).Children(func() {
+			// git amends nothing while a merge, cherry-pick or revert
+			// waits for its commit.
+			ui.Checkbox(field(a, &cs.amend), locales.CommitBoxAmend()).Disabled(a.when(func() bool {
+				head := t.s.State.Head
+				return cs.busy || head.Unborn || len(head.OID) == 0 || operationCommit(t.s.State.Operation)
+			}))
+			ui.Checkbox(field(a, &cs.signOff), locales.CommitBoxSignOff())
+			ui.Show(a.when(func() bool { return cs.setup != nil && cs.setup.CanSign }), func() {
+				ui.Checkbox(field(a, &cs.sign), locales.CommitBoxSign())
+			})
+			ui.Checkbox(field(a, &cs.noVerify), locales.CommitBoxSkipHooks())
+		})
+		ui.Show(a.when(func() bool { return cs.err != "" }), func() { a.commitError(t) })
+		ready := a.when(func() bool { ok, _ := commitWhyNot(t); return ok })
+		ui.Row().Style(s.Gap(spaceM)).Children(func() {
+			label := func() string {
+				head := t.s.State.Head
+				op := t.s.State.Operation
+				_, pushed := amendsPushed(t)
+				switch {
+				case cs.busy:
+					return locales.CommitBoxCommitting()
+				case cs.amend && pushed:
+					return locales.CommitBoxAmendPushed()
+				case cs.amend:
+					return locales.CommitBoxAmendLast()
+				case operationCommit(op):
+					return locales.CommitBoxCommitOperation(operationKey(op))
+				case head.Detached:
+					return locales.CommitBoxCommit()
+				}
+				return locales.CommitBoxCommitTo(redact.Control(strings.TrimPrefix(head.Target, "refs/heads/")))
+			}
+			why := func() string { _, why := commitWhyNot(t); return why }
+			ui.PrimaryButton(a.text(label)).Tooltip(a.text(why)).Disabled(func() bool { return !ready() }).Style(s.Grow(1)).
+				OnClick(a.on(func() { a.startCommit(t, commitRun{}) }))
+			second := func() string {
+				_, pushed := amendsPushed(t)
+				switch {
+				case cs.amend && pushed:
+					return locales.CommitBoxAmendAndForcePush()
+				case cs.amend:
+					return locales.CommitBoxAmendAndPush()
+				}
+				return locales.CommitBoxCommitAndPush()
+			}
+			ui.Button(a.text(second)).Disabled(a.when(func() bool { return !ready() || t.s.State.Head.Detached })).OnClick(a.on(func() {
+				upstream, pushed := amendsPushed(t)
+				a.commitAndPush(t, upstream, pushed)
+			}))
+		})
+		ui.Show(busy, func() {
+			ui.Row().Style(s.Gap(spaceS), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+				ui.Spinner().Style(s.FontSize(textSmall)).Label(locales.CommitBoxCommitting())
+				line := a.text(func() string { return runningLine(cs.running) })
+				ui.Show(func() bool { return line() != "" }, func() {
+					ui.Text(line).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Shrink(1)).TruncateMiddle()
+				})
+			})
+		})
 	})
 }
 
 // commitError is why the last commit failed, in its last lines, with
 // what can be done about it.
-func (a *App) commitError(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) commitError(t *tab) {
 	cs := &t.commit
-	text, cut := lastLines(cs.err, errLines)
-	ui.Text(c, text).FontSize(textSmall).TextColor(th.Danger).Selectable().MaxLines(errLines).FillWidth()
-	inLog := cut && cs.errLog != nil
-	if !cs.withoutHooks && !inLog {
-		return
-	}
-	ui.Row(c).Gap(spaceS).Children(func() {
-		if cs.withoutHooks && ui.Button(c, locales.CommitBoxWithoutHooks()).Disabled(cs.busy).Clicked() {
-			// The push is decided again: Amend may have been ticked or
-			// unticked since, which a force turns on.
-			r := commitRun{noHooks: true}
-			if cs.lastRun.push == nil {
-				a.startCommit(t, r)
-			} else {
-				upstream, pushed := amendsPushed(t)
-				a.commitAndPushRun(t, upstream, pushed, r)
-			}
-		}
-		if inLog && ui.Button(c, locales.RepoShowInLog()).Clicked() {
-			a.showLogEntry(t, cs.errLog)
-		}
+	ui.Text(a.text(func() string { text, _ := lastLines(cs.err, errLines); return text })).
+		Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger), s.MaxLines(errLines), s.Width(s.Fill)).Selectable()
+	inLog := a.when(func() bool {
+		_, cut := lastLines(cs.err, errLines)
+		return cut && cs.errLog != nil
+	})
+	withoutHooks := a.when(func() bool { return cs.withoutHooks })
+	ui.Show(func() bool { return withoutHooks() || inLog() }, func() {
+		ui.Row().Style(s.Gap(spaceS)).Children(func() {
+			ui.Show(withoutHooks, func() {
+				ui.Button(locales.CommitBoxWithoutHooks()).Disabled(a.when(func() bool { return cs.busy })).OnClick(a.on(func() {
+					// The push is decided again: Amend may have been ticked or
+					// unticked since, which a force turns on.
+					r := commitRun{noHooks: true}
+					if cs.lastRun.push == nil {
+						a.startCommit(t, r)
+					} else {
+						upstream, pushed := amendsPushed(t)
+						a.commitAndPushRun(t, upstream, pushed, r)
+					}
+				}))
+			})
+			ui.Show(inLog, func() {
+				ui.Button(locales.RepoShowInLog()).OnClick(a.on(func() { a.showLogEntry(t, cs.errLog) }))
+			})
+		})
 	})
 }
 

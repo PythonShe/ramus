@@ -66,6 +66,7 @@ func TestGeneratedFiles(t *testing.T) {
 	r.Write("icon.svg", svg("blue"))
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the changes", func() bool { return h.tt.HasText("icon.svg") && h.tt.HasText("project.pbxproj") })
 
 	h.click("icon.svg")

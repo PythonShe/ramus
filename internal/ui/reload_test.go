@@ -20,6 +20,7 @@ func TestReload(t *testing.T) {
 	r.Commit("a")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("a.txt", "two\n")
 	// Old enough for its patch to be kept.
@@ -32,6 +33,7 @@ func TestReload(t *testing.T) {
 	tb := h.app.current()
 	h.until("its patch", patchHas(&tb.cv.diff.pv, "two", "one"))
 	tb.commit.subject = "half written"
+	h.app.Changed()
 	// A status read between the write and its time set back saw the file
 	// new, and reads its patch once more as the time changes: over, before
 	// the patch is taken as the one kept.

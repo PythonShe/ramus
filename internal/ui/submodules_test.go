@@ -28,6 +28,7 @@ func TestSubmoduleActions(t *testing.T) {
 	r.Git("submodule", "deinit", "-q", "-f", "lib")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 
 	missing := "lib  not checked out"
@@ -47,6 +48,7 @@ func TestSubmoduleActions(t *testing.T) {
 	}
 	h.app.Close(1)
 	h.app.active = 0
+	h.app.Changed()
 
 	moved := filepath.Join(t.TempDir(), "moved")
 	r.Git("config", "--file", ".gitmodules", "submodule.lib.url", moved)

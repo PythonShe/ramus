@@ -18,13 +18,16 @@ func TestFindTools(t *testing.T) {
 	h.until("the tools", func() bool { return h.app.palette.found })
 	gen := h.app.toolsGen
 	h.app.openSettings()
+	h.app.Changed()
 	h.tt.Frame()
 	h.app.settingsUI.emails = "me@example.com"
+	h.app.Changed()
 	h.tt.Frame()
 	if len(h.app.Settings.Emails) != 1 || h.app.toolsGen != gen {
 		t.Fatalf("emails %q, looked again: %v", h.app.Settings.Emails, h.app.toolsGen != gen)
 	}
 	h.app.settingsUI.open = false
+	h.app.Changed()
 
 	gone := filepath.Join(t.TempDir(), "gone-editor")
 	exe, _ := os.Executable()
@@ -32,6 +35,7 @@ func TestFindTools(t *testing.T) {
 	h.app.findTools()
 	h.app.Settings.Editor = []string{gone}
 	h.app.findTools()
+	h.app.Changed()
 	h.until("the editor said", func() bool { return strings.Contains(h.app.notice, gone) })
 	h.pumpFor(500e6)
 	if slices.ContainsFunc(h.app.palette.tools, func(tl tools.Tool) bool { return tl.Name == yourEditor }) {
@@ -40,6 +44,7 @@ func TestFindTools(t *testing.T) {
 	// Said once.
 	h.app.notice = ""
 	h.app.findTools()
+	h.app.Changed()
 	h.pumpFor(500e6)
 	if h.app.notice != "" {
 		t.Fatalf("said again: %q", h.app.notice)

@@ -43,6 +43,7 @@ func (h *harness) openTwo() (first, second *tab) {
 	h.trust.Set(r2.GitDir(), true)
 	h.app.Open(r1.Dir)
 	h.app.Open(r2.Dir)
+	h.app.Changed()
 	h.until("the second repository", h.shows("No local changes"))
 	first, second = h.app.tabs[0], h.app.tabs[1]
 	h.stripTab(h.app.title(first))
@@ -55,12 +56,14 @@ func TestTabStripFollowsTheTabShown(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	if _, ok := h.stripTabs(); ok {
 		t.Fatal("the strip shows with one repository open")
 	}
 	r2 := h.repoWith()
 	h.app.Open(r2.Dir)
+	h.app.Changed()
 	h.until("the second repository", h.shows("No local changes"))
 	first, second := h.app.tabs[0], h.app.tabs[1]
 	selected := func(tb *tab) func() bool {
@@ -74,7 +77,7 @@ func TestTabStripFollowsTheTabShown(t *testing.T) {
 		t.Fatalf("tabs %+v", tabs)
 	}
 	a := h.stripTab(h.app.title(first))
-	h.tt.ClickAt(a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+a.Bounds.H/2)
+	h.tt.ClickAt(pt(a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+a.Bounds.H/2))
 	h.until("the first tab chosen", selected(first))
 	if h.app.current() != first {
 		t.Fatal("the click did not show the first repository")
@@ -86,6 +89,7 @@ func TestTabStripFollowsTheTabShown(t *testing.T) {
 	}
 	// Closing down to one repository takes the strip away.
 	h.app.Close(0)
+	h.app.Changed()
 	h.until("the strip gone", func() bool { _, ok := h.stripTabs(); return !ok })
 }
 
@@ -96,6 +100,7 @@ func TestTabStripTellsNamesApart(t *testing.T) {
 	t.Cleanup(h.closeAll)
 	h.app.Open(filepath.Join(web.Dir, "web", "app"))
 	h.app.Open(filepath.Join(mobile.Dir, "mobile", "app"))
+	h.app.Changed()
 	h.stripTab("web/app")
 	h.stripTab("mobile/app")
 }
@@ -109,6 +114,7 @@ func TestTabStripShowsState(t *testing.T) {
 	h.trust.Set(clean.GitDir(), true)
 	h.app.Open(dirty.Dir)
 	h.app.Open(clean.Dir)
+	h.app.Changed()
 	h.until("the clean repository", h.shows("No local changes"))
 	h.stripTab(h.app.title(h.app.tabs[0]) + ", uncommitted changes")
 	tb := h.app.tabs[1]
@@ -150,12 +156,12 @@ func TestTabStripMiddleClickCloses(t *testing.T) {
 	first, _ := h.openTwo()
 	a := h.stripTab(h.app.title(first))
 	x, y := a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+a.Bounds.H/2
-	h.tt.PressButton(2, x, y)
+	h.tt.PressButton(pt(x, y), 2, 1)
 	h.tt.Frame()
 	if len(h.app.tabs) != 2 {
 		t.Fatal("closed on the press, before the button let go")
 	}
-	h.tt.ReleaseButton(2, x, y)
+	h.tt.ReleaseButton(pt(x, y), 2)
 	h.until("closed", func() bool { return len(h.app.tabs) == 1 })
 	if h.app.tabs[0] == first {
 		t.Fatal("closed the other tab")
@@ -170,15 +176,15 @@ func TestTabStripDragReorders(t *testing.T) {
 	from := h.stripTab(h.app.title(first)).Bounds
 	to := h.stripTab(h.app.title(second)).Bounds
 	y := from.Y + from.H/2
-	h.tt.Press(from.X+from.W/2, y)
+	h.tt.Press(pt(from.X+from.W/2, y), 0)
 	h.tt.Frame()
 	for x := from.X + from.W/2; x < to.X+to.W/2; x += 20 {
-		h.tt.Move(x, y)
+		h.tt.MoveTo(pt(x, y))
 		h.tt.Frame()
 	}
-	h.tt.Move(to.X+to.W/2, y)
+	h.tt.MoveTo(pt(to.X+to.W/2, y))
 	h.tt.Frame()
-	h.tt.Release(to.X+to.W/2, y)
+	h.tt.Release(pt(to.X+to.W/2, y))
 	h.until("the tabs swapped", func() bool { return len(h.app.tabs) == 2 && h.app.tabs[0] == second })
 	if h.app.current() != second {
 		t.Fatal("the drag changed the tab shown")
@@ -193,10 +199,11 @@ func TestTabStripDragReorders(t *testing.T) {
 // view as it changes.
 func TestTabStripScrollsToTheTabShown(t *testing.T) {
 	h := newHarness(t)
-	h.tt.SetSize(500, 800)
+	h.tt.Resize(500, 800)
 	for range 6 {
 		r := h.repoWith()
 		h.app.Open(r.Dir)
+		h.app.Changed()
 	}
 	h.until("the last repository", h.shows("No local changes"))
 	inView := func(tb *tab) func() bool {

@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/forge"
@@ -32,7 +33,7 @@ type pullsState struct {
 	at      time.Time
 	loading bool
 	// infoKey is pullsKey of infoFor, made once per ref info and not
-	// each frame the branches show.
+	// on each change of the app's state while the branches show.
 	infoFor *session.RefInfo
 	infoKey string
 }
@@ -168,15 +169,12 @@ func (a *App) forgeNotice(err error) {
 
 // pullBadge shows a branch's pull request in its row: its number, which
 // opens it, its state, and an open one's checks.
-func pullBadge(c *ui.Context, k ink, p session.PullInfo) {
-	th := c.Theme()
+func pullBadge(k ink, p session.PullInfo) {
 	ref := p.Ref(p.Repo.Kind)
-	link := ui.Link(c, ref, p.URL).FontSize(textSmall).Tooltip(redact.Control(p.Title))
-	if k != plainInk(th) {
-		// The link colour is the accent, which the chosen row is.
-		link.TextColor(k.Accent)
-	}
-	pullState(c, k, p.Pull)
+	link := ui.Link(ref, p.URL).Style(s.FontSize(textSmall)).Tooltip(redact.Control(p.Title))
+	// The link colour is the accent, which the chosen row is.
+	link.Style(s.When(k.accented, s.TextColor(s.Palette.AccentText)))
+	pullState(k, p.Pull)
 	if p.State != forge.PullOpen {
 		return
 	}
@@ -192,14 +190,14 @@ func pullBadge(c *ui.Context, k ink, p session.PullInfo) {
 		mark, says = g.dot, locales.PullsChecksRunning()
 	}
 	if mark != nil {
-		ui.Icon(c, mark).FontSize(iconMedium).TextColor(color).Label(says).Tooltip(says)
+		ui.Icon(mark).Style(s.FontSize(iconMedium), s.TextColor(color)).Label(says).Tooltip(says)
 	}
 }
 
 // pullState names a pull request's state in the colors the hosts give
 // it: open in green, merged in the accent, closed muted, and an open
 // draft as a draft.
-func pullState(c *ui.Context, k ink, p forge.Pull) {
+func pullState(k ink, p forge.Pull) {
 	text, color := locales.PullsStateOpen(), k.Success
 	switch {
 	case p.State == forge.PullMerged:
@@ -209,12 +207,12 @@ func pullState(c *ui.Context, k ink, p forge.Pull) {
 	case p.Draft:
 		text, color = locales.PullsDraft(), k.Muted
 	}
-	ui.Text(c, text).FontSize(textSmall).TextColor(color).SingleLine()
+	ui.Text(text).Style(s.FontSize(textSmall), s.TextColor(color), s.SingleLine(true))
 }
 
 // pullItems are a branch's menu items for its pull requests on the web:
 // the one open, the branch's list, and a new one. They need no tool.
-func (a *App) pullItems(m *ui.Menu, t *tab, b session.BranchInfo, act *func()) {
+func (a *App) pullItems(m *ui.Menu, t *tab, b session.BranchInfo) {
 	info := t.refs.info
 	if info == nil {
 		return
@@ -225,18 +223,16 @@ func (a *App) pullItems(m *ui.Menu, t *tab, b session.BranchInfo, act *func()) {
 	}
 	m.Separator()
 	kind := kindName(repo.Kind)
-	if p, ok := t.pulls.by[b.Name]; ok && m.Item(locales.PullsOpen(kind, p.Ref(repo.Kind))).Chosen() {
-		a.openURL = p.URL
+	if p, ok := t.pulls.by[b.Name]; ok {
+		m.Item(locales.PullsOpen(kind, p.Ref(repo.Kind))).OnClick(a.on(func() { a.openURL = p.URL }))
 	}
 	pushed := b.Upstream != "" && !b.Gone
-	if m.Item(locales.PullsShowInBrowser(kind)).Disabled(!pushed).Chosen() {
+	m.Item(locales.PullsShowInBrowser(kind)).Disabled(!pushed).OnClick(a.on(func() {
 		// A fork's are in the repository it was forked from.
 		a.openURL = t.s.PullsRepo(repo, info.Remotes).BranchPulls(name)
-	}
-	if m.Item(locales.PullsCreateInBrowser(kind)).Disabled(!pushed).Chosen() {
-		a.openURL = repo.NewPull(name)
-	}
-	a.stackItems(m, t, b, repo, act)
+	}))
+	m.Item(locales.PullsCreateInBrowser(kind)).Disabled(!pushed).OnClick(a.on(func() { a.openURL = repo.NewPull(name) }))
+	a.stackItems(m, t, b, repo)
 }
 
 // stackTool is the user's gh with the stack extension, looked for once
@@ -270,7 +266,7 @@ func (a *App) findStackTool() {
 
 // stackBadge shows where a branch is in the GitHub stack gh stack keeps,
 // and its pull request there when the host was not asked.
-func (a *App) stackBadge(c *ui.Context, k ink, t *tab, info *session.RefInfo, b session.BranchInfo) {
+func (a *App) stackBadge(k ink, t *tab, info *session.RefInfo, b session.BranchInfo) {
 	short := strings.TrimPrefix(b.Name, "refs/heads/")
 	st, i, ok := forge.StackOf(info.GitHubStacks, short)
 	if !ok {
@@ -280,22 +276,27 @@ func (a *App) stackBadge(c *ui.Context, k ink, t *tab, info *session.RefInfo, b 
 	if st.Number > 0 {
 		what = locales.PullsStackBranchNumber(i+1, len(st.Branches), st.Number)
 	}
-	ui.Text(c, locales.PullsStackPosition(i+1, len(st.Branches))).FontSize(textSmall).TextColor(k.Muted).SingleLine().Label(what).Tooltip(what)
-	if _, asked := t.pulls.by[b.Name]; !asked || !a.Settings.PullRequests {
-		// The file is in the git directory, which a repository handed over
-		// as a folder brings along: its link goes to the remote's host only.
-		repo, _, isOn := session.BranchRepo(b, info.Remotes)
-		if br := st.Branches[i]; br.PR > 0 && br.URL != "" && !br.Merged && isOn && repo.Kind == forge.GitHub {
-			ui.Link(c, fmt.Sprintf("#%d", br.PR), t.s.PullsRepo(repo, info.Remotes).PullURL(br.URL, br.PR)).FontSize(textSmall)
-		}
+	ui.Text(locales.PullsStackPosition(i+1, len(st.Branches))).Style(s.FontSize(textSmall), s.TextColor(k.Muted), s.SingleLine(true)).Label(what).Tooltip(what)
+	// The file is in the git directory, which a repository handed over
+	// as a folder brings along: its link goes to the remote's host only.
+	repo, _, isOn := session.BranchRepo(b, info.Remotes)
+	br := st.Branches[i]
+	if br.PR <= 0 || br.URL == "" || br.Merged || !isOn || repo.Kind != forge.GitHub {
+		return
 	}
+	ui.Show(a.when(func() bool {
+		_, asked := t.pulls.by[b.Name]
+		return !asked || !a.Settings.PullRequests
+	}), func() {
+		ui.Link(fmt.Sprintf("#%d", br.PR), t.s.PullsRepo(repo, info.Remotes).PullURL(br.URL, br.PR)).Style(s.FontSize(textSmall))
+	})
 }
 
 // stackItems are a branch's menu items for GitHub stacks, when gh has
 // the stack extension: make a stack of the branches stacked here, or
 // push the stack it is in and make or update its pull requests. gh stack
 // works on the stack of the branch checked out.
-func (a *App) stackItems(m *ui.Menu, t *tab, b session.BranchInfo, repo forge.Repo, act *func()) {
+func (a *App) stackItems(m *ui.Menu, t *tab, b session.BranchInfo, repo forge.Repo) {
 	info := t.refs.info
 	if !a.Settings.PullRequests || !a.ghStack.ok || repo.Kind != forge.GitHub || info == nil {
 		return
@@ -308,18 +309,16 @@ func (a *App) stackItems(m *ui.Menu, t *tab, b session.BranchInfo, repo forge.Re
 		cur, _, onIt := forge.StackOf(info.GitHubStacks, strings.TrimPrefix(head.Target, "refs/heads/"))
 		onIt = onIt && !head.Detached && cur.Branches[0].Name == st.Branches[0].Name
 		n := len(st.Branches)
-		if m.Item(locales.PullsSubmitStackItem()).Disabled(ro || !onIt).Chosen() {
-			*act = func() {
-				t.refs.ask = confirmState{open: true, title: locales.PullsSubmitStackTitle(),
-					message: locales.PullsSubmitStackMessage(n),
-					button:  locales.PullsSubmit(),
-					safe:    true,
-					run:     func() { a.runStack(t, c, locales.PullsSubmitStackJob(), "submit", "--auto") }}
-			}
-		}
-		if m.Item(locales.PullsPushStackItem()).Disabled(ro || !onIt).Chosen() {
-			*act = func() { a.runStack(t, c, locales.PullsPushStackJob(), "push") }
-		}
+		m.Item(locales.PullsSubmitStackItem()).Disabled(ro || !onIt).OnClick(a.on(func() {
+			t.refs.ask = confirmState{open: true, title: locales.PullsSubmitStackTitle(),
+				message: locales.PullsSubmitStackMessage(n),
+				button:  locales.PullsSubmit(),
+				safe:    true,
+				run:     func() { a.runStack(t, c, locales.PullsSubmitStackJob(), "submit", "--auto") }}
+		}))
+		m.Item(locales.PullsPushStackItem()).Disabled(ro || !onIt).OnClick(a.on(func() {
+			a.runStack(t, c, locales.PullsPushStackJob(), "push")
+		}))
 		return
 	}
 	local := info.StackOf(b.Name)
@@ -333,16 +332,14 @@ func (a *App) stackItems(m *ui.Menu, t *tab, b session.BranchInfo, repo forge.Re
 			return
 		}
 	}
-	if m.Item(locales.PullsCreateStackItem(len(names))).Disabled(ro).Chosen() {
-		*act = func() {
-			top := names[len(names)-1]
-			t.refs.ask = confirmState{open: true, title: locales.PullsCreateStackTitle(),
-				message: locales.PullsCreateStackMessage(redact.Control(strings.Join(names, ", ")), redact.Control(top)),
-				button:  locales.CommonCreate(),
-				safe:    true,
-				run:     func() { a.runStack(t, c, locales.PullsCreateStackJob(), append([]string{"init", "--"}, names...)...) }}
-		}
-	}
+	m.Item(locales.PullsCreateStackItem(len(names))).Disabled(ro).OnClick(a.on(func() {
+		top := names[len(names)-1]
+		t.refs.ask = confirmState{open: true, title: locales.PullsCreateStackTitle(),
+			message: locales.PullsCreateStackMessage(redact.Control(strings.Join(names, ", ")), redact.Control(top)),
+			button:  locales.CommonCreate(),
+			safe:    true,
+			run:     func() { a.runStack(t, c, locales.PullsCreateStackJob(), append([]string{"init", "--"}, names...)...) }}
+	}))
 }
 
 func (a *App) runStack(t *tab, c *forge.CLI, name string, args ...string) {

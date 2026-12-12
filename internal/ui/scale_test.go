@@ -17,6 +17,7 @@ func TestManyChangesFrameTime(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
 
 	const n = 30000
@@ -32,6 +33,7 @@ func TestManyChangesFrameTime(t *testing.T) {
 	}
 	tb := h.app.current()
 	tb.s.State.Status = st
+	h.app.Changed()
 	// The section's header, besides the sidebar's item.
 	h.until("the changes", func() bool { return h.tt.HasText("Changes (30,000)") && h.tt.HasText("Unstaged (30,000)") })
 	h.until("the rows", h.shows("src/d000/file00000.go"))
@@ -56,7 +58,7 @@ func TestManyChangesFrameTime(t *testing.T) {
 		t.Fatal("second row not found")
 	}
 	x, y := at.X+at.W/2, at.Y+at.H/2
-	scroll := frames("scrolling the list", func(int) { h.tt.Scroll(x, y, 0, 240) })
+	scroll := frames("scrolling the list", func(int) { h.tt.Scroll(pt(x, y), 0, 240) })
 	if h.tt.HasText("src/d000/file00300.go") {
 		t.Fatal("the list did not scroll")
 	}

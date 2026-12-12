@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -85,52 +86,56 @@ func worktreePath(t *tab, branch string) string {
 	return filepath.Join(filepath.Dir(main), filepath.Base(main)+"-"+name)
 }
 
-func (a *App) worktreeView(c *ui.Context) {
+func (a *App) worktreeView() {
 	d := &a.worktreeUI
-	if !d.open || d.t == nil {
-		return
-	}
-	th := c.Theme()
-	short := strings.TrimPrefix(strings.TrimPrefix(d.branch, "refs/heads/"), "refs/remotes/")
-	if d.fresh && d.path == d.autoPath {
-		d.autoPath = worktreePath(d.t, strings.TrimSpace(d.name))
-		d.path = d.autoPath
-	}
-	named := d.remote || d.fresh
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogMedium).Children(func() {
+	a.modal(&d.open, func(ui.Element) {
+		if d.t == nil {
+			return
+		}
+		short := strings.TrimPrefix(strings.TrimPrefix(d.branch, "refs/heads/"), "refs/remotes/")
+		a.keep(func() {
+			if d.fresh && d.path == d.autoPath {
+				d.autoPath = worktreePath(d.t, strings.TrimSpace(d.name))
+				d.path = d.autoPath
+			}
+		})
+		named := d.remote || d.fresh
+		ready := func() bool {
+			return strings.TrimSpace(d.path) != "" && (!named || strings.TrimSpace(d.name) != "")
+		}
+		create := func() {
+			if ready() {
+				a.addWorktree(d)
+			}
+		}
+		dialogBox().Style(s.Width(dialogMedium)).Children(func() {
 			title := locales.WorktreeNewTitle(redact.Control(short))
 			if d.fresh {
 				title = locales.WorktreeNewBranchTitle()
 			}
-			ui.Text(c, title).Bold()
-			submitted := false
+			ui.Text(title).Style(s.FontWeight(s.Bold))
 			if named {
-				submitted = ui.TextInput(c, &d.name).Label(locales.CommonNewBranch()).Placeholder(locales.CommonBranchName()).AutoFocus().FillWidth().Submitted()
+				ui.TextInput(field(a, &d.name)).Placeholder(locales.CommonBranchName()).OnSubmit(a.on(create)).
+					Label(locales.CommonNewBranch()).AutoFocus().Style(s.Width(s.Fill))
 			}
-			ui.Row(c).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-				p := ui.TextInput(c, &d.path).Label(locales.CommonFolder()).Placeholder(locales.CommonFolder()).Grow(1)
+			ui.Row().Style(s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+				p := ui.TextInput(field(a, &d.path)).Placeholder(locales.CommonFolder()).OnSubmit(a.on(create)).
+					Label(locales.CommonFolder()).Style(s.Grow(1))
 				if !named {
 					p.AutoFocus()
 				}
-				submitted = submitted || p.Submitted()
-				if a.PickFolder != nil && ui.Button(c, locales.CommonChoose()).Clicked() {
-					a.pickWorktreeParent(d)
+				if a.PickFolder != nil {
+					ui.Button(locales.CommonChoose()).OnClick(a.on(func() { a.pickWorktreeParent(d) }))
 				}
 			})
-			ui.Checkbox(c, &d.openTab, locales.WorktreeOpenTab())
-			if d.err != "" {
-				ui.Text(c, d.err).FontSize(textSmall).TextColor(th.Danger).Selectable()
-			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
-					d.open = false
-				}
-				ready := strings.TrimSpace(d.path) != "" && (!named || strings.TrimSpace(d.name) != "")
-				if ui.PrimaryButton(c, locales.CommonCreate()).Disabled(!ready).Clicked() || ready && submitted {
-					a.addWorktree(d)
-				}
+			ui.Checkbox(field(a, &d.openTab), locales.WorktreeOpenTab())
+			ui.Show(a.when(func() bool { return d.err != "" }), func() {
+				ui.Text(a.text(func() string { return d.err })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger)).Selectable()
+			})
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				ui.Button(locales.CommonCancel()).OnClick(a.on(func() { d.open = false }))
+				ui.PrimaryButton(locales.CommonCreate()).Disabled(a.when(func() bool { return !ready() })).OnClick(a.on(create))
 			})
 		})
 	})
@@ -206,41 +211,29 @@ func worktreeLabel(w repo.Worktree) string {
 // worktreeMenu is what can be done with worktree w from the sidebar. The
 // first is the main one, which git never removes.
 func (a *App) worktreeMenu(it ui.Element, t *tab, w repo.Worktree, main bool) {
-	it.ContextMenu(func(m *ui.Menu) {
-		var act func()
-		a.worktreeItems(m, t, w, main, &act)
-		if act != nil {
-			act()
-		}
-	})
+	it.ContextMenu(func(m *ui.Menu) { a.worktreeItems(m, t, w, main, a.on) })
 }
 
 // worktreeItems fills the menu of worktree w, in the sidebar or the
-// worktree panel; act is set to what was chosen.
-func (a *App) worktreeItems(m *ui.Menu, t *tab, w repo.Worktree, main bool, act *func()) {
+// worktree panel; on makes the handler of what an item does, a.on, or
+// that with what the menu's place does besides, as the panel closing.
+func (a *App) worktreeItems(m *ui.Menu, t *tab, w repo.Worktree, main bool, on func(func()) func()) {
 	ro := t.s.Queue == nil
-	if m.Item(locales.WorktreeOpenInNewTab()).Disabled(w.Current || w.Prunable).Chosen() {
-		*act = func() { a.openWorktree(t, w) }
+	m.Item(locales.WorktreeOpenInNewTab()).Disabled(w.Current || w.Prunable).OnClick(on(func() { a.openWorktree(t, w) }))
+	if a.NewWindow != nil {
+		m.Item(locales.WorktreeOpenInNewWindow()).Disabled(w.Current || w.Prunable).OnClick(on(func() { a.NewWindow([]string{w.Path}) }))
 	}
-	if a.NewWindow != nil && m.Item(locales.WorktreeOpenInNewWindow()).Disabled(w.Current || w.Prunable).Chosen() {
-		*act = func() { a.NewWindow([]string{w.Path}) }
-	}
-	if m.Item(locales.WorktreeCopyPath()).Chosen() {
-		*act = func() { a.clip = w.Path }
-	}
+	m.Item(locales.WorktreeCopyPath()).OnClick(on(func() { a.clip = w.Path }))
 	if w.Locked {
-		if m.Item(locales.WorktreeUnlock()).Disabled(ro).Chosen() {
-			*act = func() { a.submit(t, write.UnlockWorktree(t.s.Where(), w.Path), nil) }
-		}
-	} else if m.Item(locales.WorktreeLockEllipsis()).Disabled(ro || main).Chosen() {
-		*act = func() { a.worktreeLockUI = worktreeLock{open: true, t: t, path: w.Path} }
+		m.Item(locales.WorktreeUnlock()).Disabled(ro).OnClick(on(func() { a.submit(t, write.UnlockWorktree(t.s.Where(), w.Path), nil) }))
+	} else {
+		m.Item(locales.WorktreeLockEllipsis()).Disabled(ro || main).OnClick(on(func() { a.worktreeLockUI = worktreeLock{open: true, t: t, path: w.Path} }))
 	}
 	if w.Prunable {
-		if m.Item(locales.WorktreePruneEllipsis()).Disabled(ro || w.Locked).Chosen() {
-			*act = func() { a.askPrune(t, w) }
-		}
-	} else if m.Item(locales.WorktreeRemoveEllipsis()).Disabled(ro || main || w.Current || w.Locked).Danger().Chosen() {
-		*act = func() { a.worktreeRemoveUI = worktreeRemoval{open: true, t: t, wt: w} }
+		m.Item(locales.WorktreePruneEllipsis()).Disabled(ro || w.Locked).OnClick(on(func() { a.askPrune(t, w) }))
+	} else {
+		m.Item(locales.WorktreeRemoveEllipsis()).Disabled(ro || main || w.Current || w.Locked).Danger().
+			OnClick(on(func() { a.worktreeRemoveUI = worktreeRemoval{open: true, t: t, wt: w} }))
 	}
 }
 
@@ -262,31 +255,29 @@ func (a *App) askPrune(t *tab, w repo.Worktree) {
 		run: func() { a.submit(t, write.PruneWorktrees(t.s.Where()), nil) }}
 }
 
-func (a *App) worktreeRemoveView(c *ui.Context) {
+func (a *App) worktreeRemoveView() {
 	d := &a.worktreeRemoveUI
-	if !d.open || d.t == nil {
-		return
-	}
-	branch := strings.TrimPrefix(d.wt.Branch, "refs/heads/")
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			ui.Text(c, locales.WorktreeRemoveTitle(filepath.Base(d.wt.Path))).Bold()
-			ui.Text(c, locales.WorktreeRemoveFolder(d.wt.Path)).Selectable()
+	a.modal(&d.open, func(ui.Element) {
+		if d.t == nil {
+			return
+		}
+		branch := strings.TrimPrefix(d.wt.Branch, "refs/heads/")
+		dialogBox().Style(s.Width(dialogNarrow)).Children(func() {
+			ui.Text(locales.WorktreeRemoveTitle(filepath.Base(d.wt.Path))).Style(s.FontWeight(s.Bold))
+			ui.Text(locales.WorktreeRemoveFolder(d.wt.Path)).Selectable()
 			if branch != "" {
-				ui.Checkbox(c, &d.withBranch, locales.WorktreeAlsoDeleteBranch(redact.Control(branch)))
+				ui.Checkbox(field(a, &d.withBranch), locales.WorktreeAlsoDeleteBranch(redact.Control(branch)))
 			}
-			ui.Checkbox(c, &d.force, locales.WorktreeRemoveForce())
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
+			ui.Checkbox(field(a, &d.force), locales.WorktreeRemoveForce())
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.Spacer()
 				// The destructive choice is never the default one: Enter
 				// must not delete a folder, least of all with force on.
-				if ui.Button(c, locales.CommonRemove()).Clicked() {
+				ui.Button(locales.CommonRemove()).OnClick(a.on(func() {
 					d.open = false
 					a.removeWorktree(d)
-				}
-				if ui.PrimaryButton(c, locales.CommonCancel()).Clicked() {
-					d.open = false
-				}
+				}))
+				ui.PrimaryButton(locales.CommonCancel()).OnClick(a.on(func() { d.open = false }))
 			})
 		})
 	})
@@ -313,24 +304,24 @@ func (a *App) removeWorktree(d *worktreeRemoval) {
 	}
 }
 
-func (a *App) worktreeLockView(c *ui.Context) {
+func (a *App) worktreeLockView() {
 	d := &a.worktreeLockUI
-	if !d.open || d.t == nil {
-		return
-	}
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogNarrow).Children(func() {
-			ui.Text(c, locales.WorktreeLockTitle(filepath.Base(d.path))).Bold()
-			in := ui.TextInput(c, &d.reason).Label(locales.WorktreeReason()).Placeholder(locales.WorktreeReasonPlaceholder()).AutoFocus().FillWidth()
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
-					d.open = false
-				}
-				if ui.PrimaryButton(c, locales.WorktreeLock()).Clicked() || in.Submitted() {
-					d.open = false
-					a.submit(d.t, write.LockWorktree(d.t.s.Where(), d.path, d.reason), nil)
-				}
+	a.modal(&d.open, func(ui.Element) {
+		if d.t == nil {
+			return
+		}
+		lock := func() {
+			d.open = false
+			a.submit(d.t, write.LockWorktree(d.t.s.Where(), d.path, d.reason), nil)
+		}
+		dialogBox().Style(s.Width(dialogNarrow)).Children(func() {
+			ui.Text(locales.WorktreeLockTitle(filepath.Base(d.path))).Style(s.FontWeight(s.Bold))
+			ui.TextInput(field(a, &d.reason)).Placeholder(locales.WorktreeReasonPlaceholder()).OnSubmit(a.on(lock)).
+				Label(locales.WorktreeReason()).AutoFocus().Style(s.Width(s.Fill))
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				ui.Button(locales.CommonCancel()).OnClick(a.on(func() { d.open = false }))
+				ui.PrimaryButton(locales.WorktreeLock()).OnClick(a.on(lock))
 			})
 		})
 	})

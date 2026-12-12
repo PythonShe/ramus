@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -37,76 +38,73 @@ type cloneState struct {
 
 // cloneDialog asks for a URL and a folder, runs the clone with its
 // progress shown, and opens the result.
-func (a *App) cloneDialog(c *ui.Context) {
+func (a *App) cloneDialog() {
 	cs := &a.clone
-	if !cs.open {
-		return
-	}
-	a.findCloneParent()
-	busy := cs.job != nil || cs.starting
-	if !busy && cs.dir == cs.auto && cs.parent != "" {
-		// The folder follows the URL until the user types one.
-		cs.dir = filepath.Join(cs.parent, defaultCloneDir(cs.url))
-		cs.auto = cs.dir
-	}
-	ready := strings.TrimSpace(cs.url) != "" && strings.TrimSpace(cs.dir) != ""
-	th := c.Theme()
-	a.modal(c, &cs.open, func() {
-		dialogBox(c).Width(dialogMedium).Children(func() {
-			ui.Text(c, locales.CloneTitle()).Bold()
-			ui.Field(c, locales.CommonURL(), func() {
-				if ui.TextInput(c, &cs.url).Placeholder(locales.CloneURLExample()).AutoFocus().Disabled(busy).Submitted() && ready {
-					a.startClone()
-				}
+	busy := func() bool { return cs.job != nil || cs.starting }
+	a.keep(func() {
+		if !cs.open {
+			return
+		}
+		a.findCloneParent()
+		if !busy() && cs.dir == cs.auto && cs.parent != "" {
+			// The folder follows the URL until the user types one.
+			cs.dir = filepath.Join(cs.parent, defaultCloneDir(cs.url))
+			cs.auto = cs.dir
+		}
+	})
+	// Escape or a click outside would hide a clone still running, with
+	// nothing left to show its progress or stop it: Stop does.
+	a.heldModal(&cs.open, busy, func(ui.Element) {
+		busy := a.when(busy)
+		ready := a.when(func() bool { return strings.TrimSpace(cs.url) != "" && strings.TrimSpace(cs.dir) != "" })
+		submit := a.on(func() {
+			if ready() && !busy() {
+				a.startClone()
+			}
+		})
+		dialogBox().Style(s.Width(dialogMedium)).Children(func() {
+			ui.Text(locales.CloneTitle()).Style(s.FontWeight(s.Bold))
+			ui.Field(locales.CommonURL(), func() {
+				ui.TextInput(field(a, &cs.url)).Placeholder(locales.CloneURLExample()).OnSubmit(submit).AutoFocus().Disabled(busy)
 			})
-			ui.Field(c, locales.CommonFolder(), func() {
-				ui.Row(c).Gap(spaceM).Children(func() {
-					if ui.TextInput(c, &cs.dir).Grow(1).Disabled(busy).Submitted() && ready {
-						a.startClone()
-					}
-					if ui.Button(c, locales.CommonChoose()).Disabled(busy).Clicked() {
-						a.pickCloneParent()
-					}
+			ui.Field(locales.CommonFolder(), func() {
+				ui.Row().Style(s.Gap(spaceM)).Children(func() {
+					ui.TextInput(field(a, &cs.dir)).OnSubmit(submit).Style(s.Grow(1)).Disabled(busy)
+					ui.Button(locales.CommonChoose()).Disabled(busy).OnClick(a.on(a.pickCloneParent))
 				})
 			})
-			ui.Checkbox(c, &cs.submodules, locales.CloneSubmodules()).Disabled(busy)
-			if busy {
+			ui.Checkbox(field(a, &cs.submodules), locales.CloneSubmodules()).Disabled(busy)
+			ui.Show(busy, func() {
 				// Of unknown length until git tells how far it is.
-				done := -1.0
-				if cs.percent >= 0 {
-					done = float64(cs.percent) / 100
-				}
-				ui.Progress(c, done).Label(locales.CloneProgress())
-				ui.Text(c, cs.progress).SingleLine().FontSize(textSmall).TextColor(th.TextMuted)
-			}
-			if cs.err != "" {
-				ui.Text(c, cs.err).TextColor(th.Danger).Selectable()
-			}
-			ui.Row(c).Gap(spaceM).Justify(ui.End).Children(func() {
-				if busy {
-					if ui.Button(c, locales.CloneStop()).Clicked() {
+				ui.ProgressBar(live(a, func() float64 {
+					if cs.percent >= 0 {
+						return float64(cs.percent) / 100
+					}
+					return -1
+				})).Label(locales.CloneProgress())
+				ui.Text(a.text(func() string { return cs.progress })).Style(s.SingleLine(true), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted))
+			})
+			ui.Show(a.when(func() bool { return cs.err != "" }), func() {
+				ui.Text(a.text(func() string { return cs.err })).Style(s.TextColor(s.Palette.Danger)).Selectable()
+			})
+			ui.Row().Style(s.Gap(spaceM), s.Justify(s.End)).Children(func() {
+				ui.Show(busy, func() {
+					ui.Button(locales.CloneStop()).OnClick(a.on(func() {
 						if cs.job != nil {
 							cs.job.Cancel()
 						}
 						cs.starting = false
 						cs.gen++
-					}
-					return
-				}
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
-					cs.open = false
-				}
-				if ui.PrimaryButton(c, locales.CloneClone()).Disabled(!ready).Clicked() {
-					a.startClone()
-				}
+					}))
+				}, func() {
+					ui.Button(locales.CommonCancel()).OnClick(a.on(func() {
+						cs.open = false
+					}))
+					ui.PrimaryButton(locales.CloneClone()).Disabled(func() bool { return !ready() }).OnClick(submit)
+				})
 			})
 		})
 	})
-	if busy && !cs.open {
-		// Escape or a click outside would hide a clone still running,
-		// with nothing left to show its progress or stop it: Stop does.
-		cs.open = true
-	}
 }
 
 // defaultCloneDir is the folder a URL clones into, named as git would;

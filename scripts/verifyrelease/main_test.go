@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -14,16 +15,36 @@ import (
 	"testing"
 )
 
-// fakeRelease writes a whole release of version 1.0.0, with a delta from
-// 0.9.0 for each platform, signed with a key of its own, as mygo build and
-// the release workflow make one.
-func fakeRelease(t *testing.T) (string, release, ed25519.PrivateKey) {
+// keys are the private keys that sign a release: Ed25519's, and the
+// post-quantum ones, by algorithm.
+type keys struct {
+	ed ed25519.PrivateKey
+	pq map[string]*mldsa.PrivateKey
+}
+
+func newKeys(t *testing.T) keys {
 	t.Helper()
-	pub, priv, err := ed25519.GenerateKey(nil)
+	_, ed, err := ed25519.GenerateKey(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := release{slug: "ramus", repo: "owner/ramus", version: "1.0.0", key: pub}
+	pq, err := mldsa.GenerateKey(mldsa.MLDSA87())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return keys{ed, map[string]*mldsa.PrivateKey{"ml-dsa-87": pq}}
+}
+
+// fakeRelease writes a whole release of version 1.0.0, with a delta from
+// 0.9.0 for each platform, signed with keys of its own, as mygo build and
+// the release workflow make one.
+func fakeRelease(t *testing.T) (string, release, keys) {
+	t.Helper()
+	k := newKeys(t)
+	r := release{slug: "ramus", repo: "owner/ramus", version: "1.0.0", app: "com.example.ramus", key: k.ed.Public().(ed25519.PublicKey)}
+	for algorithm, priv := range k.pq {
+		r.pq = append(r.pq, pqKey{algorithm, priv.PublicKey()})
+	}
 	dir := t.TempDir()
 	write := func(name, content string) {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
@@ -38,29 +59,39 @@ func fakeRelease(t *testing.T) (string, release, ed25519.PrivateKey) {
 			write(name, "package "+name)
 		}
 		write(r.delta("0.9.0", tg), "delta "+tg.String())
-		writeManifest(t, dir, tg, r, priv)
+		writeManifest(t, dir, tg, r, k)
 	}
 	writeSums(t, dir)
-	return dir, r, priv
+	return dir, r, k
 }
 
-func writeManifest(t *testing.T, dir string, tg target, r release, priv ed25519.PrivateKey) {
+// writeManifest writes the manifest of tg, whose statements name r's app
+// and version, signed with k.
+func writeManifest(t *testing.T, dir string, tg target, r release, k keys) {
 	t.Helper()
-	signed := func(name string) (int64, string) {
+	signed := func(name, kind, from string) (size int64, sig1, sig2 string, sigs []signature) {
 		data, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil {
 			t.Fatal(err)
 		}
 		sum := sha256.Sum256(data)
-		return int64(len(data)), base64.StdEncoding.EncodeToString(ed25519.Sign(priv, sum[:]))
+		statement := r.statement(kind, tg, from, sum)
+		for algorithm, priv := range k.pq {
+			sig, err := priv.Sign(nil, statement, &mldsa.Options{Context: signatureContext})
+			if err != nil {
+				t.Fatal(err)
+			}
+			sigs = append(sigs, signature{algorithm, base64.StdEncoding.EncodeToString(sig)})
+		}
+		return int64(len(data)), base64.StdEncoding.EncodeToString(ed25519.Sign(k.ed, sum[:])), base64.StdEncoding.EncodeToString(ed25519.Sign(k.ed, statement)), sigs
 	}
 	m := manifest{Version: r.version, Date: "2026-11-19T10:00:00Z", Notes: "Notes."}
 	m.URL = r.url(r.archive(tg))
-	m.Size, m.Signature = signed(r.archive(tg))
+	m.Size, m.Signature, m.Signature2, m.Signatures = signed(r.archive(tg), "archive", "")
 	d := delta{From: "0.9.0", URL: r.url(r.delta("0.9.0", tg))}
-	d.Size, d.Signature = signed(r.delta("0.9.0", tg))
+	d.Size, d.Signature, d.Signature2, d.Signatures = signed(r.delta("0.9.0", tg), "delta", "0.9.0")
 	m.Deltas = []delta{d}
-	m.Previous = []archive{{Version: "0.9.0", URL: "https://github.com/owner/ramus/releases/download/v0.9.0/ramus-0.9.0-" + tg.String() + ".tar.gz", Size: 1, Signature: "x"}}
+	m.Previous = []archive{{Version: "0.9.0", URL: "https://github.com/owner/ramus/releases/download/v0.9.0/ramus-0.9.0-" + tg.String() + ".tar.gz", Size: 1, Signature: "x", Signature2: "y"}}
 	data, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		t.Fatal(err)
@@ -119,49 +150,79 @@ func TestVerifyFindsWhatIsWrongWithARelease(t *testing.T) {
 	}
 	for _, c := range []struct {
 		name  string
-		spoil func(t *testing.T, dir string, r release, priv ed25519.PrivateKey)
+		spoil func(t *testing.T, dir string, r release, k keys)
 		want  string
 	}{
-		{"a Windows installer missing, in SHA256SUMS or not", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"a Windows installer missing, in SHA256SUMS or not", func(t *testing.T, dir string, r release, _ keys) {
 			os.Remove(filepath.Join(dir, "ramus-setup-1.0.0-arm64.exe"))
 			writeSums(t, dir)
 		}, "ramus-setup-1.0.0-arm64.exe is missing"},
-		{"an installer renamed", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"an installer renamed", func(t *testing.T, dir string, r release, _ keys) {
 			os.Rename(filepath.Join(dir, "ramus-setup-1.0.0-amd64.exe"), filepath.Join(dir, "ramus-1.0.0-windows-x86_64-setup.exe"))
 			writeSums(t, dir)
 		}, "ramus-1.0.0-windows-x86_64-setup.exe is not a file this release should have"},
-		{"a manifest missing", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"a manifest missing", func(t *testing.T, dir string, r release, _ keys) {
 			os.Remove(filepath.Join(dir, "update-linux-arm64.json"))
 		}, "update-linux-arm64.json is missing"},
-		{"a manifest of another version", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"a manifest of another version", func(t *testing.T, dir string, r release, _ keys) {
 			edit(t, dir, "update-darwin-arm64.json", func(m *manifest) { m.Version = "9.0.0" })
 		}, `update-darwin-arm64.json: version "9.0.0", not "1.0.0"`},
-		{"a manifest naming another architecture's archive, signed", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"a manifest naming another architecture's archive, signed", func(t *testing.T, dir string, r release, _ keys) {
 			amd, err := readManifest(filepath.Join(dir, "update-linux-amd64.json"))
 			if err != nil {
 				t.Fatal(err)
 			}
 			edit(t, dir, "update-linux-arm64.json", func(m *manifest) { m.URL, m.Size, m.Signature = amd.URL, amd.Size, amd.Signature })
 		}, "update-linux-arm64.json: url is https://github.com/owner/ramus/releases/download/v1.0.0/ramus-1.0.0-linux-amd64.tar.gz, not"},
-		{"a manifest naming a file the release lacks", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"a manifest naming a file the release lacks", func(t *testing.T, dir string, r release, _ keys) {
 			os.Remove(filepath.Join(dir, r.delta("0.9.0", target{"windows", "amd64"})))
 			writeSums(t, dir)
 		}, "update-windows-amd64.json: deltas[0].url names ramus-0.9.0-to-1.0.0-windows-amd64.delta, which the release does not have"},
-		{"a size that is not the file's", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"a size that is not the file's", func(t *testing.T, dir string, r release, _ keys) {
 			edit(t, dir, "update-windows-arm64.json", func(m *manifest) { m.Size++ })
 		}, "update-windows-arm64.json: url's size is"},
-		{"a signature by another key", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
-			_, other, _ := ed25519.GenerateKey(nil)
-			writeManifest(t, dir, target{"darwin", "amd64"}, r, other)
+		{"a signature by another key", func(t *testing.T, dir string, r release, k keys) {
+			k.ed = newKeys(t).ed
+			writeManifest(t, dir, target{"darwin", "amd64"}, r, k)
 		}, "update-darwin-amd64.json: url's signature is not that of ramus-1.0.0-darwin-amd64.tar.gz"},
-		{"an archive changed after it was signed", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"no signature2, as mygo 0.11 made", func(t *testing.T, dir string, r release, _ keys) {
+			edit(t, dir, "update-linux-amd64.json", func(m *manifest) { m.Signature2 = "" })
+		}, "update-linux-amd64.json: url's signature2 is not that of ramus-1.0.0-linux-amd64.tar.gz as the archive of com.example.ramus"},
+		{"statements of another app signed with the same keys", func(t *testing.T, dir string, r release, k keys) {
+			r.app = "com.example.other"
+			writeManifest(t, dir, target{"windows", "amd64"}, r, k)
+		}, "update-windows-amd64.json: deltas[0].url's signature2 is not that of"},
+		{"a delta signed as an archive", func(t *testing.T, dir string, r release, k keys) {
+			tg := target{"linux", "arm64"}
+			edit(t, dir, "update-linux-arm64.json", func(m *manifest) {
+				data, _ := os.ReadFile(filepath.Join(dir, r.delta("0.9.0", tg)))
+				sum := sha256.Sum256(data)
+				m.Deltas[0].Signature2 = base64.StdEncoding.EncodeToString(ed25519.Sign(k.ed, r.statement("archive", tg, "", sum)))
+			})
+		}, "update-linux-arm64.json: deltas[0].url's signature2 is not that of"},
+		{"no ML-DSA signature", func(t *testing.T, dir string, r release, _ keys) {
+			edit(t, dir, "update-darwin-arm64.json", func(m *manifest) { m.Deltas[0].Signatures = nil })
+		}, "update-darwin-arm64.json: deltas[0].url has no ml-dsa-87 signature"},
+		{"an ML-DSA signature by another key", func(t *testing.T, dir string, r release, k keys) {
+			k.pq = newKeys(t).pq
+			writeManifest(t, dir, target{"darwin", "arm64"}, r, k)
+		}, "update-darwin-arm64.json: url's ml-dsa-87 signature is not that of ramus-1.0.0-darwin-arm64.tar.gz"},
+		{"an ML-DSA signature twice", func(t *testing.T, dir string, r release, _ keys) {
+			edit(t, dir, "update-windows-arm64.json", func(m *manifest) { m.Signatures = append(m.Signatures, m.Signatures[0]) })
+		}, "update-windows-arm64.json: url has two ml-dsa-87 signatures"},
+		{"a signature of an algorithm mygo.json has no key of", func(t *testing.T, dir string, r release, _ keys) {
+			edit(t, dir, "update-windows-arm64.json", func(m *manifest) {
+				m.Signatures = append(m.Signatures, signature{"slh-dsa-sha2-128s", "x"})
+			})
+		}, "update-windows-arm64.json: url has a slh-dsa-sha2-128s signature, but mygo.json has no such key"},
+		{"an archive changed after it was signed", func(t *testing.T, dir string, r release, _ keys) {
 			os.WriteFile(filepath.Join(dir, "ramus-1.0.0-linux-amd64.tar.gz"), []byte("other"), 0o644)
 			writeSums(t, dir)
 		}, "update-linux-amd64.json: url's size is"},
-		{"a file whose checksum is not SHA256SUMS's", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"a file whose checksum is not SHA256SUMS's", func(t *testing.T, dir string, r release, _ keys) {
 			os.WriteFile(filepath.Join(dir, "ramus-1.0.0-arm64.dmg"), []byte("other"), 0o644)
 		}, "ramus-1.0.0-arm64.dmg does not match its checksum in SHA256SUMS"},
-		{"a file SHA256SUMS does not list, as when two builds raced on it", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"a file SHA256SUMS does not list, as when two builds raced on it", func(t *testing.T, dir string, r release, _ keys) {
 			data, _ := os.ReadFile(filepath.Join(dir, checksums))
 			var kept []string
 			for _, l := range strings.Split(strings.TrimSpace(string(data)), "\n") {
@@ -171,22 +232,22 @@ func TestVerifyFindsWhatIsWrongWithARelease(t *testing.T) {
 			}
 			os.WriteFile(filepath.Join(dir, checksums), []byte(strings.Join(kept, "\n")+"\n"), 0o644)
 		}, "SHA256SUMS does not list ramus-1.0.0-amd64.dmg"},
-		{"SHA256SUMS listing a file the release lacks", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"SHA256SUMS listing a file the release lacks", func(t *testing.T, dir string, r release, _ keys) {
 			f, _ := os.OpenFile(filepath.Join(dir, checksums), os.O_APPEND|os.O_WRONLY, 0)
 			fmt.Fprintf(f, "%064x  ramus-0.9.0-arm64.dmg\n", 0)
 			f.Close()
 		}, "SHA256SUMS lists ramus-0.9.0-arm64.dmg, which the release does not have"},
-		{"a manifest install.sh cannot read", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"a manifest install.sh cannot read", func(t *testing.T, dir string, r release, _ keys) {
 			m, _ := readManifest(filepath.Join(dir, "update-darwin-arm64.json"))
 			data, _ := json.Marshal(m)
 			os.WriteFile(filepath.Join(dir, "update-darwin-arm64.json"), data, 0o644)
 		}, "update-darwin-arm64.json: install.sh would read its"},
-		{"a manifest with a field this does not check", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"a manifest with a field this does not check", func(t *testing.T, dir string, r release, _ keys) {
 			path := filepath.Join(dir, "update-darwin-arm64.json")
 			data, _ := os.ReadFile(path)
 			os.WriteFile(path, []byte(strings.Replace(string(data), "{", "{\n  \"extra\": 1,", 1)), 0o644)
 		}, `update-darwin-arm64.json: json: unknown field "extra"`},
-		{"a delta no manifest names", func(t *testing.T, dir string, r release, _ ed25519.PrivateKey) {
+		{"a delta no manifest names", func(t *testing.T, dir string, r release, _ keys) {
 			os.WriteFile(filepath.Join(dir, r.delta("0.8.0", target{"linux", "amd64"})), []byte("d"), 0o644)
 			writeSums(t, dir)
 		}, "ramus-0.8.0-to-1.0.0-linux-amd64.delta is not a file this release should have"},
@@ -203,6 +264,22 @@ func TestVerifyFindsWhatIsWrongWithARelease(t *testing.T) {
 				t.Fatalf("want an error with %q, got:\n%s", c.want, strings.Join(msgs, "\n"))
 			}
 		})
+	}
+}
+
+func TestLoadReadsTheKeysOfMygoJSON(t *testing.T) {
+	r, err := load("../../mygo.json", "v1.2.3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.app != "com.zheng-she.ramus" || r.version != "1.2.3" || len(r.pq) != 1 || r.pq[0].algorithm != "ml-dsa-87" {
+		t.Fatalf("read app %q, version %q, post-quantum keys %v", r.app, r.version, r.pq)
+	}
+
+	path := filepath.Join(t.TempDir(), "mygo.json")
+	os.WriteFile(path, []byte(`{"name": "Ramus", "identifier": "a.b", "updates": {"publicKey": "sCbNnINA6mFoBIE1MHNF8e3LJ94e2WjvIoUuu0fagqk=", "publicKeys": {"slh-dsa-sha2-128s": "AAAA"}}}`), 0o644)
+	if _, err := load(path, "v1.2.3"); err == nil || !strings.Contains(err.Error(), "slh-dsa-sha2-128s key, which this does not check") {
+		t.Fatalf("a key of an algorithm it does not check: %v", err)
 	}
 }
 

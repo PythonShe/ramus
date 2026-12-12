@@ -75,6 +75,7 @@ func newHarnessWith(t *testing.T, r *run.Runner) *harness {
 	h.app = NewApp(Deps{Runner: r, Trust: ts, Library: lib, Settings: settings.Defaults,
 		Update: func(fn func()) { h.updates <- fn }})
 	h.tt = ui.NewTester(h.app.View, 1200, 800)
+	t.Cleanup(h.reactive)
 	// The app looks for the editors and terminals installed as it starts
 	// and posts what it found, on a slow machine in the middle of a test
 	// that counts or takes what is posted: it is taken here.
@@ -119,6 +120,51 @@ func (h *harness) until(what string, ok func() bool) {
 			}
 			h.t.Fatalf("timed out waiting for %s; texts %q%s", what, h.tt.Texts(), more)
 		}
+	}
+}
+
+// reactive fails the test on the mistakes a view of signals makes
+// silently: a read that happens once, an effect that depends on nothing,
+// a write while a view or a binding runs, and a memo read after its view
+// went, each a view that stops following the state; and a DynamicOn
+// whose key changed but printed the same, equal by identity alone, which
+// remakes its pane on every update and costs every frame.
+func (h *harness) reactive() {
+	h.t.Helper()
+	var sameKey []string
+	for _, r := range h.tt.Remakes() {
+		if r.Cause == ui.RemakeSameKey {
+			sameKey = append(sameKey, r.At)
+		}
+	}
+	for _, l := range []struct {
+		what  string
+		where []string
+	}{
+		{"signals read once, outside any binding", h.tt.Untracked()},
+		{"effects that read no signal", h.tt.StaticEffects()},
+		{"signals written while a view or binding ran", h.tt.OwnedWrites()},
+		{"memos used after their view went", h.tt.DisposedMemos()},
+		{"panes remade for a key that printed the same", slices.Compact(slices.Sorted(slices.Values(sameKey)))},
+	} {
+		if len(l.where) > 0 {
+			h.t.Errorf("%s:\n%s", l.what, strings.Join(l.where, "\n"))
+		}
+	}
+}
+
+// do changes the app's state as a test, outside any handler: it tells
+// the views, as a handler would.
+func (h *harness) do(fn func()) {
+	fn()
+	h.app.Changed()
+}
+
+// showsOldSide reports whether a patch shows its old text beside the new,
+// as a viewer side by side does, or, with false, that none does.
+func (h *harness) showsOldSide(want bool) func() bool {
+	return func() bool {
+		return slices.ContainsFunc(h.tt.AccessAll(), func(a ui.AccessInfo) bool { return a.Name == "Old text" }) == want
 	}
 }
 
@@ -209,17 +255,24 @@ func closeApp(a *App) {
 
 func TestWelcome(t *testing.T) {
 	h := newHarness(t)
+	told := 0
+	h.app.LibraryWritten = func() { told++ }
 	h.tt.Frame()
 	for _, s := range []string{"Ramus", "Open Repository…", "Clone Repository…"} {
 		if !h.tt.HasText(s) {
 			t.Fatalf("missing %q in %q", s, h.tt.Texts())
 		}
 	}
+	// Recorded by another window, which tells this one as windows.go
+	// does.
 	r := h.repoWith()
 	h.lib.Opened(r.Dir, time.Unix(1_700_000_000, 0))
+	h.app.LibraryChanged()
 	h.until("the recent repository", h.shows(filepath.Base(r.Dir)))
 	h.click(filepath.Base(r.Dir))
 	h.until("the opened repository", h.shows("No local changes"))
+	// Opening records it, and the other windows are told.
+	h.until("the other windows told", func() bool { return told == 1 })
 }
 
 // Typing in the welcome window searches the repositories at once; Down
@@ -229,6 +282,7 @@ func TestWelcomeKeys(t *testing.T) {
 	one, two := h.repoWith(), h.repoWith()
 	h.lib.Opened(one.Dir, time.Unix(1_700_000_000, 0))
 	h.lib.Opened(two.Dir, time.Unix(1_700_000_100, 0))
+	h.app.LibraryChanged()
 	h.until("the recent repositories", h.shows(filepath.Base(one.Dir)))
 	h.tt.Frame()
 	h.tt.Key(0, ui.KeyDown)
@@ -245,6 +299,7 @@ func TestOpenFollowsChanges(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("clean status", h.shows("No local changes"))
 	if h.tt.HasText("Read-only") {
 		t.Fatal("trusted repository shown read-only")
@@ -265,10 +320,12 @@ func TestWorktreesInSidebar(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	other := filepath.Join(t.TempDir(), "second")
 	t.Cleanup(h.closeAll) // before the folder above goes
 	r.Git("worktree", "add", "-q", other, "-b", "topic")
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	label := "second  topic"
 	h.until("the worktree", h.shows(label))
 	h.click(label)
@@ -282,6 +339,7 @@ func TestTrustBanner(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the banner", h.shows("Read-only"))
 	h.click("Trust Repository")
 	h.until("the banner to go", func() bool { return !h.tt.HasText("Read-only") && h.tt.HasText("No local changes") })
@@ -298,6 +356,7 @@ func TestTabs(t *testing.T) {
 	h.app.Open(a.Dir)
 	h.app.Open(b.Dir)
 	h.app.Open(a.Dir)
+	h.app.Changed()
 	if len(h.app.tabs) != 2 || h.app.active != 0 {
 		t.Fatalf("tabs %d active %d", len(h.app.tabs), h.app.active)
 	}
@@ -318,7 +377,7 @@ func TestTabs(t *testing.T) {
 		t.Fatalf("marks: %v", h.tt.AccessAll())
 	}
 	row, _ := h.tt.AccessByRole(ui.RoleButton, nameB)
-	h.tt.ClickAt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2)
+	h.tt.ClickAt(pt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2))
 	h.tt.Frame()
 	if len(h.app.tabs) != 2 || h.app.current().s.Path != library.Clean(b.Dir) {
 		t.Fatalf("tabs %d, current %s", len(h.app.tabs), h.app.current().s.Path)
@@ -329,6 +388,7 @@ func TestTabs(t *testing.T) {
 		t.Fatal("close")
 	}
 	h.app.repoPick.open = false
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Key(ui.Cmd, ui.KeyW)
 	h.tt.Frame()
@@ -342,6 +402,7 @@ func TestNewRepository(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "fresh")
 	t.Cleanup(h.closeAll)
 	h.app.PickFolder = func(string) (string, error) { return dir, nil }
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("New Repository…")
 	h.until("the new repository", func() bool { return len(h.app.tabs) == 1 && h.tt.HasText("No local changes") })
@@ -354,7 +415,7 @@ func TestDropOpens(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()
 	h.tt.Frame()
-	if !h.tt.DropFiles(600, 400, r.Dir) {
+	if !h.tt.DropFiles(pt(600, 400), r.Dir) {
 		t.Fatal("drop not taken")
 	}
 	h.tt.Frame()
@@ -376,6 +437,7 @@ func TestPaletteAndClone(t *testing.T) {
 	h.until("the clone dialog", h.shows("Clone a repository"))
 	h.app.clone.url = "file://" + src.Dir
 	h.app.clone.dir = filepath.Join(t.TempDir(), "copy")
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Clone")
 	h.until("the clone to open", func() bool { return len(h.app.tabs) == 1 && h.tt.HasText("No local changes") })
@@ -390,16 +452,20 @@ func TestPaletteAndClone(t *testing.T) {
 func TestSettings(t *testing.T) {
 	h := newHarness(t)
 	h.app.SettingsPath = filepath.Join(t.TempDir(), "settings.json")
+	h.app.Changed()
 	var theme string
 	h.app.ApplyTheme = func(s string) { theme = s }
+	h.app.Changed()
 	chosen := ""
 	h.app.Languages = []string{"en"}
 	h.app.ChosenLocale = func() string { return chosen }
 	h.app.SetLocale = func(tag string) { chosen = tag }
+	h.app.Changed()
 	var told []settings.Settings
 	h.app.SettingsChanged = func(s settings.Settings) { told = append(told, s) }
+	h.app.Changed()
 	// Tall enough for every setting, which scroll in a shorter window.
-	h.tt.SetSize(1200, 1400)
+	h.tt.Resize(1200, 1400)
 	h.tt.Frame()
 	h.tt.Key(ui.Cmd, ui.KeyComma)
 	h.until("the settings", h.shows("Appearance"))
@@ -414,6 +480,7 @@ func TestSettings(t *testing.T) {
 	}
 	h.app.settingsUI.theme = 2
 	h.app.settingsUI.lang = "English"
+	h.app.Changed()
 	h.tt.Frame()
 	if theme != "dark" || h.app.Settings.Theme != "dark" || chosen != "en" || h.app.settingsChanged() {
 		t.Fatalf("not in force: theme %q %q, language %q", theme, h.app.Settings.Theme, chosen)
@@ -426,8 +493,10 @@ func TestSettings(t *testing.T) {
 	// does not put back what it said.
 	other := h.app.Settings
 	other.Theme = "light"
+	h.app.Changed()
 	n := len(told)
 	h.app.UseSettings(other)
+	h.app.Changed()
 	h.tt.Frame()
 	if h.app.Settings.Theme != "light" || len(told) != n {
 		t.Fatalf("the form put back theme %q, told %+v", h.app.Settings.Theme, told[n:])
@@ -437,6 +506,7 @@ func TestSettings(t *testing.T) {
 	exe, _ := os.Executable()
 	picked := filepath.Join(t.TempDir(), "nope")
 	h.app.PickFile = func(string) (string, error) { return picked, nil }
+	h.app.Changed()
 	// The tools are found in the background; the menu names the one
 	// found once they are.
 	h.until("the tools", func() bool { return h.app.palette.found })
@@ -460,10 +530,12 @@ func TestSettings(t *testing.T) {
 		t.Fatal("Close left the settings open")
 	}
 	h.app.openSettings()
+	h.app.Changed()
 	if h.app.settingsUI.lang != "English" {
 		t.Fatalf("language shown again as %q", h.app.settingsUI.lang)
 	}
 	h.app.settingsUI.open = false
+	h.app.Changed()
 	h.until("the file", func() bool {
 		s, err := settings.Load(h.app.SettingsPath)
 		return err == nil && s.Theme == "light"
@@ -475,6 +547,7 @@ func TestManagerAndGroups(t *testing.T) {
 	a, b := h.repoWith(), h.repoWith()
 	h.lib.Opened(a.Dir, time.Unix(1_700_000_000, 0))
 	h.lib.Opened(b.Dir, time.Unix(1_700_000_100, 0))
+	h.app.LibraryChanged()
 	h.tt.Frame()
 	h.tt.Key(ui.Cmd|ui.Shift, ui.KeyO)
 	h.until("the manager", h.shows("Repositories"))
@@ -483,6 +556,7 @@ func TestManagerAndGroups(t *testing.T) {
 	// The whole path: the base name alone may be in the temporary
 	// directory's random name too.
 	h.app.manager.query = b.Dir
+	h.app.Changed()
 	h.until("the search", func() bool { return len(h.app.manager.repos) == 1 })
 	h.click(filepath.Base(b.Dir))
 	h.until("the tab", func() bool { return len(h.app.tabs) == 1 && !h.app.manager.open })
@@ -490,12 +564,15 @@ func TestManagerAndGroups(t *testing.T) {
 	h.app.Open(a.Dir)
 	h.app.openManager()
 	h.app.manager.groupName = "Work"
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Save Open Tabs as Group")
 	h.until("the group", func() bool { return len(h.lib.Groups()) == 1 && h.tt.HasText("Work (2)") })
 	h.app.CloseAll()
+	h.app.Changed()
 	h.tt.Frame()
 	h.app.openManager()
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Open Work")
 	if len(h.app.tabs) != 2 {
@@ -507,14 +584,17 @@ func TestActionsAndLog(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
+	h.app.Changed()
 	sh := gittest.Shell(t)
 	h.app.Settings.Actions = []settings.Action{
 		{Name: "Say hello", Command: []string{sh, "-c", "echo hello $1 on $2", "sh", "${prompt:Who}", "${branch}"}},
 		{Name: "Count bytes", Command: []string{sh, "-c", `wc -c "$1"`, "sh", "${file}"}, On: "file"},
 	}
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.palette.open = true
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Type("say hello")
 	h.tt.Frame()
@@ -556,10 +636,12 @@ func TestSnapshotsView(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("README", "work in progress")
 	h.until("the change", h.shows("Changes (1)"))
 	h.app.current().sel = "snapshots"
+	h.app.Changed()
 	h.until("the empty list", h.shows("No snapshots"))
 	h.click("Snapshot Now")
 	h.until("the snapshot, named by where it was taken", h.shows("1 changed file"))
@@ -590,8 +672,10 @@ func TestSnapshotOfACleanWorkTree(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.current().sel = "snapshots"
+	h.app.Changed()
 	h.until("the empty list", h.shows("No snapshots"))
 	h.click("Snapshot Now")
 	h.until("the snapshot", h.shows("no changed files"))
@@ -605,8 +689,10 @@ func TestSnapshotNamedAndDeleted(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.app.current().sel = "snapshots"
+	h.app.Changed()
 	h.until("the empty list", h.shows("No snapshots"))
 	h.click("Name")
 	h.tt.Type("before the agent")
@@ -633,6 +719,7 @@ func TestChangesStageAndDiscard(t *testing.T) {
 	r.Commit("a")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("a.txt", "one\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\ntwelve\n")
 	r.Write("new.txt", "x\n")
@@ -658,6 +745,7 @@ func TestChangesStageAndDiscard(t *testing.T) {
 		t.Fatalf("whole %v, %d changes", pv.whole, len(pv.runs))
 	}
 	h.app.applyLines(tb, pv.changeLines(0), true, false)
+	h.app.Changed()
 	h.until("the first change staged", func() bool { return strings.HasPrefix(index(), "one\n") })
 	if strings.Contains(index(), "twelve") {
 		t.Fatal("the second change was staged too")
@@ -703,6 +791,7 @@ func TestChangesStageAndDiscard(t *testing.T) {
 	tb.cv.toggleFolder(openKey{secUnstaged, "dir"})
 	h.until("the folder open", h.shows("deep.txt"))
 	tb.cv.filter = "deep"
+	h.app.Changed()
 	h.until("the filter", func() bool { return !h.tt.HasText("a.txt") && h.tt.HasText("deep.txt") })
 }
 
@@ -711,13 +800,14 @@ func TestChangesBulk(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("one.txt", "1")
 	r.Write("two.txt", "2")
 	r.Write("three.txt", "3")
 	h.until("the files", h.shows("three.txt"))
 	h.click("one.txt")
-	if err := h.tt.ClickWith(ui.Cmd, "two.txt"); err != nil {
+	if err := h.clickWith(ui.Cmd, "two.txt"); err != nil {
 		t.Fatal(err)
 	}
 	h.tt.Frame()
@@ -745,15 +835,18 @@ func TestAmendTakesTheCommitItsMessageIsOf(t *testing.T) {
 	r.Commit("second")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("Commit to main"))
 	tb := h.app.current()
 	cs := &tb.commit
 	h.until("ready", func() bool { return !cs.busy && cs.setup != nil })
 	cs.subject, cs.body = "", ""
 	cs.amend = true
+	h.app.Changed()
 	h.tt.Frame()
 	h.until("HEAD's message", func() bool { return cs.subject == "second" })
 	cs.subject = "second, amended"
+	h.app.Changed()
 	// A click on the button before it can commit does nothing.
 	h.until("ready to commit", func() bool { return commitReady(tb) })
 	// The state as a refresh not yet come leaves it: set last, with no
@@ -763,6 +856,7 @@ func TestAmendTakesTheCommitItsMessageIsOf(t *testing.T) {
 		t.Fatal(err)
 	}
 	tb.s.State.Head.OID = old
+	h.app.Changed()
 	h.click("Amend Last Commit")
 	h.until("the amend", func() bool {
 		return !cs.busy && (cs.err != "" || strings.TrimSpace(r.Git("log", "-1", "--format=%s")) == "second, amended")
@@ -784,6 +878,7 @@ func TestCommitBox(t *testing.T) {
 	r.Git("config", "commit.template", ".tpl")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("Commit to main"))
 	tb := h.app.current()
 	cs := &tb.commit
@@ -797,6 +892,7 @@ func TestCommitBox(t *testing.T) {
 	r.Git("add", "lf.txt")
 	h.until("staged", h.shows("Staged (1)"))
 	cs.subject, cs.body = "Add c", "Because.\n\n# Explain why"
+	h.app.Changed()
 	h.click("Commit to main")
 	h.until("the commit", func() bool { return strings.TrimSpace(r.Git("log", "-1", "--format=%B")) == "Add c\n\nBecause." })
 	h.until("the editor cleared", func() bool { return cs.subject == "Subject line" && !cs.busy })
@@ -806,6 +902,7 @@ func TestCommitBox(t *testing.T) {
 	r.Git("-c", "core.autocrlf=false", "add", "lf.txt")
 	h.until("staged", h.shows("Staged (1)"))
 	cs.subject, cs.body = "CRLF", ""
+	h.app.Changed()
 	h.click("Commit to main")
 	h.until("the warning", h.shows("Line endings change in 1 file"))
 	if !h.tt.HasText("core.autocrlf: not set") {
@@ -818,9 +915,11 @@ func TestCommitBox(t *testing.T) {
 	h.until("ready again", func() bool { return !cs.busy && cs.setup != nil })
 	cs.subject, cs.body = "", ""
 	cs.amend = true
+	h.app.Changed()
 	h.tt.Frame()
 	h.until("HEAD's message", func() bool { return cs.subject == "CRLF" })
 	cs.subject = "CRLF line endings"
+	h.app.Changed()
 	h.click("Amend Last Commit")
 	h.until("the amend", func() bool { return strings.TrimSpace(r.Git("log", "-1", "--format=%s")) == "CRLF line endings" })
 	if n := strings.TrimSpace(r.Git("rev-list", "--count", "HEAD")); n != "4" {
@@ -833,12 +932,15 @@ func TestCommitBox(t *testing.T) {
 	h.until("the amend ended", func() bool { return !cs.busy && !cs.amend && cs.setup != nil })
 	r.Git("commit", "-q", "--allow-empty", "-m", "from a terminal")
 	cs.amend = false
+	h.app.Changed()
 	h.tt.Frame()
 	cs.subject, cs.body = "", ""
 	cs.amend = true
+	h.app.Changed()
 	h.tt.Frame()
 	h.until("the terminal's message", func() bool { return cs.subject == "from a terminal" })
 	cs.amend = false
+	h.app.Changed()
 	h.tt.Frame()
 	if cs.subject != "Subject line" {
 		t.Fatalf("unticked, the editor keeps %q", cs.subject)
@@ -850,6 +952,7 @@ func TestCommitBox(t *testing.T) {
 	r.Git("add", "lf.txt")
 	h.until("staged", h.shows("Staged (1)"))
 	cs.subject, cs.body = "Not pushed", ""
+	h.app.Changed()
 	// The amend's toast, at the foot of the window, reaches over Commit
 	// and Push or not by the fonts of the platform, as with Windows': its
 	// time ends first.
@@ -869,6 +972,7 @@ func TestCommitBox(t *testing.T) {
 	r.Git("add", "lf.txt")
 	h.until("staged", h.shows("Staged (1)"))
 	cs.subject, cs.body = "Pushed", ""
+	h.app.Changed()
 	h.click("Commit and Push")
 	h.until("the push", func() bool {
 		out, err := remote.Run(nil, "log", "-1", "--format=%s", "main")
@@ -889,11 +993,13 @@ func TestPaletteTabsOfOneName(t *testing.T) {
 		src.Git("clone", "-q", src.Dir, dir)
 		h.trust.Set(filepath.Join(dir, ".git"), true)
 		h.app.Open(dir)
+		h.app.Changed()
 		dirs = append(dirs, dir)
 	}
 	h.until("both tabs", func() bool { return len(h.app.tabs) == 2 })
 	h.app.active = 1
 	h.app.palette.open = true
+	h.app.Changed()
 	h.tt.Frame()
 	h.tt.Type("go to a/app")
 	h.tt.Frame()
@@ -910,15 +1016,28 @@ func TestWelcomeNotice(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()
 	h.app.notice = "could not open it"
+	h.app.Changed()
 	h.until("the notice", h.shows("could not open it"))
 	h.click("Dismiss Message")
 	h.until("dismissed", func() bool { return !h.tt.HasText("could not open it") })
 	h.app.notice = "could not open it"
+	h.app.Changed()
 	h.tt.Frame()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	if h.tt.HasText("could not open it") {
 		t.Fatal("the welcome's notice followed into the tab")
 	}
+}
+
+// pt is the point at (x, y), for the Tester's pointer.
+func pt(x, y float32) ui.Point { return ui.Point{X: x, Y: y} }
+
+// clickWith clicks what shows s with the modifier keys mods held.
+func (h *harness) clickWith(mods ui.Modifiers, s string) error {
+	h.tt.HoldModifiers(mods)
+	defer h.tt.HoldModifiers(0)
+	return h.tt.Click(s)
 }

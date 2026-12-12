@@ -33,7 +33,9 @@ its own and not that of making its repository.
 
 The app cases run the real `ui.App` without a window, through mygo's
 headless tester: a frame there is building, layout and painting in
-software, without the GPU. Cold start, which needs a window, is measured
+software, without the GPU. A frame's time is all the main thread does
+for it: the updates that came since the one before, which mygo applies
+as they come, and the frame itself. Cold start, which needs a window, is measured
 apart, in CI.
 
 ### Linux kernel (1,507,472 commits, about 90,000 files)
@@ -52,9 +54,11 @@ apart, in CI.
 | Filter by author: first screen / all 43,837 found | 11 ms / 8.34 s | |
 | Filter by path (`kernel/sched/core.c`): first screen / all 1,994 found | 165 ms / 191 ms | |
 
-The fling is 600 large wheel steps down the history, as a fast trackpad
-swipe, a frame after each. Of the 3,000 frames of the five runs the
-slowest took 6.5 ms.
+The fling is 600 steps of 2,400 DIP down the history, as a fast trackpad
+swipe; a step's time is the frame the scroll builds and the refresh
+after it. The fling ends once the rows whose commits are read off the
+frame show, and its CPU, other goroutines' included, counts until then.
+Of the 3,000 steps of the five runs the slowest took 6.5 ms.
 
 With a commit-graph Ramus walks history itself. Without one it asks
 `git rev-list --topo-order`, which prints nothing until it has walked

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/diff"
@@ -35,7 +36,6 @@ type compareState struct {
 	pending bool
 	err     string
 	list    *diff.Compared
-	rows    ui.ListState
 	chosen  int
 	split   float32
 	key     compareKey
@@ -230,63 +230,98 @@ func readSide(path string, max int) ([]byte, bool) {
 	return data, true
 }
 
-func (a *App) compareView(c *ui.Context) {
+func (a *App) compareView() {
 	cs := &a.compareUI
-	if !cs.open {
-		if cs.cancel != nil || cs.closed != nil {
-			a.stopCompare()
-		}
-		return
-	}
-	th := c.Theme()
-	a.loadComparePatch(cs)
-	a.toolFrame(c, &cs.open, func(box ui.Element) {
-		box.Gap(spaceL).Padding(dialogPad, 0).Children(func() {
-			ui.Column(c).Padding(0, dialogPad).Gap(space2XS).Children(func() {
-				if cs.name != "" {
-					ui.Text(c, redact.Control(cs.name)).Bold().SingleLine().Selectable()
-					if cs.labels != nil {
-						ui.Text(c, locales.CompareSides(redact.Control(cs.labels[0]), redact.Control(cs.labels[1]))).FontSize(textSmall).TextColor(th.TextMuted).SingleLine()
-					}
-					return
-				}
-				ui.Text(c, locales.CompareTitle()).Bold()
-				for _, p := range []string{cs.old, cs.new} {
-					ui.Text(c, redact.Control(p)).Font("monospace").FontSize(textSmall).TextColor(th.TextMuted).SingleLine().Selectable()
-				}
-			})
-			a.diffBar(c, false, func() {
-				if ui.PrimaryButton(c, locales.CommonClose()).Clicked() {
-					cs.open = false
-				}
-			})
-			switch {
-			case cs.err != "":
-				ui.Text(c, cs.err).TextColor(th.Danger).Padding(spaceL, dialogPad).Selectable()
-			case cs.loading:
-				loading(c, "")
-			case cs.dir:
-				ui.Split(c, &cs.split, func() { a.comparedList(c, cs) }, func() { a.comparedPatch(c, cs) }).SplitReset(320).Fill()
-			default:
-				a.comparedPatch(c, cs)
+	a.keep(func() {
+		if !cs.open {
+			if cs.cancel != nil || cs.closed != nil {
+				a.stopCompare()
 			}
+			return
+		}
+		a.loadComparePatch(cs)
+	})
+	a.toolFrame(&cs.open, func(box ui.Element) {
+		box.Style(s.Gap(spaceL), s.Padding(dialogPad, 0)).Children(func() {
+			// What the comparison is of, made again as another is asked
+			// for while it shows.
+			type names struct {
+				name, from, to, old, new string
+				labels                   bool
+			}
+			ui.DynamicOn(live(a, func() names {
+				n := names{name: cs.name, old: cs.old, new: cs.new, labels: cs.labels != nil}
+				if n.labels {
+					n.from, n.to = cs.labels[0], cs.labels[1]
+				}
+				return n
+			}), func(n names) {
+				ui.Column().Style(s.Padding(0, dialogPad), s.Gap(space2XS)).Children(func() {
+					if n.name != "" {
+						ui.Text(redact.Control(n.name)).Style(s.FontWeight(s.Bold), s.SingleLine(true)).Selectable()
+						if n.labels {
+							ui.Text(locales.CompareSides(redact.Control(n.from), redact.Control(n.to))).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+						}
+						return
+					}
+					ui.Text(locales.CompareTitle()).Style(s.FontWeight(s.Bold))
+					for _, p := range []string{n.old, n.new} {
+						ui.Text(redact.Control(p)).Style(s.Font("monospace"), s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)).Selectable()
+					}
+				})
+			})
+			a.diffBar(false, func() {
+				ui.PrimaryButton(locales.CommonClose()).OnClick(a.on(func() {
+					cs.open = false
+				}))
+			})
+			// What shows: why it failed, the wait, the files that differ
+			// beside the patch of the one chosen, or the patch of the two
+			// files; and the folders' list, which a comparison asked anew
+			// replaces.
+			type shown struct {
+				what int
+				list *diff.Compared
+			}
+			ui.DynamicOn(live(a, func() shown {
+				switch {
+				case cs.err != "":
+					return shown{what: 0}
+				case cs.loading:
+					return shown{what: 1}
+				case cs.dir:
+					return shown{what: 2, list: cs.list}
+				}
+				return shown{what: 3}
+			}), func(sh shown) {
+				switch sh.what {
+				case 0:
+					ui.Text(a.text(func() string { return cs.err })).Style(s.TextColor(s.Palette.Danger), s.Padding(spaceL, dialogPad)).Selectable()
+				case 1:
+					loading("")
+				case 2:
+					a.split(&cs.split, func() { a.comparedList(cs, sh.list) }, func() { a.comparedPatch(cs) }).Reset(320).Style(s.Width(s.Fill), s.Height(s.Fill))
+				default:
+					a.comparedPatch(cs)
+				}
+			})
 		})
 	})
 }
 
-func (a *App) comparedList(c *ui.Context, cs *compareState) {
-	th := c.Theme()
-	l := cs.list
-	ui.Column(c).Fill().Children(func() {
+// comparedList is the files that differ between the folders, l, of
+// which the one chosen shows its patch.
+func (a *App) comparedList(cs *compareState, l *diff.Compared) {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		if l.Len() == 0 {
-			emptyState(c, locales.CompareNoDifferences())
+			emptyState(locales.CompareNoDifferences())
 			return
 		}
 		count := locales.CompareFilesDiffer(l.Len())
 		if l.Truncated {
 			count = locales.CompareFirstFilesDiffer(l.Len())
 		}
-		ui.Text(c, count).FontSize(textSmall).TextColor(th.TextMuted).Padding(rowPadY, insetX)
+		ui.Text(count).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(rowPadY, insetX))
 		name := func(i int) string {
 			switch {
 			case l.Old(i) == "":
@@ -296,34 +331,41 @@ func (a *App) comparedList(c *ui.Context, cs *compareState) {
 			}
 			return l.Old(i) + " → " + l.New(i)
 		}
-		cs.rows.Selected = &cs.chosen
-		cs.rows.Label = func(i int) string { return locales.CompareFileLabel(fileStatusWord(l.Status(i)), name(i)) }
-		ui.List(c, &cs.rows, l.Len()).Rows(func(r ui.ListRow) {
-			i, k := r.Index, rowInk(r)
-			ui.Row(c).Padding(rowPadY, insetX).Gap(spaceM).AlignItems(ui.Center).FillWidth().Children(func() {
-				ui.Text(c, string(l.Status(i))).Font("monospace").FontSize(textSmall).Width(statusLetterSmallW).TextColor(fileStatusColor(k, l.Status(i)))
+		// The list is the comparison's, which does not change while it
+		// shows: its rows are its indexes, keyed one past them, as a zero
+		// key chooses none.
+		rows, keys := make([]int, l.Len()), make([]int, l.Len())
+		for i := range rows {
+			rows[i], keys[i] = i, i+1
+		}
+		sel := chosenKey(a, &cs.chosen, func() []int { return keys })
+		var list ui.Element
+		list = ui.List(rows, func(i int) int { return i + 1 }, func(i int, r ui.ListRow) {
+			k := rowInk(r, &list)
+			ui.Row().Style(s.Padding(rowPadY, insetX), s.Gap(spaceM), s.Align(s.Center), s.Width(s.Fill)).Children(func() {
+				ui.Text(string(l.Status(i))).Style(s.Font("monospace"), s.FontSize(textSmall), s.Width(statusLetterSmallW), s.TextColor(fileStatusColor(k, l.Status(i))))
 				p := l.New(i)
 				if p == "" {
 					p = l.Old(i)
 				}
-				fileIcon(c, p, k)
+				fileIcon(p, k)
 				shown, why := showPath(name(i))
-				txt := pathLabel(c, shown).Grow(1)
+				txt := pathLabel(shown).Style(s.Grow(1))
 				if why != "" {
-					txt.TextColor(k.Warning).Tooltip(why)
+					txt.Style(s.TextColor(k.Warning)).Tooltip(why)
 				}
 			})
-		}).Label(locales.CompareDifferingFiles()).Grow(1)
+		}).Select(sel).RowLabel(func(i int) string { return locales.CompareFileLabel(fileStatusWord(l.Status(i)), name(i)) }).
+			Label(locales.CompareDifferingFiles()).Style(s.Grow(1)).Element
 	})
 }
 
-func (a *App) comparedPatch(c *ui.Context, cs *compareState) {
-	if _, _, ok := cs.comparedFiles(); !ok {
-		emptyPane(c)
-		return
-	}
-	ui.Column(c).Fill().Children(func() {
-		a.pagerNotice(c, &cs.pager, cs.patch, cs.patchLoading, "", func() { a.readComparePatch(cs, cs.key) })
-		a.patchBody(c, nil, &cs.pv, cs.patch, nil)
-	})
+func (a *App) comparedPatch(cs *compareState) {
+	ui.Show(a.when(func() bool { _, _, ok := cs.comparedFiles(); return ok }), func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			patch := live(a, func() session.PatchResult { return cs.patch })
+			a.pagerNotice(&cs.pager, patch, a.when(func() bool { return cs.patchLoading }), nil, func() { a.readComparePatch(cs, cs.key) })
+			a.patchBody(nil, &cs.pv, patch, nil)
+		})
+	}, emptyPane)
 }

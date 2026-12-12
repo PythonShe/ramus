@@ -27,12 +27,14 @@ func TestPrecomposedNames(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the change", func() bool { return hasExact(h, nfc) })
 	h.click("Stage All")
 	h.until("staged", func() bool { return strings.Contains(r.Git("diff", "--cached", "--name-only", "-z"), nfc) })
 	r.Commit("add café")
 
 	h.app.ShowFile(filepath.Join(r.Dir, nfd), false)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("its history", func() bool { return hasExact(h, "add café") })
 	if tb.file.path != nfd && tb.file.path != nfc {

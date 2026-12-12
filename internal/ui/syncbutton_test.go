@@ -30,6 +30,7 @@ func TestSyncButton(t *testing.T) {
 	r.Git("switch", "-q", "-c", "topic")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 
@@ -110,6 +111,7 @@ func TestSyncPushDuringFetch(t *testing.T) {
 	head := r.Commit("mine")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	push := "Push 1 commit to origin/main"
 	h.until("ahead", h.shows(push))
 	tb := h.app.current()
@@ -138,6 +140,7 @@ func TestSyncGoneUpstream(t *testing.T) {
 	r.Git("fetch", "-q", "--prune", "origin")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.until("publish", h.shows("Publish Branch"))
@@ -166,6 +169,7 @@ func TestSyncFollowsUpstreamSetOutside(t *testing.T) {
 	r.Git("push", "-q", "origin", "topic")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.until("publish", h.shows("Publish Branch"))
 
@@ -223,6 +227,7 @@ func TestSyncButtonFork(t *testing.T) {
 	r.Commit("mine")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 
@@ -262,6 +267,7 @@ func TestCleanTreePushFork(t *testing.T) {
 	r.Commit("mine")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 
@@ -284,7 +290,7 @@ func TestCleanTreePushFork(t *testing.T) {
 		}
 	}
 	pane := pushes()[1].Bounds
-	h.tt.ClickAt(pane.X+pane.W/2, pane.Y+pane.H/2)
+	h.tt.ClickAt(pt(pane.X+pane.W/2, pane.Y+pane.H/2))
 	h.until("pushed to the fork", func() bool {
 		a, _ := fork.Run(nil, "rev-parse", "topic")
 		b, _ := r.Run(nil, "rev-parse", "HEAD")
@@ -321,6 +327,7 @@ func TestSyncForcePushBranchChanged(t *testing.T) {
 	r.Git("commit", "-q", "--amend", "-m", "add a, reworded")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.until("diverged", h.shows("Pull 1 commit from origin/main; 1 commit to push after"))

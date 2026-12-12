@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -22,7 +23,8 @@ type coAuthorPick struct {
 	// chooses; hover the row under the pointer, -1 none, as in the
 	// branch picker.
 	hi, hover int
-	list      ui.ListState
+	// list is the list of rows while the picker shows, to scroll to hi.
+	list *ui.ListElement[coAuthorRow, coAuthorRow]
 	// people are those LoadAuthors read, once read.
 	people []session.Person
 	read   bool
@@ -47,97 +49,124 @@ func (r coAuthorRow) person() string { return r.name + " <" + r.email + ">" }
 var typedPerson = regexp.MustCompile(`^([^<>\n]+)<([^<>\s]+)>$`)
 
 // coAuthorButton opens the picker, beside the summary.
-func (a *App) coAuthorButton(c *ui.Context, t *tab) {
-	th := c.Theme()
+func (a *App) coAuthorButton(t *tab) {
 	cs := &t.commit
 	p := &cs.pick
 	label := locales.CommitBoxAddCoAuthor()
-	b := iconButton(c, glyphs().personAdd, label).Disabled(cs.busy)
-	if b.Clicked() {
+	b := iconButton(glyphs().personAdd, label).Disabled(a.when(func() bool { return cs.busy }))
+	b.OnClick(a.on(func() {
 		if p.open {
 			p.open = false
 		} else {
 			p.open, p.query, p.hi, p.hover, p.rowsOK = true, "", -1, -1, false
 			t.s.LoadAuthors(func(people []session.Person) { p.people, p.read = people, true })
 		}
+	}))
+	choose := func(r coAuthorRow) {
+		p.open = false
+		cs.coAuthors = strings.Join(append(coAuthorList(cs.coAuthors), r.person()), ", ")
 	}
-	if !p.open {
-		return
-	}
-	var chosen *coAuthorRow
-	ui.Popover(c, b, &p.open, func() {
-		ui.Column(c).Width(pickWidth).Gap(spaceS).Children(func() {
-			var f ui.Element
-			ui.Row(c).Gap(spaceS).AlignItems(ui.Center).Children(func() {
-				f = ui.SearchField(c, &p.query).Label(locales.CommitBoxSearchPeople()).Placeholder(locales.CommitBoxSearchPeople()).AutoFocus().Grow(1)
-				if !p.read {
-					ui.Spinner(c).FontSize(textSmall).Label(locales.CommonLoading())
-				}
+	ui.Popover(b, field(a, &p.open), func(ui.Element) {
+		a.keep(func() { p.build(cs, a.Settings.Emails) })
+		// move moves hi by d through the rows, showing it.
+		move := func(d int) {
+			if d > 0 {
+				p.hi = min(p.hi+1, len(p.rows)-1)
+			} else {
+				p.hi = max(p.hi-1, min(0, len(p.rows)-1))
+			}
+			if p.list != nil && p.hi >= 0 {
+				p.list.ScrollTo(p.hi, 0)
+			}
+		}
+		ui.Column().Style(s.Width(pickWidth), s.Gap(spaceS)).Children(func() {
+			ui.Row().Style(s.Gap(spaceS), s.Align(s.Center)).Children(func() {
+				ui.SearchField(field(a, &p.query)).Placeholder(locales.CommitBoxSearchPeople()).
+					OnTextKey(func(k ui.TextKey) bool {
+						switch {
+						case k.Mods != 0:
+							return false
+						case k.Key == ui.KeyDown:
+							move(1)
+						case k.Key == ui.KeyUp:
+							move(-1)
+						default:
+							return false
+						}
+						a.changed()
+						return true
+					}).
+					OnSubmit(a.on(func() {
+						if p.hi >= 0 && p.hi < len(p.rows) {
+							choose(p.rows[p.hi])
+						}
+					})).
+					Label(locales.CommitBoxSearchPeople()).AutoFocus().Style(s.Grow(1))
+				ui.Show(a.when(func() bool { return !p.read }), func() {
+					ui.Spinner().Style(s.FontSize(textSmall)).Label(locales.CommonLoading())
+				})
 			})
-			rows := p.build(cs, a.Settings.Emails)
-			switch {
-			case f.Shortcut(0, ui.KeyDown):
-				p.hi = min(p.hi+1, len(rows)-1)
-				p.list.ScrollIntoView(p.hi)
-			case f.Shortcut(0, ui.KeyUp):
-				p.hi = max(p.hi-1, min(0, len(rows)-1))
-				p.list.ScrollIntoView(p.hi)
-			}
-			if f.Submitted() && p.hi >= 0 && p.hi < len(rows) {
-				chosen = &rows[p.hi]
-			}
-			if len(rows) == 0 {
-				if p.read && p.query != "" {
-					ui.Text(c, locales.CommitBoxNoPeople()).FontSize(textSmall).TextColor(th.TextMuted).Padding(spaceM, spaceS)
-				}
-				return
-			}
-			hover := -1
-			ui.List(c, &p.list, len(rows), func(i int) {
-				r := coAuthorRowView(c, rows[i], i == p.hi)
-				if r.Clicked() {
-					chosen = &rows[i]
-				}
-				if r.Hovered() {
-					hover = i
-				}
-			}).Label(locales.CommitBoxPeople()).FillWidth().Height(float32(min(len(rows), pickRows) * rowHeight))
-			if hover != p.hover {
-				p.hover = hover
-				if hover >= 0 {
-					p.hi = hover
-				}
-			}
+			ui.Show(a.when(func() bool { return len(p.rows) == 0 }), func() {
+				ui.Show(a.when(func() bool { return p.read && p.query != "" }), func() {
+					ui.Text(locales.CommitBoxNoPeople()).Style(s.FontSize(textSmall), s.TextColor(s.Palette.TextMuted), s.Padding(spaceM, spaceS))
+				})
+			}, func() {
+				l := ui.List(live(a, func() []coAuthorRow { return p.rows }), func(r coAuthorRow) coAuthorRow { return r }, func(r coAuthorRow, row ui.ListRow) {
+					hi := a.when(func() bool { return row.Index() == p.hi })
+					coAuthorRowView(r, hi).
+						OnClick(a.on(func() { choose(r) })).
+						OnHover(func(in bool) {
+							// The row under the pointer is the one Enter
+							// chooses, until the arrows move it.
+							i := row.Index()
+							switch {
+							case in && p.hover != i:
+								p.hover, p.hi = i, i
+							case !in && p.hover == i:
+								p.hover = -1
+							default:
+								return
+							}
+							a.changed()
+						})
+				}).Label(locales.CommitBoxPeople()).
+					Style(s.Width(s.Fill), s.Height(live(a, func() float32 { return float32(min(len(p.rows), pickRows) * rowHeight) })))
+				p.list = l
+				ui.OnCleanup(func() {
+					if p.list == l {
+						p.list = nil
+					}
+				})
+			})
 		})
 	})
-	if chosen != nil {
-		p.open = false
-		cs.coAuthors = strings.Join(append(coAuthorList(cs.coAuthors), chosen.person()), ", ")
-	}
 }
 
 // coAuthorRowView builds a row of the picker: a person's name and
-// address, or someone typed in to add.
-func coAuthorRowView(c *ui.Context, r coAuthorRow, hi bool) ui.Element {
-	th := c.Theme()
+// address, or someone typed in to add; in the accent while hi.
+func coAuthorRowView(r coAuthorRow, hi func() bool) ui.Element {
 	label := r.name
 	if r.typed {
 		label = locales.CommitBoxAddPerson(r.person())
 	}
-	row := ui.Row(c).Height(rowHeight).Padding(0, spaceS).Gap(spaceS).AlignItems(ui.Center).Radius(th.Radius).
-		Role(ui.RoleButton).Cursor(ui.CursorPointer).Label(label)
-	fg, muted := th.Text, th.TextMuted
-	if hi {
-		row.Background(th.Accent)
-		fg, muted = th.AccentText, th.AccentText
+	pick := func(on, off s.Color) func() s.Color {
+		return func() s.Color {
+			if hi() {
+				return on
+			}
+			return off
+		}
 	}
+	fg, muted := pick(s.Palette.AccentText, s.Palette.Text), pick(s.Palette.AccentText, s.Palette.TextMuted)
+	row := ui.Row().Style(s.Height(rowHeight), s.Padding(0, spaceS), s.Gap(spaceS), s.Align(s.Center), s.Radius(radiusControl), s.Cursor(s.CursorPointer),
+		s.Background(pick(s.Palette.Accent, s.Transparent))).Role(ui.RoleButton).Label(label)
 	row.Children(func() {
 		if r.typed {
-			ui.Text(c, label).SingleLine().TruncateMiddle().Shrink(1).TextColor(fg)
+			ui.Text(label).Style(s.SingleLine(true), s.Shrink(1), s.TextColor(fg)).TruncateMiddle()
 			return
 		}
-		ui.Text(c, r.name).SingleLine().Shrink(0).TextColor(fg)
-		ui.Text(c, r.email).FontSize(textSmall).SingleLine().TruncateMiddle().Shrink(1).TextColor(muted)
+		ui.Text(r.name).Style(s.SingleLine(true), s.NoShrink(true), s.TextColor(fg))
+		ui.Text(r.email).Style(s.FontSize(textSmall), s.SingleLine(true), s.Shrink(1), s.TextColor(muted)).TruncateMiddle()
 	})
 	return row
 }
@@ -183,30 +212,26 @@ func (p *coAuthorPick) build(cs *commitState, mine []string) []coAuthorRow {
 
 // coAuthorChips are the co-authors chosen, each with a button taking it
 // off.
-func coAuthorChips(c *ui.Context, cs *commitState) {
-	people := coAuthorList(cs.coAuthors)
-	if len(people) == 0 {
-		return
-	}
-	th := c.Theme()
-	remove := -1
-	ui.Row(c).Gap(spaceXS).Wrap().FillWidth().Label(locales.CommitBoxCoAuthors()).Children(func() {
-		for i, s := range people {
-			name := s
-			if m := typedPerson.FindStringSubmatch(s); m != nil {
-				name = strings.TrimSpace(m[1])
-			}
-			c.Key(s)
-			ui.Row(c).Gap(space2XS).AlignItems(ui.Center).Padding(space2XS, space2XS, space2XS, spaceS).
-				Radius(th.Radius).Background(th.Background).Border(1, th.Border).Tooltip(redact.Control(s)).Children(func() {
-				ui.Text(c, redact.Control(name)).FontSize(textSmall).SingleLine()
-				if closeButton(c, locales.CommitBoxRemoveCoAuthor(name)).Disabled(cs.busy).Clicked() {
-					remove = i
+func (a *App) coAuthorChips(cs *commitState) {
+	people := live(a, func() []string { return coAuthorList(cs.coAuthors) })
+	ui.Show(func() bool { return len(people()) > 0 }, func() {
+		ui.Row().Style(s.Gap(spaceXS), s.Wrap(true), s.Width(s.Fill)).Label(locales.CommitBoxCoAuthors()).Children(func() {
+			ui.For(people, func(person string) string { return person }, func(person string) {
+				name := person
+				if m := typedPerson.FindStringSubmatch(person); m != nil {
+					name = strings.TrimSpace(m[1])
 				}
+				ui.Row().Style(s.Gap(space2XS), s.Align(s.Center), s.Padding(space2XS, space2XS, space2XS, spaceS), s.Radius(radiusControl), s.Background(s.Palette.Background),
+					s.BorderWidth(1), s.BorderColor(s.Palette.Border)).Tooltip(redact.Control(person)).Children(func() {
+					ui.Text(redact.Control(name)).Style(s.FontSize(textSmall), s.SingleLine(true))
+					closeButton(locales.CommitBoxRemoveCoAuthor(name)).Disabled(a.when(func() bool { return cs.busy })).OnClick(a.on(func() {
+						people := coAuthorList(cs.coAuthors)
+						if i := slices.Index(people, person); i >= 0 {
+							cs.coAuthors = strings.Join(slices.Delete(people, i, i+1), ", ")
+						}
+					}))
+				})
 			})
-		}
+		})
 	})
-	if remove >= 0 {
-		cs.coAuthors = strings.Join(slices.Delete(people, remove, remove+1), ", ")
-	}
 }

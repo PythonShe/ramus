@@ -34,6 +34,7 @@ func TestCheckOutRemote(t *testing.T) {
 	r.Git("worktree", "add", "-q", "-b", "side", other, one)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the branches", func() bool { return tb.refs.info != nil && h.tt.HasText("origin/fresh") })
 	t.Cleanup(func() {
@@ -67,6 +68,7 @@ func TestCheckOutRemote(t *testing.T) {
 	h.menu("origin/feature", "Switch")
 	h.until("the dialog again", h.shows("feature is at the same commit as origin/feature."))
 	h.app.remoteUI.other = "feature-2"
+	h.app.Changed()
 	h.tt.Frame()
 	h.click("Check Out as New Branch")
 	on("feature-2")
@@ -144,6 +146,7 @@ func TestCheckOutRemoteBeforeDetails(t *testing.T) {
 	r.Git("worktree", "add", "-q", "-b", "side", filepath.Join(tmp, "side"), one)
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	tb := h.app.current()
 	read := func() bool { return tb.refs.info != nil && !tb.refs.loading }
 	h.until("the branches", read)
@@ -171,6 +174,7 @@ func TestCheckOutRemoteBeforeDetails(t *testing.T) {
 			h.until("the branches read", read)
 			tb.refs.info, tb.refs.readFor = nil, nil // as right after the repository opened
 			h.app.checkOutRemote(tb, "refs/remotes/origin/"+c.name)
+			h.app.Changed()
 			h.tt.Frame()
 			d := h.app.remoteUI
 			if !d.open || !d.unread {
@@ -206,6 +210,7 @@ func TestCheckOutRemoteBeforeDetails(t *testing.T) {
 			// out, and stayed, before it waited for them: the branch as one
 			// of the name, nothing known of it.
 			h.app.remoteUI = remoteCheckout{open: true, t: tb, remote: d.remote, local: session.BranchInfo{Name: d.local.Name}, other: d.other}
+			h.app.Changed()
 			h.tt.Frame()
 			laid := h.dialogShape()
 			if !h.tt.HasText(c.name + " does not track origin/" + c.name) {
@@ -225,6 +230,7 @@ func TestCheckOutRemoteBeforeDetails(t *testing.T) {
 	h.until("the branches read", read)
 	tb.refs.info, tb.refs.readFor = nil, nil
 	h.app.checkOutRemote(tb, "refs/remotes/origin/behind")
+	h.app.Changed()
 	h.until("the details", func() bool { return !h.app.remoteUI.unread })
 	h.click("Reset to origin/behind")
 	h.until("behind fast-forwarded", func() bool { return strings.TrimSpace(r.Git("rev-parse", "behind")) == two })

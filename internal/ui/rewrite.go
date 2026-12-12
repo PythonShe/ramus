@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/internal/git/redact"
@@ -30,37 +31,35 @@ type messageDialog struct {
 func (a *App) rewriteActions(m *ui.Menu, t *tab, id []byte) {
 	ro := t.s.Queue == nil || t.s.Repo == nil
 	staged := hasStaged(t.s.State.Status)
-	if m.Item(locales.RewriteRewordMenu()).Disabled(ro).Chosen() {
+	m.Item(locales.RewriteRewordMenu()).Disabled(ro).OnClick(a.on(func() {
 		a.withCommit(t, id, func(d session.CommitDetail) {
 			rw := t.s.Rewrite(d)
 			a.message = messageDialog{open: true, t: t, title: locales.RewriteRewordTitle(shortID(id)), button: locales.RewriteReword(),
 				message: string(bytes.TrimRight(d.Commit.Message, "\n")),
 				run:     func(msg string) (write.Op, error) { return write.Reword(t.s.Where(), rw, msg, t.s.Seen()) }}
 		})
-	}
-	if m.Item(locales.RewriteFixUpStaged()).Disabled(ro || !staged).Chosen() {
+	}))
+	m.Item(locales.RewriteFixUpStaged()).Disabled(ro || !staged).OnClick(a.on(func() {
 		a.withCommit(t, id, func(d session.CommitDetail) {
 			op, err := write.FixupInto(t.s.Where(), t.s.Rewrite(d), "", t.s.Seen())
 			a.submitRewrite(t, op, err)
 		})
-	}
+	}))
 	// Hidden rather than disabled while read-only, as it always was; every
 	// git Ramus runs on can squash, through a rebase before git history.
 	if !ro {
-		if m.Item(locales.RewriteSquashStaged()).Disabled(!staged).Chosen() {
+		m.Item(locales.RewriteSquashStaged()).Disabled(!staged).OnClick(a.on(func() {
 			a.withCommit(t, id, func(d session.CommitDetail) {
 				rw := t.s.Rewrite(d)
 				a.message = messageDialog{open: true, t: t, title: locales.RewriteSquashIntoTitle(shortID(id)), button: locales.RewriteSquash(),
 					message: string(bytes.TrimRight(d.Commit.Message, "\n")),
 					run:     func(msg string) (write.Op, error) { return write.FixupInto(t.s.Where(), rw, msg, t.s.Seen()) }}
 			})
-		}
+		}))
 	}
-	if m.Item(locales.RewriteEditHistoryHere()).Disabled(ro).Chosen() {
-		a.editHistory(t, id, nil)
-	}
+	m.Item(locales.RewriteEditHistoryHere()).Disabled(ro).OnClick(a.on(func() { a.editHistory(t, id, nil) }))
 	m.Separator()
-	if m.Item(locales.RewriteDropCommit()).Disabled(ro).Danger().Chosen() {
+	m.Item(locales.RewriteDropCommit()).Disabled(ro).Danger().OnClick(a.on(func() {
 		a.withCommit(t, id, func(d session.CommitDetail) {
 			op, err := write.DropCommit(t.s.Where(), t.s.Rewrite(d), t.s.Seen())
 			if err != nil {
@@ -76,7 +75,7 @@ func (a *App) rewriteActions(m *ui.Menu, t *tab, id []byte) {
 				run:     func() { a.submitRewrite(t, op, nil) },
 			}
 		})
-	}
+	}))
 }
 
 // hasStaged reports whether st has a change staged; it stops at the
@@ -109,25 +108,23 @@ func (a *App) withCommit(t *tab, id []byte, fn func(session.CommitDetail)) {
 	})
 }
 
-func (a *App) messageView(c *ui.Context) {
+func (a *App) messageView() {
 	d := &a.message
-	if !d.open || d.t == nil {
-		return
-	}
-	th := c.Theme()
-	a.modal(c, &d.open, func() {
-		dialogBox(c).Width(dialogMedium).Children(func() {
-			ui.Text(c, d.title).Bold()
-			ui.TextArea(c, &d.message).Label(locales.CommonMessage()).Lines(4, 14).FillWidth().AutoFocus()
-			if d.err != "" {
-				ui.Text(c, d.err).FontSize(textSmall).TextColor(th.Danger).Selectable()
-			}
-			ui.Row(c).Gap(spaceM).Children(func() {
-				ui.Spacer(c)
-				if ui.Button(c, locales.CommonCancel()).Clicked() {
-					d.open = false
-				}
-				if ui.PrimaryButton(c, d.button).Disabled(len(bytes.TrimSpace([]byte(d.message))) == 0).Clicked() {
+	a.modal(&d.open, func(ui.Element) {
+		if d.t == nil {
+			return
+		}
+		msg := field(a, &d.message)
+		dialogBox().Style(s.Width(dialogMedium)).Children(func() {
+			ui.Text(d.title).Style(s.FontWeight(s.Bold))
+			ui.TextArea(msg).Lines(4, 14).Label(locales.CommonMessage()).AutoFocus().Style(s.Width(s.Fill))
+			ui.Show(a.when(func() bool { return d.err != "" }), func() {
+				ui.Text(a.text(func() string { return d.err })).Style(s.FontSize(textSmall), s.TextColor(s.Palette.Danger)).Selectable()
+			})
+			ui.Row().Style(s.Gap(spaceM)).Children(func() {
+				ui.Spacer()
+				ui.Button(locales.CommonCancel()).OnClick(a.on(func() { d.open = false }))
+				ui.PrimaryButton(d.button).Disabled(func() bool { return len(bytes.TrimSpace([]byte(msg.Get()))) == 0 }).OnClick(a.on(func() {
 					op, err := d.run(d.message + "\n")
 					if err != nil {
 						if errors.Is(err, write.ErrNeedsNewerGit) {
@@ -138,7 +135,7 @@ func (a *App) messageView(c *ui.Context) {
 					}
 					d.open = false
 					a.submitRewrite(d.t, op, nil)
-				}
+				}))
 			})
 		})
 	})
@@ -179,36 +176,37 @@ func (a *App) checkPushed(t *tab, seen write.Seen) {
 }
 
 // forcePushOffer is the offer, while HEAD is on the branch rewritten.
-func (a *App) forcePushOffer(c *ui.Context, t *tab) {
-	fp := t.forcePush
-	if fp.upstream == "" {
-		return
-	}
-	if h := t.s.State.Head; h.Detached || h.Target != fp.branch {
-		t.forcePush = forcePush{}
-		return
-	}
-	th := c.Theme()
-	ui.Row(c).Padding(bannerPadY, insetX).Gap(spaceL).AlignItems(ui.Center).Background(th.Surface).FillWidth().Children(func() {
-		ui.Text(c, locales.RewritePushedOffer(redact.Control(strings.TrimPrefix(fp.branch, "refs/heads/")), redact.Control(fp.upstream))).Grow(1)
-		if ui.Button(c, locales.RewriteNotNow()).Clicked() {
-			t.forcePush = forcePush{}
+func (a *App) forcePushOffer(t *tab) {
+	a.keep(func() {
+		if fp := t.forcePush; fp.upstream != "" {
+			if h := t.s.State.Head; h.Detached || h.Target != fp.branch {
+				t.forcePush = forcePush{}
+			}
 		}
-		// It overwrites the upstream, so it asks first, as Force Push
-		// with Lease does from the sync button.
-		if ui.Button(c, locales.RewriteForcePush()).Disabled(t.s.Queue == nil).Clicked() {
-			a.confirm = confirmState{open: true, title: locales.RefsForcePushTitle(redact.Control(fp.upstream)),
-				message: locales.RefsForcePushMessage(), button: locales.RefsForcePush(),
-				run: func() {
-					t.forcePush = forcePush{}
-					// git pushes the branch HEAD is on as it runs: only
-					// the branch the offer named, still checked out.
-					if h := t.s.State.Head; h.Detached || h.Target != fp.branch {
-						a.notice = locales.RewriteForcePushMoved(redact.Control(strings.TrimPrefix(fp.branch, "refs/heads/")))
-						return
-					}
-					a.submit(t, write.Push(t.s.Where(), write.PushOptions{ForceWithLease: true, Branch: fp.branch}), nil)
-				}}
+	})
+	ui.DynamicOn(live(a, func() forcePush { return t.forcePush }), func(fp forcePush) {
+		if fp.upstream == "" {
+			return
 		}
+		ui.Row().Style(s.Padding(bannerPadY, insetX), s.Gap(spaceL), s.Align(s.Center), s.Background(s.Palette.Surface), s.Width(s.Fill)).Children(func() {
+			ui.Text(locales.RewritePushedOffer(redact.Control(strings.TrimPrefix(fp.branch, "refs/heads/")), redact.Control(fp.upstream))).Style(s.Grow(1))
+			ui.Button(locales.RewriteNotNow()).OnClick(a.on(func() { t.forcePush = forcePush{} }))
+			// It overwrites the upstream, so it asks first, as Force Push
+			// with Lease does from the sync button.
+			ui.Button(locales.RewriteForcePush()).Disabled(a.when(func() bool { return t.s.Queue == nil })).OnClick(a.on(func() {
+				a.confirm = confirmState{open: true, title: locales.RefsForcePushTitle(redact.Control(fp.upstream)),
+					message: locales.RefsForcePushMessage(), button: locales.RefsForcePush(),
+					run: func() {
+						t.forcePush = forcePush{}
+						// git pushes the branch HEAD is on as it runs: only
+						// the branch the offer named, still checked out.
+						if h := t.s.State.Head; h.Detached || h.Target != fp.branch {
+							a.notice = locales.RewriteForcePushMoved(redact.Control(strings.TrimPrefix(fp.branch, "refs/heads/")))
+							return
+						}
+						a.submit(t, write.Push(t.s.Where(), write.PushOptions{ForceWithLease: true, Branch: fp.branch}), nil)
+					}}
+			}))
+		})
 	})
 }

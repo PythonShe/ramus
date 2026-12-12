@@ -2287,11 +2287,27 @@
   "@settingsRepositories": {
     "description": "The pane of the settings for open repositories, in its sidebar and as its heading: fetching, refreshing, pull requests, the recent list, snapshots."
   },
+  "settingsAbout": "About",
+  "@settingsAbout": {
+    "description": "The pane of the settings with the app's version, the check for updates and the licenses, in its sidebar and as its heading."
+  },
   "settingsTools": "Tools",
   "@settingsTools": {
     "description": "The pane of the settings naming the editor and terminal the app opens, in its sidebar and as its heading."
   },
   "settingsAppearance": "Appearance",
+  "settingsSplitDiffs": "Split Diffs",
+  "@settingsSplitDiffs": {
+    "description": "A row of the General settings: how a patch shown side by side pairs its two sides."
+  },
+  "settingsSplitAligned": "Aligned",
+  "@settingsSplitAligned": {
+    "description": "Split Diffs: the rows of the two sides line up, with blank rows where a side has fewer lines."
+  },
+  "settingsSplitConnected": "Connected",
+  "@settingsSplitConnected": {
+    "description": "Split Diffs: each side is as high as its own lines, and a band between the sides joins each change to its place on the other."
+  },
   "settingsLanguage": "Language",
   "settingsLanguageSystem": "System",
   "@settingsLanguageSystem": {
@@ -2727,9 +2743,9 @@
   "keysNew": "New Repository…",
   "keysRepositories": "Repositories…",
   "keysSettings": "Settings…",
-  "tabsApp": "Settings and About",
+  "tabsApp": "Settings",
   "@tabsApp": {
-    "description": "Names, for its tooltip and for a screen reader, the gear button at the end of the tab bar, whose menu holds Settings and About."
+    "description": "Names, for its tooltip and for a screen reader, the gear button at the end of the tab bar, which opens the settings."
   },
   "tabsChangesCount": "{count, number}",
   "@tabsChangesCount": {

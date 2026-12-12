@@ -32,6 +32,7 @@ func TestCompareFolders(t *testing.T) {
 	}
 	closed := 0
 	h.app.Compare(old, new, func() { closed++ })
+	h.app.Changed()
 	h.until("the listing", func() bool { return hasExact(h, "s/x") && hasExact(h, "gone.txt") && hasExact(h, "added.txt") })
 	if hasExact(h, "same") || !h.tt.HasText("3 files differ") {
 		t.Fatalf("listing: %q", h.tt.Texts())
@@ -61,11 +62,13 @@ func TestCompareFolders(t *testing.T) {
 
 	// Two files, without a listing.
 	h.app.Compare(filepath.Join(old, "s", "x"), filepath.Join(new, "s", "x"), nil)
+	h.app.Changed()
 	h.until("the file patch", shown("x"))
 	if cs.dir {
 		t.Fatal("two files compared as folders")
 	}
 	h.app.Compare(old, filepath.Join(new, "same"), nil)
+	h.app.Changed()
 	h.until("the mismatch", h.shows("are not both files or both folders"))
 }
 
@@ -82,6 +85,7 @@ func TestCompareNamed(t *testing.T) {
 		}
 	}
 	h.app.CompareNamed(old, new, "src/a.txt", []string{"HEAD", "Working tree"}, nil)
+	h.app.Changed()
 	h.until("the patch", func() bool { return h.app.compareUI.pv.d != nil })
 	if !hasExact(h, "src/a.txt") || !h.tt.HasText("HEAD → Working tree") || h.tt.HasText("git-blob-x") {
 		t.Fatalf("header: %q", h.tt.Texts())
@@ -115,8 +119,10 @@ func TestComparePatchStops(t *testing.T) {
 		}
 	}
 	h.app.Compare(old, new, nil)
+	h.app.Changed()
 	h.until("the patch read", func() bool { return r.Running() == 1 })
 	h.app.compareUI.open = false
+	h.app.Changed()
 	h.tt.Frame()
 	deadline := time.Now().Add(time.Minute)
 	for r.Running() != 0 {
@@ -160,6 +166,7 @@ func TestComparePatchStoppedIsDropped(t *testing.T) {
 		}
 	}
 	h.app.Compare(old, new, nil)
+	h.app.Changed()
 	h.until("the patch of a.txt read", func() bool { return hasExact(h, "b.txt") && r.Running() == 1 })
 	cs := &h.app.compareUI
 	// No update runs until both stopped reads handed theirs back.
@@ -178,5 +185,6 @@ func TestComparePatchStoppedIsDropped(t *testing.T) {
 		t.Fatalf("a.txt read anew shows %v, loading %v", cs.patch.Err, cs.patchLoading)
 	}
 	cs.open = false
+	h.app.Changed()
 	h.tt.Frame()
 }

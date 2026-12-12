@@ -15,15 +15,18 @@ import (
 func TestColumnsKept(t *testing.T) {
 	h := newHarness(t)
 	h.app.SettingsPath = filepath.Join(t.TempDir(), "settings.json")
+	h.app.Changed()
 	r := h.repoWith()
 	r.Git("branch", "other")
 	r.Git("branch", "spare")
 	r.Git("tag", "v1")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	h.click("Branches and Tags")
 	h.app.setSidebar(false)
+	h.app.Changed()
 	h.until("the branches", func() bool { return hasExact(h, "other") && hasExact(h, "spare") })
 	header := func(h *harness, title string) ui.Rect {
 		t.Helper()
@@ -45,10 +48,10 @@ func TestColumnsKept(t *testing.T) {
 	// Dragging the right edge of Upstream's header 40 DIPs widens it.
 	up := header(h, "Upstream")
 	edge, y := up.X+up.W-2, up.Y+up.H/2
-	h.tt.Press(edge, y)
-	h.tt.Move(edge+20, y)
-	h.tt.Move(edge+40, y)
-	h.tt.Release(edge+40, y)
+	h.tt.Press(pt(edge, y), 0)
+	h.tt.MoveTo(pt(edge+20, y))
+	h.tt.MoveTo(pt(edge+40, y))
+	h.tt.Release(pt(edge+40, y))
 	h.tt.Frame()
 	want := up.W + 40
 	if w := h.app.Settings.Tables["branches"].Widths["upstream"]; w != want {
@@ -65,10 +68,12 @@ func TestColumnsKept(t *testing.T) {
 	h2 := newHarness(t)
 	t.Cleanup(h2.closeAll) // before the repository's folder goes
 	h2.app.Settings = saved
+	h2.app.Changed()
 	h2.trust.Set(r.GitDir(), true)
 	h2.app.Open(r.Dir)
 	h2.until("the repository", h2.shows("No local changes"))
 	h2.app.current().sel = "refs"
+	h2.app.Changed()
 	h2.until("the branches", func() bool { return hasExact(h2, "other") })
 	if w := header(h2, "Upstream").W; w != want {
 		t.Fatalf("Upstream restored at %v, want %v", w, want)

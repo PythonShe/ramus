@@ -93,6 +93,7 @@ func TestPullRequestReview(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the pull requests in the sidebar", h.shows("Pull Requests"))
 	h.click("Pull Requests")
 	h.until("the list", h.shows("Add a thing"))
@@ -103,10 +104,10 @@ func TestPullRequestReview(t *testing.T) {
 	h.until("its files, fetched", func() bool { return h.tt.HasText("a.txt") && h.tt.HasText("b.go") })
 	// Each file's lines, as git counts them in the commits fetched.
 	h.until("its files counted", func() bool {
-		_, ok := h.tt.Access("modified a.txt, 1 line added, 1 deleted")
+		_, ok := h.tt.AccessNamed("modified a.txt, 1 line added, 1 deleted")
 		return ok
 	})
-	if _, ok := h.tt.Access("added b.go, 1 line added, 0 deleted"); !ok || !h.tt.HasText("+2") {
+	if _, ok := h.tt.AccessNamed("added b.go, 1 line added, 0 deleted"); !ok || !h.tt.HasText("+2") {
 		t.Fatalf("texts %q", h.tt.Texts())
 	}
 	if got := strings.TrimSpace(r.Git("rev-parse", "refs/ramus/pulls/7/head")); got != head {
@@ -203,6 +204,7 @@ func TestPullRequestReview(t *testing.T) {
 	rv.detail, rv.fetchedFor = nil, ""
 	h.app.fetchReview(tb, rv)
 	h.app.leaveView(tb, sidePulls)
+	h.app.Changed()
 	if rv.fetching || rv.read {
 		t.Fatalf("left fetching %v, read %v", rv.fetching, rv.read)
 	}
@@ -260,6 +262,7 @@ func TestMergeRequestReview(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the merge requests in the sidebar", h.shows("Merge Requests"))
 	h.click("Merge Requests")
 	h.until("the list", h.shows("!12"))
@@ -334,6 +337,7 @@ func TestPullRequestsTurnedOff(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the pull requests in the sidebar", h.shows("Pull Requests"))
 	h.click("Pull Requests")
 	h.until("the list", h.shows("Add a thing"))
@@ -345,13 +349,16 @@ func TestPullRequestsTurnedOff(t *testing.T) {
 
 	h.app.Settings.PullRequests = false
 	tb.pr.listAt = time.Time{}
+	h.app.Changed()
 	before := asked.Load()
 	h.until("the page left", func() bool { return tb.sel != sidePulls && !h.tt.HasText("Add a thing") })
 	tb.sel = sidePulls
+	h.app.Changed()
 	rv := &prReview{n: 7, repo: tb.pr.repo, replies: map[string]*string{}, opened: map[string]bool{}}
 	tb.pr.rv = rv
 	h.app.loadPRReview(tb, rv)
 	h.app.prSend(tb, rv, func(ctx context.Context, c *forge.CLI) error { return c.AddComment(ctx, rv.repo, rv.n, "x") }, nil)
+	h.app.Changed()
 	h.pumpFor(300 * time.Millisecond)
 	if n := asked.Load(); n != before || tb.sel == sidePulls || rv.loading || rv.sending || log() != "" {
 		t.Fatalf("asked %d more times, page %q, loading %v, sending %v, log %q", n-before, tb.sel, rv.loading, rv.sending, log())
@@ -379,6 +386,7 @@ func TestReviewReadInPart(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the pull requests in the sidebar", h.shows("Pull Requests"))
 	h.click("Pull Requests")
 	h.until("the list", h.shows("Add a thing"))
@@ -406,6 +414,7 @@ func TestClosedPullsForgotten(t *testing.T) {
 	h.app.Settings.PullRequests = true
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the pull requests in the sidebar", h.shows("Pull Requests"))
 	h.click("Pull Requests")
 	h.until("the list", h.shows("Add a thing"))

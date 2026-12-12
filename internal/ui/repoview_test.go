@@ -22,10 +22,12 @@ func TestNamesFromTheRepositoryShownClean(t *testing.T) {
 	r.Commit("named")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the branch", h.shows("fixtxt.exe"))
 	h.until("the worktree", h.shows("wt  wtb"))
 	h.click("Statistics")
 	h.app.current().stats.mode = 1
+	h.app.Changed()
 	h.until("the file", h.shows("ab.txt"))
 	if i := slices.IndexFunc(h.tt.Texts(), func(s string) bool { return strings.ContainsRune(s, '‮') }); i >= 0 {
 		t.Fatalf("shown raw: %q", h.tt.Texts()[i])

@@ -24,6 +24,7 @@ func TestUntrackedFolderFiles(t *testing.T) {
 	r.Commit("ignore")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("newdir/top.txt", "top\n")
 	r.Write("newdir/sub/deep.txt", "deep line\nmore\n")
@@ -31,13 +32,13 @@ func TestUntrackedFolderFiles(t *testing.T) {
 	r.Write("gone/x.txt", "x\n")
 	r.Write("gone/y.txt", "y\n")
 	h.until("the folders' files", func() bool {
-		_, ok := h.tt.Access("untracked newdir/sub/deep.txt, 2 lines added, 0 deleted")
+		_, ok := h.tt.AccessNamed("untracked newdir/sub/deep.txt, 2 lines added, 0 deleted")
 		return ok && hasExact(h, "top.txt") && hasExact(h, "x.txt")
 	})
 	if h.tt.HasText("noise.log") {
 		t.Fatal("an ignored file is listed")
 	}
-	if _, ok := h.tt.Access("untracked folder newdir/, open"); !ok {
+	if _, ok := h.tt.AccessNamed("untracked folder newdir/, open"); !ok {
 		t.Fatalf("the folder's label: %q", h.tt.Texts())
 	}
 	// The folder's count is its files'.
@@ -47,7 +48,7 @@ func TestUntrackedFolderFiles(t *testing.T) {
 	// The changes are counted in files, a folder being those it holds,
 	// the ignored left out: two entries of status, four files.
 	h.until("the files counted", func() bool { return h.tt.HasText("Changes (4)") && h.tt.HasText("Unstaged (4)") })
-	if _, ok := h.tt.Access("Unstaged, 4 files"); !ok {
+	if _, ok := h.tt.AccessNamed("Unstaged, 4 files"); !ok {
 		t.Fatalf("the section's label: %q", h.tt.Texts())
 	}
 	tb := h.app.current()
@@ -62,7 +63,7 @@ func TestUntrackedFolderFiles(t *testing.T) {
 	h.until("its pane", h.shows("2 files"))
 	h.tt.Key(0, ui.KeyLeft)
 	h.until("closed by Left", func() bool { return !hasExact(h, "top.txt") })
-	if _, ok := h.tt.Access("untracked folder newdir/, closed"); !ok {
+	if _, ok := h.tt.AccessNamed("untracked folder newdir/, closed"); !ok {
 		t.Fatalf("the folder's label does not say it is closed: %q", h.tt.Texts())
 	}
 	h.tt.Key(0, ui.KeyRight)
@@ -70,8 +71,10 @@ func TestUntrackedFolderFiles(t *testing.T) {
 
 	// A filter keeps the folder for a file of it, and only that file.
 	tb.cv.filter = "deep"
+	h.app.Changed()
 	h.until("the filter", func() bool { return h.tt.HasText("sub/deep.txt") && !hasExact(h, "top.txt") && !h.tt.HasText("gone/") })
 	tb.cv.filter = ""
+	h.app.Changed()
 	h.until("no filter", func() bool { return hasExact(h, "top.txt") })
 
 	// A file of it staged alone, by Enter.
@@ -112,6 +115,7 @@ func TestUntrackedFolderInTree(t *testing.T) {
 	r.Commit("app")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("app/new/a.go", "package a\n")
 	r.Write("app/new/b/c.go", "package c\n")
@@ -121,6 +125,7 @@ func TestUntrackedFolderInTree(t *testing.T) {
 	depth := map[string]uint16{}
 	for _, row := range m.rows {
 		depth[m.name(row)] = row.depth
+		h.app.Changed()
 	}
 	if depth["app"] != 0 || depth["new/"] != 1 || depth["a.go"] != 2 || depth["b/c.go"] != 2 {
 		t.Fatalf("depths %v", depth)
@@ -134,6 +139,7 @@ func TestUntrackedFolderBound(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	if err := os.MkdirAll(filepath.Join(r.Dir, "many"), 0o755); err != nil {
 		t.Fatal(err)
@@ -174,6 +180,7 @@ func TestUntrackedFolderStagedInTurn(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	for _, n := range []string{"a", "b", "c", "d", "e"} {
 		r.Write("new/"+n+".txt", n+"\n")
@@ -196,11 +203,13 @@ func TestUntrackedFolderFiltered(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	r.Write("new/foo.txt", "foo\n")
 	r.Write("new/bar.txt", "bar\n")
 	h.until("the files", func() bool { return hasExact(h, "bar.txt") })
 	h.app.current().cv.filter = "foo"
+	h.app.Changed()
 	h.until("the filter", func() bool { return hasExact(h, "foo.txt") && !hasExact(h, "bar.txt") })
 	h.click(locales.ChangesStageShown(1))
 	h.until("foo staged", func() bool { return r.Git("diff", "--cached", "--name-only") == "new/foo.txt\n" })
@@ -217,6 +226,7 @@ func TestUntrackedFolderRowFiltered(t *testing.T) {
 	r := h.repoWith()
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	r.Write("new/foo.txt", "foo\n")
@@ -225,6 +235,7 @@ func TestUntrackedFolderRowFiltered(t *testing.T) {
 	r.Write("other/baz.txt", "baz\n")
 	h.until("the files", func() bool { return hasExact(h, "bar.txt") && hasExact(h, "baz.txt") })
 	tb.cv.filter = "foo"
+	h.app.Changed()
 	h.until("the filter", func() bool { return hasExact(h, "foo.txt") && !hasExact(h, "bar.txt") && !hasExact(h, "baz.txt") })
 	exists := func(p string) bool { _, err := os.Stat(filepath.Join(r.Dir, p)); return err == nil }
 

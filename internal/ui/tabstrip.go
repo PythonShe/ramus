@@ -1,16 +1,18 @@
 package ui
 
 import (
+	"slices"
+	"strconv"
+	"strings"
+
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"ramus/locales"
 )
 
-// tabStrip is what the strip of tabs under the bar keeps from frame to
-// frame.
+// tabStrip is what the strip of tabs under the bar keeps of its tabs.
 type tabStrip struct {
-	// room is the strip's width as last laid out, which its tabs share.
-	room float32
 	// middle is the tab the middle button pressed, by id, 0 none: it
 	// closes once the button lets go over it, as a click would.
 	middle int
@@ -48,102 +50,117 @@ func tabWidth(room float32, n int) float32 {
 // write the user asked for runs there. A click shows it, a drag puts it
 // elsewhere, its button or the middle button closes it as Close Tab
 // would, asking first when that stops a write.
-func (a *App) tabsStrip(c *ui.Context) {
-	n := len(a.tabs)
-	if n < 2 {
-		return
-	}
-	th := c.Theme()
-	s := &a.strip
-	w := tabWidth(s.room, n)
-	from, to, closing, moving := -1, -1, -1, -1
-	var act func()
-	sc := ui.ScrollHorizontal(c).FillWidth().Background(th.Surface)
-	sc.Children(func() {
-		parts := ui.TabsBase(c, &a.active, n)
-		parts.List.Label(locales.TabsList()).Gap(space2XS).Padding(0, insetX, spaceXS, insetX).AlignItems(ui.Center).Children(func() {
-			for i, t := range a.tabs {
-				c.Key(t.id)
-				tb := parts.Tab(i).Drag(tabDrag{t.id}).Width(w).MinHeight(controlHeight).Padding(0, spaceXS).Radius(th.Radius).Gap(spaceXS).AlignItems(ui.Center)
-				on, hover := i == a.active, tb.Hovered()
-				switch {
-				case on:
-					tb.Background(th.SurfacePressed)
-				case hover:
-					tb.Background(th.SurfaceHover)
+func (a *App) tabsStrip() {
+	ui.Show(a.when(func() bool { return len(a.tabs) >= 2 }), func() {
+		active := field(a, &a.active)
+		sc := ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX), s.Width(s.Fill), s.Background(s.Palette.Surface))
+		room := sc.Size()
+		sc.Children(func() {
+			// mygo's tabs are told their index as they are made, in order:
+			// the tabs are made anew as one opens, closes or moves, in the
+			// strip, which keeps where it is scrolled.
+			ui.DynamicOn(live(a, func() string {
+				ids := make([]string, len(a.tabs))
+				for i, t := range a.tabs {
+					ids[i] = strconv.Itoa(t.id)
 				}
-				if _, over := ui.DragOver[tabDrag](tb); over {
-					tb.Border(1, th.Accent)
-				}
-				if d, ok := ui.Drop[tabDrag](tb); ok {
-					from, to = a.indexOf(d.id), i
-				}
-				if tb.Dragging() {
-					tb.Opacity(0.5)
-				}
-				if b, ok := tb.PressedButton(); ok && b == 2 {
-					s.middle = t.id
-				} else if s.middle == t.id {
-					s.middle = 0
-					if hover {
-						closing = i
-					}
-				}
-				if on && s.shown != t.id {
-					s.shown = t.id
-					tb.ScrollIntoView()
-				}
-				name := a.paletteTitle(t)
-				state, write := tabState(t)
-				tb.Label(locales.TabsTab(state, name, write)).Tooltip(t.s.Path)
-				tb.ContextMenu(func(m *ui.Menu) {
-					if a.NewWindow != nil && m.Item(locales.TabsMoveToNewWindow()).Disabled(busyWrite(t) != nil).Chosen() {
-						moving = i
-					}
-					a.editorMenu(m, t, &act)
-					m.Separator()
-					if m.Item(locales.TabsCloseTab()).Chosen() {
-						closing = i
+				return strings.Join(ids, " ")
+			}), func(string) {
+				tabs := slices.Clone(a.tabs)
+				parts := ui.TabsBase(active)
+				parts.List.Label(locales.TabsList()).Style(s.Gap(space2XS), s.Padding(0, insetX, spaceXS, insetX), s.Align(s.Center)).Children(func() {
+					for _, t := range tabs {
+						a.stripTab(parts.Tab(), t, len(tabs), room)
 					}
 				})
-				tb.Children(func() {
-					// The close button first, as Safari has it, in a slot
-					// kept empty when it does not show, and another as
-					// wide after the name, which stays centred.
-					ui.Row(c).Width(tabCloseW).Shrink(0).Children(func() {
-						if (on || hover) && closeButton(c, locales.TabsClose(name)).Shrink(0).Clicked() {
-							closing = i
-						}
-					})
-					ui.Spacer(c)
-					txt := ui.Text(c, name).SingleLine().TruncateMiddle().Shrink(1)
-					if !on {
-						txt.TextColor(th.TextMuted)
-					}
-					tabMark(c, state, write, th.TextMuted)
-					ui.Spacer(c)
-					ui.Box(c).Width(tabCloseW).Shrink(0)
-				})
-			}
+			})
 		})
 	})
-	if room := sc.LayoutBounds().W; room != s.room {
-		// The tabs take their share of the new room in the next frame.
-		s.room = room
-		c.AnimationFrame()
-	}
-	if act != nil {
-		act()
-	}
-	if from >= 0 {
-		a.Move(from, to)
-	}
-	switch {
-	case closing >= 0:
-		a.closeTab(closing)
-	case moving >= 0:
-		a.moveToNewWindow(moving)
-	}
+}
+
+// stripTab makes tb the tab of t, one of n sharing the strip's room.
+func (a *App) stripTab(tb ui.Element, t *tab, n int, room ui.Reader[ui.Size]) {
+	st := &a.strip
+	on := a.when(func() bool { return a.current() == t })
+	hover, over, dragging := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
+	tb.Drag(tabDrag{t.id}).
+		OnHover(func(in bool) { hover.Set(in) }).
+		OnDragOver(func(_ tabDrag, in bool) { over.Set(in) }).
+		OnDrop(func(d tabDrag, _ ui.Point) {
+			a.Move(a.indexOf(d.id), a.indexOf(t.id))
+			a.changed()
+		}).
+		OnDragging(func(on bool) { dragging.Set(on) }).
+		OnPointer(func(ev ui.PointerEvent) {
+			switch {
+			case ev.Kind == ui.PointerPress && ev.Button == 2:
+				st.middle = t.id
+			case ev.Kind == ui.PointerRelease && st.middle == t.id:
+				st.middle = 0
+				if b := tb.LayoutBounds(); ev.X >= 0 && ev.Y >= 0 && ev.X < b.W && ev.Y < b.H {
+					a.closeTab(a.indexOf(t.id))
+					a.changed()
+				}
+			case ev.Kind == ui.PointerCancel && st.middle == t.id:
+				st.middle = 0
+			}
+		})
+	tb.Style(s.Width(func() float32 { return tabWidth(room.Get().Width, n) }), s.MinHeight(controlHeight), s.Padding(0, spaceXS),
+		s.Radius(radiusControl), s.Gap(spaceXS), s.Align(s.Center),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.When(on, s.Background(s.Palette.SurfacePressed), s.Hover(s.Background(s.Palette.SurfacePressed))),
+		s.When(over, s.BorderWidth(1), s.BorderColor(s.Palette.Accent)),
+		ui.LiveOpacity(func() float32 {
+			if dragging.Get() {
+				return 0.5
+			}
+			return 1
+		}))
+	ui.Watch(on, func(now, _ bool) {
+		if now && st.shown != t.id {
+			st.shown = t.id
+			tb.ScrollIntoView(ui.ScrollIntoViewOptions{})
+		}
+	})
+	name := a.text(func() string { return a.paletteTitle(t) })
+	type mark struct{ state, write string }
+	state := live(a, func() mark {
+		state, write := tabState(t)
+		return mark{state, write}
+	})
+	tb.Label(func() string {
+		m := state()
+		return locales.TabsTab(m.state, name(), m.write)
+	}).Tooltip(t.s.Path)
+	tb.ContextMenu(func(m *ui.Menu) {
+		if a.NewWindow != nil {
+			m.Item(locales.TabsMoveToNewWindow()).Disabled(busyWrite(t) != nil).OnClick(a.on(func() {
+				if i := a.indexOf(t.id); i >= 0 {
+					a.moveToNewWindow(i)
+				}
+			}))
+		}
+		a.editorMenu(m, t)
+		m.Separator()
+		m.Item(locales.TabsCloseTab()).OnClick(a.on(func() { a.closeTab(a.indexOf(t.id)) }))
+	})
+	tb.Children(func() {
+		// The close button first, as Safari has it, in a slot
+		// kept empty when it does not show, and another as
+		// wide after the name, which stays centred.
+		ui.Row().Style(s.Width(tabCloseW), s.NoShrink(true)).Children(func() {
+			ui.Show(func() bool { return on() || hover.Get() }, func() {
+				closeButton(locales.TabsClose(ui.Untrack(name))).Style(s.NoShrink(true)).OnClick(a.on(func() {
+					a.closeTab(a.indexOf(t.id))
+				}))
+			})
+		})
+		ui.Spacer()
+		ui.Text(name).Style(s.SingleLine(true), s.Shrink(1), s.When(func() bool { return !on() }, s.TextColor(s.Palette.TextMuted))).TruncateMiddle()
+		ui.DynamicOn(state, func(m mark) { tabMark(m.state, m.write, s.Palette.TextMuted) })
+		ui.Spacer()
+		ui.Box().Style(s.Width(tabCloseW), s.NoShrink(true))
+	})
 }
 
 // tabState is what the repository of tab t is doing, as its tab and the
@@ -161,12 +178,13 @@ func tabState(t *tab) (state, write string) {
 }
 
 // tabMark shows state as tabState says it: a spinner named by the write
-// while it runs, a dot in col while there are changes.
-func tabMark(c *ui.Context, state, write string, col ui.Color) {
+// while it runs, a dot in col while there are changes. col is a color, or
+// a function or signal of one.
+func tabMark[C s.ColorValue](state, write string, col C) {
 	switch state {
 	case "running":
-		ui.Spinner(c).FontSize(textSmall).Shrink(0).Label(write)
+		ui.Spinner().Style(s.FontSize(textSmall), s.NoShrink(true)).Label(write)
 	case "changed":
-		ui.Icon(c, glyphs().dot).FontSize(iconMedium).TextColor(col).Shrink(0)
+		ui.Icon(glyphs().dot).Style(s.FontSize(iconMedium), s.TextColor(col), s.NoShrink(true))
 	}
 }

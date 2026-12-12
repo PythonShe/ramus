@@ -36,6 +36,7 @@ func longHistory(t *testing.T, h *harness, n int) (*tab, *gittest.Repo) {
 	r.Git("commit-graph", "write", "--reachable")
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	tb := h.app.current()
 	h.click("History")
@@ -56,7 +57,7 @@ func TestHistoryFrameCostsWhatItShows(t *testing.T) {
 	h := newHarness(t)
 	tb, _ := longHistory(t, h, n)
 	hv := &tb.hist
-	if h.tt.FramePending() {
+	if h.tt.FrameRequested() {
 		t.Fatal("history at rest still asks for frames")
 	}
 	// Every commit a frame reads goes through OID; it is called on the
@@ -64,6 +65,7 @@ func TestHistoryFrameCostsWhatItShows(t *testing.T) {
 	var reads atomic.Int64
 	oid := tb.s.History.OID
 	tb.s.History.OID = func(id uint32) []byte { reads.Add(1); return oid(id) }
+	h.app.Changed()
 	at, ok := h.tt.Find("Commits")
 	if !ok {
 		t.Fatal("no list of commits")
@@ -72,20 +74,20 @@ func TestHistoryFrameCostsWhatItShows(t *testing.T) {
 	var most int64
 	for range 40 {
 		reads.Store(0)
-		b0 := hv.frame
-		h.tt.Wheel(at.X+at.W/2, at.Y+at.H/2, 0, 2400)
+		f0 := h.tt.Stats().Frames
+		h.tt.Wheel(pt(at.X+at.W/2, at.Y+at.H/2), 0, 2400, false, 0)
 		h.tt.Advance(time.Second / 60)
 		for len(h.updates) > 0 {
 			(<-h.updates)()
 		}
-		// Frames that only moved the rows count as one.
-		built := max(1, hv.frame-b0)
-		most = max(most, reads.Load()/int64(built))
+		// What the step read, over the frames it laid out and painted.
+		frames := max(1, h.tt.Stats().Frames-f0)
+		most = max(most, reads.Load()/int64(frames))
 	}
 	if now, _ := hv.list.Visible(); now <= first {
 		t.Fatalf("the list did not scroll: it shows row %d, from %d", now, first)
 	}
-	shown := func() int { f, l := hv.list.Visible(); return l - f + 1 }()
+	shown := func() int { f, l := hv.list.Visible(); return l - f }()
 	t.Logf("%d rows shown; at most %d commits read a frame, of %d", shown, most, n+1)
 	// The rows shown, each read a few times, and the list looking a
 	// little around its place; nothing near the history's length.
@@ -93,7 +95,7 @@ func TestHistoryFrameCostsWhatItShows(t *testing.T) {
 		t.Fatalf("a frame read %d commits of a history of %d (rows shown %d), over %d: it does work for every commit", most, n+1, shown, limit)
 	}
 	h.tt.Advance(time.Second)
-	if h.tt.FramePending() {
+	if h.tt.FrameRequested() {
 		t.Fatal("the list at rest after scrolling still asks for frames")
 	}
 }
@@ -111,6 +113,7 @@ func TestHistoryTextOfAReopenedRepositoryIsNotTold(t *testing.T) {
 	}
 	hv.asked[0] = true
 	h.app.dropNotice()
+	// Looked at before the rows show again, which ask for it anew.
 	h.app.gotText(tb, hv.text.gen, ids, nil, 0, session.ErrReopened)
 	if h.app.notice != "" || tb.note.text != "" {
 		t.Fatalf("told %q", h.app.notice)
@@ -119,6 +122,7 @@ func TestHistoryTextOfAReopenedRepositoryIsNotTold(t *testing.T) {
 		t.Fatal("the rows whose text was cut off are not asked for again")
 	}
 	h.app.gotText(tb, hv.text.gen, ids, nil, 0, fmt.Errorf("cat-file died"))
+	h.app.Changed()
 	if h.app.notice == "" {
 		t.Fatal("a failed read is not told")
 	}
@@ -138,16 +142,19 @@ func TestRepositorySwitchesReachATabOpenByAnotherPath(t *testing.T) {
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(link)
+	h.app.Changed()
 	tb := h.app.current()
 	h.until("the path resolved", func() bool { return tb.real != "" && tb.prefs.loaded })
 	if tb.s.Path == tb.real {
 		t.Fatalf("the tab is open on %s, its path resolved", tb.s.Path)
 	}
 	h.app.setFetchOff(library.Clean(link), true)
+	h.app.Changed()
 	if !tb.prefs.fetchOff {
 		t.Fatal("the open tab still fetches after the manager turned it off")
 	}
 	h.app.setEditor(library.Clean(link), "vim")
+	h.app.Changed()
 	if tb.prefs.editor != "vim" {
 		t.Fatalf("the open tab's editor is %q", tb.prefs.editor)
 	}

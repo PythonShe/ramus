@@ -33,6 +33,7 @@ func pushGuardRepo(t *testing.T, h *harness, publish bool) (*tab, *gittest.Repo)
 	}
 	h.trust.Set(r.GitDir(), true)
 	h.app.Open(r.Dir)
+	h.app.Changed()
 	h.until("the repository", h.shows("No local changes"))
 	return h.app.current(), origin
 }
@@ -81,6 +82,7 @@ func TestPushAskedOnABranchSwitchedFrom(t *testing.T) {
 		tb, origin := pushGuardRepo(t, h, false)
 		queueSwitch(t, tb)
 		h.app.runCommand("push")
+		h.app.Changed()
 		pushRefused(t, h, tb, origin, false)
 	})
 	t.Run("sync button", func(t *testing.T) {
