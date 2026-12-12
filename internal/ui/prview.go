@@ -117,8 +117,12 @@ type prReview struct {
 	patchLoading bool
 	loadPatch    func()
 	// diffW is the viewer's width as last laid out, which the comments
-	// under its lines are measured at.
+	// under its lines are measured at until they show; noteW is the width
+	// they last showed at under the lines of each side, old then new,
+	// which they are measured at since: the user moves the line between
+	// the sides of a split view.
 	diffW float32
+	noteW [2]float32
 	// unplaced are the threads on the file shown that its patch has no
 	// line for, and notesAt what is under each of its lines, by the key
 	// of the viewer's room there, as of the last time they were placed.
@@ -1145,7 +1149,10 @@ func (a *App) decorateReview(t *tab, rv *prReview, oldPath, path string, d *edit
 			notes[key] = n
 		}
 	}
-	w := rv.noteWidth(d)
+	w := func(side editor.DiffSide) float32 { return rv.noteWidth(d, side) }
+	// A comment keeps room to be read beside its line as the user moves
+	// the line between the sides.
+	d.SideMin = noteSideMin
 	// The theme's font the notes are measured in: this runs for the viewer,
 	// outside the window's handlers, where ui.Current is not.
 	var font string
@@ -1164,7 +1171,7 @@ func (a *App) decorateReview(t *tab, rv *prReview, oldPath, path string, d *edit
 			continue
 		}
 		key := threadKey{id: th.ID, folded: th.Resolved && !rv.opened[th.ID], sum: threadSum(th)}
-		add(editorSide(th.Side), th.Line, key, prNote{thread: th, draft: -1}, rv.threadHeight(th, w, font))
+		add(editorSide(th.Side), th.Line, key, prNote{thread: th, draft: -1}, rv.threadHeight(th, w(editorSide(th.Side)), font))
 	}
 	// Shown above the patch.
 	rv.unplaced = unplaced
@@ -1173,7 +1180,7 @@ func (a *App) decorateReview(t *tab, rv *prReview, oldPath, path string, d *edit
 		if dr.Path != path || stale {
 			continue
 		}
-		add(editorSide(dr.Side), dr.Line, draftKey{i, dr}, prNote{draft: i}, rv.draftHeight(dr.Body, w, font))
+		add(editorSide(dr.Side), dr.Line, draftKey{i, dr}, prNote{draft: i}, rv.draftHeight(dr.Body, w(editorSide(dr.Side)), font))
 	}
 	if cp := rv.compose; cp != nil && cp.path == path && rv.detail != nil && cp.oid == string(rv.detail.OID) {
 		key := composeKey{cp: cp}
@@ -1217,8 +1224,17 @@ func (a *App) decorateReview(t *tab, rv *prReview, oldPath, path string, d *edit
 		if !ok {
 			return
 		}
-		// The viewer places it as high as the annotation asks.
-		ui.Column().Style(s.Height(s.Fill), s.Width(s.Fill), s.Padding(spaceXS, spaceM)).Children(func() {
+		// The viewer places it as high as the annotation asks, as wide as
+		// its side, which the notes are measured at again as it changes.
+		col := ui.Column().Style(s.Height(s.Fill), s.Width(s.Fill), s.Padding(spaceXS, spaceM))
+		size, side := col.Size(), sideIndex(an.Side)
+		ui.Watch(func() float32 { return size.Get().Width }, func(w, _ float32) {
+			if w > 0 && w != rv.noteW[side] {
+				rv.noteW[side] = w
+				a.changed()
+			}
+		})
+		col.Children(func() {
 			box := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Gap(spaceS), s.Padding(spaceM), s.Background(s.Palette.Surface), s.Radius(radiusControl), s.Overflow(s.Clip))
 			box.Children(func() {
 				switch k := an.Key.(type) {
@@ -1278,8 +1294,25 @@ const (
 	resolvedHeight = 32 + noteFrame
 )
 
-// noteWidth is the width the text under a line wraps at.
-func (rv *prReview) noteWidth(d *editor.DiffState) float32 {
+// noteSideMin is the least width of a side of a split view, where
+// comments show beside the lines.
+const noteSideMin = 280
+
+// sideIndex is the index of side in noteW.
+func sideIndex(side editor.DiffSide) int {
+	if side == editor.DiffOld {
+		return 0
+	}
+	return 1
+}
+
+// noteWidth is the width the text under a line of side wraps at: that
+// of the frame it last showed in less the frame's padding, or before it
+// showed, about half the viewer's in a split view.
+func (rv *prReview) noteWidth(d *editor.DiffState, side editor.DiffSide) float32 {
+	if w := rv.noteW[sideIndex(side)]; w > 0 {
+		return max(120, w-2*spaceM-2*spaceM)
+	}
 	w := rv.diffW
 	if w <= 0 {
 		w = 600
