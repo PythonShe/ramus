@@ -4,8 +4,10 @@ name: Release
 # GitHub release, a draft until every file is in, then published:
 # installed apps then update to it.
 #
-#   prepare ── ci (ci.yml) ── draft ── build (macOS | Linux and Windows) ── notes (release-notes.yml) ── finish
+#   prepare ── draft ── build (macOS | Linux and Windows) ── notes (release-notes.yml) ── finish
 #
+# It only builds, checks and ships what it builds: the tests are ci.yml's,
+# run by hand, and the gate's before a tag is pushed.
 # A pushed vX.Y.Z tag releases it; mygo.json's version must match. The
 # notes are written last, once every build succeeded, so a failed release
 # costs no model call; finish puts them in the release and in its update
@@ -77,16 +79,10 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Releasing ${TAG:-a dry run of $VERSION} from $(git rev-parse --short HEAD)"
 
-  ci:
-    needs: prepare
-    uses: ./.github/workflows/ci.yml
-    with:
-      ref: ${{ needs.prepare.outputs.sha }}
-
   # The draft exists before the builds start, so each uploads to it rather
   # than creating one of its own.
   draft:
-    needs: [prepare, ci]
+    needs: prepare
     runs-on: ubuntu-26.04
     permissions:
       contents: write

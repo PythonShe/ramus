@@ -39,8 +39,8 @@ RAMUS_FIXTURES=~/Projects/ramus-fixtures go run ./bench -runs 5 -out bench.json 
   signatures. The secret halves are the repository's
   `MYGO_UPDATER_PRIVATE_KEY` and `MYGO_UPDATER_PRIVATE_KEY_ML_DSA_87`
   secrets and never go in it.
-- `.github/workflows/release.yml`: on a `vX.Y.Z` tag, runs CI and
-  builds the macOS app, signed with the Developer ID of
+- `.github/workflows/release.yml`: on a `vX.Y.Z` tag, builds the
+  macOS app, signed with the Developer ID of
   `APPLE_CERTIFICATE` and notarized with the App Store Connect key of
   `APPLE_API_KEY`, and the Linux and Windows packages, unsigned, into a
   draft release. Those secrets are the repository's; the build job runs
