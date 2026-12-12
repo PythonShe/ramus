@@ -124,11 +124,19 @@ func (h *harness) until(what string, ok func() bool) {
 }
 
 // reactive fails the test on the mistakes a view of signals makes
-// silently, each a view that stops following the state: a read that
-// happens once, an effect that depends on nothing, a write while a view
-// or a binding runs.
+// silently: a read that happens once, an effect that depends on nothing,
+// a write while a view or a binding runs, and a memo read after its view
+// went, each a view that stops following the state; and a DynamicOn
+// whose key changed but printed the same, equal by identity alone, which
+// remakes its pane on every update and costs every frame.
 func (h *harness) reactive() {
 	h.t.Helper()
+	var sameKey []string
+	for _, r := range h.tt.Remakes() {
+		if r.Cause == ui.RemakeSameKey {
+			sameKey = append(sameKey, r.At)
+		}
+	}
 	for _, l := range []struct {
 		what  string
 		where []string
@@ -136,6 +144,8 @@ func (h *harness) reactive() {
 		{"signals read once, outside any binding", h.tt.Untracked()},
 		{"effects that read no signal", h.tt.StaticEffects()},
 		{"signals written while a view or binding ran", h.tt.OwnedWrites()},
+		{"memos used after their view went", h.tt.DisposedMemos()},
+		{"panes remade for a key that printed the same", slices.Compact(slices.Sorted(slices.Values(sameKey)))},
 	} {
 		if len(l.where) > 0 {
 			h.t.Errorf("%s:\n%s", l.what, strings.Join(l.where, "\n"))
