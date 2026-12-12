@@ -27,7 +27,7 @@ Run `scripts/check.sh` before sending a change; it must pass.
 | Path | What it is |
 |------|------------|
 | `main.go`, `windows.go` | Starts the app and keeps its windows, one `ui.App` each |
-| `about.go` | The About window and the update check |
+| `about.go` | The update check, which the settings' About pane runs |
 | `internal/git/` | The engine: readers of git's files on disk, and the writes, which run `git` |
 | `internal/session/` | A repository open in the app: its state, loads and write queue |
 | `internal/ui/` | App state and views |

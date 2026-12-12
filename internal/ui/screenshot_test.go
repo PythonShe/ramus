@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"bytes"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -26,6 +27,21 @@ func TestScreenshot(t *testing.T) {
 	t.Cleanup(h.closeAll)
 	h.tt = ui.NewTesterWith(h.app.View, 1440, 900, ui.TesterOptions{Dark: os.Getenv("RAMUS_SCREENSHOT_LIGHT") == ""})
 	h.tt.SetScale(2)
+	// The app's icon, cut to its shape as main.go's edgeIcons does, for
+	// the settings' About and the window with no repository open.
+	icon := func(name string) *ui.SVG {
+		data, err := os.ReadFile(filepath.Join("..", "..", "assets", "app-icon", "monogram", "svg", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		svg, err := ui.ParseSVG(bytes.Replace(data, []byte(`viewBox="0 0 1024 1024"`), []byte(`viewBox="100 100 824 824"`), 1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return svg
+	}
+	h.app.Icon, h.app.IconDark = icon("icon-light.svg"), icon("icon-dark.svg")
+	h.app.about.Icon, h.app.about.IconDark = h.app.Icon, h.app.IconDark
 	// Trust lives in the harness's own store, so nothing of the user's changes.
 	h.trust.Set(filepath.Join(dir, ".git"), true)
 	h.app.Changed()

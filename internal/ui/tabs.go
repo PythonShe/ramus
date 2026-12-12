@@ -69,23 +69,9 @@ func (a *App) indexOf(id int) int {
 // the end of the bar, named by what it opens.
 func (a *App) appButton() {
 	label := locales.TabsApp()
-	item := func(m *ui.Menu, name, id string) *ui.MenuItem {
-		it := m.Item(name)
-		if ks := a.keys().byID[id]; len(ks) > 0 {
-			it.Shortcut(ks[0].mods, ks[0].key)
-		}
-		return it
-	}
 	ui.Toolbar(func() {
 		b := ui.Button("").Label(label).Tooltip(label)
 		b.Children(func() { ui.Icon(glyphs().gear).Style(s.FontSize(iconLarge)) })
-		b.Menu(func(m *ui.Menu) {
-			item(m, locales.KeysSettings(), "settings").OnClick(a.on(a.openSettings))
-			if a.ShowAbout == nil {
-				return
-			}
-			m.Separator()
-			item(m, locales.MenuAbout(), "about").OnClick(a.on(a.ShowAbout))
-		})
+		b.OnClick(a.on(a.openSettings))
 	}).Label(label)
 }

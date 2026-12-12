@@ -30,9 +30,9 @@ type Update interface {
 	Install(ctx context.Context, progress func(done, total int64)) error
 }
 
-// About is the About window: the app's name and version and a check for
-// a newer one, and, a click away, the license of everything the app is
-// built from.
+// About is the About pane of the settings: the app's name and version
+// and a check for a newer one, and, a click away, the license of
+// everything the app is built from.
 type About struct {
 	Version string
 	// Icon is the app's icon for a light appearance, IconDark for a dark
@@ -80,7 +80,7 @@ const (
 	updateFailed
 )
 
-// NewAbout is the About window of the app at version.
+// NewAbout is the About pane of the app at version.
 func NewAbout(version string) *About {
 	return &About{Version: version, chosen: -1, shown: -1, rev: ui.NewSignal[uint64](0)}
 }
@@ -157,7 +157,8 @@ func (ab *About) begin(s updateState) context.Context {
 	return ctx
 }
 
-// Close stops a check or an install under way, as the window closes.
+// Close stops a check or an install under way, as the window closes:
+// closing the settings leaves it running.
 func (ab *About) Close() {
 	if ab.cancel != nil {
 		ab.cancel()
@@ -166,22 +167,22 @@ func (ab *About) Close() {
 	ab.upd = updateIdle
 }
 
-// aboutIconSize is the app's icon in the About window, and aboutStatusW
+// aboutIconSize is the app's icon in the About pane, and aboutStatusW
 // the widest a line about an update runs before it wraps.
 const (
-	aboutIconSize = 104
+	aboutIconSize = 80
 	aboutStatusW  = 280
 )
 
-// View builds the About window.
+// View builds the About pane, which fills the room under the settings'
+// heading.
 func (ab *About) View() {
 	c := ui.Current()
-	ab.followTheme()
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Show(ab.when(func() bool { return ab.licenses }), ab.licensesView, func() {
 			// The name sits in the middle of the room over the last lines,
-			// which stay at the foot of the window whatever its height.
-			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Padding(space3XL, space3XL, spaceXL, space3XL)).Children(func() {
+			// which stay at the foot of the pane whatever its height.
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Padding(0, dialogPad, spaceXL, dialogPad)).Children(func() {
 				ui.Spacer()
 				if ab.Icon != nil {
 					ui.Image(func() ui.ImageSource {
@@ -208,21 +209,6 @@ func (ab *About) View() {
 				ui.Text(locales.AboutCopyright()).Style(s.FontSize(textCaption), s.TextColor(s.Palette.TextMuted), s.Margin(spaceXS, 0, 0, 0))
 			})
 		})
-	})
-}
-
-// followTheme gives the window the app's themes, light and dark, which
-// mygo shows as the system's appearance is, and gives them anew as the
-// desktop's preferences change.
-func (ab *About) followTheme() {
-	c := ui.Current()
-	ui.Watch(c.Preferences, func(prefs, _ ui.Preferences) {
-		// Ivory keeps its own accent, which the system's would clash
-		// with; it follows the rest of the desktop's preferences.
-		follow := prefs
-		follow.Accent = s.Color{}
-		c.SetTheme(nil)
-		c.SetThemes(ivoryTheme().WithPreferences(follow), ui.DarkTheme().WithPreferences(prefs))
 	})
 }
 
@@ -364,7 +350,7 @@ func (ab *About) licenseList() {
 		Label(locales.AboutLicenses()).Style(s.Grow(1), s.Padding(spaceS, spaceS))
 }
 
-// aboutLive is a binding of fn to the About window's state, as live is
+// aboutLive is a binding of fn to the About pane's state, as live is
 // of the app's: fn runs again whenever the state changes.
 func aboutLive[T any](ab *About, fn func() T) func() T {
 	return func() T {
@@ -376,7 +362,7 @@ func aboutLive[T any](ab *About, fn func() T) func() T {
 // when is aboutLive for a condition.
 func (ab *About) when(fn func() bool) func() bool { return aboutLive(ab, fn) }
 
-// on is a handler that changes the About window's state: fn, then
+// on is a handler that changes the About pane's state: fn, then
 // changed.
 func (ab *About) on(fn func()) func() {
 	return func() {
@@ -385,7 +371,7 @@ func (ab *About) on(fn func()) func() {
 	}
 }
 
-// changed is called after the About window's state changed, on the main
+// changed is called after the About pane's state changed, on the main
 // thread: what its view shows of it runs again.
 func (ab *About) changed() { ab.rev.Update(func(n uint64) uint64 { return n + 1 }) }
 

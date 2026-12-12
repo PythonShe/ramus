@@ -31,6 +31,7 @@ const (
 	paneGit          = "git"
 	paneRepositories = "repositories"
 	paneTools        = "tools"
+	paneAbout        = "about"
 )
 
 type settingsState struct {
@@ -178,10 +179,15 @@ func (a *App) settingsView() {
 					}))
 				})
 				// The pane's name and the x stay; a pane scrolls when
-				// the window is too short for it.
-				ui.ScrollView().Style(s.Grow(1), s.Shrink(1), s.Width(s.Fill)).Children(func() {
-					ui.Column().Style(s.Gap(spaceXL), s.Padding(0, dialogPad, dialogPad, dialogPad)).Children(func() {
-						a.settingsPane()
+				// the window is too short for it. About lays itself out in
+				// the room left, its licenses a list of their own.
+				ui.Show(a.when(func() bool { return sv.pane == paneAbout }), func() {
+					ui.Column().Style(s.Grow(1), s.Shrink(1), s.MinHeight(0), s.Width(s.Fill)).Children(a.about.View)
+				}, func() {
+					ui.ScrollView().Style(s.Grow(1), s.Shrink(1), s.Width(s.Fill)).Children(func() {
+						ui.Column().Style(s.Gap(spaceXL), s.Padding(0, dialogPad, dialogPad, dialogPad)).Children(func() {
+							a.settingsPane()
+						})
 					})
 				})
 				ui.Show(a.when(func() bool { return sv.err != "" }), func() {
@@ -206,6 +212,7 @@ func (a *App) settingsSidebar() {
 			ui.SidebarItem(paneGit, g.branch, locales.SettingsGit())
 			ui.SidebarItem(paneRepositories, g.repo, locales.SettingsRepositories())
 			ui.SidebarItem(paneTools, g.terminal, locales.SettingsTools())
+			ui.SidebarItem(paneAbout, g.info, locales.SettingsAbout())
 		}).Style(s.Background(s.Transparent), s.Width(s.Fill), s.Grow(1)).Label(locales.SettingsTitle())
 	})
 }
@@ -219,6 +226,8 @@ func settingsPaneName(pane string) string {
 		return locales.SettingsRepositories()
 	case paneTools:
 		return locales.SettingsTools()
+	case paneAbout:
+		return locales.SettingsAbout()
 	}
 	return locales.SettingsGeneral()
 }

@@ -96,6 +96,7 @@ func main() {
 	}}
 	ws.deps.RoleKeys = func() map[string]string { return ws.roleKeys }
 	ws.deps.Icon, ws.deps.IconDark = edgeIcons()
+	ws.deps.Version = mygo.App.Version()
 	var saved []layout.Window
 	var layoutErr error
 	if probe == "" {
@@ -418,7 +419,7 @@ func menu(ws *windows) *mygo.Menu {
 			}
 		}
 	}
-	about := func(*mygo.MenuItem, *mygo.Window) { ws.showAbout() }
+	about := act((*ui.App).ShowAbout)
 	mac := runtime.GOOS == "darwin"
 	settingsItem := &mygo.MenuItem{Label: locales.MenuSettings(), Accelerator: key("settings"), Click: act((*ui.App).ShowSettings)}
 	// macOS has About and Settings in the app's menu, the others About in

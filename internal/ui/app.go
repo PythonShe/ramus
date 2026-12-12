@@ -102,9 +102,13 @@ type Deps struct {
 	// forward, and reports whether one had; nil looks in no other
 	// window. Called on the main thread.
 	ShowFileOpen func(dir, abs string, blame bool) bool
-	// ShowAbout opens the About window, where the check for updates is;
-	// nil offers none.
-	ShowAbout func()
+	// CheckUpdate asks for a version of the app newer than Version, nil
+	// when there is none; it runs off the main thread. Nil offers no
+	// check. Relaunch restarts the app, into an update installed.
+	CheckUpdate func(ctx context.Context) (Update, error)
+	Relaunch    func()
+	// Version is the app's version, which the settings' About tells.
+	Version string
 	// SettingsChanged is called on the main thread with the settings this
 	// window changed, for the other windows to use them.
 	SettingsChanged func(settings.Settings)
@@ -133,6 +137,9 @@ type Deps struct {
 type App struct {
 	themes themes
 	Deps
+	// about is the settings' About pane, whose check for updates runs on
+	// as the settings close.
+	about  *About
 	tabs   []*tab
 	active int
 	nextID int
@@ -351,6 +358,13 @@ func NewApp(d Deps) *App {
 		// No window, as in a test of the state alone: the work lands
 		// where it ends, and no view is told, as there is none.
 		a.Update = func(fn func()) { fn() }
+	}
+	a.about = NewAbout(d.Version)
+	ab := a.about
+	ab.Icon, ab.IconDark, ab.Crash, ab.Relaunch = d.Icon, d.IconDark, d.Crash, d.Relaunch
+	ab.Update = a.Update
+	if d.CheckUpdate != nil {
+		ab.Check = d.CheckUpdate
 	}
 	a.findTools()
 	loadZones()
@@ -591,6 +605,7 @@ func (a *App) Move(from, to int) {
 // window closes.
 func (a *App) CloseAll() {
 	a.cancelAsks()
+	a.about.Close()
 	for _, t := range a.tabs {
 		t.s.Close()
 	}
@@ -880,6 +895,12 @@ func (a *App) ShowClone() { a.clone.open = true }
 
 // ShowSettings opens the settings.
 func (a *App) ShowSettings() { a.openSettings() }
+
+// ShowAbout opens the settings on About, where the check for updates is.
+func (a *App) ShowAbout() {
+	a.openSettings()
+	a.settingsUI.pane = paneAbout
+}
 
 // ShowManager opens the list of every known repository.
 func (a *App) ShowManager() { a.openManager() }

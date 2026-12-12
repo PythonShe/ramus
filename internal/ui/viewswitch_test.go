@@ -91,7 +91,7 @@ func TestViewSwitchNarrow(t *testing.T) {
 	h.until("the repository", h.shows("No local changes"))
 	h.tt.Resize(narrowest, 600)
 	h.settle()
-	for _, name := range []string{"Changes", "History", "Settings and About"} {
+	for _, name := range []string{"Changes", "History", "Settings"} {
 		box, ok := h.tt.Find(name)
 		if !ok {
 			t.Fatalf("no %q", name)

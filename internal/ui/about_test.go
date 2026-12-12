@@ -3,7 +3,6 @@ package ui
 import (
 	"context"
 	"errors"
-	"slices"
 	"strings"
 	"testing"
 
@@ -23,11 +22,11 @@ func (u fakeUpdate) Install(ctx context.Context, progress func(done, total int64
 	return nil
 }
 
-// The About window shows the version, checks for a newer one as asked,
+// The About pane shows the version, checks for a newer one as asked,
 // installs it and relaunches, and, behind Licenses, lists every license,
 // each shown whole; Back goes from a license to the list, and from the
 // list to the version.
-func TestAboutWindow(t *testing.T) {
+func TestAboutPane(t *testing.T) {
 	ab := NewAbout("1.2.3")
 	posted := make(chan func(), 8)
 	ab.Update = func(fn func()) { posted <- fn }
@@ -134,24 +133,38 @@ func TestReflow(t *testing.T) {
 }
 
 // The gear at the end of the bar, there before a repository is open
-// too, opens About from its menu, which has one way there: the check
-// for updates is in that window.
-func TestAppButtonOpensAbout(t *testing.T) {
+// too, opens the settings, whose About pane, where the app menu's About
+// goes, checks for updates; the check runs on as the settings close.
+func TestSettingsHoldAbout(t *testing.T) {
 	h := newHarness(t)
-	asked := 0
-	h.app.ShowAbout = func() { asked++ }
 	h.app.Changed()
 	h.tt.Frame()
 	h.tt.ClickAt(pt(1200-insetX-14, spaceXS+14))
+	h.until("the settings", func() bool { return h.app.settingsUI.open })
+	if h.tt.Menu() != nil {
+		t.Fatalf("the gear opened a menu %q", h.tt.Menu())
+	}
+	h.click("About")
+	h.until("the About pane", h.shows("Check for Updates"))
+	h.app.settingsUI.open = false
+	h.app.Changed()
 	h.tt.Frame()
-	if items := h.tt.Menu(); slices.ContainsFunc(items, func(s string) bool { return strings.Contains(s, "Update") }) {
-		t.Fatalf("menu %q", items)
+
+	release := make(chan struct{})
+	h.app.about.Check = func(context.Context) (Update, error) {
+		<-release
+		return nil, nil
 	}
-	if err := h.tt.ChooseMenuItem("About Ramus"); err != nil {
-		t.Fatalf("%v; texts %q", err, h.tt.Texts())
-	}
+	h.app.ShowAbout()
+	h.app.Changed()
+	h.until("About again", h.shows("Check for Updates"))
+	h.click("Check for Updates")
+	h.until("checking", h.shows("Checking for updates…"))
+	h.app.settingsUI.open = false
+	h.app.Changed()
 	h.tt.Frame()
-	if asked != 1 {
-		t.Fatalf("About opened %d times", asked)
-	}
+	close(release)
+	h.app.ShowAbout()
+	h.app.Changed()
+	h.until("the check's answer, kept", h.shows("Ramus is up to date."))
 }

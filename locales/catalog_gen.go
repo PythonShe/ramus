@@ -12675,6 +12675,24 @@ func (msgs Messages) SettingsRepositories() string {
 	return Catalog.Format(msgs.locale, "settingsRepositories", nil)
 }
 
+// SettingsAbout says "About"
+// in the language the app shows.
+//
+// The pane of the settings with the app's version, the check for updates
+// and the licenses, in its sidebar and as its heading.
+func SettingsAbout() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsAbout() })
+}
+
+// SettingsAbout says "About"
+// in the language of msgs.
+//
+// The pane of the settings with the app's version, the check for updates
+// and the licenses, in its sidebar and as its heading.
+func (msgs Messages) SettingsAbout() string {
+	return Catalog.Format(msgs.locale, "settingsAbout", nil)
+}
+
 // SettingsTools says "Tools"
 // in the language the app shows.
 //
@@ -14753,20 +14771,20 @@ func (msgs Messages) KeysSettings() string {
 	return Catalog.Format(msgs.locale, "keysSettings", nil)
 }
 
-// TabsApp says "Settings and About"
+// TabsApp says "Settings"
 // in the language the app shows.
 //
 // Names, for its tooltip and for a screen reader, the gear button at the
-// end of the tab bar, whose menu holds Settings and About.
+// end of the tab bar, which opens the settings.
 func TabsApp() string {
 	return i18n.Say(func(l string) string { return In(l).TabsApp() })
 }
 
-// TabsApp says "Settings and About"
+// TabsApp says "Settings"
 // in the language of msgs.
 //
 // Names, for its tooltip and for a screen reader, the gear button at the
-// end of the tab bar, whose menu holds Settings and About.
+// end of the tab bar, which opens the settings.
 func (msgs Messages) TabsApp() string {
 	return Catalog.Format(msgs.locale, "tabsApp", nil)
 }

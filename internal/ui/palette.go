@@ -92,9 +92,7 @@ func (a *App) commands(query string) []command {
 		cmds = append(cmds, cmd("crash-reports", func() { a.goOpen(nil, tools.Reveal, dir) }))
 	}
 	cmds = append(cmds, cmd("diagnostics", a.openDiagnostics))
-	if a.ShowAbout != nil {
-		cmds = append(cmds, cmd("about", a.ShowAbout))
-	}
+	cmds = append(cmds, cmd("about", a.ShowAbout))
 	if a.NewWindow != nil {
 		cmds = append(cmds, cmd("new-window", func() { a.NewWindow(nil) }))
 	}

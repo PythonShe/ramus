@@ -49,8 +49,6 @@ type windows struct {
 	quitting bool
 	// quitAnyway is set when the user said to quit, a write running.
 	quitAnyway bool
-	// about is the About window, nil while it is not open.
-	about *aboutWindow
 	// watching is set once the settings file is watched for edits.
 	watching bool
 	// roleKeys are the shortcuts of the app menu's items with a role, as
@@ -392,7 +390,8 @@ func (ws *windows) add() *window {
 	}
 	if ws.probe == "" {
 		d.NewWindow = ws.open
-		d.ShowAbout = ws.showAbout
+		d.CheckUpdate = checkUpdate
+		d.Relaunch = func() { mygo.App.Relaunch() }
 	}
 	d.SettingsChanged = func(s settings.Settings) {
 		ws.deps.Settings = s
@@ -507,12 +506,8 @@ func (ws *windows) show(w *window) {
 		if len(ws.list) == 1 && !ws.quitting {
 			// What the last window had open is what opens next time.
 			ws.flush()
-			// The app quits with its last window, the About window
-			// included: while it stays open, windows opened later are
-			// asked about and kept as any other.
-			if ws.about == nil {
-				ws.quitting = true
-			}
+			// The app quits with its last window.
+			ws.quitting = true
 		}
 		w.app.SaveIdentity() // the settings open, the change typed is kept
 		asks := w.app.TakeAsks()

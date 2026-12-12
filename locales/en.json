@@ -2287,6 +2287,10 @@
   "@settingsRepositories": {
     "description": "The pane of the settings for open repositories, in its sidebar and as its heading: fetching, refreshing, pull requests, the recent list, snapshots."
   },
+  "settingsAbout": "About",
+  "@settingsAbout": {
+    "description": "The pane of the settings with the app's version, the check for updates and the licenses, in its sidebar and as its heading."
+  },
   "settingsTools": "Tools",
   "@settingsTools": {
     "description": "The pane of the settings naming the editor and terminal the app opens, in its sidebar and as its heading."
@@ -2739,9 +2743,9 @@
   "keysNew": "New Repository…",
   "keysRepositories": "Repositories…",
   "keysSettings": "Settings…",
-  "tabsApp": "Settings and About",
+  "tabsApp": "Settings",
   "@tabsApp": {
-    "description": "Names, for its tooltip and for a screen reader, the gear button at the end of the tab bar, whose menu holds Settings and About."
+    "description": "Names, for its tooltip and for a screen reader, the gear button at the end of the tab bar, which opens the settings."
   },
   "tabsChangesCount": "{count, number}",
   "@tabsChangesCount": {
