@@ -63,8 +63,22 @@ func TestSidebarToggle(t *testing.T) {
 	if !h.app.Settings.NoSidebar {
 		t.Fatal("the sidebar's absence is not kept")
 	}
+	// No strip is left where it was: its divider is at the window's edge.
+	if d, _ := h.tt.Find("Divider"); d.X < 0 || d.X > 1 {
+		t.Fatalf("the hidden sidebar's divider at %v, not at the window's edge", d)
+	}
+	// Dragged out, the divider brings the sidebar back.
+	d, _ := h.tt.Find("Divider")
+	h.tt.Drag(ui.Point{X: d.X + 0.5, Y: d.Y + d.H/2}, ui.Point{X: d.X + 240, Y: d.Y + d.H/2})
+	h.app.Changed()
+	h.until("the sidebar dragged out", h.shows("Repository sections"))
+	h.click("Hide Sidebar")
+	h.until("no sidebar again", func() bool { return !h.tt.HasText("Repository sections") })
 	h.click("Show Sidebar")
 	h.until("the sidebar", h.shows("Repository sections"))
+	if d, _ := h.tt.Find("Divider"); d.X < splitPaneMin {
+		t.Fatalf("the sidebar's divider at %v", d)
+	}
 
 	// The panes beside the sidebar stay as it comes and goes: the focus
 	// stays in the field it was in.

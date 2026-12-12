@@ -78,6 +78,10 @@ func (a *App) openFailed(t *tab, err error) {
 	})
 }
 
+// splitPaneMin is the width mygo's Split keeps each pane at
+// (ui/split.go splitMinPane).
+const splitPaneMin = 40
+
 // openRepoView shows tab t's repository once it is open.
 func (a *App) openRepoView(t *tab) {
 	a.keep(func() {
@@ -114,7 +118,7 @@ func (a *App) openRepoView(t *tab) {
 		}
 		moved = true
 	})
-	ui.Column().Style(s.Grow(1)).Children(func() {
+	ui.Column().Style(s.Grow(1), s.Overflow(s.Clip)).Children(func() {
 		ui.Show(a.when(func() bool { return t.s.Panic != nil }), func() { a.panicBanner(t) })
 		ui.Show(a.when(func() bool { return t.s.State.Restricted }), func() { a.trustBanner(t) })
 		ui.Show(a.when(func() bool { return t.s.State.Held }), func() { a.heldBanner(t) })
@@ -154,7 +158,15 @@ func (a *App) openRepoView(t *tab) {
 				ui.Show(func() bool { return t.nav.router.Query(entryKey) == entry }, func() { a.page(t, path) })
 				r.Title(a.text(func() string { return a.pageTitle(t) }))
 			})
-		}).Reset(220).Style(s.Grow(1))
+		}).Reset(220).Style(s.Grow(1), s.MarginLeft(func() float32 {
+			// mygo's Split keeps a pane 40 DIPs wide however small its
+			// size: the hidden sidebar's empty pane goes past the window's
+			// edge, its divider at it, as 0.11 laid it out.
+			if hidden() {
+				return -splitPaneMin
+			}
+			return 0
+		}))
 		a.errorBar(t)
 		a.warningBar(t)
 	})
