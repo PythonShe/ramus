@@ -2,7 +2,7 @@
 // platform needs is there and nothing else is; SHA256SUMS lists every file
 // with its right checksum; and each update manifest names this version,
 // its own platform and architecture, and files of the release whose size
-// and signature, by the public key in mygo.json, are those it records.
+// and signatures, by the public keys in mygo.json, are those it records.
 //
 //	go run ./scripts/verifyrelease v1.2.3              # a release on GitHub, downloaded with gh
 //	go run ./scripts/verifyrelease -dir assets v1.2.3  # its files, already downloaded
@@ -22,6 +22,7 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -56,7 +57,27 @@ type release struct {
 	slug    string // the start of every file name, as mygo makes it
 	repo    string // owner/name on GitHub
 	version string // without the tag's "v"
+	app     string // mygo.json's identifier, which signed statements name
 	key     ed25519.PublicKey
+	pq      []pqKey // updates.publicKeys, which apps require a signature of each
+}
+
+// pqKey is a post-quantum public key of updates.publicKeys.
+type pqKey struct {
+	algorithm string
+	key       *mldsa.PublicKey
+}
+
+// signatureContext is the FIPS 204 context mygo signs updates with
+// (internal/update/pq).
+const signatureContext = "mygo-update"
+
+// mldsaParameters are the algorithms of updates.publicKeys this checks:
+// ML-DSA alone, as Ramus signs with no SLH-DSA key.
+var mldsaParameters = map[string]func() mldsa.Parameters{
+	"ml-dsa-44": mldsa.MLDSA44,
+	"ml-dsa-65": mldsa.MLDSA65,
+	"ml-dsa-87": mldsa.MLDSA87,
 }
 
 // files returns the files mygo build (and scripts/appimage.sh) make for
@@ -124,28 +145,49 @@ const (
 // manifest is mygo's update manifest (internal/update.Manifest); a field
 // this does not know fails, as it would go unchecked.
 type manifest struct {
-	Version   string    `json:"version"`
-	Notes     string    `json:"notes"`
-	Date      string    `json:"date"`
-	URL       string    `json:"url"`
-	Size      int64     `json:"size"`
-	Signature string    `json:"signature"`
-	Deltas    []delta   `json:"deltas"`
-	Previous  []archive `json:"previous"`
+	Version    string      `json:"version"`
+	Notes      string      `json:"notes"`
+	Date       string      `json:"date"`
+	URL        string      `json:"url"`
+	Size       int64       `json:"size"`
+	Signature  string      `json:"signature"`
+	Signature2 string      `json:"signature2"`
+	Signatures []signature `json:"signatures"`
+	Deltas     []delta     `json:"deltas"`
+	Previous   []archive   `json:"previous"`
 }
 
 type delta struct {
-	From      string `json:"from"`
-	URL       string `json:"url"`
-	Size      int64  `json:"size"`
+	From       string      `json:"from"`
+	URL        string      `json:"url"`
+	Size       int64       `json:"size"`
+	Signature  string      `json:"signature"`
+	Signature2 string      `json:"signature2"`
+	Signatures []signature `json:"signatures"`
+}
+
+// archive is an earlier version's, in its own release: this cannot check
+// its signatures, and mygo build checks them before making a delta of it.
+type archive struct {
+	Version    string `json:"version"`
+	URL        string `json:"url"`
+	Size       int64  `json:"size"`
+	Signature  string `json:"signature"`
+	Signature2 string `json:"signature2"`
+}
+
+// signature is a post-quantum signature of a file's statement.
+type signature struct {
+	Algorithm string `json:"algorithm"`
 	Signature string `json:"signature"`
 }
 
-type archive struct {
-	Version   string `json:"version"`
-	URL       string `json:"url"`
-	Size      int64  `json:"size"`
-	Signature string `json:"signature"`
+// statement is what signature2 and the post-quantum signatures sign
+// (internal/update.File.Statement): the file is named whole, so that a
+// signed file of another app, platform or version, or a delta served as an
+// archive, does not pass.
+func (r release) statement(kind string, t target, from string, digest [32]byte) []byte {
+	return fmt.Appendf(nil, "mygo-update-file-2\napp %s\nkind %s\ntarget %s\nversion %s\nfrom %s\nsha256 %x\n", r.app, kind, t, r.version, from, digest[:])
 }
 
 // verify checks the release whose files are in dir and returns what is
@@ -253,9 +295,11 @@ func checkManifest(dir, name string, t target, r release, sum func(string) [32]b
 	if _, err := time.Parse(time.RFC3339, m.Date); err != nil {
 		fail("date %q is not a time", m.Date)
 	}
-	// The file named, its size and its signature, as the updater checks
-	// them: the signature is of the file's SHA-256.
-	file := func(what, want, url string, size int64, signature string) {
+	// The file named, its size and its signatures, as the updater checks
+	// them: signature is of the file's SHA-256, which apps built with mygo
+	// 0.11 check; signature2 and signatures are of its statement, which
+	// apps check now.
+	file := func(what, kind, from, want, url string, size int64, sig1, sig2 string, sigs []signature) {
 		if url != r.url(want) {
 			fail("%s is %s, not %s", what, url, r.url(want))
 			return
@@ -272,13 +316,39 @@ func checkManifest(dir, name string, t target, r release, sum func(string) [32]b
 		if info.Size() != size {
 			fail("%s's size is %d, but %s has %d bytes", what, size, want, info.Size())
 		}
-		sig, err := base64.StdEncoding.DecodeString(signature)
 		digest := sum(want)
+		sig, err := base64.StdEncoding.DecodeString(sig1)
 		if err != nil || !ed25519.Verify(r.key, digest[:], sig) {
 			fail("%s's signature is not that of %s by the key in mygo.json", what, want)
 		}
+		statement := r.statement(kind, t, from, digest)
+		sig, err = base64.StdEncoding.DecodeString(sig2)
+		if err != nil || !ed25519.Verify(r.key, statement, sig) {
+			fail("%s's signature2 is not that of %s as the %s of %s by the key in mygo.json", what, want, kind, r.app)
+		}
+		// One signature of each key, and none of an algorithm this does
+		// not check.
+		for _, s := range sigs {
+			if !slices.ContainsFunc(r.pq, func(k pqKey) bool { return k.algorithm == s.Algorithm }) {
+				fail("%s has a %s signature, but mygo.json has no such key", what, s.Algorithm)
+			}
+		}
+		for _, k := range r.pq {
+			i := slices.IndexFunc(sigs, func(s signature) bool { return s.Algorithm == k.algorithm })
+			if i < 0 {
+				fail("%s has no %s signature", what, k.algorithm)
+				continue
+			}
+			if slices.ContainsFunc(sigs[i+1:], func(s signature) bool { return s.Algorithm == k.algorithm }) {
+				fail("%s has two %s signatures", what, k.algorithm)
+			}
+			sig, err := base64.StdEncoding.DecodeString(sigs[i].Signature)
+			if err != nil || mldsa.Verify(k.key, statement, sig, &mldsa.Options{Context: signatureContext}) != nil {
+				fail("%s's %s signature is not that of %s as the %s of %s by the key in mygo.json", what, k.algorithm, want, kind, r.app)
+			}
+		}
 	}
-	file("url", r.archive(t), m.URL, m.Size, m.Signature)
+	file("url", "archive", "", r.archive(t), m.URL, m.Size, m.Signature, m.Signature2, m.Signatures)
 	seen := map[string]bool{}
 	for i, d := range m.Deltas {
 		if d.From == "" || d.From == r.version || seen[d.From] {
@@ -286,7 +356,7 @@ func checkManifest(dir, name string, t target, r release, sum func(string) [32]b
 			continue
 		}
 		seen[d.From] = true
-		file(fmt.Sprintf("deltas[%d].url", i), r.delta(d.From, t), d.URL, d.Size, d.Signature)
+		file(fmt.Sprintf("deltas[%d].url", i), "delta", d.From, r.delta(d.From, t), d.URL, d.Size, d.Signature, d.Signature2, d.Signatures)
 	}
 	// The archives of earlier versions are in their own releases; mygo
 	// build makes the next deltas from them, so they must be this
@@ -385,11 +455,13 @@ func sorted[V any](m map[string]V) []string {
 
 // config is what this reads of mygo.json.
 type config struct {
-	Name    string `json:"name"`
-	Slug    string `json:"slug"`
-	Updates struct {
-		PublicKey string `json:"publicKey"`
-		GitHub    string `json:"github"`
+	Name       string `json:"name"`
+	Slug       string `json:"slug"`
+	Identifier string `json:"identifier"`
+	Updates    struct {
+		PublicKey  string            `json:"publicKey"`
+		PublicKeys map[string]string `json:"publicKeys"`
+		GitHub     string            `json:"github"`
 	} `json:"updates"`
 }
 
@@ -406,6 +478,25 @@ func load(path, tag string) (release, error) {
 	if err != nil || len(key) != ed25519.PublicKeySize {
 		return release{}, fmt.Errorf("%s: updates.publicKey is not an Ed25519 public key", path)
 	}
+	var pq []pqKey
+	for _, algorithm := range sorted(c.Updates.PublicKeys) {
+		params, ok := mldsaParameters[algorithm]
+		if !ok {
+			return release{}, fmt.Errorf("%s: updates.publicKeys has a %s key, which this does not check", path, algorithm)
+		}
+		b, err := base64.StdEncoding.DecodeString(strings.TrimSpace(c.Updates.PublicKeys[algorithm]))
+		if err != nil {
+			return release{}, fmt.Errorf("%s: updates.publicKeys[%q]: %w", path, algorithm, err)
+		}
+		k, err := mldsa.NewPublicKey(params(), b)
+		if err != nil {
+			return release{}, fmt.Errorf("%s: updates.publicKeys[%q]: %w", path, algorithm, err)
+		}
+		pq = append(pq, pqKey{algorithm, k})
+	}
+	if c.Identifier == "" {
+		return release{}, fmt.Errorf("%s: no identifier, which update statements name", path)
+	}
 	version, ok := strings.CutPrefix(tag, "v")
 	if !ok || version == "" {
 		return release{}, fmt.Errorf("%s is not a tag vX.Y.Z", tag)
@@ -414,7 +505,7 @@ func load(path, tag string) (release, error) {
 	if slug == "" {
 		slug = strings.ToLower(c.Name)
 	}
-	return release{slug: slug, repo: c.Updates.GitHub, version: version, key: ed25519.PublicKey(key)}, nil
+	return release{slug: slug, repo: c.Updates.GitHub, version: version, app: c.Identifier, key: ed25519.PublicKey(key), pq: pq}, nil
 }
 
 // verifyBuild checks that the mygo build in dir made every package of
@@ -451,7 +542,7 @@ func main() { os.Exit(run()) }
 
 func run() int {
 	dir := flag.String("dir", "", "the release's files, already downloaded; without it, gh downloads them")
-	cfg := flag.String("config", "mygo.json", "mygo's configuration, for the repository and the public key")
+	cfg := flag.String("config", "mygo.json", "mygo's configuration, for the repository and the public keys")
 	build := flag.String("build", "", "check instead that the build in this folder made every package of -platforms")
 	platforms := flag.String("platforms", "", "with -build, the platforms built, as goos/goarch,...")
 	flag.Parse()
