@@ -106,17 +106,25 @@ func TestReviewLayoutOfItsOwn(t *testing.T) {
 		t.Fatal("the review is not side by side")
 	}
 
+	h.until("the old side", h.showsOldSide(true))
 	h.click("Unified")
 	if tb.rev.items["a.txt"].pv.d.Layout != editor.DiffUnified {
 		t.Fatal("the review did not take the layout chosen")
 	}
+	h.until("no old side", h.showsOldSide(false))
 	if !h.app.Settings.ReviewUnified || h.app.Settings.DiffSplit {
 		t.Fatalf("settings %+v", h.app.Settings)
 	}
 	h.click("List")
 	h.click("Split")
 	h.until("the patch in Changes", func() bool { return tb.cv.diff.pv.d != nil && tb.cv.diff.pv.d.Layout == editor.DiffSplit })
+	// A viewer shown unified is made again side by side: one only told
+	// of the layout draws no old side.
+	h.until("the old side in Changes", h.showsOldSide(true))
 	if !h.app.Settings.ReviewUnified || !h.app.Settings.DiffSplit {
 		t.Fatalf("settings %+v", h.app.Settings)
 	}
+	h.click("Review")
+	h.click("Split")
+	h.until("the old side in the review", h.showsOldSide(true))
 }

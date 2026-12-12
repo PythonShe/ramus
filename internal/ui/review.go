@@ -520,7 +520,7 @@ func (a *App) reviewPatch(t *tab, it *reviewItem, path string, look reviewLook, 
 			d.Refresh()
 		}
 	})
-	editor.DiffView(d).Style(s.Width(s.Fill))
+	a.diffViewer(d, true, func() bool { return look.whole }, func(el ui.Element) { el.Style(s.Width(s.Fill)) })
 }
 
 // diffLook is what the review sets of a viewer, to refresh it as it

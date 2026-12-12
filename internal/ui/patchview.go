@@ -501,18 +501,46 @@ func (a *App) patchViewer(pv *patchView, k bodyKey, actions func(change int), de
 	o := a.diffOpts()
 	ui.Watch(live(a, func() viewerOptions { return viewerOptions{o.split, o.noWrap, a.themes.code} }),
 		func(viewerOptions, viewerOptions) { set() })
-	el := editor.DiffView(d).Style(s.Width(s.Fill), s.Height(s.Fill))
-	if pv.scrollTo >= 0 {
-		// The viewer takes where the one it replaced was scrolled once it
-		// has laid out its lines.
-		size := el.Size()
-		ui.Watch(func() bool { return size.Get().Height > 0 }, func(laid, _ bool) {
-			if laid && pv.d == d && pv.scrollTo >= 0 {
-				d.SetScrollY(pv.scrollTo)
-				pv.scrollTo = -1
-			}
-		})
+	a.diffViewer(d, false, func() bool { return wholeFile(pv.p) }, func(el ui.Element) {
+		el.Style(s.Width(s.Fill), s.Height(s.Fill))
+		if pv.scrollTo >= 0 {
+			// The viewer takes where the one it replaced was scrolled once
+			// it has laid out its lines.
+			size := el.Size()
+			ui.Watch(func() bool { return size.Get().Height > 0 }, func(laid, _ bool) {
+				if laid && pv.d == d && pv.scrollTo >= 0 {
+					d.SetScrollY(pv.scrollTo)
+					pv.scrollTo = -1
+				}
+			})
+		}
+	})
+}
+
+// diffViewer makes d's viewer, and makes it again as the layout chosen
+// changes, a file shown whole always unified: a viewer reads its layout
+// only as it is made, and one told of another later keeps the sides it
+// was made with. made styles the viewer.
+func (a *App) diffViewer(d *editor.DiffState, review bool, whole func() bool, made func(el ui.Element)) {
+	layout := live(a, func() editor.DiffLayout {
+		if whole() {
+			return editor.DiffUnified
+		}
+		return a.diffLayout(review)
+	})
+	ui.DynamicOn(layout, func(l editor.DiffLayout) {
+		d.Layout = l
+		made(editor.DiffView(d))
+	})
+}
+
+// diffLayout is the layout chosen for the review's patches or the
+// others'.
+func (a *App) diffLayout(review bool) editor.DiffLayout {
+	if *a.diffOpts().layout(review) == 1 {
+		return editor.DiffSplit
 	}
+	return editor.DiffUnified
 }
 
 // setDiffView sets the viewer to the options chosen, the review's or
@@ -523,10 +551,7 @@ func (a *App) patchViewer(pv *patchView, k bodyKey, actions func(change int), de
 func (a *App) setDiffView(d *editor.DiffState, review bool, actions func(change int)) {
 	o := a.diffOpts()
 	d.Theme = a.themes.code
-	d.Layout = editor.DiffUnified
-	if *o.layout(review) == 1 {
-		d.Layout = editor.DiffSplit
-	}
+	d.Layout = a.diffLayout(review)
 	d.Wrap = !o.noWrap
 	d.LineSelection = actions != nil
 	d.HunkActions = actions != nil

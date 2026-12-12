@@ -160,6 +160,14 @@ func (h *harness) do(fn func()) {
 	h.app.Changed()
 }
 
+// showsOldSide reports whether a patch shows its old text beside the new,
+// as a viewer side by side does, or, with false, that none does.
+func (h *harness) showsOldSide(want bool) func() bool {
+	return func() bool {
+		return slices.ContainsFunc(h.tt.AccessAll(), func(a ui.AccessInfo) bool { return a.Name == "Old text" }) == want
+	}
+}
+
 func (h *harness) shows(s string) func() bool { return func() bool { return h.tt.HasText(s) } }
 
 // describes reports whether an element tells assistive technology s, as
