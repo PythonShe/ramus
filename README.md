@@ -110,7 +110,7 @@ irm https://github.com/PythonShe/ramus/releases/latest/download/install.ps1 | ie
 
 The Windows build is not signed yet, so SmartScreen asks before it runs.
 
-**Linux**, with GTK 3: the `.deb`, `.rpm` or AppImage from the
+**Linux**, with GTK 4.14 or later: the `.deb`, `.rpm` or AppImage from the
 [latest release](https://github.com/PythonShe/ramus/releases/latest), or,
 for your user alone, without root:
 
@@ -118,9 +118,9 @@ for your user alone, without root:
 curl -fsSL https://github.com/PythonShe/ramus/releases/latest/download/install.sh | sh
 ```
 
-Installs from the install scripts, the `.dmg` and the Windows setup update
-themselves: **Check for Updates** is in Settings, under About. A `.deb` or `.rpm` updates
-with a newer package, and an AppImage by downloading the new one.
+Installs from the install scripts, the `.dmg`, the Windows setup and the
+AppImage update themselves: **Check for Updates** is in Settings, under About.
+A `.deb` or `.rpm` updates with a newer package.
 
 ## From the command line
 

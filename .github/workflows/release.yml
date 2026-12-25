@@ -285,18 +285,6 @@ jobs:
             done
           done
 
-      - name: AppImage
-        if: runner.os == 'Linux'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          scripts/appimage.sh build/linux-amd64 build
-          if [ -n "$TAG" ]; then
-            gh release upload "$TAG" build/ramus-*-linux-x86_64.AppImage --repo "$GITHUB_REPOSITORY" --clobber
-          fi
-
       # mygo build only warns when it skips a package, as the Windows
       # installer without NSIS; and the globs below and in finish would
       # skip one that is renamed.
@@ -320,9 +308,6 @@ jobs:
             name=${name#\*}
             if compgen -G "*/$name" >/dev/null; then echo "$sum  $name"; fi
           done < SHA256SUMS > "$RUNNER_TEMP/SHA256SUMS"
-          if [ "$RUNNER_OS" = Linux ]; then
-            sha256sum ramus-*-linux-x86_64.AppImage >> "$RUNNER_TEMP/SHA256SUMS"
-          fi
           cat "$RUNNER_TEMP/SHA256SUMS"
 
       - name: Keep the checksums of this build
@@ -345,7 +330,7 @@ jobs:
             build/*/*.deb
             build/*/*.rpm
             build/*/*.tar.gz
-            build/*.AppImage
+            build/*/*.AppImage
           if-no-files-found: error
 
       - name: Remove the keychain

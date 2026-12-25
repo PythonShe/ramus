@@ -25,6 +25,12 @@
     ],
     "webview": false,
     "command": "ramus",
+    "formats": [
+      "deb",
+      "rpm",
+      "pkgbuild",
+      "appimage"
+    ],
     "depends": [
       "git"
     ]

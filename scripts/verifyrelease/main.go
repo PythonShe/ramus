@@ -80,8 +80,8 @@ var mldsaParameters = map[string]func() mldsa.Parameters{
 	"ml-dsa-87": mldsa.MLDSA87,
 }
 
-// files returns the files mygo build (and scripts/appimage.sh) make for
-// t, the update manifest and the deltas apart.
+// files returns the files mygo build makes for t, the update manifest and
+// the deltas apart.
 func (r release) files(t target) []string {
 	v := r.version
 	names := []string{r.archive(t)}
@@ -95,11 +95,18 @@ func (r release) files(t target) []string {
 		names = append(names,
 			r.slug+"_"+debVersion(v)+"_"+t.goarch+".deb",
 			r.slug+"-"+rpmVersion(v)+"-1."+rpmArch+".rpm")
-		if t.goarch == "amd64" {
-			names = append(names, r.slug+"-"+v+"-linux-x86_64.AppImage")
-		}
+		names = append(names, r.appImage(t))
 	}
 	return names
+}
+
+// appImage is the name of t's AppImage, or "" where there is none.
+func (r release) appImage(t target) string {
+	if t.goos != "linux" {
+		return ""
+	}
+	arch := map[string]string{"amd64": "x86_64", "arm64": "arm64"}[t.goarch]
+	return r.slug + "-" + r.version + "-linux-" + arch + ".AppImage"
 }
 
 func (r release) archive(t target) string {
@@ -153,8 +160,19 @@ type manifest struct {
 	Signature  string      `json:"signature"`
 	Signature2 string      `json:"signature2"`
 	Signatures []signature `json:"signatures"`
+	AppImage   *image      `json:"appImage"`
 	Deltas     []delta     `json:"deltas"`
 	Previous   []archive   `json:"previous"`
+}
+
+// image is the app as an AppImage, which an app running as one replaces
+// itself with.
+type image struct {
+	URL        string      `json:"url"`
+	Size       int64       `json:"size"`
+	Signature  string      `json:"signature"`
+	Signature2 string      `json:"signature2"`
+	Signatures []signature `json:"signatures"`
 }
 
 type delta struct {
@@ -349,6 +367,15 @@ func checkManifest(dir, name string, t target, r release, sum func(string) [32]b
 		}
 	}
 	file("url", "archive", "", r.archive(t), m.URL, m.Size, m.Signature, m.Signature2, m.Signatures)
+	// Without it, an app running as an AppImage finds no update.
+	switch want, img := r.appImage(t), m.AppImage; {
+	case want != "" && img == nil:
+		fail("no appImage")
+	case want == "" && img != nil:
+		fail("appImage is %s, but %s has none", img.URL, t)
+	case img != nil:
+		file("appImage.url", "appimage", "", want, img.URL, img.Size, img.Signature, img.Signature2, img.Signatures)
+	}
 	seen := map[string]bool{}
 	for i, d := range m.Deltas {
 		if d.From == "" || d.From == r.version || seen[d.From] {
@@ -509,10 +536,9 @@ func load(path, tag string) (release, error) {
 }
 
 // verifyBuild checks that the mygo build in dir made every package of
-// the platforms given ("goos/goarch,..."), each in dir/<goos>-<goarch>
-// but the AppImage, which scripts/appimage.sh writes into dir. The update
-// archives are left to the check of the release: a build without the
-// signing key, as a dry run, makes those of Linux alone.
+// the platforms given ("goos/goarch,..."), each in dir/<goos>-<goarch>.
+// The update archives are left to the check of the release: a build
+// without the signing key, as a dry run, makes those of Linux alone.
 func verifyBuild(dir, platforms string, r release) []error {
 	var errs []error
 	for _, p := range strings.Split(platforms, ",") {
@@ -527,9 +553,6 @@ func verifyBuild(dir, platforms string, r release) []error {
 				continue
 			}
 			path := filepath.Join(dir, t.String(), name)
-			if strings.HasSuffix(name, ".AppImage") {
-				path = filepath.Join(dir, name)
-			}
 			if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
 				errs = append(errs, fmt.Errorf("the build did not make %s", path))
 			}

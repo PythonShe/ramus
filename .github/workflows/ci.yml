@@ -102,22 +102,26 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - name: Tarball, deb, rpm and PKGBUILD
+      - name: Tarball, deb, rpm, PKGBUILD and AppImage
         run: go tool mygo build -platform linux/amd64 -o "$RUNNER_TEMP/dist"
-      - name: AppImage
-        run: scripts/appimage.sh "$RUNNER_TEMP/dist/linux-amd64" "$RUNNER_TEMP/dist"
       - name: The packages hold the app
         run: |
           cd "$RUNNER_TEMP/dist"
-          ls -l linux-amd64 *.AppImage
+          ls -l linux-amd64
           dpkg-deb --info linux-amd64/ramus_*_amd64.deb
           grep -q './opt/ramus/ramus$' < <(dpkg-deb --contents linux-amd64/ramus_*_amd64.deb)
           grep -qx 'ramus' < <(tar tzf linux-amd64/ramus-*-linux-amd64.tar.gz)
           rpm -qip linux-amd64/ramus-*.x86_64.rpm
           grep -q '/opt/ramus/ramus$' < <(rpm -qlp linux-amd64/ramus-*.x86_64.rpm)
-          chmod +x ramus-*-linux-x86_64.AppImage
-          ./ramus-*-linux-x86_64.AppImage --appimage-extract >/dev/null
-          test -x squashfs-root/usr/lib/ramus/ramus
+          ./linux-amd64/ramus-*-linux-x86_64.AppImage --appimage-extract >/dev/null
+          test -x squashfs-root/ramus
+          # Its AppRun starts the app, as far as its command line.
+          set +e
+          APPIMAGE_EXTRACT_AND_RUN=1 ./linux-amd64/ramus-*-linux-x86_64.AppImage --no-such-flag 2>err.txt
+          code=$?
+          set -e
+          cat err.txt
+          test "$code" = 2 && grep -q '^usage:' err.txt
       - name: The deb installs, and the app starts as far as its command line
         run: |
           # The runner's package index can name versions its mirrors

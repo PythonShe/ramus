@@ -88,6 +88,10 @@ func writeManifest(t *testing.T, dir string, tg target, r release, k keys) {
 	m := manifest{Version: r.version, Date: "2026-11-19T10:00:00Z", Notes: "Notes."}
 	m.URL = r.url(r.archive(tg))
 	m.Size, m.Signature, m.Signature2, m.Signatures = signed(r.archive(tg), "archive", "")
+	if name := r.appImage(tg); name != "" {
+		m.AppImage = &image{URL: r.url(name)}
+		m.AppImage.Size, m.AppImage.Signature, m.AppImage.Signature2, m.AppImage.Signatures = signed(name, "appimage", "")
+	}
 	d := delta{From: "0.9.0", URL: r.url(r.delta("0.9.0", tg))}
 	d.Size, d.Signature, d.Signature2, d.Signatures = signed(r.delta("0.9.0", tg), "delta", "0.9.0")
 	m.Deltas = []delta{d}
@@ -200,6 +204,27 @@ func TestVerifyFindsWhatIsWrongWithARelease(t *testing.T) {
 				m.Deltas[0].Signature2 = base64.StdEncoding.EncodeToString(ed25519.Sign(k.ed, r.statement("archive", tg, "", sum)))
 			})
 		}, "update-linux-arm64.json: deltas[0].url's signature2 is not that of"},
+		{"a Linux manifest without its AppImage", func(t *testing.T, dir string, r release, _ keys) {
+			edit(t, dir, "update-linux-arm64.json", func(m *manifest) { m.AppImage = nil })
+		}, "update-linux-arm64.json: no appImage"},
+		{"a manifest naming another architecture's AppImage, signed", func(t *testing.T, dir string, r release, _ keys) {
+			amd, err := readManifest(filepath.Join(dir, "update-linux-amd64.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			edit(t, dir, "update-linux-arm64.json", func(m *manifest) { m.AppImage = amd.AppImage })
+		}, "update-linux-arm64.json: appImage.url is https://github.com/owner/ramus/releases/download/v1.0.0/ramus-1.0.0-linux-x86_64.AppImage, not"},
+		{"an AppImage signed as an archive", func(t *testing.T, dir string, r release, k keys) {
+			tg := target{"linux", "amd64"}
+			edit(t, dir, "update-linux-amd64.json", func(m *manifest) {
+				data, _ := os.ReadFile(filepath.Join(dir, r.appImage(tg)))
+				sum := sha256.Sum256(data)
+				m.AppImage.Signature2 = base64.StdEncoding.EncodeToString(ed25519.Sign(k.ed, r.statement("archive", tg, "", sum)))
+			})
+		}, "update-linux-amd64.json: appImage.url's signature2 is not that of ramus-1.0.0-linux-x86_64.AppImage as the appimage of com.example.ramus"},
+		{"an AppImage in another system's manifest", func(t *testing.T, dir string, r release, _ keys) {
+			edit(t, dir, "update-darwin-arm64.json", func(m *manifest) { m.AppImage = &image{URL: "x"} })
+		}, "update-darwin-arm64.json: appImage is x, but darwin-arm64 has none"},
 		{"no ML-DSA signature", func(t *testing.T, dir string, r release, _ keys) {
 			edit(t, dir, "update-darwin-arm64.json", func(m *manifest) { m.Deltas[0].Signatures = nil })
 		}, "update-darwin-arm64.json: deltas[0].url has no ml-dsa-87 signature"},
@@ -291,6 +316,9 @@ func TestPackageNamesOfAPreRelease(t *testing.T) {
 			t.Errorf("%s missing from %v", want, got)
 		}
 	}
+	if got, want := r.files(target{"linux", "arm64"}), "ramus-1.0.0-rc.1-linux-arm64.AppImage"; !slices.Contains(got, want) {
+		t.Errorf("%s missing from %v", want, got)
+	}
 }
 
 func TestABuildWithoutItsInstallerFails(t *testing.T) {
@@ -305,9 +333,6 @@ func TestABuildWithoutItsInstallerFails(t *testing.T) {
 		}
 		for _, name := range r.files(tg) {
 			path := filepath.Join(dir, tg.String(), name)
-			if strings.HasSuffix(name, ".AppImage") {
-				path = filepath.Join(dir, name)
-			}
 			if err := os.WriteFile(path, []byte(name), 0o644); err != nil {
 				t.Fatal(err)
 			}
