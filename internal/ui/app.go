@@ -119,6 +119,9 @@ type Deps struct {
 	// Drafts keeps each repository's unfinished commit message; nil
 	// keeps none.
 	Drafts *drafts.Store
+	// Reviews keeps the review comments not sent as the session ended;
+	// nil keeps none.
+	Reviews *drafts.Reviews
 	// LayoutChanged is called on the main thread when the tabs open, or
 	// what is chosen in them, changed, for Layout to be kept.
 	LayoutChanged func()

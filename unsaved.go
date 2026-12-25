@@ -17,6 +17,10 @@ import (
 // waiting for, for the next launch to tell once.
 const unsavedFile = "unsaved.json"
 
+// reviewsFile holds, in the app's data folder, the review comments not
+// sent as the session ended.
+const reviewsFile = "reviews.json"
+
 // unsaved is the content of unsavedFile.
 type unsaved struct {
 	Files []string `json:"files"`
@@ -65,7 +69,7 @@ func unsavedNotice(files []string) string {
 // removeStale removes the temporary files the writes of an earlier run
 // left in dir, the app's data folder, when it gave up on them.
 func removeStale(dir string) {
-	for _, name := range []string{"settings.json", "layout.json", "library.json", "trust.json", unsavedFile} {
+	for _, name := range []string{"settings.json", "layout.json", "library.json", "trust.json", reviewsFile, unsavedFile} {
 		statefile.RemoveStale(filepath.Join(dir, name))
 	}
 	statefile.RemoveStaleIn(filepath.Join(dir, "drafts"))

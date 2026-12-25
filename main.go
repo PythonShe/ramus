@@ -98,7 +98,7 @@ func main() {
 	ws.deps.Icon, ws.deps.IconDark = edgeIcons()
 	ws.deps.Version = mygo.App.Version()
 	var saved []layout.Window
-	var layoutErr error
+	var layoutErr, reviewsErr error
 	if probe == "" {
 		layoutPath := filepath.Join(dir, "layout.json")
 		saved, layoutErr = layout.Load(layoutPath)
@@ -106,6 +106,8 @@ func main() {
 		ws.keep.OnError = func(err error) { log.Print(err) }
 		ws.deps.Drafts = drafts.New(filepath.Join(dir, "drafts"))
 		ws.deps.Drafts.OnError = func(err error) { log.Print(err) }
+		ws.deps.Reviews, reviewsErr = drafts.LoadReviews(filepath.Join(dir, reviewsFile))
+		ws.deps.Reviews.OnError = func(err error) { log.Print(err) }
 	}
 	first := ws.add()
 	// What was open when the app last ran opens again, before the
@@ -118,7 +120,7 @@ func main() {
 		w.app.Restore(l)
 	}
 	ws.focused = first
-	for _, e := range []error{cfgErr, libErr, layoutErr, trustErr} {
+	for _, e := range []error{cfgErr, libErr, layoutErr, trustErr, reviewsErr} {
 		if e != nil {
 			first.app.Notify(ui.LoadNotice(e))
 		}

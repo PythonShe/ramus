@@ -59,7 +59,7 @@ RAMUS_FIXTURES=~/Projects/ramus-fixtures go run ./bench -runs 5 -out bench.json 
   `internal/statefile` and the few modules `check.sh` names, which fails
   on any other.
 - `internal/statefile/`: how the files of the app's state (settings,
-  library, layout, drafts, trust) are written whole, kept aside when they
+  library, layout, drafts, reviews, trust) are written whole, kept aside when they
   do not read, and keep what a later version added; shared by the app and
   the engine.
 - `bench/`: the benchmarks, a program apart from the product: each case

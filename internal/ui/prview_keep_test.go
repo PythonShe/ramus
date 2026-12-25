@@ -12,6 +12,7 @@ import (
 
 	"github.com/egoist/mygo/ui/editor"
 
+	"ramus/internal/drafts"
 	"ramus/internal/forge"
 	"ramus/internal/git/gittest"
 )
@@ -201,6 +202,52 @@ func TestPullRequestReviewKeepsUp(t *testing.T) {
 		t.Fatalf("closed: %d tabs", len(h.app.tabs))
 	}
 	h.click("Cancel")
+
+	// The session ending asks nothing: what was not sent is kept, and is
+	// there as the pull request is opened after the next launch.
+	at := rv.revs()
+	rv.drafts, rv.draftsAt = []forge.Draft{{Path: "a.txt", OldPath: "a.txt", Side: forge.Right, Line: 1, Body: "For the review"}}, at
+	rv.compose = &prCompose{path: "a.txt", oldPath: "a.txt", side: forge.Right, start: 2, line: 3, body: "Not done", oid: string(rv.detail.OID), at: at}
+	rv.comment, rv.submit = "Overall", prSubmit{open: true, body: "In short"}
+	wrote := *rv.compose
+	path := filepath.Join(t.TempDir(), "reviews.json")
+	kept, err := drafts.LoadReviews(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := kept.Keep(h.app.UnsentReviews()); err != nil {
+		t.Fatal(err)
+	}
+	if h.app.Reviews, err = drafts.LoadReviews(path); err != nil {
+		t.Fatal(err)
+	}
+	h.app.closeReview(tb)
+	h.app.Changed()
+	h.until("the list again", func() bool { return tb.pr.rv == nil && h.tt.HasText("Add a thing") })
+	h.click("Add a thing")
+	h.until("read after the launch", func() bool { return tb.pr.rv != nil && tb.pr.rv.read && !tb.pr.rv.loading && h.tt.HasText("a.txt") })
+	rv = tb.pr.rv
+	if len(rv.drafts) != 1 || rv.drafts[0].Body != "For the review" || rv.draftsAt != at || rv.comment != "Overall" || rv.summary != "In short" ||
+		rv.compose == nil || *rv.compose != wrote || rv.replies["T1"] == nil || *rv.replies["T1"] != "Slow reply" {
+		t.Fatalf("given back: drafts %+v at %+v, compose %+v, comment %q, replies %v", rv.drafts, rv.draftsAt, rv.compose, rv.comment, rv.replies)
+	}
+	h.click("a.txt")
+	h.until("the comment being written, again", h.shows("Comment on lines 2 to 3"))
+	if rv.compose.oid != string(rv.detail.OID) || h.tt.HasText("Written on older commits: it goes on the lines it was written on.") {
+		t.Fatalf("written on %x, shown as of older commits than %x", rv.compose.oid, rv.detail.OID)
+	}
+	n := rv.unsent()
+	h.click("Submit Review (1)…")
+	h.until("its summary", func() bool { return rv.submit.open && rv.submit.body == "In short" && rv.unsent() == n })
+	h.click("Cancel")
+	h.until("the summary dropped", func() bool { return rv.unsentSummary() == "" && rv.unsent() == n-1 })
+	if err := h.app.Reviews.Keep(nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("still kept once given back: %v", err)
+	}
+
 	// Quitting from another tab says what the first loses.
 	other := h.repoWith()
 	h.app.Open(other.Dir)

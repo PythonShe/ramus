@@ -150,6 +150,9 @@ type prReview struct {
 	// notes are the comments under the lines of the Files tab.
 	notes  noteTexts
 	submit prSubmit
+	// summary is the text the dialog that submits the review opens with:
+	// what was in it as the session ended.
+	summary string
 }
 
 // prCompose is a comment being written on lines of a file.
@@ -478,9 +481,16 @@ func decisionColor(k ink, d forge.ReviewState) func() s.Color {
 	return k.Muted
 }
 
-// openReview shows pull request n of repo for review.
+// openReview shows pull request n of repo for review, with what was
+// written in it when the session ended.
 func (a *App) openReview(t *tab, repo forge.Repo, n int) {
-	t.pr.rv = &prReview{n: n, repo: repo, file: -1, listW: 300, replies: map[string]*string{}, opened: map[string]bool{}}
+	rv := &prReview{n: n, repo: repo, file: -1, listW: 300, replies: map[string]*string{}, opened: map[string]bool{}}
+	if a.Reviews != nil {
+		if r, ok := a.Reviews.Take(repo, n); ok {
+			rv.restore(r)
+		}
+	}
+	t.pr.rv = rv
 }
 
 // leaveReview goes back to the list, once the user agrees to drop the
@@ -502,8 +512,8 @@ func (a *App) leaveReview(t *tab, rv *prReview) {
 }
 
 // unsent counts the comments written in the review and not sent: its
-// drafts, the comment on lines being written, the conversation's and
-// the replies.
+// drafts, its summary, the comment on lines being written, the
+// conversation's and the replies.
 func (rv *prReview) unsent() int {
 	n := len(rv.drafts)
 	if cp := rv.compose; cp != nil && strings.TrimSpace(cp.body) != "" {
@@ -512,12 +522,24 @@ func (rv *prReview) unsent() int {
 	if strings.TrimSpace(rv.comment) != "" {
 		n++
 	}
+	if strings.TrimSpace(rv.unsentSummary()) != "" {
+		n++
+	}
 	for _, r := range rv.replies {
 		if r != nil && strings.TrimSpace(*r) != "" {
 			n++
 		}
 	}
 	return n
+}
+
+// unsentSummary is the review's summary not sent: that of the open
+// dialog, which drops it when cancelled, or the one it is to open with.
+func (rv *prReview) unsentSummary() string {
+	if rv.submit.open {
+		return rv.submit.body
+	}
+	return rv.summary
 }
 
 // unsentPR counts the comments not sent in the tab's pull request review.
@@ -748,7 +770,7 @@ func (a *App) prReviewView(t *tab, rv *prReview) {
 			}))
 			ui.PrimaryButton(a.text(func() string { return locales.PrsSubmitReview(len(rv.drafts)) })).
 				Disabled(a.when(func() bool { return rv.r.HeadOID == "" })).OnClick(a.on(func() {
-				rv.submit = prSubmit{open: true}
+				rv.submit, rv.summary = prSubmit{open: true, body: rv.summary}, ""
 			}))
 		})
 		// Read again, the pull request stays shown as it was.

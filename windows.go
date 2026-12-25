@@ -14,6 +14,7 @@ import (
 	mygoui "github.com/egoist/mygo/ui"
 
 	"ramus/internal/askpass"
+	"ramus/internal/drafts"
 	"ramus/internal/git/run"
 	"ramus/internal/layout"
 	"ramus/internal/settings"
@@ -63,6 +64,9 @@ type windows struct {
 	// did.
 	dataDir string
 	told    bool
+	// ending is set once the system ends the session: a quit no question
+	// holds, so what one would have asked about is kept instead.
+	ending bool
 	// waiting are the waits of a quit (pendingWrite) not ended yet, by
 	// key, which the next quit waits on rather than start them again.
 	waitMu  sync.Mutex
@@ -102,7 +106,8 @@ func (ws *windows) layoutChanged() {
 	})
 }
 
-// flush writes the layout and the drafts, and waits for the settings,
+// flush writes the layout and the drafts, with the review comments not
+// sent when the session ends, and waits for the settings,
 // the git identity typed in them, the library and trust being written, at the
 // start of a quit. They are the writes the main thread waits on: the OS
 // may end the process as soon as the quit's listeners return, and the
@@ -145,6 +150,21 @@ func (ws *windows) flush() {
 	if d := ws.deps.Drafts; d != nil {
 		waits = append(waits, pendingWrite{"drafts", ws.dataFile("drafts"), func() bool {
 			err := d.Flush()
+			if err != nil {
+				log.Print(err)
+			}
+			return err == nil
+		}})
+	}
+	if rs := ws.deps.Reviews; rs != nil {
+		var unsent []drafts.Review
+		if ws.ending {
+			for _, w := range ws.list {
+				unsent = append(unsent, w.app.UnsentReviews()...)
+			}
+		}
+		waits = append(waits, pendingWrite{"reviews", ws.dataFile(reviewsFile), func() bool {
+			err := rs.Keep(unsent)
 			if err != nil {
 				log.Print(err)
 			}
@@ -541,11 +561,13 @@ func (ws *windows) show(w *window) {
 
 // beforeQuit asks, while a write runs in a window, whether to stop it
 // and quit, and reports whether it asked; the quit then waits for the
-// answer. The OS ending the session is not asked about.
+// answer. The OS ending the session is not asked about: flush keeps the
+// comments not sent, and git stops with the app.
 func (ws *windows) beforeQuit(e *mygo.QuitEvent) bool {
 	relaunch := ws.relaunching
 	ws.relaunching = false
-	if e.SessionEnding || ws.quitAnyway {
+	ws.ending = e.SessionEnding
+	if ws.ending || ws.quitAnyway {
 		return false
 	}
 	end := mygo.App.Quit
