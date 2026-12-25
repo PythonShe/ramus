@@ -38,10 +38,8 @@ type commitView struct {
 	view string
 	// list is the list beside the commit, the element that takes the
 	// focus (a table's Rows), which its caller keeps here: it is made anew
-	// as a commit is chosen in it, and keeps the focus it had alone, which
-	// wholeFocus says.
-	list       ui.Element
-	wholeFocus bool
+	// as a commit is chosen in it, and keeps the focus it had alone.
+	list ui.Element
 	// filesEl is the list of the files, made anew as the patch opens or
 	// closes, and file the one chosen; filesFocus is whether the files
 	// have the focus, which they keep as they move. filesScroll is where
@@ -207,7 +205,7 @@ func (a *App) readCommit(t *tab, id []byte, cv *commitView) {
 		cv.pv.stale.set()
 		// The list beside, and whether it had the focus, are the caller's:
 		// they stay as the commit changes.
-		*cv = commitView{id: id, loading: true, file: -1, view: cv.view, list: cv.list, wholeFocus: cv.wholeFocus, infoW: cv.infoW, listW: cv.listW, listRoom: cv.listRoom,
+		*cv = commitView{id: id, loading: true, file: -1, view: cv.view, list: cv.list, infoW: cv.infoW, listW: cv.listW, listRoom: cv.listRoom,
 			msgH: cv.msgH, msgSized: cv.msgSized, metaW: cv.metaW, want: cv.want, noPull: cv.noPull}
 		cv.cancel = t.s.LoadCommit(id, func(d session.CommitDetail) {
 			switch {
@@ -416,11 +414,18 @@ func (a *App) listBesideCommit(w *float32, reset float32, cv *commitView, chosen
 			a.changed()
 		}
 	})
+	// refocus is whether the list had the focus as it goes, to be made in
+	// its new place. It is read as the choice is, which a click on a row
+	// makes as it focuses the list: mygo takes the focus out of what goes
+	// before its cleanups run.
+	refocus := false
+	placed := func() bool {
+		c := chosen()
+		refocus = ui.Untrack(func() bool { return cv.list.Valid() && cv.list.FocusWithin() })
+		return c
+	}
 	box.Children(func() {
-		ui.Show(chosen, func() {
-			// Read before the list is made in its new place.
-			refocus := cv.wholeFocus
-			cv.wholeFocus = false
+		ui.Show(placed, func() {
 			width := live(a, func() float32 {
 				if !cv.patchOpen() {
 					return *w
@@ -454,14 +459,7 @@ func (a *App) listBesideCommit(w *float32, reset float32, cv *commitView, chosen
 				cv.list.AutoFocus()
 			}
 		}, func() {
-			col := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(list)
-			ui.Watch(col.FocusWithin, func(v, _ bool) { cv.wholeFocus = v })
-			// A row chosen with a click focuses the list and makes it anew
-			// at once, before the watch above hears of the focus: it is
-			// read as the list goes.
-			ui.OnCleanup(func() {
-				cv.wholeFocus = ui.Untrack(func() bool { return col.Valid() && col.FocusWithin() })
-			})
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(list)
 		})
 	})
 	return box

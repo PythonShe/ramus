@@ -94,7 +94,8 @@ func TestHistoryFrameCostsWhatItShows(t *testing.T) {
 	if limit := int64(n / 10); most > limit {
 		t.Fatalf("a frame read %d commits of a history of %d (rows shown %d), over %d: it does work for every commit", most, n+1, shown, limit)
 	}
-	h.tt.Advance(time.Second)
+	// The scroll bar shows for most of a second after, then fades.
+	h.tt.Advance(2 * time.Second)
 	if h.tt.FrameRequested() {
 		t.Fatal("the list at rest after scrolling still asks for frames")
 	}

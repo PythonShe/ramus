@@ -38,7 +38,7 @@ func In(locale string) Messages { return Messages{locale} }
 //
 // Closes a dialog or question without doing anything.
 func CommonCancel() string {
-	return i18n.Say(func(l string) string { return In(l).CommonCancel() })
+	return Catalog.Say("commonCancel", nil)
 }
 
 // CommonCancel says "Cancel"
@@ -52,7 +52,7 @@ func (msgs Messages) CommonCancel() string {
 // CommonOK says "OK"
 // in the language the app shows.
 func CommonOK() string {
-	return i18n.Say(func(l string) string { return In(l).CommonOK() })
+	return Catalog.Say("commonOK", nil)
 }
 
 // CommonOK says "OK"
@@ -64,7 +64,7 @@ func (msgs Messages) CommonOK() string {
 // CommonSave says "Save"
 // in the language the app shows.
 func CommonSave() string {
-	return i18n.Say(func(l string) string { return In(l).CommonSave() })
+	return Catalog.Say("commonSave", nil)
 }
 
 // CommonSave says "Save"
@@ -76,7 +76,7 @@ func (msgs Messages) CommonSave() string {
 // CommonClose says "Close"
 // in the language the app shows.
 func CommonClose() string {
-	return i18n.Say(func(l string) string { return In(l).CommonClose() })
+	return Catalog.Say("commonClose", nil)
 }
 
 // CommonClose says "Close"
@@ -88,7 +88,7 @@ func (msgs Messages) CommonClose() string {
 // CommonDone says "Done"
 // in the language the app shows.
 func CommonDone() string {
-	return i18n.Say(func(l string) string { return In(l).CommonDone() })
+	return Catalog.Say("commonDone", nil)
 }
 
 // CommonDone says "Done"
@@ -100,7 +100,7 @@ func (msgs Messages) CommonDone() string {
 // CommonDelete says "Delete"
 // in the language the app shows.
 func CommonDelete() string {
-	return i18n.Say(func(l string) string { return In(l).CommonDelete() })
+	return Catalog.Say("commonDelete", nil)
 }
 
 // CommonDelete says "Delete"
@@ -112,7 +112,7 @@ func (msgs Messages) CommonDelete() string {
 // CommonRemove says "Remove"
 // in the language the app shows.
 func CommonRemove() string {
-	return i18n.Say(func(l string) string { return In(l).CommonRemove() })
+	return Catalog.Say("commonRemove", nil)
 }
 
 // CommonRemove says "Remove"
@@ -124,7 +124,7 @@ func (msgs Messages) CommonRemove() string {
 // CommonCreate says "Create"
 // in the language the app shows.
 func CommonCreate() string {
-	return i18n.Say(func(l string) string { return In(l).CommonCreate() })
+	return Catalog.Say("commonCreate", nil)
 }
 
 // CommonCreate says "Create"
@@ -136,7 +136,7 @@ func (msgs Messages) CommonCreate() string {
 // CommonRename says "Rename"
 // in the language the app shows.
 func CommonRename() string {
-	return i18n.Say(func(l string) string { return In(l).CommonRename() })
+	return Catalog.Say("commonRename", nil)
 }
 
 // CommonRename says "Rename"
@@ -148,7 +148,7 @@ func (msgs Messages) CommonRename() string {
 // CommonCopyHash says "Copy Hash"
 // in the language the app shows.
 func CommonCopyHash() string {
-	return i18n.Say(func(l string) string { return In(l).CommonCopyHash() })
+	return Catalog.Say("commonCopyHash", nil)
 }
 
 // CommonCopyHash says "Copy Hash"
@@ -162,7 +162,7 @@ func (msgs Messages) CommonCopyHash() string {
 //
 // A toast after the app put text on the clipboard.
 func CommonCopied() string {
-	return i18n.Say(func(l string) string { return In(l).CommonCopied() })
+	return Catalog.Say("commonCopied", nil)
 }
 
 // CommonCopied says "Copied"
@@ -178,7 +178,7 @@ func (msgs Messages) CommonCopied() string {
 //
 // The action of a toast that undoes what the app just did.
 func CommonUndo() string {
-	return i18n.Say(func(l string) string { return In(l).CommonUndo() })
+	return Catalog.Say("commonUndo", nil)
 }
 
 // CommonUndo says "Undo"
@@ -196,7 +196,7 @@ func (msgs Messages) CommonUndo() string {
 // since, or the change was already undone: Undo would take back something
 // else, so it does nothing.
 func CommonUndoTooLate() string {
-	return i18n.Say(func(l string) string { return In(l).CommonUndoTooLate() })
+	return Catalog.Say("commonUndoTooLate", nil)
 }
 
 // CommonUndoTooLate says "Nothing undone: other changes came since"
@@ -215,7 +215,7 @@ func (msgs Messages) CommonUndoTooLate() string {
 // The accessible name of a spinner shown while something is read, where no
 // text beside it says what: a screen reader says it.
 func CommonLoading() string {
-	return i18n.Say(func(l string) string { return In(l).CommonLoading() })
+	return Catalog.Say("commonLoading", nil)
 }
 
 // CommonLoading says "Loading"
@@ -232,7 +232,7 @@ func (msgs Messages) CommonLoading() string {
 //
 // Opens a folder picker.
 func CommonChoose() string {
-	return i18n.Say(func(l string) string { return In(l).CommonChoose() })
+	return Catalog.Say("commonChoose", nil)
 }
 
 // CommonChoose says "Choose…"
@@ -248,7 +248,7 @@ func (msgs Messages) CommonChoose() string {
 //
 // A search field's label and placeholder.
 func CommonFilter() string {
-	return i18n.Say(func(l string) string { return In(l).CommonFilter() })
+	return Catalog.Say("commonFilter", nil)
 }
 
 // CommonFilter says "Filter"
@@ -264,7 +264,7 @@ func (msgs Messages) CommonFilter() string {
 //
 // A commit, tag or stash message field.
 func CommonMessage() string {
-	return i18n.Say(func(l string) string { return In(l).CommonMessage() })
+	return Catalog.Say("commonMessage", nil)
 }
 
 // CommonMessage says "Message"
@@ -278,7 +278,7 @@ func (msgs Messages) CommonMessage() string {
 // CommonBranchName says "Branch name"
 // in the language the app shows.
 func CommonBranchName() string {
-	return i18n.Say(func(l string) string { return In(l).CommonBranchName() })
+	return Catalog.Say("commonBranchName", nil)
 }
 
 // CommonBranchName says "Branch name"
@@ -290,7 +290,7 @@ func (msgs Messages) CommonBranchName() string {
 // CommonNewBranch says "New branch"
 // in the language the app shows.
 func CommonNewBranch() string {
-	return i18n.Say(func(l string) string { return In(l).CommonNewBranch() })
+	return Catalog.Say("commonNewBranch", nil)
 }
 
 // CommonNewBranch says "New branch"
@@ -302,7 +302,7 @@ func (msgs Messages) CommonNewBranch() string {
 // CommonFolder says "Folder"
 // in the language the app shows.
 func CommonFolder() string {
-	return i18n.Say(func(l string) string { return In(l).CommonFolder() })
+	return Catalog.Say("commonFolder", nil)
 }
 
 // CommonFolder says "Folder"
@@ -314,7 +314,7 @@ func (msgs Messages) CommonFolder() string {
 // CommonURL says "URL"
 // in the language the app shows.
 func CommonURL() string {
-	return i18n.Say(func(l string) string { return In(l).CommonURL() })
+	return Catalog.Say("commonURL", nil)
 }
 
 // CommonURL says "URL"
@@ -326,7 +326,7 @@ func (msgs Messages) CommonURL() string {
 // RefsBranches says "Branches"
 // in the language the app shows.
 func RefsBranches() string {
-	return i18n.Say(func(l string) string { return In(l).RefsBranches() })
+	return Catalog.Say("refsBranches", nil)
 }
 
 // RefsBranches says "Branches"
@@ -338,7 +338,7 @@ func (msgs Messages) RefsBranches() string {
 // RefsTags says "Tags"
 // in the language the app shows.
 func RefsTags() string {
-	return i18n.Say(func(l string) string { return In(l).RefsTags() })
+	return Catalog.Say("refsTags", nil)
 }
 
 // RefsTags says "Tags"
@@ -350,7 +350,7 @@ func (msgs Messages) RefsTags() string {
 // RefsRemotes says "Remotes"
 // in the language the app shows.
 func RefsRemotes() string {
-	return i18n.Say(func(l string) string { return In(l).RefsRemotes() })
+	return Catalog.Say("refsRemotes", nil)
 }
 
 // RefsRemotes says "Remotes"
@@ -362,7 +362,7 @@ func (msgs Messages) RefsRemotes() string {
 // RefsDeletedBranches says "{count, plural, one {Deleted # branch} other {Deleted # branches}}"
 // in the language the app shows.
 func RefsDeletedBranches(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeletedBranches(count) })
+	return Catalog.Say("refsDeletedBranches", map[string]any{"count": count})
 }
 
 // RefsDeletedBranches says "{count, plural, one {Deleted # branch} other {Deleted # branches}}"
@@ -377,7 +377,7 @@ func (msgs Messages) RefsDeletedBranches(count int) string {
 // The branches view's bar, after a branch was deleted; commit is a short
 // hash.
 func RefsDeletedBranch(name string, commit string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeletedBranch(name, commit) })
+	return Catalog.Say("refsDeletedBranch", map[string]any{"name": name, "commit": commit})
 }
 
 // RefsDeletedBranch says "Deleted {name} at {commit}"
@@ -394,7 +394,7 @@ func (msgs Messages) RefsDeletedBranch(name string, commit string) string {
 //
 // A button: makes the branches just deleted again.
 func RefsRestore() string {
-	return i18n.Say(func(l string) string { return In(l).RefsRestore() })
+	return Catalog.Say("refsRestore", nil)
 }
 
 // RefsRestore says "Restore"
@@ -410,7 +410,7 @@ func (msgs Messages) RefsRestore() string {
 //
 // A button: lists the branches that can be deleted.
 func RefsCleanUp() string {
-	return i18n.Say(func(l string) string { return In(l).RefsCleanUp() })
+	return Catalog.Say("refsCleanUp", nil)
 }
 
 // RefsCleanUp says "Clean Up…"
@@ -424,7 +424,7 @@ func (msgs Messages) RefsCleanUp() string {
 // RefsNewTag says "New Tag…"
 // in the language the app shows.
 func RefsNewTag() string {
-	return i18n.Say(func(l string) string { return In(l).RefsNewTag() })
+	return Catalog.Say("refsNewTag", nil)
 }
 
 // RefsNewTag says "New Tag…"
@@ -436,7 +436,7 @@ func (msgs Messages) RefsNewTag() string {
 // RefsAddRemote says "Add Remote…"
 // in the language the app shows.
 func RefsAddRemote() string {
-	return i18n.Say(func(l string) string { return In(l).RefsAddRemote() })
+	return Catalog.Say("refsAddRemote", nil)
 }
 
 // RefsAddRemote says "Add Remote…"
@@ -448,7 +448,7 @@ func (msgs Messages) RefsAddRemote() string {
 // RefsAddRemoteTitle says "Add Remote"
 // in the language the app shows.
 func RefsAddRemoteTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RefsAddRemoteTitle() })
+	return Catalog.Say("refsAddRemoteTitle", nil)
 }
 
 // RefsAddRemoteTitle says "Add Remote"
@@ -462,7 +462,7 @@ func (msgs Messages) RefsAddRemoteTitle() string {
 //
 // The field for a new remote's name.
 func RefsName() string {
-	return i18n.Say(func(l string) string { return In(l).RefsName() })
+	return Catalog.Say("refsName", nil)
 }
 
 // RefsName says "Name"
@@ -478,7 +478,7 @@ func (msgs Messages) RefsName() string {
 //
 // A button: adds the remote.
 func RefsAdd() string {
-	return i18n.Say(func(l string) string { return In(l).RefsAdd() })
+	return Catalog.Say("refsAdd", nil)
 }
 
 // RefsAdd says "Add"
@@ -492,7 +492,7 @@ func (msgs Messages) RefsAdd() string {
 // RefsNoBranches says "No branches"
 // in the language the app shows.
 func RefsNoBranches() string {
-	return i18n.Say(func(l string) string { return In(l).RefsNoBranches() })
+	return Catalog.Say("refsNoBranches", nil)
 }
 
 // RefsNoBranches says "No branches"
@@ -504,7 +504,7 @@ func (msgs Messages) RefsNoBranches() string {
 // RefsNoBranchesMatch says "No branches match"
 // in the language the app shows.
 func RefsNoBranchesMatch() string {
-	return i18n.Say(func(l string) string { return In(l).RefsNoBranchesMatch() })
+	return Catalog.Say("refsNoBranchesMatch", nil)
 }
 
 // RefsNoBranchesMatch says "No branches match"
@@ -516,7 +516,7 @@ func (msgs Messages) RefsNoBranchesMatch() string {
 // RefsNoTags says "No tags"
 // in the language the app shows.
 func RefsNoTags() string {
-	return i18n.Say(func(l string) string { return In(l).RefsNoTags() })
+	return Catalog.Say("refsNoTags", nil)
 }
 
 // RefsNoTags says "No tags"
@@ -528,7 +528,7 @@ func (msgs Messages) RefsNoTags() string {
 // RefsNoTagsMatch says "No tags match"
 // in the language the app shows.
 func RefsNoTagsMatch() string {
-	return i18n.Say(func(l string) string { return In(l).RefsNoTagsMatch() })
+	return Catalog.Say("refsNoTagsMatch", nil)
 }
 
 // RefsNoTagsMatch says "No tags match"
@@ -543,7 +543,7 @@ func (msgs Messages) RefsNoTagsMatch() string {
 // After a branch's name: the folder of the other worktree it is checked out
 // in.
 func RefsInWorktree(folder string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsInWorktree(folder) })
+	return Catalog.Say("refsInWorktree", map[string]any{"folder": folder})
 }
 
 // RefsInWorktree says "in {folder}"
@@ -558,7 +558,7 @@ func (msgs Messages) RefsInWorktree(folder string) string {
 // RefsCheckedOutIn says "Checked out in {path}"
 // in the language the app shows.
 func RefsCheckedOutIn(path string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsCheckedOutIn(path) })
+	return Catalog.Say("refsCheckedOutIn", map[string]any{"path": path})
 }
 
 // RefsCheckedOutIn says "Checked out in {path}"
@@ -572,7 +572,7 @@ func (msgs Messages) RefsCheckedOutIn(path string) string {
 //
 // After a branch's name: the branch it is stacked on.
 func RefsOnBranch(branch string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsOnBranch(branch) })
+	return Catalog.Say("refsOnBranch", map[string]any{"branch": branch})
 }
 
 // RefsOnBranch says "on {branch}"
@@ -586,7 +586,7 @@ func (msgs Messages) RefsOnBranch(branch string) string {
 // RefsStackedOn says "Stacked on {branch}"
 // in the language the app shows.
 func RefsStackedOn(branch string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsStackedOn(branch) })
+	return Catalog.Say("refsStackedOn", map[string]any{"branch": branch})
 }
 
 // RefsStackedOn says "Stacked on {branch}"
@@ -600,7 +600,7 @@ func (msgs Messages) RefsStackedOn(branch string) string {
 //
 // A column of the tag list: the kind of tag.
 func RefsTagKindLightweight() string {
-	return i18n.Say(func(l string) string { return In(l).RefsTagKindLightweight() })
+	return Catalog.Say("refsTagKindLightweight", nil)
 }
 
 // RefsTagKindLightweight says "lightweight"
@@ -616,7 +616,7 @@ func (msgs Messages) RefsTagKindLightweight() string {
 //
 // A column of the tag list: the kind of tag.
 func RefsTagKindAnnotated() string {
-	return i18n.Say(func(l string) string { return In(l).RefsTagKindAnnotated() })
+	return Catalog.Say("refsTagKindAnnotated", nil)
 }
 
 // RefsTagKindAnnotated says "annotated"
@@ -632,7 +632,7 @@ func (msgs Messages) RefsTagKindAnnotated() string {
 //
 // A column of the tag list: the kind of tag.
 func RefsTagKindSigned() string {
-	return i18n.Say(func(l string) string { return In(l).RefsTagKindSigned() })
+	return Catalog.Say("refsTagKindSigned", nil)
 }
 
 // RefsTagKindSigned says "signed"
@@ -646,7 +646,7 @@ func (msgs Messages) RefsTagKindSigned() string {
 // RefsListLabel says "Branches, tags and remotes"
 // in the language the app shows.
 func RefsListLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RefsListLabel() })
+	return Catalog.Say("refsListLabel", nil)
 }
 
 // RefsListLabel says "Branches, tags and remotes"
@@ -660,7 +660,7 @@ func (msgs Messages) RefsListLabel() string {
 //
 // A verb: checks out a branch, tag or submodule.
 func RefsCheckOut() string {
-	return i18n.Say(func(l string) string { return In(l).RefsCheckOut() })
+	return Catalog.Say("refsCheckOut", nil)
 }
 
 // RefsCheckOut says "Check Out"
@@ -677,7 +677,7 @@ func (msgs Messages) RefsCheckOut() string {
 // A verb: switches to a branch, or to a remote branch as a local one; also
 // the button on a branch's row that does.
 func RefsSwitch() string {
-	return i18n.Say(func(l string) string { return In(l).RefsSwitch() })
+	return Catalog.Say("refsSwitch", nil)
 }
 
 // RefsSwitch says "Switch"
@@ -692,7 +692,7 @@ func (msgs Messages) RefsSwitch() string {
 // RefsSwitchTo says "Switch to {name}"
 // in the language the app shows.
 func RefsSwitchTo(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsSwitchTo(name) })
+	return Catalog.Say("refsSwitchTo", map[string]any{"name": name})
 }
 
 // RefsSwitchTo says "Switch to {name}"
@@ -707,7 +707,7 @@ func (msgs Messages) RefsSwitchTo(name string) string {
 // The … button on the chosen branch's or tag's row, or a remote's: opens
 // the menu its right-click opens.
 func RefsActionsFor(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsActionsFor(name) })
+	return Catalog.Say("refsActionsFor", map[string]any{"name": name})
 }
 
 // RefsActionsFor says "Actions for {name}"
@@ -722,7 +722,7 @@ func (msgs Messages) RefsActionsFor(name string) string {
 // RefsNewWorktree says "New Worktree…"
 // in the language the app shows.
 func RefsNewWorktree() string {
-	return i18n.Say(func(l string) string { return In(l).RefsNewWorktree() })
+	return Catalog.Say("refsNewWorktree", nil)
 }
 
 // RefsNewWorktree says "New Worktree…"
@@ -734,7 +734,7 @@ func (msgs Messages) RefsNewWorktree() string {
 // RefsMergeInto says "Merge into {branch}…"
 // in the language the app shows.
 func RefsMergeInto(branch string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsMergeInto(branch) })
+	return Catalog.Say("refsMergeInto", map[string]any{"branch": branch})
 }
 
 // RefsMergeInto says "Merge into {branch}…"
@@ -746,7 +746,7 @@ func (msgs Messages) RefsMergeInto(branch string) string {
 // RefsRebaseOnto says "Rebase {branch} onto This"
 // in the language the app shows.
 func RefsRebaseOnto(branch string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsRebaseOnto(branch) })
+	return Catalog.Say("refsRebaseOnto", map[string]any{"branch": branch})
 }
 
 // RefsRebaseOnto says "Rebase {branch} onto This"
@@ -758,7 +758,7 @@ func (msgs Messages) RefsRebaseOnto(branch string) string {
 // RefsCompareWith says "Compare with {branch}"
 // in the language the app shows.
 func RefsCompareWith(branch string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsCompareWith(branch) })
+	return Catalog.Say("refsCompareWith", map[string]any{"branch": branch})
 }
 
 // RefsCompareWith says "Compare with {branch}"
@@ -770,7 +770,7 @@ func (msgs Messages) RefsCompareWith(branch string) string {
 // RefsPushStack says "{count, plural, one {Push Stack of # Branch} other {Push Stack of # Branches}}"
 // in the language the app shows.
 func RefsPushStack(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RefsPushStack(count) })
+	return Catalog.Say("refsPushStack", map[string]any{"count": count})
 }
 
 // RefsPushStack says "{count, plural, one {Push Stack of # Branch} other {Push Stack of # Branches}}"
@@ -782,7 +782,7 @@ func (msgs Messages) RefsPushStack(count int) string {
 // RefsCreateTagHere says "Create Tag Here…"
 // in the language the app shows.
 func RefsCreateTagHere() string {
-	return i18n.Say(func(l string) string { return In(l).RefsCreateTagHere() })
+	return Catalog.Say("refsCreateTagHere", nil)
 }
 
 // RefsCreateTagHere says "Create Tag Here…"
@@ -794,7 +794,7 @@ func (msgs Messages) RefsCreateTagHere() string {
 // RefsRenameItem says "Rename…"
 // in the language the app shows.
 func RefsRenameItem() string {
-	return i18n.Say(func(l string) string { return In(l).RefsRenameItem() })
+	return Catalog.Say("refsRenameItem", nil)
 }
 
 // RefsRenameItem says "Rename…"
@@ -806,7 +806,7 @@ func (msgs Messages) RefsRenameItem() string {
 // RefsRenameTitle says "Rename {name}"
 // in the language the app shows.
 func RefsRenameTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsRenameTitle(name) })
+	return Catalog.Say("refsRenameTitle", map[string]any{"name": name})
 }
 
 // RefsRenameTitle says "Rename {name}"
@@ -818,7 +818,7 @@ func (msgs Messages) RefsRenameTitle(name string) string {
 // RefsNewName says "New name"
 // in the language the app shows.
 func RefsNewName() string {
-	return i18n.Say(func(l string) string { return In(l).RefsNewName() })
+	return Catalog.Say("refsNewName", nil)
 }
 
 // RefsNewName says "New name"
@@ -830,7 +830,7 @@ func (msgs Messages) RefsNewName() string {
 // RefsDeleteItem says "Delete…"
 // in the language the app shows.
 func RefsDeleteItem() string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeleteItem() })
+	return Catalog.Say("refsDeleteItem", nil)
 }
 
 // RefsDeleteItem says "Delete…"
@@ -845,7 +845,7 @@ func (msgs Messages) RefsDeleteItem() string {
 // Menu item of a remote branch: deletes the branch on the remote it lives
 // on.
 func RefsDeleteOnRemote(remote string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeleteOnRemote(remote) })
+	return Catalog.Say("refsDeleteOnRemote", map[string]any{"remote": remote})
 }
 
 // RefsDeleteOnRemote says "Delete on {remote}…"
@@ -860,7 +860,7 @@ func (msgs Messages) RefsDeleteOnRemote(remote string) string {
 // RefsDeleteRemoteBranchTitle says "Delete {branch} on {remote}?"
 // in the language the app shows.
 func RefsDeleteRemoteBranchTitle(branch string, remote string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeleteRemoteBranchTitle(branch, remote) })
+	return Catalog.Say("refsDeleteRemoteBranchTitle", map[string]any{"branch": branch, "remote": remote})
 }
 
 // RefsDeleteRemoteBranchTitle says "Delete {branch} on {remote}?"
@@ -872,7 +872,7 @@ func (msgs Messages) RefsDeleteRemoteBranchTitle(branch string, remote string) s
 // RefsDeleteRemoteBranchMessage says "The branch is removed from the remote for everyone, and Undo cannot bring it back. A local branch of the same name is…"
 // in the language the app shows.
 func RefsDeleteRemoteBranchMessage() string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeleteRemoteBranchMessage() })
+	return Catalog.Say("refsDeleteRemoteBranchMessage", nil)
 }
 
 // RefsDeleteRemoteBranchMessage says "The branch is removed from the remote for everyone, and Undo cannot bring it back. A local branch of the same name is…"
@@ -884,7 +884,7 @@ func (msgs Messages) RefsDeleteRemoteBranchMessage() string {
 // RefsCopyName says "Copy Name"
 // in the language the app shows.
 func RefsCopyName() string {
-	return i18n.Say(func(l string) string { return In(l).RefsCopyName() })
+	return Catalog.Say("refsCopyName", nil)
 }
 
 // RefsCopyName says "Copy Name"
@@ -896,7 +896,7 @@ func (msgs Messages) RefsCopyName() string {
 // RefsPinToTop says "Pin to Top"
 // in the language the app shows.
 func RefsPinToTop() string {
-	return i18n.Say(func(l string) string { return In(l).RefsPinToTop() })
+	return Catalog.Say("refsPinToTop", nil)
 }
 
 // RefsPinToTop says "Pin to Top"
@@ -908,7 +908,7 @@ func (msgs Messages) RefsPinToTop() string {
 // RefsUnpin says "Unpin"
 // in the language the app shows.
 func RefsUnpin() string {
-	return i18n.Say(func(l string) string { return In(l).RefsUnpin() })
+	return Catalog.Say("refsUnpin", nil)
 }
 
 // RefsUnpin says "Unpin"
@@ -920,7 +920,7 @@ func (msgs Messages) RefsUnpin() string {
 // RefsHideInHistory says "Hide in History"
 // in the language the app shows.
 func RefsHideInHistory() string {
-	return i18n.Say(func(l string) string { return In(l).RefsHideInHistory() })
+	return Catalog.Say("refsHideInHistory", nil)
 }
 
 // RefsHideInHistory says "Hide in History"
@@ -932,7 +932,7 @@ func (msgs Messages) RefsHideInHistory() string {
 // RefsShowInHistory says "Show in History"
 // in the language the app shows.
 func RefsShowInHistory() string {
-	return i18n.Say(func(l string) string { return In(l).RefsShowInHistory() })
+	return Catalog.Say("refsShowInHistory", nil)
 }
 
 // RefsShowInHistory says "Show in History"
@@ -944,7 +944,7 @@ func (msgs Messages) RefsShowInHistory() string {
 // RefsShowOnlyInHistory says "Show Only This in History"
 // in the language the app shows.
 func RefsShowOnlyInHistory() string {
-	return i18n.Say(func(l string) string { return In(l).RefsShowOnlyInHistory() })
+	return Catalog.Say("refsShowOnlyInHistory", nil)
 }
 
 // RefsShowOnlyInHistory says "Show Only This in History"
@@ -956,7 +956,7 @@ func (msgs Messages) RefsShowOnlyInHistory() string {
 // RefsSwitchTitle says "Switch to {name} with local changes?"
 // in the language the app shows.
 func RefsSwitchTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsSwitchTitle(name) })
+	return Catalog.Say("refsSwitchTitle", map[string]any{"name": name})
 }
 
 // RefsSwitchTitle says "Switch to {name} with local changes?"
@@ -968,7 +968,7 @@ func (msgs Messages) RefsSwitchTitle(name string) string {
 // RefsSwitchMessage says "Carried changes stay in the files; git stops if one would be overwritten. Stashed changes go to the stash list."
 // in the language the app shows.
 func RefsSwitchMessage() string {
-	return i18n.Say(func(l string) string { return In(l).RefsSwitchMessage() })
+	return Catalog.Say("refsSwitchMessage", nil)
 }
 
 // RefsSwitchMessage says "Carried changes stay in the files; git stops if one would be overwritten. Stashed changes go to the stash list."
@@ -980,7 +980,7 @@ func (msgs Messages) RefsSwitchMessage() string {
 // RefsCarryThem says "Carry Them"
 // in the language the app shows.
 func RefsCarryThem() string {
-	return i18n.Say(func(l string) string { return In(l).RefsCarryThem() })
+	return Catalog.Say("refsCarryThem", nil)
 }
 
 // RefsCarryThem says "Carry Them"
@@ -992,7 +992,7 @@ func (msgs Messages) RefsCarryThem() string {
 // RefsStashThem says "Stash Them"
 // in the language the app shows.
 func RefsStashThem() string {
-	return i18n.Say(func(l string) string { return In(l).RefsStashThem() })
+	return Catalog.Say("refsStashThem", nil)
 }
 
 // RefsStashThem says "Stash Them"
@@ -1004,7 +1004,7 @@ func (msgs Messages) RefsStashThem() string {
 // RefsDeleteBranchesTitle says "{count, plural, one {Delete # branch?} other {Delete # branches?}}"
 // in the language the app shows.
 func RefsDeleteBranchesTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeleteBranchesTitle(count) })
+	return Catalog.Say("refsDeleteBranchesTitle", map[string]any{"count": count})
 }
 
 // RefsDeleteBranchesTitle says "{count, plural, one {Delete # branch?} other {Delete # branches?}}"
@@ -1016,7 +1016,7 @@ func (msgs Messages) RefsDeleteBranchesTitle(count int) string {
 // RefsDeleteBranchTitle says "Delete branch {name} at {commit}?"
 // in the language the app shows.
 func RefsDeleteBranchTitle(name string, commit string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeleteBranchTitle(name, commit) })
+	return Catalog.Say("refsDeleteBranchTitle", map[string]any{"name": name, "commit": commit})
 }
 
 // RefsDeleteBranchTitle says "Delete branch {name} at {commit}?"
@@ -1028,7 +1028,7 @@ func (msgs Messages) RefsDeleteBranchTitle(name string, commit string) string {
 // RefsDeleteBranchesMessage says "Each is backed up first; Undo brings it back."
 // in the language the app shows.
 func RefsDeleteBranchesMessage() string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeleteBranchesMessage() })
+	return Catalog.Say("refsDeleteBranchesMessage", nil)
 }
 
 // RefsDeleteBranchesMessage says "Each is backed up first; Undo brings it back."
@@ -1042,7 +1042,7 @@ func (msgs Messages) RefsDeleteBranchesMessage() string {
 //
 // folders is a comma-separated list of paths.
 func RefsDeleteBranchesWorktreesMessage(folders string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeleteBranchesWorktreesMessage(folders) })
+	return Catalog.Say("refsDeleteBranchesWorktreesMessage", map[string]any{"folders": folders})
 }
 
 // RefsDeleteBranchesWorktreesMessage says "Each branch is backed up first, and Undo brings it back. The worktree at {folders} goes with its branch, and Undo doe…"
@@ -1058,7 +1058,7 @@ func (msgs Messages) RefsDeleteBranchesWorktreesMessage(folders string) string {
 //
 // The name of a write in the activity list.
 func RefsRestoreBranchJob(name string, commit string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsRestoreBranchJob(name, commit) })
+	return Catalog.Say("refsRestoreBranchJob", map[string]any{"name": name, "commit": commit})
 }
 
 // RefsRestoreBranchJob says "Restore branch {name} at {commit}"
@@ -1074,7 +1074,7 @@ func (msgs Messages) RefsRestoreBranchJob(name string, commit string) string {
 //
 // A submenu of a tag's menu, listing the remotes.
 func RefsPushTo() string {
-	return i18n.Say(func(l string) string { return In(l).RefsPushTo() })
+	return Catalog.Say("refsPushTo", nil)
 }
 
 // RefsPushTo says "Push to"
@@ -1088,7 +1088,7 @@ func (msgs Messages) RefsPushTo() string {
 // RefsDeleteTagTitle says "Delete tag {name} at {object}?"
 // in the language the app shows.
 func RefsDeleteTagTitle(name string, object string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeleteTagTitle(name, object) })
+	return Catalog.Say("refsDeleteTagTitle", map[string]any{"name": name, "object": object})
 }
 
 // RefsDeleteTagTitle says "Delete tag {name} at {object}?"
@@ -1100,7 +1100,7 @@ func (msgs Messages) RefsDeleteTagTitle(name string, object string) string {
 // RefsDeleteTagMessage says "Only here; a tag already pushed stays on the remote. Undo brings it back."
 // in the language the app shows.
 func RefsDeleteTagMessage() string {
-	return i18n.Say(func(l string) string { return In(l).RefsDeleteTagMessage() })
+	return Catalog.Say("refsDeleteTagMessage", nil)
 }
 
 // RefsDeleteTagMessage says "Only here; a tag already pushed stays on the remote. Undo brings it back."
@@ -1112,7 +1112,7 @@ func (msgs Messages) RefsDeleteTagMessage() string {
 // RefsCheckSignature says "Check Signature"
 // in the language the app shows.
 func RefsCheckSignature() string {
-	return i18n.Say(func(l string) string { return In(l).RefsCheckSignature() })
+	return Catalog.Say("refsCheckSignature", nil)
 }
 
 // RefsCheckSignature says "Check Signature"
@@ -1124,7 +1124,7 @@ func (msgs Messages) RefsCheckSignature() string {
 // RefsCreateTagTitle says "Create Tag at {commit}"
 // in the language the app shows.
 func RefsCreateTagTitle(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsCreateTagTitle(commit) })
+	return Catalog.Say("refsCreateTagTitle", map[string]any{"commit": commit})
 }
 
 // RefsCreateTagTitle says "Create Tag at {commit}"
@@ -1136,7 +1136,7 @@ func (msgs Messages) RefsCreateTagTitle(commit string) string {
 // RefsTagName says "Tag name"
 // in the language the app shows.
 func RefsTagName() string {
-	return i18n.Say(func(l string) string { return In(l).RefsTagName() })
+	return Catalog.Say("refsTagName", nil)
 }
 
 // RefsTagName says "Tag name"
@@ -1148,7 +1148,7 @@ func (msgs Messages) RefsTagName() string {
 // RefsTagLightweight says "Lightweight"
 // in the language the app shows.
 func RefsTagLightweight() string {
-	return i18n.Say(func(l string) string { return In(l).RefsTagLightweight() })
+	return Catalog.Say("refsTagLightweight", nil)
 }
 
 // RefsTagLightweight says "Lightweight"
@@ -1160,7 +1160,7 @@ func (msgs Messages) RefsTagLightweight() string {
 // RefsTagAnnotated says "Annotated"
 // in the language the app shows.
 func RefsTagAnnotated() string {
-	return i18n.Say(func(l string) string { return In(l).RefsTagAnnotated() })
+	return Catalog.Say("refsTagAnnotated", nil)
 }
 
 // RefsTagAnnotated says "Annotated"
@@ -1172,7 +1172,7 @@ func (msgs Messages) RefsTagAnnotated() string {
 // RefsTagSigned says "Signed"
 // in the language the app shows.
 func RefsTagSigned() string {
-	return i18n.Say(func(l string) string { return In(l).RefsTagSigned() })
+	return Catalog.Say("refsTagSigned", nil)
 }
 
 // RefsTagSigned says "Signed"
@@ -1186,7 +1186,7 @@ func (msgs Messages) RefsTagSigned() string {
 //
 // A verb: a menu button and a remote's menu item.
 func RefsFetch() string {
-	return i18n.Say(func(l string) string { return In(l).RefsFetch() })
+	return Catalog.Say("refsFetch", nil)
 }
 
 // RefsFetch says "Fetch"
@@ -1200,7 +1200,7 @@ func (msgs Messages) RefsFetch() string {
 // RefsFetchAll says "Fetch All Remotes"
 // in the language the app shows.
 func RefsFetchAll() string {
-	return i18n.Say(func(l string) string { return In(l).RefsFetchAll() })
+	return Catalog.Say("refsFetchAll", nil)
 }
 
 // RefsFetchAll says "Fetch All Remotes"
@@ -1212,7 +1212,7 @@ func (msgs Messages) RefsFetchAll() string {
 // RefsFetchRemote says "Fetch {remote}"
 // in the language the app shows.
 func RefsFetchRemote(remote string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsFetchRemote(remote) })
+	return Catalog.Say("refsFetchRemote", map[string]any{"remote": remote})
 }
 
 // RefsFetchRemote says "Fetch {remote}"
@@ -1224,7 +1224,7 @@ func (msgs Messages) RefsFetchRemote(remote string) string {
 // RefsPruneDeleted says "Prune Deleted Branches"
 // in the language the app shows.
 func RefsPruneDeleted() string {
-	return i18n.Say(func(l string) string { return In(l).RefsPruneDeleted() })
+	return Catalog.Say("refsPruneDeleted", nil)
 }
 
 // RefsPruneDeleted says "Prune Deleted Branches"
@@ -1238,7 +1238,7 @@ func (msgs Messages) RefsPruneDeleted() string {
 //
 // A verb: the menu button of the ways to pull.
 func RefsPull() string {
-	return i18n.Say(func(l string) string { return In(l).RefsPull() })
+	return Catalog.Say("refsPull", nil)
 }
 
 // RefsPull says "Pull"
@@ -1252,7 +1252,7 @@ func (msgs Messages) RefsPull() string {
 // RefsPullMerging says "Pull, Merging"
 // in the language the app shows.
 func RefsPullMerging() string {
-	return i18n.Say(func(l string) string { return In(l).RefsPullMerging() })
+	return Catalog.Say("refsPullMerging", nil)
 }
 
 // RefsPullMerging says "Pull, Merging"
@@ -1264,7 +1264,7 @@ func (msgs Messages) RefsPullMerging() string {
 // RefsPullRebasing says "Pull, Rebasing"
 // in the language the app shows.
 func RefsPullRebasing() string {
-	return i18n.Say(func(l string) string { return In(l).RefsPullRebasing() })
+	return Catalog.Say("refsPullRebasing", nil)
 }
 
 // RefsPullRebasing says "Pull, Rebasing"
@@ -1276,7 +1276,7 @@ func (msgs Messages) RefsPullRebasing() string {
 // RefsPullFFOnly says "Pull, Fast-Forward Only"
 // in the language the app shows.
 func RefsPullFFOnly() string {
-	return i18n.Say(func(l string) string { return In(l).RefsPullFFOnly() })
+	return Catalog.Say("refsPullFFOnly", nil)
 }
 
 // RefsPullFFOnly says "Pull, Fast-Forward Only"
@@ -1290,7 +1290,7 @@ func (msgs Messages) RefsPullFFOnly() string {
 //
 // A verb: a menu button and its first item.
 func RefsPush() string {
-	return i18n.Say(func(l string) string { return In(l).RefsPush() })
+	return Catalog.Say("refsPush", nil)
 }
 
 // RefsPush says "Push"
@@ -1304,7 +1304,7 @@ func (msgs Messages) RefsPush() string {
 // RefsPushAndTrack says "Push to {remote} and Track"
 // in the language the app shows.
 func RefsPushAndTrack(remote string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsPushAndTrack(remote) })
+	return Catalog.Say("refsPushAndTrack", map[string]any{"remote": remote})
 }
 
 // RefsPushAndTrack says "Push to {remote} and Track"
@@ -1316,7 +1316,7 @@ func (msgs Messages) RefsPushAndTrack(remote string) string {
 // RefsForcePushItem says "Force Push with Lease…"
 // in the language the app shows.
 func RefsForcePushItem() string {
-	return i18n.Say(func(l string) string { return In(l).RefsForcePushItem() })
+	return Catalog.Say("refsForcePushItem", nil)
 }
 
 // RefsForcePushItem says "Force Push with Lease…"
@@ -1328,7 +1328,7 @@ func (msgs Messages) RefsForcePushItem() string {
 // RefsForcePushTitle says "Overwrite {upstream}?"
 // in the language the app shows.
 func RefsForcePushTitle(upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsForcePushTitle(upstream) })
+	return Catalog.Say("refsForcePushTitle", map[string]any{"upstream": upstream})
 }
 
 // RefsForcePushTitle says "Overwrite {upstream}?"
@@ -1340,7 +1340,7 @@ func (msgs Messages) RefsForcePushTitle(upstream string) string {
 // RefsForcePushMessage says "Only if it is still where this repository last fetched it; otherwise nothing is pushed."
 // in the language the app shows.
 func RefsForcePushMessage() string {
-	return i18n.Say(func(l string) string { return In(l).RefsForcePushMessage() })
+	return Catalog.Say("refsForcePushMessage", nil)
 }
 
 // RefsForcePushMessage says "Only if it is still where this repository last fetched it; otherwise nothing is pushed."
@@ -1352,7 +1352,7 @@ func (msgs Messages) RefsForcePushMessage() string {
 // RefsForcePush says "Force Push"
 // in the language the app shows.
 func RefsForcePush() string {
-	return i18n.Say(func(l string) string { return In(l).RefsForcePush() })
+	return Catalog.Say("refsForcePush", nil)
 }
 
 // RefsForcePush says "Force Push"
@@ -1364,7 +1364,7 @@ func (msgs Messages) RefsForcePush() string {
 // RefsNoRemotes says "No remotes"
 // in the language the app shows.
 func RefsNoRemotes() string {
-	return i18n.Say(func(l string) string { return In(l).RefsNoRemotes() })
+	return Catalog.Say("refsNoRemotes", nil)
 }
 
 // RefsNoRemotes says "No remotes"
@@ -1378,7 +1378,7 @@ func (msgs Messages) RefsNoRemotes() string {
 //
 // Under a remote's URL: the other URL it pushes to.
 func RefsPushURL(url string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsPushURL(url) })
+	return Catalog.Say("refsPushURL", map[string]any{"url": url})
 }
 
 // RefsPushURL says "push: {url}"
@@ -1392,7 +1392,7 @@ func (msgs Messages) RefsPushURL(url string) string {
 // RefsRenameRemoteTitle says "Rename Remote {name}"
 // in the language the app shows.
 func RefsRenameRemoteTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsRenameRemoteTitle(name) })
+	return Catalog.Say("refsRenameRemoteTitle", map[string]any{"name": name})
 }
 
 // RefsRenameRemoteTitle says "Rename Remote {name}"
@@ -1404,7 +1404,7 @@ func (msgs Messages) RefsRenameRemoteTitle(name string) string {
 // RefsChangeURLItem says "Change URL…"
 // in the language the app shows.
 func RefsChangeURLItem() string {
-	return i18n.Say(func(l string) string { return In(l).RefsChangeURLItem() })
+	return Catalog.Say("refsChangeURLItem", nil)
 }
 
 // RefsChangeURLItem says "Change URL…"
@@ -1416,7 +1416,7 @@ func (msgs Messages) RefsChangeURLItem() string {
 // RefsChangeURLTitle says "URL of {name}"
 // in the language the app shows.
 func RefsChangeURLTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsChangeURLTitle(name) })
+	return Catalog.Say("refsChangeURLTitle", map[string]any{"name": name})
 }
 
 // RefsChangeURLTitle says "URL of {name}"
@@ -1430,7 +1430,7 @@ func (msgs Messages) RefsChangeURLTitle(name string) string {
 //
 // A button: sets the remote's URL.
 func RefsChange() string {
-	return i18n.Say(func(l string) string { return In(l).RefsChange() })
+	return Catalog.Say("refsChange", nil)
 }
 
 // RefsChange says "Change"
@@ -1444,7 +1444,7 @@ func (msgs Messages) RefsChange() string {
 // RefsRemoveItem says "Remove…"
 // in the language the app shows.
 func RefsRemoveItem() string {
-	return i18n.Say(func(l string) string { return In(l).RefsRemoveItem() })
+	return Catalog.Say("refsRemoveItem", nil)
 }
 
 // RefsRemoveItem says "Remove…"
@@ -1456,7 +1456,7 @@ func (msgs Messages) RefsRemoveItem() string {
 // RefsRemoveRemoteTitle says "Remove remote {name}?"
 // in the language the app shows.
 func RefsRemoveRemoteTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsRemoveRemoteTitle(name) })
+	return Catalog.Say("refsRemoveRemoteTitle", map[string]any{"name": name})
 }
 
 // RefsRemoveRemoteTitle says "Remove remote {name}?"
@@ -1468,7 +1468,7 @@ func (msgs Messages) RefsRemoveRemoteTitle(name string) string {
 // RefsRemoveRemoteMessage says "Its remote-tracking branches go with it; the remote itself is not touched."
 // in the language the app shows.
 func RefsRemoveRemoteMessage() string {
-	return i18n.Say(func(l string) string { return In(l).RefsRemoveRemoteMessage() })
+	return Catalog.Say("refsRemoveRemoteMessage", nil)
 }
 
 // RefsRemoveRemoteMessage says "Its remote-tracking branches go with it; the remote itself is not touched."
@@ -1483,7 +1483,7 @@ func (msgs Messages) RefsRemoveRemoteMessage() string {
 // A branch's tracking column: its upstream branch was deleted on the
 // remote.
 func RefsUpstreamGone(upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsUpstreamGone(upstream) })
+	return Catalog.Say("refsUpstreamGone", map[string]any{"upstream": upstream})
 }
 
 // RefsUpstreamGone says "{upstream} gone"
@@ -1500,7 +1500,7 @@ func (msgs Messages) RefsUpstreamGone(upstream string) string {
 //
 // Why a branch can be deleted; several are joined by commas.
 func RefsWhyMerged() string {
-	return i18n.Say(func(l string) string { return In(l).RefsWhyMerged() })
+	return Catalog.Say("refsWhyMerged", nil)
 }
 
 // RefsWhyMerged says "merged"
@@ -1516,7 +1516,7 @@ func (msgs Messages) RefsWhyMerged() string {
 //
 // Why a branch can be deleted; several are joined by commas.
 func RefsWhyRebased() string {
-	return i18n.Say(func(l string) string { return In(l).RefsWhyRebased() })
+	return Catalog.Say("refsWhyRebased", nil)
 }
 
 // RefsWhyRebased says "rebased in"
@@ -1532,7 +1532,7 @@ func (msgs Messages) RefsWhyRebased() string {
 //
 // Why a branch can be deleted; several are joined by commas.
 func RefsWhySquashed() string {
-	return i18n.Say(func(l string) string { return In(l).RefsWhySquashed() })
+	return Catalog.Say("refsWhySquashed", nil)
 }
 
 // RefsWhySquashed says "squashed in"
@@ -1548,7 +1548,7 @@ func (msgs Messages) RefsWhySquashed() string {
 //
 // Why a branch can be deleted; several are joined by commas.
 func RefsWhyUpstreamGone() string {
-	return i18n.Say(func(l string) string { return In(l).RefsWhyUpstreamGone() })
+	return Catalog.Say("refsWhyUpstreamGone", nil)
 }
 
 // RefsWhyUpstreamGone says "upstream gone"
@@ -1562,7 +1562,7 @@ func (msgs Messages) RefsWhyUpstreamGone() string {
 // RefsCleanupTitle says "Branches That Can Go"
 // in the language the app shows.
 func RefsCleanupTitle() string {
-	return i18n.Say(func(l string) string { return In(l).RefsCleanupTitle() })
+	return Catalog.Say("refsCleanupTitle", nil)
 }
 
 // RefsCleanupTitle says "Branches That Can Go"
@@ -1576,7 +1576,7 @@ func (msgs Messages) RefsCleanupTitle() string {
 //
 // Before the menu of the branch the others are compared with.
 func RefsCleanupAgainst() string {
-	return i18n.Say(func(l string) string { return In(l).RefsCleanupAgainst() })
+	return Catalog.Say("refsCleanupAgainst", nil)
 }
 
 // RefsCleanupAgainst says "Against"
@@ -1590,7 +1590,7 @@ func (msgs Messages) RefsCleanupAgainst() string {
 // RefsCleanupNone says "No branches can go"
 // in the language the app shows.
 func RefsCleanupNone() string {
-	return i18n.Say(func(l string) string { return In(l).RefsCleanupNone() })
+	return Catalog.Say("refsCleanupNone", nil)
 }
 
 // RefsCleanupNone says "No branches can go"
@@ -1602,7 +1602,7 @@ func (msgs Messages) RefsCleanupNone() string {
 // RefsCleanupListLabel says "Branches to clean up"
 // in the language the app shows.
 func RefsCleanupListLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RefsCleanupListLabel() })
+	return Catalog.Say("refsCleanupListLabel", nil)
 }
 
 // RefsCleanupListLabel says "Branches to clean up"
@@ -1614,7 +1614,7 @@ func (msgs Messages) RefsCleanupListLabel() string {
 // RefsCleanupDelete says "{count, plural, one {Delete # Branch} other {Delete # Branches}}"
 // in the language the app shows.
 func RefsCleanupDelete(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RefsCleanupDelete(count) })
+	return Catalog.Say("refsCleanupDelete", map[string]any{"count": count})
 }
 
 // RefsCleanupDelete says "{count, plural, one {Delete # Branch} other {Delete # Branches}}"
@@ -1626,7 +1626,7 @@ func (msgs Messages) RefsCleanupDelete(count int) string {
 // PullsNoCLI says "Pull requests need GitHub's gh or GitLab's glab, logged in; neither was found on the PATH"
 // in the language the app shows.
 func PullsNoCLI() string {
-	return i18n.Say(func(l string) string { return In(l).PullsNoCLI() })
+	return Catalog.Say("pullsNoCLI", nil)
 }
 
 // PullsNoCLI says "Pull requests need GitHub's gh or GitLab's glab, logged in; neither was found on the PATH"
@@ -1638,7 +1638,7 @@ func (msgs Messages) PullsNoCLI() string {
 // PullsNotRead says "Pull requests not read: {reason}"
 // in the language the app shows.
 func PullsNotRead(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).PullsNotRead(reason) })
+	return Catalog.Say("pullsNotRead", map[string]any{"reason": reason})
 }
 
 // PullsNotRead says "Pull requests not read: {reason}"
@@ -1652,7 +1652,7 @@ func (msgs Messages) PullsNotRead(reason string) string {
 //
 // After a pull request's number: it is an open draft.
 func PullsDraft() string {
-	return i18n.Say(func(l string) string { return In(l).PullsDraft() })
+	return Catalog.Say("pullsDraft", nil)
 }
 
 // PullsDraft says "Draft"
@@ -1668,7 +1668,7 @@ func (msgs Messages) PullsDraft() string {
 //
 // After a pull request's number: it is open, as an adjective.
 func PullsStateOpen() string {
-	return i18n.Say(func(l string) string { return In(l).PullsStateOpen() })
+	return Catalog.Say("pullsStateOpen", nil)
 }
 
 // PullsStateOpen says "Open"
@@ -1684,7 +1684,7 @@ func (msgs Messages) PullsStateOpen() string {
 //
 // After a pull request's number: it was merged.
 func PullsStateMerged() string {
-	return i18n.Say(func(l string) string { return In(l).PullsStateMerged() })
+	return Catalog.Say("pullsStateMerged", nil)
 }
 
 // PullsStateMerged says "Merged"
@@ -1700,7 +1700,7 @@ func (msgs Messages) PullsStateMerged() string {
 //
 // After a pull request's number: it was closed without being merged.
 func PullsStateClosed() string {
-	return i18n.Say(func(l string) string { return In(l).PullsStateClosed() })
+	return Catalog.Say("pullsStateClosed", nil)
 }
 
 // PullsStateClosed says "Closed"
@@ -1714,7 +1714,7 @@ func (msgs Messages) PullsStateClosed() string {
 // PullsChecksRunning says "checks running"
 // in the language the app shows.
 func PullsChecksRunning() string {
-	return i18n.Say(func(l string) string { return In(l).PullsChecksRunning() })
+	return Catalog.Say("pullsChecksRunning", nil)
 }
 
 // PullsChecksRunning says "checks running"
@@ -1726,7 +1726,7 @@ func (msgs Messages) PullsChecksRunning() string {
 // PullsChecksPassed says "checks passed"
 // in the language the app shows.
 func PullsChecksPassed() string {
-	return i18n.Say(func(l string) string { return In(l).PullsChecksPassed() })
+	return Catalog.Say("pullsChecksPassed", nil)
 }
 
 // PullsChecksPassed says "checks passed"
@@ -1738,7 +1738,7 @@ func (msgs Messages) PullsChecksPassed() string {
 // PullsChecksFailed says "checks failed"
 // in the language the app shows.
 func PullsChecksFailed() string {
-	return i18n.Say(func(l string) string { return In(l).PullsChecksFailed() })
+	return Catalog.Say("pullsChecksFailed", nil)
 }
 
 // PullsChecksFailed says "checks failed"
@@ -1753,7 +1753,7 @@ func (msgs Messages) PullsChecksFailed() string {
 // kind is gitlab for GitLab, else GitHub; ref is the request's number, as
 // #12 or !12.
 func PullsOpen(kind string, ref string) string {
-	return i18n.Say(func(l string) string { return In(l).PullsOpen(kind, ref) })
+	return Catalog.Say("pullsOpen", map[string]any{"kind": kind, "ref": ref})
 }
 
 // PullsOpen says "{kind, select, gitlab {Open Merge Request {ref}} other {Open Pull Request {ref}}}"
@@ -1768,7 +1768,7 @@ func (msgs Messages) PullsOpen(kind string, ref string) string {
 // PullsShowInBrowser says "{kind, select, gitlab {Show Merge Requests in Browser} other {Show Pull Requests in Browser}}"
 // in the language the app shows.
 func PullsShowInBrowser(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PullsShowInBrowser(kind) })
+	return Catalog.Say("pullsShowInBrowser", map[string]any{"kind": kind})
 }
 
 // PullsShowInBrowser says "{kind, select, gitlab {Show Merge Requests in Browser} other {Show Pull Requests in Browser}}"
@@ -1780,7 +1780,7 @@ func (msgs Messages) PullsShowInBrowser(kind string) string {
 // PullsCreateInBrowser says "{kind, select, gitlab {Create Merge Request in Browser} other {Create Pull Request in Browser}}"
 // in the language the app shows.
 func PullsCreateInBrowser(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PullsCreateInBrowser(kind) })
+	return Catalog.Say("pullsCreateInBrowser", map[string]any{"kind": kind})
 }
 
 // PullsCreateInBrowser says "{kind, select, gitlab {Create Merge Request in Browser} other {Create Pull Request in Browser}}"
@@ -1794,7 +1794,7 @@ func (msgs Messages) PullsCreateInBrowser(kind string) string {
 //
 // After a branch's name: its place in a GitHub stack.
 func PullsStackPosition(index int, count int) string {
-	return i18n.Say(func(l string) string { return In(l).PullsStackPosition(index, count) })
+	return Catalog.Say("pullsStackPosition", map[string]any{"index": index, "count": count})
 }
 
 // PullsStackPosition says "stack {index}/{count}"
@@ -1808,7 +1808,7 @@ func (msgs Messages) PullsStackPosition(index int, count int) string {
 // PullsStackBranch says "Branch {index} of {count} in a GitHub stack"
 // in the language the app shows.
 func PullsStackBranch(index int, count int) string {
-	return i18n.Say(func(l string) string { return In(l).PullsStackBranch(index, count) })
+	return Catalog.Say("pullsStackBranch", map[string]any{"index": index, "count": count})
 }
 
 // PullsStackBranch says "Branch {index} of {count} in a GitHub stack"
@@ -1820,7 +1820,7 @@ func (msgs Messages) PullsStackBranch(index int, count int) string {
 // PullsStackBranchNumber says "Branch {index} of {count} in a GitHub stack, #{number, number, ::group-off}"
 // in the language the app shows.
 func PullsStackBranchNumber(index int, count int, number int) string {
-	return i18n.Say(func(l string) string { return In(l).PullsStackBranchNumber(index, count, number) })
+	return Catalog.Say("pullsStackBranchNumber", map[string]any{"index": index, "count": count, "number": number})
 }
 
 // PullsStackBranchNumber says "Branch {index} of {count} in a GitHub stack, #{number, number, ::group-off}"
@@ -1832,7 +1832,7 @@ func (msgs Messages) PullsStackBranchNumber(index int, count int, number int) st
 // PullsSubmitStackItem says "Submit GitHub Stack…"
 // in the language the app shows.
 func PullsSubmitStackItem() string {
-	return i18n.Say(func(l string) string { return In(l).PullsSubmitStackItem() })
+	return Catalog.Say("pullsSubmitStackItem", nil)
 }
 
 // PullsSubmitStackItem says "Submit GitHub Stack…"
@@ -1844,7 +1844,7 @@ func (msgs Messages) PullsSubmitStackItem() string {
 // PullsSubmitStackTitle says "Submit the stack?"
 // in the language the app shows.
 func PullsSubmitStackTitle() string {
-	return i18n.Say(func(l string) string { return In(l).PullsSubmitStackTitle() })
+	return Catalog.Say("pullsSubmitStackTitle", nil)
 }
 
 // PullsSubmitStackTitle says "Submit the stack?"
@@ -1856,7 +1856,7 @@ func (msgs Messages) PullsSubmitStackTitle() string {
 // PullsSubmitStackMessage says "{count, plural, one {gh stack pushes the # branch of the stack and creates or updates their pull requests on GitHub; …"
 // in the language the app shows.
 func PullsSubmitStackMessage(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PullsSubmitStackMessage(count) })
+	return Catalog.Say("pullsSubmitStackMessage", map[string]any{"count": count})
 }
 
 // PullsSubmitStackMessage says "{count, plural, one {gh stack pushes the # branch of the stack and creates or updates their pull requests on GitHub; …"
@@ -1868,7 +1868,7 @@ func (msgs Messages) PullsSubmitStackMessage(count int) string {
 // PullsSubmit says "Submit"
 // in the language the app shows.
 func PullsSubmit() string {
-	return i18n.Say(func(l string) string { return In(l).PullsSubmit() })
+	return Catalog.Say("pullsSubmit", nil)
 }
 
 // PullsSubmit says "Submit"
@@ -1882,7 +1882,7 @@ func (msgs Messages) PullsSubmit() string {
 //
 // The name of a write in the activity list.
 func PullsSubmitStackJob() string {
-	return i18n.Say(func(l string) string { return In(l).PullsSubmitStackJob() })
+	return Catalog.Say("pullsSubmitStackJob", nil)
 }
 
 // PullsSubmitStackJob says "Submit GitHub stack"
@@ -1896,7 +1896,7 @@ func (msgs Messages) PullsSubmitStackJob() string {
 // PullsPushStackItem says "Push GitHub Stack"
 // in the language the app shows.
 func PullsPushStackItem() string {
-	return i18n.Say(func(l string) string { return In(l).PullsPushStackItem() })
+	return Catalog.Say("pullsPushStackItem", nil)
 }
 
 // PullsPushStackItem says "Push GitHub Stack"
@@ -1910,7 +1910,7 @@ func (msgs Messages) PullsPushStackItem() string {
 //
 // The name of a write in the activity list.
 func PullsPushStackJob() string {
-	return i18n.Say(func(l string) string { return In(l).PullsPushStackJob() })
+	return Catalog.Say("pullsPushStackJob", nil)
 }
 
 // PullsPushStackJob says "Push GitHub stack"
@@ -1924,7 +1924,7 @@ func (msgs Messages) PullsPushStackJob() string {
 // PullsCreateStackItem says "{count, plural, one {Create GitHub Stack of # Branch…} other {Create GitHub Stack of # Branches…}}"
 // in the language the app shows.
 func PullsCreateStackItem(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PullsCreateStackItem(count) })
+	return Catalog.Say("pullsCreateStackItem", map[string]any{"count": count})
 }
 
 // PullsCreateStackItem says "{count, plural, one {Create GitHub Stack of # Branch…} other {Create GitHub Stack of # Branches…}}"
@@ -1936,7 +1936,7 @@ func (msgs Messages) PullsCreateStackItem(count int) string {
 // PullsCreateStackTitle says "Create a GitHub stack?"
 // in the language the app shows.
 func PullsCreateStackTitle() string {
-	return i18n.Say(func(l string) string { return In(l).PullsCreateStackTitle() })
+	return Catalog.Say("pullsCreateStackTitle", nil)
 }
 
 // PullsCreateStackTitle says "Create a GitHub stack?"
@@ -1950,7 +1950,7 @@ func (msgs Messages) PullsCreateStackTitle() string {
 //
 // branches is a comma-separated list of branch names.
 func PullsCreateStackMessage(branches string, top string) string {
-	return i18n.Say(func(l string) string { return In(l).PullsCreateStackMessage(branches, top) })
+	return Catalog.Say("pullsCreateStackMessage", map[string]any{"branches": branches, "top": top})
 }
 
 // PullsCreateStackMessage says "gh stack makes a stack of {branches}, from the bottom, and checks out {top}."
@@ -1966,7 +1966,7 @@ func (msgs Messages) PullsCreateStackMessage(branches string, top string) string
 //
 // The name of a write in the activity list.
 func PullsCreateStackJob() string {
-	return i18n.Say(func(l string) string { return In(l).PullsCreateStackJob() })
+	return Catalog.Say("pullsCreateStackJob", nil)
 }
 
 // PullsCreateStackJob says "Create GitHub stack"
@@ -1980,7 +1980,7 @@ func (msgs Messages) PullsCreateStackJob() string {
 // RemoteCheckoutNotTracking says "{name} does not track {remote}; resetting it drops what it has that {remote} does not."
 // in the language the app shows.
 func RemoteCheckoutNotTracking(name string, remote string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutNotTracking(name, remote) })
+	return Catalog.Say("remoteCheckoutNotTracking", map[string]any{"name": name, "remote": remote})
 }
 
 // RemoteCheckoutNotTracking says "{name} does not track {remote}; resetting it drops what it has that {remote} does not."
@@ -1992,7 +1992,7 @@ func (msgs Messages) RemoteCheckoutNotTracking(name string, remote string) strin
 // RemoteCheckoutSame says "{name} is at the same commit as {remote}."
 // in the language the app shows.
 func RemoteCheckoutSame(name string, remote string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutSame(name, remote) })
+	return Catalog.Say("remoteCheckoutSame", map[string]any{"name": name, "remote": remote})
 }
 
 // RemoteCheckoutSame says "{name} is at the same commit as {remote}."
@@ -2004,7 +2004,7 @@ func (msgs Messages) RemoteCheckoutSame(name string, remote string) string {
 // RemoteCheckoutBehind says "{count, plural, one {{name} is # commit behind {remote}.} other {{name} is # commits behind {remote}.}}"
 // in the language the app shows.
 func RemoteCheckoutBehind(count int, name string, remote string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutBehind(count, name, remote) })
+	return Catalog.Say("remoteCheckoutBehind", map[string]any{"count": count, "name": name, "remote": remote})
 }
 
 // RemoteCheckoutBehind says "{count, plural, one {{name} is # commit behind {remote}.} other {{name} is # commits behind {remote}.}}"
@@ -2016,7 +2016,7 @@ func (msgs Messages) RemoteCheckoutBehind(count int, name string, remote string)
 // RemoteCheckoutAhead says "{count, plural, one {{name} is # commit ahead of {remote}, not pushed.} other {{name} is # commits ahead of {remote},…"
 // in the language the app shows.
 func RemoteCheckoutAhead(count int, name string, remote string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutAhead(count, name, remote) })
+	return Catalog.Say("remoteCheckoutAhead", map[string]any{"count": count, "name": name, "remote": remote})
 }
 
 // RemoteCheckoutAhead says "{count, plural, one {{name} is # commit ahead of {remote}, not pushed.} other {{name} is # commits ahead of {remote},…"
@@ -2028,7 +2028,7 @@ func (msgs Messages) RemoteCheckoutAhead(count int, name string, remote string) 
 // RemoteCheckoutReading says "Reading how {name} stands against {remote}…"
 // in the language the app shows.
 func RemoteCheckoutReading(name string, remote string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutReading(name, remote) })
+	return Catalog.Say("remoteCheckoutReading", map[string]any{"name": name, "remote": remote})
 }
 
 // RemoteCheckoutReading says "Reading how {name} stands against {remote}…"
@@ -2040,7 +2040,7 @@ func (msgs Messages) RemoteCheckoutReading(name string, remote string) string {
 // RemoteCheckoutDiverged says "{name} and {remote} have diverged: {ahead, plural, one {# commit} other {# commits}} ahead, {behind, plural, one {# c…"
 // in the language the app shows.
 func RemoteCheckoutDiverged(name string, remote string, ahead int, behind int) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutDiverged(name, remote, ahead, behind) })
+	return Catalog.Say("remoteCheckoutDiverged", map[string]any{"name": name, "remote": remote, "ahead": ahead, "behind": behind})
 }
 
 // RemoteCheckoutDiverged says "{name} and {remote} have diverged: {ahead, plural, one {# commit} other {# commits}} ahead, {behind, plural, one {# c…"
@@ -2052,7 +2052,7 @@ func (msgs Messages) RemoteCheckoutDiverged(name string, remote string, ahead in
 // RemoteCheckoutExists says "A local branch {name} already exists"
 // in the language the app shows.
 func RemoteCheckoutExists(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutExists(name) })
+	return Catalog.Say("remoteCheckoutExists", map[string]any{"name": name})
 }
 
 // RemoteCheckoutExists says "A local branch {name} already exists"
@@ -2064,7 +2064,7 @@ func (msgs Messages) RemoteCheckoutExists(name string) string {
 // RemoteCheckoutSwitch says "Switch to {name}"
 // in the language the app shows.
 func RemoteCheckoutSwitch(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutSwitch(name) })
+	return Catalog.Say("remoteCheckoutSwitch", map[string]any{"name": name})
 }
 
 // RemoteCheckoutSwitch says "Switch to {name}"
@@ -2076,7 +2076,7 @@ func (msgs Messages) RemoteCheckoutSwitch(name string) string {
 // RemoteCheckoutFastForward says "Fast-Forward and Switch"
 // in the language the app shows.
 func RemoteCheckoutFastForward() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutFastForward() })
+	return Catalog.Say("remoteCheckoutFastForward", nil)
 }
 
 // RemoteCheckoutFastForward says "Fast-Forward and Switch"
@@ -2088,7 +2088,7 @@ func (msgs Messages) RemoteCheckoutFastForward() string {
 // RemoteCheckoutReset says "Reset to {remote}"
 // in the language the app shows.
 func RemoteCheckoutReset(remote string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutReset(remote) })
+	return Catalog.Say("remoteCheckoutReset", map[string]any{"remote": remote})
 }
 
 // RemoteCheckoutReset says "Reset to {remote}"
@@ -2100,7 +2100,7 @@ func (msgs Messages) RemoteCheckoutReset(remote string) string {
 // RemoteCheckoutResetNote says "A reset backs up {name} first; Undo brings it back."
 // in the language the app shows.
 func RemoteCheckoutResetNote(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutResetNote(name) })
+	return Catalog.Say("remoteCheckoutResetNote", map[string]any{"name": name})
 }
 
 // RemoteCheckoutResetNote says "A reset backs up {name} first; Undo brings it back."
@@ -2112,7 +2112,7 @@ func (msgs Messages) RemoteCheckoutResetNote(name string) string {
 // RemoteCheckoutAsNew says "Check Out as New Branch"
 // in the language the app shows.
 func RemoteCheckoutAsNew() string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutAsNew() })
+	return Catalog.Say("remoteCheckoutAsNew", nil)
 }
 
 // RemoteCheckoutAsNew says "Check Out as New Branch"
@@ -2124,7 +2124,7 @@ func (msgs Messages) RemoteCheckoutAsNew() string {
 // RemoteCheckoutElsewhereTitle says "Branch {name} is checked out in another worktree"
 // in the language the app shows.
 func RemoteCheckoutElsewhereTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutElsewhereTitle(name) })
+	return Catalog.Say("remoteCheckoutElsewhereTitle", map[string]any{"name": name})
 }
 
 // RemoteCheckoutElsewhereTitle says "Branch {name} is checked out in another worktree"
@@ -2136,7 +2136,7 @@ func (msgs Messages) RemoteCheckoutElsewhereTitle(name string) string {
 // RemoteCheckoutElsewhereMessage says "git checks out a branch in one worktree at a time. It is checked out at {folder}."
 // in the language the app shows.
 func RemoteCheckoutElsewhereMessage(folder string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutElsewhereMessage(folder) })
+	return Catalog.Say("remoteCheckoutElsewhereMessage", map[string]any{"folder": folder})
 }
 
 // RemoteCheckoutElsewhereMessage says "git checks out a branch in one worktree at a time. It is checked out at {folder}."
@@ -2150,7 +2150,7 @@ func (msgs Messages) RemoteCheckoutElsewhereMessage(folder string) string {
 //
 // A button: opens the other worktree; folder is its folder's name.
 func RemoteCheckoutOpen(folder string) string {
-	return i18n.Say(func(l string) string { return In(l).RemoteCheckoutOpen(folder) })
+	return Catalog.Say("remoteCheckoutOpen", map[string]any{"folder": folder})
 }
 
 // RemoteCheckoutOpen says "Open {folder}"
@@ -2166,7 +2166,7 @@ func (msgs Messages) RemoteCheckoutOpen(folder string) string {
 //
 // A submodule in the sidebar that is not checked out.
 func SubmoduleNotCheckedOutLabel(path string) string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleNotCheckedOutLabel(path) })
+	return Catalog.Say("submoduleNotCheckedOutLabel", map[string]any{"path": path})
 }
 
 // SubmoduleNotCheckedOutLabel says "{path}  not checked out"
@@ -2180,7 +2180,7 @@ func (msgs Messages) SubmoduleNotCheckedOutLabel(path string) string {
 // SubmoduleUpdateAll says "Update All Submodules"
 // in the language the app shows.
 func SubmoduleUpdateAll() string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleUpdateAll() })
+	return Catalog.Say("submoduleUpdateAll", nil)
 }
 
 // SubmoduleUpdateAll says "Update All Submodules"
@@ -2192,7 +2192,7 @@ func (msgs Messages) SubmoduleUpdateAll() string {
 // SubmoduleSyncAll says "Sync All Submodule URLs"
 // in the language the app shows.
 func SubmoduleSyncAll() string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleSyncAll() })
+	return Catalog.Say("submoduleSyncAll", nil)
 }
 
 // SubmoduleSyncAll says "Sync All Submodule URLs"
@@ -2204,7 +2204,7 @@ func (msgs Messages) SubmoduleSyncAll() string {
 // SubmoduleOpenInNewTab says "Open in New Tab"
 // in the language the app shows.
 func SubmoduleOpenInNewTab() string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleOpenInNewTab() })
+	return Catalog.Say("submoduleOpenInNewTab", nil)
 }
 
 // SubmoduleOpenInNewTab says "Open in New Tab"
@@ -2216,7 +2216,7 @@ func (msgs Messages) SubmoduleOpenInNewTab() string {
 // SubmoduleOpenInNewWindow says "Open in New Window"
 // in the language the app shows.
 func SubmoduleOpenInNewWindow() string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleOpenInNewWindow() })
+	return Catalog.Say("submoduleOpenInNewWindow", nil)
 }
 
 // SubmoduleOpenInNewWindow says "Open in New Window"
@@ -2230,7 +2230,7 @@ func (msgs Messages) SubmoduleOpenInNewWindow() string {
 //
 // A verb: checks out the commit the repository records for the submodule.
 func SubmoduleUpdate() string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleUpdate() })
+	return Catalog.Say("submoduleUpdate", nil)
 }
 
 // SubmoduleUpdate says "Update"
@@ -2244,7 +2244,7 @@ func (msgs Messages) SubmoduleUpdate() string {
 // SubmoduleInitialize says "Initialize"
 // in the language the app shows.
 func SubmoduleInitialize() string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleInitialize() })
+	return Catalog.Say("submoduleInitialize", nil)
 }
 
 // SubmoduleInitialize says "Initialize"
@@ -2256,7 +2256,7 @@ func (msgs Messages) SubmoduleInitialize() string {
 // SubmoduleSyncURL says "Sync URL"
 // in the language the app shows.
 func SubmoduleSyncURL() string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleSyncURL() })
+	return Catalog.Say("submoduleSyncURL", nil)
 }
 
 // SubmoduleSyncURL says "Sync URL"
@@ -2268,7 +2268,7 @@ func (msgs Messages) SubmoduleSyncURL() string {
 // SubmoduleCopyPath says "Copy Path"
 // in the language the app shows.
 func SubmoduleCopyPath() string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleCopyPath() })
+	return Catalog.Say("submoduleCopyPath", nil)
 }
 
 // SubmoduleCopyPath says "Copy Path"
@@ -2280,7 +2280,7 @@ func (msgs Messages) SubmoduleCopyPath() string {
 // SubmoduleNotCheckedOutNotice says "Submodule {path} is not checked out."
 // in the language the app shows.
 func SubmoduleNotCheckedOutNotice(path string) string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleNotCheckedOutNotice(path) })
+	return Catalog.Say("submoduleNotCheckedOutNotice", map[string]any{"path": path})
 }
 
 // SubmoduleNotCheckedOutNotice says "Submodule {path} is not checked out."
@@ -2292,7 +2292,7 @@ func (msgs Messages) SubmoduleNotCheckedOutNotice(path string) string {
 // SubmoduleNotCheckedOutTitle says "Submodule {path} is not checked out"
 // in the language the app shows.
 func SubmoduleNotCheckedOutTitle(path string) string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleNotCheckedOutTitle(path) })
+	return Catalog.Say("submoduleNotCheckedOutTitle", map[string]any{"path": path})
 }
 
 // SubmoduleNotCheckedOutTitle says "Submodule {path} is not checked out"
@@ -2304,7 +2304,7 @@ func (msgs Messages) SubmoduleNotCheckedOutTitle(path string) string {
 // SubmoduleCheckOutMessage says "Check Out clones it from its URL and checks out the commit this repository records, with its own submodules."
 // in the language the app shows.
 func SubmoduleCheckOutMessage() string {
-	return i18n.Say(func(l string) string { return In(l).SubmoduleCheckOutMessage() })
+	return Catalog.Say("submoduleCheckOutMessage", nil)
 }
 
 // SubmoduleCheckOutMessage says "Check Out clones it from its URL and checks out the commit this repository records, with its own submodules."
@@ -2318,7 +2318,7 @@ func (msgs Messages) SubmoduleCheckOutMessage() string {
 //
 // After the lines a side of a conflict shows, how many it leaves out.
 func MergeMoreLines(count int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeMoreLines(count) })
+	return Catalog.Say("mergeMoreLines", map[string]any{"count": count})
 }
 
 // MergeMoreLines says "⋯ {count, plural, one {{count, number, ::group-off} more line} other {{count, number, ::group-off} more lines}}"
@@ -2335,7 +2335,7 @@ func (msgs Messages) MergeMoreLines(count int) string {
 // Between the first and last lines of unchanged text around conflicts, how
 // many it leaves out.
 func MergeUnchangedLines(count int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeUnchangedLines(count) })
+	return Catalog.Say("mergeUnchangedLines", map[string]any{"count": count})
 }
 
 // MergeUnchangedLines says "⋯ {count, plural, one {{count, number, ::group-off} line} other {{count, number, ::group-off} lines}}"
@@ -2352,7 +2352,7 @@ func (msgs Messages) MergeUnchangedLines(count int) string {
 //
 // Resolves a conflict with our side.
 func MergeOurs() string {
-	return i18n.Say(func(l string) string { return In(l).MergeOurs() })
+	return Catalog.Say("mergeOurs", nil)
 }
 
 // MergeOurs says "Ours"
@@ -2368,7 +2368,7 @@ func (msgs Messages) MergeOurs() string {
 //
 // Resolves a conflict with their side.
 func MergeTheirs() string {
-	return i18n.Say(func(l string) string { return In(l).MergeTheirs() })
+	return Catalog.Say("mergeTheirs", nil)
 }
 
 // MergeTheirs says "Theirs"
@@ -2384,7 +2384,7 @@ func (msgs Messages) MergeTheirs() string {
 //
 // Resolves a conflict keeping both sides, ours first.
 func MergeBoth() string {
-	return i18n.Say(func(l string) string { return In(l).MergeBoth() })
+	return Catalog.Say("mergeBoth", nil)
 }
 
 // MergeBoth says "Both"
@@ -2398,7 +2398,7 @@ func (msgs Messages) MergeBoth() string {
 // MergeBothTheirsFirst says "Both, Theirs First"
 // in the language the app shows.
 func MergeBothTheirsFirst() string {
-	return i18n.Say(func(l string) string { return In(l).MergeBothTheirsFirst() })
+	return Catalog.Say("mergeBothTheirsFirst", nil)
 }
 
 // MergeBothTheirsFirst says "Both, Theirs First"
@@ -2412,7 +2412,7 @@ func (msgs Messages) MergeBothTheirsFirst() string {
 //
 // Resolves a conflict with the merge base's text.
 func MergeBase() string {
-	return i18n.Say(func(l string) string { return In(l).MergeBase() })
+	return Catalog.Say("mergeBase", nil)
 }
 
 // MergeBase says "Base"
@@ -2428,7 +2428,7 @@ func (msgs Messages) MergeBase() string {
 //
 // A verb: resolves a conflict with text the user edits.
 func MergeEdit() string {
-	return i18n.Say(func(l string) string { return In(l).MergeEdit() })
+	return Catalog.Say("mergeEdit", nil)
 }
 
 // MergeEdit says "Edit"
@@ -2444,7 +2444,7 @@ func (msgs Messages) MergeEdit() string {
 //
 // How many conflicts of a file are resolved.
 func MergeResolvedCount(done int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeResolvedCount(done, total) })
+	return Catalog.Say("mergeResolvedCount", map[string]any{"done": done, "total": total})
 }
 
 // MergeResolvedCount says "{done} of {total} resolved"
@@ -2458,7 +2458,7 @@ func (msgs Messages) MergeResolvedCount(done int, total int) string {
 // MergeAllOurs says "All Ours"
 // in the language the app shows.
 func MergeAllOurs() string {
-	return i18n.Say(func(l string) string { return In(l).MergeAllOurs() })
+	return Catalog.Say("mergeAllOurs", nil)
 }
 
 // MergeAllOurs says "All Ours"
@@ -2470,7 +2470,7 @@ func (msgs Messages) MergeAllOurs() string {
 // MergeAllTheirs says "All Theirs"
 // in the language the app shows.
 func MergeAllTheirs() string {
-	return i18n.Say(func(l string) string { return In(l).MergeAllTheirs() })
+	return Catalog.Say("mergeAllTheirs", nil)
 }
 
 // MergeAllTheirs says "All Theirs"
@@ -2482,7 +2482,7 @@ func (msgs Messages) MergeAllTheirs() string {
 // MergeSaveAndMarkResolved says "Save and Mark Resolved"
 // in the language the app shows.
 func MergeSaveAndMarkResolved() string {
-	return i18n.Say(func(l string) string { return In(l).MergeSaveAndMarkResolved() })
+	return Catalog.Say("mergeSaveAndMarkResolved", nil)
 }
 
 // MergeSaveAndMarkResolved says "Save and Mark Resolved"
@@ -2494,7 +2494,7 @@ func (msgs Messages) MergeSaveAndMarkResolved() string {
 // MergeNoMarkersLeft says "No conflict markers are left in this file"
 // in the language the app shows.
 func MergeNoMarkersLeft() string {
-	return i18n.Say(func(l string) string { return In(l).MergeNoMarkersLeft() })
+	return Catalog.Say("mergeNoMarkersLeft", nil)
 }
 
 // MergeNoMarkersLeft says "No conflict markers are left in this file"
@@ -2509,7 +2509,7 @@ func (msgs Messages) MergeNoMarkersLeft() string {
 // Shown in the merge editor when the conflicted file changed outside it
 // while the user was resolving it.
 func MergeChangedOnDisk() string {
-	return i18n.Say(func(l string) string { return In(l).MergeChangedOnDisk() })
+	return Catalog.Say("mergeChangedOnDisk", nil)
 }
 
 // MergeChangedOnDisk says "This file changed on disk, so its conflicts were read again and the choices made in it were cleared"
@@ -2524,7 +2524,7 @@ func (msgs Messages) MergeChangedOnDisk() string {
 // MergeMarkResolved says "Mark Resolved"
 // in the language the app shows.
 func MergeMarkResolved() string {
-	return i18n.Say(func(l string) string { return In(l).MergeMarkResolved() })
+	return Catalog.Say("mergeMarkResolved", nil)
 }
 
 // MergeMarkResolved says "Mark Resolved"
@@ -2536,7 +2536,7 @@ func (msgs Messages) MergeMarkResolved() string {
 // MergeConflictNumber says "Conflict {n}"
 // in the language the app shows.
 func MergeConflictNumber(n int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeConflictNumber(n) })
+	return Catalog.Say("mergeConflictNumber", map[string]any{"n": n})
 }
 
 // MergeConflictNumber says "Conflict {n}"
@@ -2548,7 +2548,7 @@ func (msgs Messages) MergeConflictNumber(n int) string {
 // MergeUnchangedText says "Unchanged text"
 // in the language the app shows.
 func MergeUnchangedText() string {
-	return i18n.Say(func(l string) string { return In(l).MergeUnchangedText() })
+	return Catalog.Say("mergeUnchangedText", nil)
 }
 
 // MergeUnchangedText says "Unchanged text"
@@ -2562,7 +2562,7 @@ func (msgs Messages) MergeUnchangedText() string {
 //
 // Accessibility label of the list of a file's conflicts.
 func MergeConflictsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).MergeConflictsLabel() })
+	return Catalog.Say("mergeConflictsLabel", nil)
 }
 
 // MergeConflictsLabel says "Conflicts and unchanged text"
@@ -2576,7 +2576,7 @@ func (msgs Messages) MergeConflictsLabel() string {
 // MergeEditTooLong says "Over {n, number, ::group-off} lines: edit this conflict in your editor"
 // in the language the app shows.
 func MergeEditTooLong(n int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeEditTooLong(n) })
+	return Catalog.Say("mergeEditTooLong", map[string]any{"n": n})
 }
 
 // MergeEditTooLong says "Over {n, number, ::group-off} lines: edit this conflict in your editor"
@@ -2590,7 +2590,7 @@ func (msgs Messages) MergeEditTooLong(n int) string {
 //
 // Heads our side of a conflict; label is git's name of that side.
 func MergeOursSide(label string) string {
-	return i18n.Say(func(l string) string { return In(l).MergeOursSide(label) })
+	return Catalog.Say("mergeOursSide", map[string]any{"label": label})
 }
 
 // MergeOursSide says "Ours: {label}"
@@ -2604,7 +2604,7 @@ func (msgs Messages) MergeOursSide(label string) string {
 // MergeBaseSide says "Base: {label}"
 // in the language the app shows.
 func MergeBaseSide(label string) string {
-	return i18n.Say(func(l string) string { return In(l).MergeBaseSide(label) })
+	return Catalog.Say("mergeBaseSide", map[string]any{"label": label})
 }
 
 // MergeBaseSide says "Base: {label}"
@@ -2616,7 +2616,7 @@ func (msgs Messages) MergeBaseSide(label string) string {
 // MergeTheirsSide says "Theirs: {label}"
 // in the language the app shows.
 func MergeTheirsSide(label string) string {
-	return i18n.Say(func(l string) string { return In(l).MergeTheirsSide(label) })
+	return Catalog.Say("mergeTheirsSide", map[string]any{"label": label})
 }
 
 // MergeTheirsSide says "Theirs: {label}"
@@ -2628,7 +2628,7 @@ func (msgs Messages) MergeTheirsSide(label string) string {
 // MergeResultOfConflict says "Result of conflict {n}"
 // in the language the app shows.
 func MergeResultOfConflict(n int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeResultOfConflict(n) })
+	return Catalog.Say("mergeResultOfConflict", map[string]any{"n": n})
 }
 
 // MergeResultOfConflict says "Result of conflict {n}"
@@ -2640,7 +2640,7 @@ func (msgs Messages) MergeResultOfConflict(n int) string {
 // MergeDeletedHere says "Deleted on this side, changed on the other"
 // in the language the app shows.
 func MergeDeletedHere() string {
-	return i18n.Say(func(l string) string { return In(l).MergeDeletedHere() })
+	return Catalog.Say("mergeDeletedHere", nil)
 }
 
 // MergeDeletedHere says "Deleted on this side, changed on the other"
@@ -2652,7 +2652,7 @@ func (msgs Messages) MergeDeletedHere() string {
 // MergeDeletedThere says "Changed on this side, deleted on the other"
 // in the language the app shows.
 func MergeDeletedThere() string {
-	return i18n.Say(func(l string) string { return In(l).MergeDeletedThere() })
+	return Catalog.Say("mergeDeletedThere", nil)
 }
 
 // MergeDeletedThere says "Changed on this side, deleted on the other"
@@ -2664,7 +2664,7 @@ func (msgs Messages) MergeDeletedThere() string {
 // MergeBinaryBothSides says "Binary file changed on both sides"
 // in the language the app shows.
 func MergeBinaryBothSides() string {
-	return i18n.Say(func(l string) string { return In(l).MergeBinaryBothSides() })
+	return Catalog.Say("mergeBinaryBothSides", nil)
 }
 
 // MergeBinaryBothSides says "Binary file changed on both sides"
@@ -2676,7 +2676,7 @@ func (msgs Messages) MergeBinaryBothSides() string {
 // MergeWholeBothSides says "Changed on both sides, and not merged line by line, as its merge attribute says"
 // in the language the app shows.
 func MergeWholeBothSides() string {
-	return i18n.Say(func(l string) string { return In(l).MergeWholeBothSides() })
+	return Catalog.Say("mergeWholeBothSides", nil)
 }
 
 // MergeWholeBothSides says "Changed on both sides, and not merged line by line, as its merge attribute says"
@@ -2688,7 +2688,7 @@ func (msgs Messages) MergeWholeBothSides() string {
 // MergeTakeOurs says "Take Ours"
 // in the language the app shows.
 func MergeTakeOurs() string {
-	return i18n.Say(func(l string) string { return In(l).MergeTakeOurs() })
+	return Catalog.Say("mergeTakeOurs", nil)
 }
 
 // MergeTakeOurs says "Take Ours"
@@ -2700,7 +2700,7 @@ func (msgs Messages) MergeTakeOurs() string {
 // MergeTakeTheirs says "Take Theirs"
 // in the language the app shows.
 func MergeTakeTheirs() string {
-	return i18n.Say(func(l string) string { return In(l).MergeTakeTheirs() })
+	return Catalog.Say("mergeTakeTheirs", nil)
 }
 
 // MergeTakeTheirs says "Take Theirs"
@@ -2712,7 +2712,7 @@ func (msgs Messages) MergeTakeTheirs() string {
 // MergeDeleteIt says "Delete File"
 // in the language the app shows.
 func MergeDeleteIt() string {
-	return i18n.Say(func(l string) string { return In(l).MergeDeleteIt() })
+	return Catalog.Say("mergeDeleteIt", nil)
 }
 
 // MergeDeleteIt says "Delete File"
@@ -2724,7 +2724,7 @@ func (msgs Messages) MergeDeleteIt() string {
 // MergeNotLineByLine says "{path} cannot be merged line by line"
 // in the language the app shows.
 func MergeNotLineByLine(path string) string {
-	return i18n.Say(func(l string) string { return In(l).MergeNotLineByLine(path) })
+	return Catalog.Say("mergeNotLineByLine", map[string]any{"path": path})
 }
 
 // MergeNotLineByLine says "{path} cannot be merged line by line"
@@ -2739,7 +2739,7 @@ func (msgs Messages) MergeNotLineByLine(path string) string {
 // operation is the operation that stopped: merge, rebase, cherryPick,
 // revert or am.
 func MergeStopped(operation string) string {
-	return i18n.Say(func(l string) string { return In(l).MergeStopped(operation) })
+	return Catalog.Say("mergeStopped", map[string]any{"operation": operation})
 }
 
 // MergeStopped says "{operation, select, merge {Merge} rebase {Rebase} cherryPick {Cherry-pick} revert {Revert} am {Applying patches} othe…"
@@ -2757,7 +2757,7 @@ func (msgs Messages) MergeStopped(operation string) string {
 // operation is the operation that stopped: merge, rebase, cherryPick,
 // revert or am.
 func MergeStoppedConflicts(operation string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeStoppedConflicts(operation, count) })
+	return Catalog.Say("mergeStoppedConflicts", map[string]any{"operation": operation, "count": count})
 }
 
 // MergeStoppedConflicts says "{operation, select, merge {Merge} rebase {Rebase} cherryPick {Cherry-pick} revert {Revert} am {Am} other {{operation}…"
@@ -2772,7 +2772,7 @@ func (msgs Messages) MergeStoppedConflicts(operation string, count int) string {
 // MergeContinue says "Continue"
 // in the language the app shows.
 func MergeContinue() string {
-	return i18n.Say(func(l string) string { return In(l).MergeContinue() })
+	return Catalog.Say("mergeContinue", nil)
 }
 
 // MergeContinue says "Continue"
@@ -2784,7 +2784,7 @@ func (msgs Messages) MergeContinue() string {
 // MergeSkip says "Skip"
 // in the language the app shows.
 func MergeSkip() string {
-	return i18n.Say(func(l string) string { return In(l).MergeSkip() })
+	return Catalog.Say("mergeSkip", nil)
 }
 
 // MergeSkip says "Skip"
@@ -2796,7 +2796,7 @@ func (msgs Messages) MergeSkip() string {
 // MergeAbortEllipsis says "Abort…"
 // in the language the app shows.
 func MergeAbortEllipsis() string {
-	return i18n.Say(func(l string) string { return In(l).MergeAbortEllipsis() })
+	return Catalog.Say("mergeAbortEllipsis", nil)
 }
 
 // MergeAbortEllipsis says "Abort…"
@@ -2811,7 +2811,7 @@ func (msgs Messages) MergeAbortEllipsis() string {
 // operation is the operation that stopped: merge, rebase, cherryPick,
 // revert or am.
 func MergeAbortTitle(operation string) string {
-	return i18n.Say(func(l string) string { return In(l).MergeAbortTitle(operation) })
+	return Catalog.Say("mergeAbortTitle", map[string]any{"operation": operation})
 }
 
 // MergeAbortTitle says "Abort the {operation, select, merge {merge} rebase {rebase} cherryPick {cherry-pick} revert {revert} am {am} other {{…"
@@ -2826,7 +2826,7 @@ func (msgs Messages) MergeAbortTitle(operation string) string {
 // MergeAbortMessage says "Files go back to where they were before it; resolutions made so far are kept in a snapshot."
 // in the language the app shows.
 func MergeAbortMessage() string {
-	return i18n.Say(func(l string) string { return In(l).MergeAbortMessage() })
+	return Catalog.Say("mergeAbortMessage", nil)
 }
 
 // MergeAbortMessage says "Files go back to where they were before it; resolutions made so far are kept in a snapshot."
@@ -2838,7 +2838,7 @@ func (msgs Messages) MergeAbortMessage() string {
 // MergeAbort says "Abort"
 // in the language the app shows.
 func MergeAbort() string {
-	return i18n.Say(func(l string) string { return In(l).MergeAbort() })
+	return Catalog.Say("mergeAbort", nil)
 }
 
 // MergeAbort says "Abort"
@@ -2850,7 +2850,7 @@ func (msgs Messages) MergeAbort() string {
 // MergeDialogTitle says "Merge {branch} into {into}"
 // in the language the app shows.
 func MergeDialogTitle(branch string, into string) string {
-	return i18n.Say(func(l string) string { return In(l).MergeDialogTitle(branch, into) })
+	return Catalog.Say("mergeDialogTitle", map[string]any{"branch": branch, "into": into})
 }
 
 // MergeDialogTitle says "Merge {branch} into {into}"
@@ -2864,7 +2864,7 @@ func (msgs Messages) MergeDialogTitle(branch string, into string) string {
 //
 // Names the pop-up menu choosing how a branch is merged.
 func MergeMode() string {
-	return i18n.Say(func(l string) string { return In(l).MergeMode() })
+	return Catalog.Say("mergeMode", nil)
 }
 
 // MergeMode says "Method"
@@ -2878,7 +2878,7 @@ func (msgs Messages) MergeMode() string {
 // MergeModeFastForward says "Fast-Forward If Possible"
 // in the language the app shows.
 func MergeModeFastForward() string {
-	return i18n.Say(func(l string) string { return In(l).MergeModeFastForward() })
+	return Catalog.Say("mergeModeFastForward", nil)
 }
 
 // MergeModeFastForward says "Fast-Forward If Possible"
@@ -2890,7 +2890,7 @@ func (msgs Messages) MergeModeFastForward() string {
 // MergeModeFastForwardOnly says "Fast-Forward Only"
 // in the language the app shows.
 func MergeModeFastForwardOnly() string {
-	return i18n.Say(func(l string) string { return In(l).MergeModeFastForwardOnly() })
+	return Catalog.Say("mergeModeFastForwardOnly", nil)
 }
 
 // MergeModeFastForwardOnly says "Fast-Forward Only"
@@ -2902,7 +2902,7 @@ func (msgs Messages) MergeModeFastForwardOnly() string {
 // MergeModeMergeCommit says "Create Merge Commit"
 // in the language the app shows.
 func MergeModeMergeCommit() string {
-	return i18n.Say(func(l string) string { return In(l).MergeModeMergeCommit() })
+	return Catalog.Say("mergeModeMergeCommit", nil)
 }
 
 // MergeModeMergeCommit says "Create Merge Commit"
@@ -2916,7 +2916,7 @@ func (msgs Messages) MergeModeMergeCommit() string {
 //
 // A merge mode: squash the branch's commits into one change.
 func MergeModeSquash() string {
-	return i18n.Say(func(l string) string { return In(l).MergeModeSquash() })
+	return Catalog.Say("mergeModeSquash", nil)
 }
 
 // MergeModeSquash says "Squash"
@@ -2930,7 +2930,7 @@ func (msgs Messages) MergeModeSquash() string {
 // MergeWorkingOut says "Working out the merge"
 // in the language the app shows.
 func MergeWorkingOut() string {
-	return i18n.Say(func(l string) string { return In(l).MergeWorkingOut() })
+	return Catalog.Say("mergeWorkingOut", nil)
 }
 
 // MergeWorkingOut says "Working out the merge"
@@ -2942,7 +2942,7 @@ func (msgs Messages) MergeWorkingOut() string {
 // MergeUpToDate says "Already up to date"
 // in the language the app shows.
 func MergeUpToDate() string {
-	return i18n.Say(func(l string) string { return In(l).MergeUpToDate() })
+	return Catalog.Say("mergeUpToDate", nil)
 }
 
 // MergeUpToDate says "Already up to date"
@@ -2954,7 +2954,7 @@ func (msgs Messages) MergeUpToDate() string {
 // MergeCleanly says "Merges cleanly; {count, plural, one {# file} other {# files}} changed on both sides"
 // in the language the app shows.
 func MergeCleanly(count int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeCleanly(count) })
+	return Catalog.Say("mergeCleanly", map[string]any{"count": count})
 }
 
 // MergeCleanly says "Merges cleanly; {count, plural, one {# file} other {# files}} changed on both sides"
@@ -2966,7 +2966,7 @@ func (msgs Messages) MergeCleanly(count int) string {
 // MergeWillConflict says "{count, plural, one {# file} other {# files}} will conflict"
 // in the language the app shows.
 func MergeWillConflict(count int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeWillConflict(count) })
+	return Catalog.Say("mergeWillConflict", map[string]any{"count": count})
 }
 
 // MergeWillConflict says "{count, plural, one {# file} other {# files}} will conflict"
@@ -2980,7 +2980,7 @@ func (msgs Messages) MergeWillConflict(count int) string {
 //
 // Beside a file in a merge preview: the file will conflict.
 func MergeFileConflicts() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFileConflicts() })
+	return Catalog.Say("mergeFileConflicts", nil)
 }
 
 // MergeFileConflicts says "conflict"
@@ -2996,7 +2996,7 @@ func (msgs Messages) MergeFileConflicts() string {
 //
 // Beside a file in a merge preview: the file merges cleanly.
 func MergeFileMerges() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFileMerges() })
+	return Catalog.Say("mergeFileMerges", nil)
 }
 
 // MergeFileMerges says "merges"
@@ -3010,7 +3010,7 @@ func (msgs Messages) MergeFileMerges() string {
 // MergeFilesLabel says "Files that would conflict"
 // in the language the app shows.
 func MergeFilesLabel() string {
-	return i18n.Say(func(l string) string { return In(l).MergeFilesLabel() })
+	return Catalog.Say("mergeFilesLabel", nil)
 }
 
 // MergeFilesLabel says "Files that would conflict"
@@ -3024,7 +3024,7 @@ func (msgs Messages) MergeFilesLabel() string {
 //
 // A verb: the button that merges the branch.
 func MergeMerge() string {
-	return i18n.Say(func(l string) string { return In(l).MergeMerge() })
+	return Catalog.Say("mergeMerge", nil)
 }
 
 // MergeMerge says "Merge"
@@ -3040,7 +3040,7 @@ func (msgs Messages) MergeMerge() string {
 //
 // A menu item on conflicted files: resolve them whole with our side.
 func MergeTakeOursFor(count int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeTakeOursFor(count) })
+	return Catalog.Say("mergeTakeOursFor", map[string]any{"count": count})
 }
 
 // MergeTakeOursFor says "{count, plural, one {Take Ours for File} other {Take Ours for # Files}}"
@@ -3054,7 +3054,7 @@ func (msgs Messages) MergeTakeOursFor(count int) string {
 // MergeTakeTheirsFor says "{count, plural, one {Take Theirs for File} other {Take Theirs for # Files}}"
 // in the language the app shows.
 func MergeTakeTheirsFor(count int) string {
-	return i18n.Say(func(l string) string { return In(l).MergeTakeTheirsFor(count) })
+	return Catalog.Say("mergeTakeTheirsFor", map[string]any{"count": count})
 }
 
 // MergeTakeTheirsFor says "{count, plural, one {Take Theirs for File} other {Take Theirs for # Files}}"
@@ -3066,7 +3066,7 @@ func (msgs Messages) MergeTakeTheirsFor(count int) string {
 // MergeTakeBoth says "Take Both, Ours First"
 // in the language the app shows.
 func MergeTakeBoth() string {
-	return i18n.Say(func(l string) string { return In(l).MergeTakeBoth() })
+	return Catalog.Say("mergeTakeBoth", nil)
 }
 
 // MergeTakeBoth says "Take Both, Ours First"
@@ -3078,7 +3078,7 @@ func (msgs Messages) MergeTakeBoth() string {
 // MergeOpenInTool says "Open in Merge Tool"
 // in the language the app shows.
 func MergeOpenInTool() string {
-	return i18n.Say(func(l string) string { return In(l).MergeOpenInTool() })
+	return Catalog.Say("mergeOpenInTool", nil)
 }
 
 // MergeOpenInTool says "Open in Merge Tool"
@@ -3093,7 +3093,7 @@ func (msgs Messages) MergeOpenInTool() string {
 // tool is the name of the merge tool git's config names, as vimdiff;
 // merge.guitool is a git setting, kept as it is.
 func MergeTerminalTool(tool string) string {
-	return i18n.Say(func(l string) string { return In(l).MergeTerminalTool(tool) })
+	return Catalog.Say("mergeTerminalTool", map[string]any{"tool": tool})
 }
 
 // MergeTerminalTool says "The merge tool {tool} runs in a terminal, which Ramus cannot show: set merge.guitool to a tool with a window"
@@ -3108,7 +3108,7 @@ func (msgs Messages) MergeTerminalTool(tool string) string {
 // MergeToolTitle says "Merge {file}"
 // in the language the app shows.
 func MergeToolTitle(file string) string {
-	return i18n.Say(func(l string) string { return In(l).MergeToolTitle(file) })
+	return Catalog.Say("mergeToolTitle", map[string]any{"file": file})
 }
 
 // MergeToolTitle says "Merge {file}"
@@ -3120,7 +3120,7 @@ func (msgs Messages) MergeToolTitle(file string) string {
 // MergeToolBinary says "Binary files are merged by keeping one side whole"
 // in the language the app shows.
 func MergeToolBinary() string {
-	return i18n.Say(func(l string) string { return In(l).MergeToolBinary() })
+	return Catalog.Say("mergeToolBinary", nil)
 }
 
 // MergeToolBinary says "Binary files are merged by keeping one side whole"
@@ -3132,7 +3132,7 @@ func (msgs Messages) MergeToolBinary() string {
 // MergeKeepOurs says "Keep Ours"
 // in the language the app shows.
 func MergeKeepOurs() string {
-	return i18n.Say(func(l string) string { return In(l).MergeKeepOurs() })
+	return Catalog.Say("mergeKeepOurs", nil)
 }
 
 // MergeKeepOurs says "Keep Ours"
@@ -3144,7 +3144,7 @@ func (msgs Messages) MergeKeepOurs() string {
 // MergeKeepTheirs says "Keep Theirs"
 // in the language the app shows.
 func MergeKeepTheirs() string {
-	return i18n.Say(func(l string) string { return In(l).MergeKeepTheirs() })
+	return Catalog.Say("mergeKeepTheirs", nil)
 }
 
 // MergeKeepTheirs says "Keep Theirs"
@@ -3156,7 +3156,7 @@ func (msgs Messages) MergeKeepTheirs() string {
 // MergeToolNoConflicts says "The sides merge without conflicts"
 // in the language the app shows.
 func MergeToolNoConflicts() string {
-	return i18n.Say(func(l string) string { return In(l).MergeToolNoConflicts() })
+	return Catalog.Say("mergeToolNoConflicts", nil)
 }
 
 // MergeToolNoConflicts says "The sides merge without conflicts"
@@ -3168,7 +3168,7 @@ func (msgs Messages) MergeToolNoConflicts() string {
 // CompareNotSameKind says "{old} and {new} are not both files or both folders"
 // in the language the app shows.
 func CompareNotSameKind(old string, new string) string {
-	return i18n.Say(func(l string) string { return In(l).CompareNotSameKind(old, new) })
+	return Catalog.Say("compareNotSameKind", map[string]any{"old": old, "new": new})
 }
 
 // CompareNotSameKind says "{old} and {new} are not both files or both folders"
@@ -3182,7 +3182,7 @@ func (msgs Messages) CompareNotSameKind(old string, new string) string {
 //
 // A heading: the comparison of two files or folders.
 func CompareTitle() string {
-	return i18n.Say(func(l string) string { return In(l).CompareTitle() })
+	return Catalog.Say("compareTitle", nil)
 }
 
 // CompareTitle says "Compare"
@@ -3199,7 +3199,7 @@ func (msgs Messages) CompareTitle() string {
 // Under a file's name in a comparison: what its two sides are, as "HEAD →
 // Index" or "Index → Working tree".
 func CompareSides(old string, new string) string {
-	return i18n.Say(func(l string) string { return In(l).CompareSides(old, new) })
+	return Catalog.Say("compareSides", map[string]any{"old": old, "new": new})
 }
 
 // CompareSides says "{old} → {new}"
@@ -3214,7 +3214,7 @@ func (msgs Messages) CompareSides(old string, new string) string {
 // CompareSideWorkTree says "Working tree"
 // in the language the app shows.
 func CompareSideWorkTree() string {
-	return i18n.Say(func(l string) string { return In(l).CompareSideWorkTree() })
+	return Catalog.Say("compareSideWorkTree", nil)
 }
 
 // CompareSideWorkTree says "Working tree"
@@ -3226,7 +3226,7 @@ func (msgs Messages) CompareSideWorkTree() string {
 // CompareSideIndex says "Index"
 // in the language the app shows.
 func CompareSideIndex() string {
-	return i18n.Say(func(l string) string { return In(l).CompareSideIndex() })
+	return Catalog.Say("compareSideIndex", nil)
 }
 
 // CompareSideIndex says "Index"
@@ -3240,7 +3240,7 @@ func (msgs Messages) CompareSideIndex() string {
 //
 // git's name for the current commit; not translated.
 func CompareSideHead() string {
-	return i18n.Say(func(l string) string { return In(l).CompareSideHead() })
+	return Catalog.Say("compareSideHead", nil)
 }
 
 // CompareSideHead says "HEAD"
@@ -3256,7 +3256,7 @@ func (msgs Messages) CompareSideHead() string {
 //
 // The older side of a comparison whose revision git does not say.
 func CompareSideOld() string {
-	return i18n.Say(func(l string) string { return In(l).CompareSideOld() })
+	return Catalog.Say("compareSideOld", nil)
 }
 
 // CompareSideOld says "Old"
@@ -3272,7 +3272,7 @@ func (msgs Messages) CompareSideOld() string {
 //
 // The newer side of a comparison whose revision git does not say.
 func CompareSideNew() string {
-	return i18n.Say(func(l string) string { return In(l).CompareSideNew() })
+	return Catalog.Say("compareSideNew", nil)
 }
 
 // CompareSideNew says "New"
@@ -3286,7 +3286,7 @@ func (msgs Messages) CompareSideNew() string {
 // CompareNoDifferences says "No differences"
 // in the language the app shows.
 func CompareNoDifferences() string {
-	return i18n.Say(func(l string) string { return In(l).CompareNoDifferences() })
+	return Catalog.Say("compareNoDifferences", nil)
 }
 
 // CompareNoDifferences says "No differences"
@@ -3298,7 +3298,7 @@ func (msgs Messages) CompareNoDifferences() string {
 // CompareFilesDiffer says "{count, plural, one {# file differs} other {# files differ}}"
 // in the language the app shows.
 func CompareFilesDiffer(count int) string {
-	return i18n.Say(func(l string) string { return In(l).CompareFilesDiffer(count) })
+	return Catalog.Say("compareFilesDiffer", map[string]any{"count": count})
 }
 
 // CompareFilesDiffer says "{count, plural, one {# file differs} other {# files differ}}"
@@ -3312,7 +3312,7 @@ func (msgs Messages) CompareFilesDiffer(count int) string {
 //
 // When the comparison stopped before reading every file.
 func CompareFirstFilesDiffer(count int) string {
-	return i18n.Say(func(l string) string { return In(l).CompareFirstFilesDiffer(count) })
+	return Catalog.Say("compareFirstFilesDiffer", map[string]any{"count": count})
 }
 
 // CompareFirstFilesDiffer says "The first {count, plural, one {# file differs} other {# files differ}}"
@@ -3329,7 +3329,7 @@ func (msgs Messages) CompareFirstFilesDiffer(count int) string {
 // Accessibility label of a differing file; status is a word such as Added
 // or Modified.
 func CompareFileLabel(status string, path string) string {
-	return i18n.Say(func(l string) string { return In(l).CompareFileLabel(status, path) })
+	return Catalog.Say("compareFileLabel", map[string]any{"status": status, "path": path})
 }
 
 // CompareFileLabel says "{status} {path}"
@@ -3344,7 +3344,7 @@ func (msgs Messages) CompareFileLabel(status string, path string) string {
 // CompareDifferingFiles says "Differing files"
 // in the language the app shows.
 func CompareDifferingFiles() string {
-	return i18n.Say(func(l string) string { return In(l).CompareDifferingFiles() })
+	return Catalog.Say("compareDifferingFiles", nil)
 }
 
 // CompareDifferingFiles says "Differing files"
@@ -3358,7 +3358,7 @@ func (msgs Messages) CompareDifferingFiles() string {
 //
 // Swaps the two commits compared.
 func CompareSwap() string {
-	return i18n.Say(func(l string) string { return In(l).CompareSwap() })
+	return Catalog.Say("compareSwap", nil)
 }
 
 // CompareSwap says "Swap"
@@ -3374,7 +3374,7 @@ func (msgs Messages) CompareSwap() string {
 //
 // Names the newer side of a comparison of a commit with the files on disk.
 func CompareWorkTree() string {
-	return i18n.Say(func(l string) string { return In(l).CompareWorkTree() })
+	return Catalog.Say("compareWorkTree", nil)
 }
 
 // CompareWorkTree says "Working Tree"
@@ -3391,7 +3391,7 @@ func (msgs Messages) CompareWorkTree() string {
 // Compares what a branch changes since it split off from the other, as a
 // pull request does.
 func CompareSinceSplit() string {
-	return i18n.Say(func(l string) string { return In(l).CompareSinceSplit() })
+	return Catalog.Say("compareSinceSplit", nil)
 }
 
 // CompareSinceSplit says "Since Branching Off"
@@ -3409,7 +3409,7 @@ func (msgs Messages) CompareSinceSplit() string {
 // Compares two branches as they are now, the other's changes since they
 // split shown reversed.
 func CompareTipToTip() string {
-	return i18n.Say(func(l string) string { return In(l).CompareTipToTip() })
+	return Catalog.Say("compareTipToTip", nil)
 }
 
 // CompareTipToTip says "Tip to Tip"
@@ -3424,7 +3424,7 @@ func (msgs Messages) CompareTipToTip() string {
 // CompareNoBase says "{old} and {new} share no history, so their tips are compared."
 // in the language the app shows.
 func CompareNoBase(old string, new string) string {
-	return i18n.Say(func(l string) string { return In(l).CompareNoBase(old, new) })
+	return Catalog.Say("compareNoBase", map[string]any{"old": old, "new": new})
 }
 
 // CompareNoBase says "{old} and {new} share no history, so their tips are compared."
@@ -3436,7 +3436,7 @@ func (msgs Messages) CompareNoBase(old string, new string) string {
 // CompareShallowBase says "Where {new} branched off is not in this shallow clone, so the tips are compared."
 // in the language the app shows.
 func CompareShallowBase(new string) string {
-	return i18n.Say(func(l string) string { return In(l).CompareShallowBase(new) })
+	return Catalog.Say("compareShallowBase", map[string]any{"new": new})
 }
 
 // CompareShallowBase says "Where {new} branched off is not in this shallow clone, so the tips are compared."
@@ -3448,7 +3448,7 @@ func (msgs Messages) CompareShallowBase(new string) string {
 // CompareBaseFailed says "Where the branches split could not be read, so their tips are compared: {reason}"
 // in the language the app shows.
 func CompareBaseFailed(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).CompareBaseFailed(reason) })
+	return Catalog.Say("compareBaseFailed", map[string]any{"reason": reason})
 }
 
 // CompareBaseFailed says "Where the branches split could not be read, so their tips are compared: {reason}"
@@ -3460,7 +3460,7 @@ func (msgs Messages) CompareBaseFailed(reason string) string {
 // WorktreeNewTitle says "New Worktree for {branch}"
 // in the language the app shows.
 func WorktreeNewTitle(branch string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeNewTitle(branch) })
+	return Catalog.Say("worktreeNewTitle", map[string]any{"branch": branch})
 }
 
 // WorktreeNewTitle says "New Worktree for {branch}"
@@ -3474,7 +3474,7 @@ func (msgs Messages) WorktreeNewTitle(branch string) string {
 //
 // Title of the dialog making a worktree of a new branch started at HEAD.
 func WorktreeNewBranchTitle() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeNewBranchTitle() })
+	return Catalog.Say("worktreeNewBranchTitle", nil)
 }
 
 // WorktreeNewBranchTitle says "New Worktree"
@@ -3488,7 +3488,7 @@ func (msgs Messages) WorktreeNewBranchTitle() string {
 // WorktreeOpenTab says "Open in a new tab"
 // in the language the app shows.
 func WorktreeOpenTab() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeOpenTab() })
+	return Catalog.Say("worktreeOpenTab", nil)
 }
 
 // WorktreeOpenTab says "Open in a new tab"
@@ -3502,7 +3502,7 @@ func (msgs Messages) WorktreeOpenTab() string {
 //
 // Title of the folder picker.
 func WorktreePickFolder() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreePickFolder() })
+	return Catalog.Say("worktreePickFolder", nil)
 }
 
 // WorktreePickFolder says "Folder for the Worktree"
@@ -3521,7 +3521,7 @@ func (msgs Messages) WorktreePickFolder() string {
 // its folder is gone, or locked when it is locked. head is branch, detached
 // or none; state is missing, locked or none.
 func WorktreeLabel(folder string, head string, branch string, state string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeLabel(folder, head, branch, state) })
+	return Catalog.Say("worktreeLabel", map[string]any{"folder": folder, "head": head, "branch": branch, "state": state})
 }
 
 // WorktreeLabel says "{folder}{head, select, branch {  {branch}} detached {  detached} other {}}{state, select, missing {  folder missing} …"
@@ -3540,7 +3540,7 @@ func (msgs Messages) WorktreeLabel(folder string, head string, branch string, st
 //
 // Beside a worktree: its folder is gone.
 func WorktreeFolderMissing() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeFolderMissing() })
+	return Catalog.Say("worktreeFolderMissing", nil)
 }
 
 // WorktreeFolderMissing says "folder missing"
@@ -3554,7 +3554,7 @@ func (msgs Messages) WorktreeFolderMissing() string {
 // WorktreeOpenInNewTab says "Open in New Tab"
 // in the language the app shows.
 func WorktreeOpenInNewTab() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeOpenInNewTab() })
+	return Catalog.Say("worktreeOpenInNewTab", nil)
 }
 
 // WorktreeOpenInNewTab says "Open in New Tab"
@@ -3566,7 +3566,7 @@ func (msgs Messages) WorktreeOpenInNewTab() string {
 // WorktreeOpenInNewWindow says "Open in New Window"
 // in the language the app shows.
 func WorktreeOpenInNewWindow() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeOpenInNewWindow() })
+	return Catalog.Say("worktreeOpenInNewWindow", nil)
 }
 
 // WorktreeOpenInNewWindow says "Open in New Window"
@@ -3578,7 +3578,7 @@ func (msgs Messages) WorktreeOpenInNewWindow() string {
 // WorktreeCopyPath says "Copy Path"
 // in the language the app shows.
 func WorktreeCopyPath() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeCopyPath() })
+	return Catalog.Say("worktreeCopyPath", nil)
 }
 
 // WorktreeCopyPath says "Copy Path"
@@ -3590,7 +3590,7 @@ func (msgs Messages) WorktreeCopyPath() string {
 // WorktreeUnlock says "Unlock"
 // in the language the app shows.
 func WorktreeUnlock() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeUnlock() })
+	return Catalog.Say("worktreeUnlock", nil)
 }
 
 // WorktreeUnlock says "Unlock"
@@ -3602,7 +3602,7 @@ func (msgs Messages) WorktreeUnlock() string {
 // WorktreeLockEllipsis says "Lock…"
 // in the language the app shows.
 func WorktreeLockEllipsis() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeLockEllipsis() })
+	return Catalog.Say("worktreeLockEllipsis", nil)
 }
 
 // WorktreeLockEllipsis says "Lock…"
@@ -3614,7 +3614,7 @@ func (msgs Messages) WorktreeLockEllipsis() string {
 // WorktreePruneEllipsis says "Prune…"
 // in the language the app shows.
 func WorktreePruneEllipsis() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreePruneEllipsis() })
+	return Catalog.Say("worktreePruneEllipsis", nil)
 }
 
 // WorktreePruneEllipsis says "Prune…"
@@ -3626,7 +3626,7 @@ func (msgs Messages) WorktreePruneEllipsis() string {
 // WorktreeRemoveEllipsis says "Remove…"
 // in the language the app shows.
 func WorktreeRemoveEllipsis() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeRemoveEllipsis() })
+	return Catalog.Say("worktreeRemoveEllipsis", nil)
 }
 
 // WorktreeRemoveEllipsis says "Remove…"
@@ -3638,7 +3638,7 @@ func (msgs Messages) WorktreeRemoveEllipsis() string {
 // WorktreeGoneMessage says "The folder {path} is gone. Pruning removes the records of every worktree whose folder is gone; their branches stay."
 // in the language the app shows.
 func WorktreeGoneMessage(path string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeGoneMessage(path) })
+	return Catalog.Say("worktreeGoneMessage", map[string]any{"path": path})
 }
 
 // WorktreeGoneMessage says "The folder {path} is gone. Pruning removes the records of every worktree whose folder is gone; their branches stay."
@@ -3650,7 +3650,7 @@ func (msgs Messages) WorktreeGoneMessage(path string) string {
 // WorktreeGoneLockedMessage says "The folder {path} is gone, and the worktree is locked: its folder may be on a drive not connected now. Unlock it to p…"
 // in the language the app shows.
 func WorktreeGoneLockedMessage(path string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeGoneLockedMessage(path) })
+	return Catalog.Say("worktreeGoneLockedMessage", map[string]any{"path": path})
 }
 
 // WorktreeGoneLockedMessage says "The folder {path} is gone, and the worktree is locked: its folder may be on a drive not connected now. Unlock it to p…"
@@ -3662,7 +3662,7 @@ func (msgs Messages) WorktreeGoneLockedMessage(path string) string {
 // WorktreeGoneLockedReasonMessage says "The folder {path} is gone, and the worktree is locked ({reason}): its folder may be on a drive not connected now. Unl…"
 // in the language the app shows.
 func WorktreeGoneLockedReasonMessage(path string, reason string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeGoneLockedReasonMessage(path, reason) })
+	return Catalog.Say("worktreeGoneLockedReasonMessage", map[string]any{"path": path, "reason": reason})
 }
 
 // WorktreeGoneLockedReasonMessage says "The folder {path} is gone, and the worktree is locked ({reason}): its folder may be on a drive not connected now. Unl…"
@@ -3674,7 +3674,7 @@ func (msgs Messages) WorktreeGoneLockedReasonMessage(path string, reason string)
 // WorktreeMissingTitle says "Worktree {name} is missing"
 // in the language the app shows.
 func WorktreeMissingTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeMissingTitle(name) })
+	return Catalog.Say("worktreeMissingTitle", map[string]any{"name": name})
 }
 
 // WorktreeMissingTitle says "Worktree {name} is missing"
@@ -3686,7 +3686,7 @@ func (msgs Messages) WorktreeMissingTitle(name string) string {
 // WorktreePrune says "Prune"
 // in the language the app shows.
 func WorktreePrune() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreePrune() })
+	return Catalog.Say("worktreePrune", nil)
 }
 
 // WorktreePrune says "Prune"
@@ -3698,7 +3698,7 @@ func (msgs Messages) WorktreePrune() string {
 // WorktreeRemoveTitle says "Remove worktree {name}?"
 // in the language the app shows.
 func WorktreeRemoveTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeRemoveTitle(name) })
+	return Catalog.Say("worktreeRemoveTitle", map[string]any{"name": name})
 }
 
 // WorktreeRemoveTitle says "Remove worktree {name}?"
@@ -3710,7 +3710,7 @@ func (msgs Messages) WorktreeRemoveTitle(name string) string {
 // WorktreeRemoveFolder says "Its folder {path} is deleted. Its files are kept in a snapshot first, which the Snapshots view shows; ignored folders…"
 // in the language the app shows.
 func WorktreeRemoveFolder(path string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeRemoveFolder(path) })
+	return Catalog.Say("worktreeRemoveFolder", map[string]any{"path": path})
 }
 
 // WorktreeRemoveFolder says "Its folder {path} is deleted. Its files are kept in a snapshot first, which the Snapshots view shows; ignored folders…"
@@ -3722,7 +3722,7 @@ func (msgs Messages) WorktreeRemoveFolder(path string) string {
 // WorktreeAlsoDeleteBranch says "Also delete branch {branch}"
 // in the language the app shows.
 func WorktreeAlsoDeleteBranch(branch string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeAlsoDeleteBranch(branch) })
+	return Catalog.Say("worktreeAlsoDeleteBranch", map[string]any{"branch": branch})
 }
 
 // WorktreeAlsoDeleteBranch says "Also delete branch {branch}"
@@ -3734,7 +3734,7 @@ func (msgs Messages) WorktreeAlsoDeleteBranch(branch string) string {
 // WorktreeRemoveForce says "Remove even with changes or untracked files"
 // in the language the app shows.
 func WorktreeRemoveForce() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeRemoveForce() })
+	return Catalog.Say("worktreeRemoveForce", nil)
 }
 
 // WorktreeRemoveForce says "Remove even with changes or untracked files"
@@ -3746,7 +3746,7 @@ func (msgs Messages) WorktreeRemoveForce() string {
 // WorktreeLockTitle says "Lock worktree {name}"
 // in the language the app shows.
 func WorktreeLockTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeLockTitle(name) })
+	return Catalog.Say("worktreeLockTitle", map[string]any{"name": name})
 }
 
 // WorktreeLockTitle says "Lock worktree {name}"
@@ -3758,7 +3758,7 @@ func (msgs Messages) WorktreeLockTitle(name string) string {
 // WorktreeReason says "Reason"
 // in the language the app shows.
 func WorktreeReason() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeReason() })
+	return Catalog.Say("worktreeReason", nil)
 }
 
 // WorktreeReason says "Reason"
@@ -3770,7 +3770,7 @@ func (msgs Messages) WorktreeReason() string {
 // WorktreeReasonPlaceholder says "Reason (optional)"
 // in the language the app shows.
 func WorktreeReasonPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeReasonPlaceholder() })
+	return Catalog.Say("worktreeReasonPlaceholder", nil)
 }
 
 // WorktreeReasonPlaceholder says "Reason (optional)"
@@ -3784,7 +3784,7 @@ func (msgs Messages) WorktreeReasonPlaceholder() string {
 //
 // A verb: the button that locks the worktree.
 func WorktreeLock() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeLock() })
+	return Catalog.Say("worktreeLock", nil)
 }
 
 // WorktreeLock says "Lock"
@@ -3798,7 +3798,7 @@ func (msgs Messages) WorktreeLock() string {
 // WorktreeColumnWorktree says "Worktree"
 // in the language the app shows.
 func WorktreeColumnWorktree() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeColumnWorktree() })
+	return Catalog.Say("worktreeColumnWorktree", nil)
 }
 
 // WorktreeColumnWorktree says "Worktree"
@@ -3812,7 +3812,7 @@ func (msgs Messages) WorktreeColumnWorktree() string {
 //
 // A column heading: the branch checked out.
 func WorktreeColumnBranch() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeColumnBranch() })
+	return Catalog.Say("worktreeColumnBranch", nil)
 }
 
 // WorktreeColumnBranch says "Branch"
@@ -3828,7 +3828,7 @@ func (msgs Messages) WorktreeColumnBranch() string {
 //
 // A column heading: how many files have changes.
 func WorktreeColumnChanges() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeColumnChanges() })
+	return Catalog.Say("worktreeColumnChanges", nil)
 }
 
 // WorktreeColumnChanges says "Changes"
@@ -3842,7 +3842,7 @@ func (msgs Messages) WorktreeColumnChanges() string {
 // WorktreeColumnAheadBehind says "Ahead, Behind"
 // in the language the app shows.
 func WorktreeColumnAheadBehind() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeColumnAheadBehind() })
+	return Catalog.Say("worktreeColumnAheadBehind", nil)
 }
 
 // WorktreeColumnAheadBehind says "Ahead, Behind"
@@ -3854,7 +3854,7 @@ func (msgs Messages) WorktreeColumnAheadBehind() string {
 // WorktreeColumnLastActive says "Last Active"
 // in the language the app shows.
 func WorktreeColumnLastActive() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeColumnLastActive() })
+	return Catalog.Say("worktreeColumnLastActive", nil)
 }
 
 // WorktreeColumnLastActive says "Last Active"
@@ -3866,7 +3866,7 @@ func (msgs Messages) WorktreeColumnLastActive() string {
 // WorktreeCount says "{count, plural, one {# worktree} other {# worktrees}}"
 // in the language the app shows.
 func WorktreeCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeCount(count) })
+	return Catalog.Say("worktreeCount", map[string]any{"count": count})
 }
 
 // WorktreeCount says "{count, plural, one {# worktree} other {# worktrees}}"
@@ -3878,7 +3878,7 @@ func (msgs Messages) WorktreeCount(count int) string {
 // WorktreeCompareFolders says "Compare Folders"
 // in the language the app shows.
 func WorktreeCompareFolders() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeCompareFolders() })
+	return Catalog.Say("worktreeCompareFolders", nil)
 }
 
 // WorktreeCompareFolders says "Compare Folders"
@@ -3890,7 +3890,7 @@ func (msgs Messages) WorktreeCompareFolders() string {
 // WorktreeCompareBranches says "Compare Branches"
 // in the language the app shows.
 func WorktreeCompareBranches() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeCompareBranches() })
+	return Catalog.Say("worktreeCompareBranches", nil)
 }
 
 // WorktreeCompareBranches says "Compare Branches"
@@ -3904,7 +3904,7 @@ func (msgs Messages) WorktreeCompareBranches() string {
 //
 // Accessibility label of the box that picks a worktree to compare.
 func WorktreeCompareBox(name string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeCompareBox(name) })
+	return Catalog.Say("worktreeCompareBox", map[string]any{"name": name})
 }
 
 // WorktreeCompareBox says "Compare {name}"
@@ -3918,7 +3918,7 @@ func (msgs Messages) WorktreeCompareBox(name string) string {
 // WorktreeDetachedAt says "detached at {hash}"
 // in the language the app shows.
 func WorktreeDetachedAt(hash string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeDetachedAt(hash) })
+	return Catalog.Say("worktreeDetachedAt", map[string]any{"hash": hash})
 }
 
 // WorktreeDetachedAt says "detached at {hash}"
@@ -3930,7 +3930,7 @@ func (msgs Messages) WorktreeDetachedAt(hash string) string {
 // WorktreeAheadBehind says "{ahead} ahead, {behind} behind {upstream}"
 // in the language the app shows.
 func WorktreeAheadBehind(ahead int, behind int, upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeAheadBehind(ahead, behind, upstream) })
+	return Catalog.Say("worktreeAheadBehind", map[string]any{"ahead": ahead, "behind": behind, "upstream": upstream})
 }
 
 // WorktreeAheadBehind says "{ahead} ahead, {behind} behind {upstream}"
@@ -3942,7 +3942,7 @@ func (msgs Messages) WorktreeAheadBehind(ahead int, behind int, upstream string)
 // WorktreeOpen says "Open"
 // in the language the app shows.
 func WorktreeOpen() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeOpen() })
+	return Catalog.Say("worktreeOpen", nil)
 }
 
 // WorktreeOpen says "Open"
@@ -3954,7 +3954,7 @@ func (msgs Messages) WorktreeOpen() string {
 // WorktreeOpenLabel says "Open {name}"
 // in the language the app shows.
 func WorktreeOpenLabel(name string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeOpenLabel(name) })
+	return Catalog.Say("worktreeOpenLabel", map[string]any{"name": name})
 }
 
 // WorktreeOpenLabel says "Open {name}"
@@ -3966,7 +3966,7 @@ func (msgs Messages) WorktreeOpenLabel(name string) string {
 // WorktreeTableLabel says "Worktrees"
 // in the language the app shows.
 func WorktreeTableLabel() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreeTableLabel() })
+	return Catalog.Say("worktreeTableLabel", nil)
 }
 
 // WorktreeTableLabel says "Worktrees"
@@ -3981,7 +3981,7 @@ func (msgs Messages) WorktreeTableLabel() string {
 // Tooltip and accessibility label of the tab bar button that shows what
 // changed in each worktree.
 func WorktreePanel() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreePanel() })
+	return Catalog.Say("worktreePanel", nil)
 }
 
 // WorktreePanel says "Worktree Changes"
@@ -3996,7 +3996,7 @@ func (msgs Messages) WorktreePanel() string {
 // WorktreePanelList says "Worktrees and their changed files"
 // in the language the app shows.
 func WorktreePanelList() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreePanelList() })
+	return Catalog.Say("worktreePanelList", nil)
 }
 
 // WorktreePanelList says "Worktrees and their changed files"
@@ -4008,7 +4008,7 @@ func (msgs Messages) WorktreePanelList() string {
 // WorktreePanelFiles says "{count, plural, one {# file} other {# files}}"
 // in the language the app shows.
 func WorktreePanelFiles(count int) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreePanelFiles(count) })
+	return Catalog.Say("worktreePanelFiles", map[string]any{"count": count})
 }
 
 // WorktreePanelFiles says "{count, plural, one {# file} other {# files}}"
@@ -4022,7 +4022,7 @@ func (msgs Messages) WorktreePanelFiles(count int) string {
 //
 // Lines a change adds, as in a diff stat.
 func LinesAdded(count int) string {
-	return i18n.Say(func(l string) string { return In(l).LinesAdded(count) })
+	return Catalog.Say("linesAdded", map[string]any{"count": count})
 }
 
 // LinesAdded says "+{count}"
@@ -4038,7 +4038,7 @@ func (msgs Messages) LinesAdded(count int) string {
 //
 // Lines a change deletes, as in a diff stat.
 func LinesDeleted(count int) string {
-	return i18n.Say(func(l string) string { return In(l).LinesDeleted(count) })
+	return Catalog.Say("linesDeleted", map[string]any{"count": count})
 }
 
 // LinesDeleted says "−{count}"
@@ -4055,7 +4055,7 @@ func (msgs Messages) LinesDeleted(count int) string {
 // Read aloud for the lines a change adds and deletes, shown as +added and
 // −deleted.
 func LinesChanged(added int, deleted int) string {
-	return i18n.Say(func(l string) string { return In(l).LinesChanged(added, deleted) })
+	return Catalog.Say("linesChanged", map[string]any{"added": added, "deleted": deleted})
 }
 
 // LinesChanged says "{added, plural, one {# line added} other {# lines added}}, {deleted, plural, one {# deleted} other {# deleted}}"
@@ -4073,7 +4073,7 @@ func (msgs Messages) LinesChanged(added int, deleted int) string {
 // Read aloud for a changed file: its state (modified, staged added...), its
 // path, and the lines the change adds and deletes.
 func ChangesFileLinesLabel(added int, deleted int, state string, path string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesFileLinesLabel(added, deleted, state, path) })
+	return Catalog.Say("changesFileLinesLabel", map[string]any{"added": added, "deleted": deleted, "state": state, "path": path})
 }
 
 // ChangesFileLinesLabel says "{state} {path}, {added, plural, one {# line added} other {# lines added}}, {deleted, plural, one {# deleted} other {#…"
@@ -4091,7 +4091,7 @@ func (msgs Messages) ChangesFileLinesLabel(added int, deleted int, state string,
 // A worktree whose files changed in the last two minutes, as an agent
 // writes there.
 func WorktreePanelChangingNow() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreePanelChangingNow() })
+	return Catalog.Say("worktreePanelChangingNow", nil)
 }
 
 // WorktreePanelChangingNow says "Changing now"
@@ -4106,7 +4106,7 @@ func (msgs Messages) WorktreePanelChangingNow() string {
 // WorktreePanelOpenInTab says "Open in Tab"
 // in the language the app shows.
 func WorktreePanelOpenInTab() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreePanelOpenInTab() })
+	return Catalog.Say("worktreePanelOpenInTab", nil)
 }
 
 // WorktreePanelOpenInTab says "Open in Tab"
@@ -4118,7 +4118,7 @@ func (msgs Messages) WorktreePanelOpenInTab() string {
 // WorktreePanelOpenLabel says "Open {name} in a tab"
 // in the language the app shows.
 func WorktreePanelOpenLabel(name string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreePanelOpenLabel(name) })
+	return Catalog.Say("worktreePanelOpenLabel", map[string]any{"name": name})
 }
 
 // WorktreePanelOpenLabel says "Open {name} in a tab"
@@ -4130,7 +4130,7 @@ func (msgs Messages) WorktreePanelOpenLabel(name string) string {
 // WorktreePanelShowFiles says "Show the files changed in {name}"
 // in the language the app shows.
 func WorktreePanelShowFiles(name string) string {
-	return i18n.Say(func(l string) string { return In(l).WorktreePanelShowFiles(name) })
+	return Catalog.Say("worktreePanelShowFiles", map[string]any{"name": name})
 }
 
 // WorktreePanelShowFiles says "Show the files changed in {name}"
@@ -4142,7 +4142,7 @@ func (msgs Messages) WorktreePanelShowFiles(name string) string {
 // WorktreePanelBack says "Back to Worktrees"
 // in the language the app shows.
 func WorktreePanelBack() string {
-	return i18n.Say(func(l string) string { return In(l).WorktreePanelBack() })
+	return Catalog.Say("worktreePanelBack", nil)
 }
 
 // WorktreePanelBack says "Back to Worktrees"
@@ -4154,7 +4154,7 @@ func (msgs Messages) WorktreePanelBack() string {
 // StashTitle says "Stash Changes"
 // in the language the app shows.
 func StashTitle() string {
-	return i18n.Say(func(l string) string { return In(l).StashTitle() })
+	return Catalog.Say("stashTitle", nil)
 }
 
 // StashTitle says "Stash Changes"
@@ -4166,7 +4166,7 @@ func (msgs Messages) StashTitle() string {
 // StashFilesTitle says "Stash Changes to {count, plural, one {# File} other {# Files}}"
 // in the language the app shows.
 func StashFilesTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).StashFilesTitle(count) })
+	return Catalog.Say("stashFilesTitle", map[string]any{"count": count})
 }
 
 // StashFilesTitle says "Stash Changes to {count, plural, one {# File} other {# Files}}"
@@ -4178,7 +4178,7 @@ func (msgs Messages) StashFilesTitle(count int) string {
 // StashFileTitle says "Stash Changes to {path}"
 // in the language the app shows.
 func StashFileTitle(path string) string {
-	return i18n.Say(func(l string) string { return In(l).StashFileTitle(path) })
+	return Catalog.Say("stashFileTitle", map[string]any{"path": path})
 }
 
 // StashFileTitle says "Stash Changes to {path}"
@@ -4190,7 +4190,7 @@ func (msgs Messages) StashFileTitle(path string) string {
 // StashAllChanges says "All Changes"
 // in the language the app shows.
 func StashAllChanges() string {
-	return i18n.Say(func(l string) string { return In(l).StashAllChanges() })
+	return Catalog.Say("stashAllChanges", nil)
 }
 
 // StashAllChanges says "All Changes"
@@ -4202,7 +4202,7 @@ func (msgs Messages) StashAllChanges() string {
 // StashStagedOnly says "Staged Changes Only"
 // in the language the app shows.
 func StashStagedOnly() string {
-	return i18n.Say(func(l string) string { return In(l).StashStagedOnly() })
+	return Catalog.Say("stashStagedOnly", nil)
 }
 
 // StashStagedOnly says "Staged Changes Only"
@@ -4214,7 +4214,7 @@ func (msgs Messages) StashStagedOnly() string {
 // StashIncludeUntracked says "Include untracked files"
 // in the language the app shows.
 func StashIncludeUntracked() string {
-	return i18n.Say(func(l string) string { return In(l).StashIncludeUntracked() })
+	return Catalog.Say("stashIncludeUntracked", nil)
 }
 
 // StashIncludeUntracked says "Include untracked files"
@@ -4226,7 +4226,7 @@ func (msgs Messages) StashIncludeUntracked() string {
 // StashKeepIndex says "Keep staged changes in place"
 // in the language the app shows.
 func StashKeepIndex() string {
-	return i18n.Say(func(l string) string { return In(l).StashKeepIndex() })
+	return Catalog.Say("stashKeepIndex", nil)
 }
 
 // StashKeepIndex says "Keep staged changes in place"
@@ -4240,7 +4240,7 @@ func (msgs Messages) StashKeepIndex() string {
 //
 // A verb: the button that stashes the changes.
 func StashStash() string {
-	return i18n.Say(func(l string) string { return In(l).StashStash() })
+	return Catalog.Say("stashStash", nil)
 }
 
 // StashStash says "Stash"
@@ -4254,7 +4254,7 @@ func (msgs Messages) StashStash() string {
 // StashDropped says "Dropped {hash}"
 // in the language the app shows.
 func StashDropped(hash string) string {
-	return i18n.Say(func(l string) string { return In(l).StashDropped(hash) })
+	return Catalog.Say("stashDropped", map[string]any{"hash": hash})
 }
 
 // StashDropped says "Dropped {hash}"
@@ -4266,7 +4266,7 @@ func (msgs Messages) StashDropped(hash string) string {
 // StashRestore says "Restore"
 // in the language the app shows.
 func StashRestore() string {
-	return i18n.Say(func(l string) string { return In(l).StashRestore() })
+	return Catalog.Say("stashRestore", nil)
 }
 
 // StashRestore says "Restore"
@@ -4278,7 +4278,7 @@ func (msgs Messages) StashRestore() string {
 // StashChangesEllipsis says "Stash Changes…"
 // in the language the app shows.
 func StashChangesEllipsis() string {
-	return i18n.Say(func(l string) string { return In(l).StashChangesEllipsis() })
+	return Catalog.Say("stashChangesEllipsis", nil)
 }
 
 // StashChangesEllipsis says "Stash Changes…"
@@ -4290,7 +4290,7 @@ func (msgs Messages) StashChangesEllipsis() string {
 // StashNone says "No stashes"
 // in the language the app shows.
 func StashNone() string {
-	return i18n.Say(func(l string) string { return In(l).StashNone() })
+	return Catalog.Say("stashNone", nil)
 }
 
 // StashNone says "No stashes"
@@ -4302,7 +4302,7 @@ func (msgs Messages) StashNone() string {
 // StashEntriesLabel says "Stash entries"
 // in the language the app shows.
 func StashEntriesLabel() string {
-	return i18n.Say(func(l string) string { return In(l).StashEntriesLabel() })
+	return Catalog.Say("stashEntriesLabel", nil)
 }
 
 // StashEntriesLabel says "Stash entries"
@@ -4317,7 +4317,7 @@ func (msgs Messages) StashEntriesLabel() string {
 // Read aloud for a stash entry: its name, such as stash@{0}, and its
 // message.
 func StashEntryLabel(stash string, message string) string {
-	return i18n.Say(func(l string) string { return In(l).StashEntryLabel(stash, message) })
+	return Catalog.Say("stashEntryLabel", map[string]any{"stash": stash, "message": message})
 }
 
 // StashEntryLabel says "{stash}, {message}"
@@ -4332,7 +4332,7 @@ func (msgs Messages) StashEntryLabel(stash string, message string) string {
 // StashApply says "Apply"
 // in the language the app shows.
 func StashApply() string {
-	return i18n.Say(func(l string) string { return In(l).StashApply() })
+	return Catalog.Say("stashApply", nil)
 }
 
 // StashApply says "Apply"
@@ -4344,7 +4344,7 @@ func (msgs Messages) StashApply() string {
 // StashApplyStaged says "Apply with Staged Changes"
 // in the language the app shows.
 func StashApplyStaged() string {
-	return i18n.Say(func(l string) string { return In(l).StashApplyStaged() })
+	return Catalog.Say("stashApplyStaged", nil)
 }
 
 // StashApplyStaged says "Apply with Staged Changes"
@@ -4358,7 +4358,7 @@ func (msgs Messages) StashApplyStaged() string {
 //
 // A verb: applies the stash and drops it.
 func StashPop() string {
-	return i18n.Say(func(l string) string { return In(l).StashPop() })
+	return Catalog.Say("stashPop", nil)
 }
 
 // StashPop says "Pop"
@@ -4372,7 +4372,7 @@ func (msgs Messages) StashPop() string {
 // StashCreateBranch says "Create Branch from Stash…"
 // in the language the app shows.
 func StashCreateBranch() string {
-	return i18n.Say(func(l string) string { return In(l).StashCreateBranch() })
+	return Catalog.Say("stashCreateBranch", nil)
 }
 
 // StashCreateBranch says "Create Branch from Stash…"
@@ -4386,7 +4386,7 @@ func (msgs Messages) StashCreateBranch() string {
 //
 // stash is a name such as stash@{0}.
 func StashBranchTitle(stash string) string {
-	return i18n.Say(func(l string) string { return In(l).StashBranchTitle(stash) })
+	return Catalog.Say("stashBranchTitle", map[string]any{"stash": stash})
 }
 
 // StashBranchTitle says "Branch from {stash}"
@@ -4400,7 +4400,7 @@ func (msgs Messages) StashBranchTitle(stash string) string {
 // StashDropEllipsis says "Drop…"
 // in the language the app shows.
 func StashDropEllipsis() string {
-	return i18n.Say(func(l string) string { return In(l).StashDropEllipsis() })
+	return Catalog.Say("stashDropEllipsis", nil)
 }
 
 // StashDropEllipsis says "Drop…"
@@ -4412,7 +4412,7 @@ func (msgs Messages) StashDropEllipsis() string {
 // StashDropTitle says "Drop {stash} ({hash})?"
 // in the language the app shows.
 func StashDropTitle(stash string, hash string) string {
-	return i18n.Say(func(l string) string { return In(l).StashDropTitle(stash, hash) })
+	return Catalog.Say("stashDropTitle", map[string]any{"stash": stash, "hash": hash})
 }
 
 // StashDropTitle says "Drop {stash} ({hash})?"
@@ -4426,7 +4426,7 @@ func (msgs Messages) StashDropTitle(stash string, hash string) string {
 //
 // message is the stash's own message.
 func StashDropMessage(message string) string {
-	return i18n.Say(func(l string) string { return In(l).StashDropMessage(message) })
+	return Catalog.Say("stashDropMessage", map[string]any{"message": message})
 }
 
 // StashDropMessage says "{message}. Restore puts it back while git keeps its commit."
@@ -4440,7 +4440,7 @@ func (msgs Messages) StashDropMessage(message string) string {
 // StashDrop says "Drop"
 // in the language the app shows.
 func StashDrop() string {
-	return i18n.Say(func(l string) string { return In(l).StashDrop() })
+	return Catalog.Say("stashDrop", nil)
 }
 
 // StashDrop says "Drop"
@@ -4452,7 +4452,7 @@ func (msgs Messages) StashDrop() string {
 // ChangesFilterLabel says "Filter changes by path"
 // in the language the app shows.
 func ChangesFilterLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesFilterLabel() })
+	return Catalog.Say("changesFilterLabel", nil)
 }
 
 // ChangesFilterLabel says "Filter changes by path"
@@ -4464,7 +4464,7 @@ func (msgs Messages) ChangesFilterLabel() string {
 // ChangesFilterPlaceholder says "Filter by path"
 // in the language the app shows.
 func ChangesFilterPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesFilterPlaceholder() })
+	return Catalog.Say("changesFilterPlaceholder", nil)
 }
 
 // ChangesFilterPlaceholder says "Filter by path"
@@ -4478,7 +4478,7 @@ func (msgs Messages) ChangesFilterPlaceholder() string {
 //
 // Shows the changed files as a flat list; the other choice is Tree.
 func ChangesList() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesList() })
+	return Catalog.Say("changesList", nil)
 }
 
 // ChangesList says "List"
@@ -4494,7 +4494,7 @@ func (msgs Messages) ChangesList() string {
 //
 // Shows the changed files in their folders; the other choice is List.
 func ChangesTree() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesTree() })
+	return Catalog.Say("changesTree", nil)
 }
 
 // ChangesTree says "Tree"
@@ -4511,7 +4511,7 @@ func (msgs Messages) ChangesTree() string {
 // Shows every unstaged change as one list of patches, to stage or discard
 // each in turn; the other choices are List and Tree.
 func ChangesReview() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesReview() })
+	return Catalog.Say("changesReview", nil)
 }
 
 // ChangesReview says "Review"
@@ -4528,7 +4528,7 @@ func (msgs Messages) ChangesReview() string {
 //
 // A menu button of more actions on the changes.
 func ChangesMore() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesMore() })
+	return Catalog.Say("changesMore", nil)
 }
 
 // ChangesMore says "More"
@@ -4542,7 +4542,7 @@ func (msgs Messages) ChangesMore() string {
 // ChangesStashChanges says "Stash Changes…"
 // in the language the app shows.
 func ChangesStashChanges() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesStashChanges() })
+	return Catalog.Say("changesStashChanges", nil)
 }
 
 // ChangesStashChanges says "Stash Changes…"
@@ -4554,7 +4554,7 @@ func (msgs Messages) ChangesStashChanges() string {
 // ChangesCleanUntracked says "Clean Untracked Files…"
 // in the language the app shows.
 func ChangesCleanUntracked() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesCleanUntracked() })
+	return Catalog.Say("changesCleanUntracked", nil)
 }
 
 // ChangesCleanUntracked says "Clean Untracked Files…"
@@ -4566,7 +4566,7 @@ func (msgs Messages) ChangesCleanUntracked() string {
 // ChangesApplyPatchFile says "Apply Patch File…"
 // in the language the app shows.
 func ChangesApplyPatchFile() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesApplyPatchFile() })
+	return Catalog.Say("changesApplyPatchFile", nil)
 }
 
 // ChangesApplyPatchFile says "Apply Patch File…"
@@ -4580,7 +4580,7 @@ func (msgs Messages) ChangesApplyPatchFile() string {
 //
 // Menu item: discard every change, staged and not, after asking.
 func ChangesDiscardAll() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesDiscardAll() })
+	return Catalog.Say("changesDiscardAll", nil)
 }
 
 // ChangesDiscardAll says "Discard All Changes…"
@@ -4597,7 +4597,7 @@ func (msgs Messages) ChangesDiscardAll() string {
 // Over the actions offered where a changed file's patch would be, when
 // nothing in the work tree is changed.
 func ChangesNoLocal() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesNoLocal() })
+	return Catalog.Say("changesNoLocal", nil)
 }
 
 // ChangesNoLocal says "No local changes"
@@ -4614,7 +4614,7 @@ func (msgs Messages) ChangesNoLocal() string {
 //
 // The changes list is empty under a filter; filter is what was typed.
 func ChangesNoneMatch(filter string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesNoneMatch(filter) })
+	return Catalog.Say("changesNoneMatch", map[string]any{"filter": filter})
 }
 
 // ChangesNoneMatch says "No changed path holds “{filter}”"
@@ -4628,7 +4628,7 @@ func (msgs Messages) ChangesNoneMatch(filter string) string {
 // ChangesListLabel says "Changed files"
 // in the language the app shows.
 func ChangesListLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesListLabel() })
+	return Catalog.Say("changesListLabel", nil)
 }
 
 // ChangesListLabel says "Changed files"
@@ -4642,7 +4642,7 @@ func (msgs Messages) ChangesListLabel() string {
 //
 // Title of the section of files with merge conflicts.
 func ChangesSectionConflicts() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesSectionConflicts() })
+	return Catalog.Say("changesSectionConflicts", nil)
 }
 
 // ChangesSectionConflicts says "Conflicts"
@@ -4658,7 +4658,7 @@ func (msgs Messages) ChangesSectionConflicts() string {
 //
 // Title of the section of changes staged for the next commit.
 func ChangesSectionStaged() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesSectionStaged() })
+	return Catalog.Say("changesSectionStaged", nil)
 }
 
 // ChangesSectionStaged says "Staged"
@@ -4674,7 +4674,7 @@ func (msgs Messages) ChangesSectionStaged() string {
 //
 // Title of the section of changes not staged.
 func ChangesSectionChanges() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesSectionChanges() })
+	return Catalog.Say("changesSectionChanges", nil)
 }
 
 // ChangesSectionChanges says "Unstaged"
@@ -4691,7 +4691,7 @@ func (msgs Messages) ChangesSectionChanges() string {
 // Header of the section of files with merge conflicts, with how many there
 // are.
 func ChangesSectionConflictsCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesSectionConflictsCount(n) })
+	return Catalog.Say("changesSectionConflictsCount", map[string]any{"n": n})
 }
 
 // ChangesSectionConflictsCount says "Conflicts ({n})"
@@ -4709,7 +4709,7 @@ func (msgs Messages) ChangesSectionConflictsCount(n int) string {
 // Header of the section of changes staged for the next commit, with how
 // many files there are.
 func ChangesSectionStagedCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesSectionStagedCount(n) })
+	return Catalog.Say("changesSectionStagedCount", map[string]any{"n": n})
 }
 
 // ChangesSectionStagedCount says "Staged ({n})"
@@ -4727,7 +4727,7 @@ func (msgs Messages) ChangesSectionStagedCount(n int) string {
 // Header of the section of changes not staged, with how many files there
 // are.
 func ChangesSectionChangesCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesSectionChangesCount(n) })
+	return Catalog.Say("changesSectionChangesCount", map[string]any{"n": n})
 }
 
 // ChangesSectionChangesCount says "Unstaged ({n})"
@@ -4744,7 +4744,7 @@ func (msgs Messages) ChangesSectionChangesCount(n int) string {
 //
 // Read aloud for a section's header; section is its title.
 func ChangesSectionLabel(section string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesSectionLabel(section, count) })
+	return Catalog.Say("changesSectionLabel", map[string]any{"section": section, "count": count})
 }
 
 // ChangesSectionLabel says "{section}, {count, plural, one {# file} other {# files}}"
@@ -4761,7 +4761,7 @@ func (msgs Messages) ChangesSectionLabel(section string, count int) string {
 // Read aloud for a folder in the changes tree, and whether it shows what is
 // in it; state is open or closed.
 func ChangesFolderLabel(state string, name string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesFolderLabel(state, name) })
+	return Catalog.Say("changesFolderLabel", map[string]any{"state": state, "name": name})
 }
 
 // ChangesFolderLabel says "{state, select, open {Folder {name}, open} other {Folder {name}, closed}}"
@@ -4779,7 +4779,7 @@ func (msgs Messages) ChangesFolderLabel(state string, name string) string {
 // Read aloud for a changed file: its state (modified, staged added...) and
 // its path.
 func ChangesFileLabel(state string, path string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesFileLabel(state, path) })
+	return Catalog.Say("changesFileLabel", map[string]any{"state": state, "path": path})
 }
 
 // ChangesFileLabel says "{state} {path}"
@@ -4794,7 +4794,7 @@ func (msgs Messages) ChangesFileLabel(state string, path string) string {
 // ChangesUnstageAll says "Unstage All"
 // in the language the app shows.
 func ChangesUnstageAll() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesUnstageAll() })
+	return Catalog.Say("changesUnstageAll", nil)
 }
 
 // ChangesUnstageAll says "Unstage All"
@@ -4806,7 +4806,7 @@ func (msgs Messages) ChangesUnstageAll() string {
 // ChangesStageAll says "Stage All"
 // in the language the app shows.
 func ChangesStageAll() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesStageAll() })
+	return Catalog.Say("changesStageAll", nil)
 }
 
 // ChangesStageAll says "Stage All"
@@ -4821,7 +4821,7 @@ func (msgs Messages) ChangesStageAll() string {
 // Button on the staged section's header while a filter hides some files:
 // unstages only the count files shown.
 func ChangesUnstageShown(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesUnstageShown(count) })
+	return Catalog.Say("changesUnstageShown", map[string]any{"count": count})
 }
 
 // ChangesUnstageShown says "Unstage {count, number} Shown"
@@ -4839,7 +4839,7 @@ func (msgs Messages) ChangesUnstageShown(count int) string {
 // Button on the unstaged section's header while a filter hides some files:
 // stages only the count files shown.
 func ChangesStageShown(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesStageShown(count) })
+	return Catalog.Say("changesStageShown", map[string]any{"count": count})
 }
 
 // ChangesStageShown says "Stage {count, number} Shown"
@@ -4856,7 +4856,7 @@ func (msgs Messages) ChangesStageShown(count int) string {
 //
 // The state of a changed file, by git's status letter.
 func ChangesState(state string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesState(state) })
+	return Catalog.Say("changesState", map[string]any{"state": state})
 }
 
 // ChangesState says "{state, select, M {modified} A {added} D {deleted} R {renamed} C {copied} T {type changed} untracked {untracked} untr…"
@@ -4873,7 +4873,7 @@ func (msgs Messages) ChangesState(state string) string {
 // What kind of merge conflict a file is in, by git's two status letters: U
 // changed, A added, D deleted, ours then theirs.
 func ChangesConflictState(state string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesConflictState(state) })
+	return Catalog.Say("changesConflictState", map[string]any{"state": state})
 }
 
 // ChangesConflictState says "{state, select, UU {both modified} AA {both added} DD {both deleted} AU {added by us} UA {added by them} DU {deleted …"
@@ -4891,7 +4891,7 @@ func (msgs Messages) ChangesConflictState(state string) string {
 // The state of a file's change staged for the next commit, by git's status
 // letter.
 func ChangesStagedState(state string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesStagedState(state) })
+	return Catalog.Say("changesStagedState", map[string]any{"state": state})
 }
 
 // ChangesStagedState says "{state, select, M {staged modified} A {staged added} D {staged deleted} R {staged renamed} C {staged copied} T {stage…"
@@ -4908,7 +4908,7 @@ func (msgs Messages) ChangesStagedState(state string) string {
 //
 // A renamed file's old path, after its new one.
 func ChangesNoteFrom(path string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesNoteFrom(path) })
+	return Catalog.Say("changesNoteFrom", map[string]any{"path": path})
 }
 
 // ChangesNoteFrom says "from {path}"
@@ -4925,7 +4925,7 @@ func (msgs Messages) ChangesNoteFrom(path string) string {
 // A file that became another kind: kind is symlink, executable, file or a
 // mode.
 func ChangesNoteNowA(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesNoteNowA(kind) })
+	return Catalog.Say("changesNoteNowA", map[string]any{"kind": kind})
 }
 
 // ChangesNoteNowA says "now a {kind}"
@@ -4942,7 +4942,7 @@ func (msgs Messages) ChangesNoteNowA(kind string) string {
 //
 // A file's kind changed, as from executable to file.
 func ChangesNoteModeChange(from string, to string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesNoteModeChange(from, to) })
+	return Catalog.Say("changesNoteModeChange", map[string]any{"from": from, "to": to})
 }
 
 // ChangesNoteModeChange says "{from} → {to}"
@@ -4956,7 +4956,7 @@ func (msgs Messages) ChangesNoteModeChange(from string, to string) string {
 // ChangesModeSymlink says "symlink"
 // in the language the app shows.
 func ChangesModeSymlink() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesModeSymlink() })
+	return Catalog.Say("changesModeSymlink", nil)
 }
 
 // ChangesModeSymlink says "symlink"
@@ -4968,7 +4968,7 @@ func (msgs Messages) ChangesModeSymlink() string {
 // ChangesModeSubmodule says "submodule"
 // in the language the app shows.
 func ChangesModeSubmodule() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesModeSubmodule() })
+	return Catalog.Say("changesModeSubmodule", nil)
 }
 
 // ChangesModeSubmodule says "submodule"
@@ -4982,7 +4982,7 @@ func (msgs Messages) ChangesModeSubmodule() string {
 //
 // An executable file.
 func ChangesModeExecutable() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesModeExecutable() })
+	return Catalog.Say("changesModeExecutable", nil)
 }
 
 // ChangesModeExecutable says "executable"
@@ -4996,7 +4996,7 @@ func (msgs Messages) ChangesModeExecutable() string {
 // ChangesModeFile says "file"
 // in the language the app shows.
 func ChangesModeFile() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesModeFile() })
+	return Catalog.Say("changesModeFile", nil)
 }
 
 // ChangesModeFile says "file"
@@ -5010,7 +5010,7 @@ func (msgs Messages) ChangesModeFile() string {
 //
 // A git file mode without a name; mode is its octal number.
 func ChangesModeOther(mode string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesModeOther(mode) })
+	return Catalog.Say("changesModeOther", map[string]any{"mode": mode})
 }
 
 // ChangesModeOther says "mode {mode}"
@@ -5027,7 +5027,7 @@ func (msgs Messages) ChangesModeOther(mode string) string {
 // What changed in a submodule: a list of new commits, modified content,
 // untracked content.
 func ChangesNoteSubmodule(what string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesNoteSubmodule(what) })
+	return Catalog.Say("changesNoteSubmodule", map[string]any{"what": what})
 }
 
 // ChangesNoteSubmodule says "submodule: {what}"
@@ -5042,7 +5042,7 @@ func (msgs Messages) ChangesNoteSubmodule(what string) string {
 // ChangesNoteNewCommits says "new commits"
 // in the language the app shows.
 func ChangesNoteNewCommits() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesNoteNewCommits() })
+	return Catalog.Say("changesNoteNewCommits", nil)
 }
 
 // ChangesNoteNewCommits says "new commits"
@@ -5054,7 +5054,7 @@ func (msgs Messages) ChangesNoteNewCommits() string {
 // ChangesNoteModifiedContent says "modified content"
 // in the language the app shows.
 func ChangesNoteModifiedContent() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesNoteModifiedContent() })
+	return Catalog.Say("changesNoteModifiedContent", nil)
 }
 
 // ChangesNoteModifiedContent says "modified content"
@@ -5066,7 +5066,7 @@ func (msgs Messages) ChangesNoteModifiedContent() string {
 // ChangesNoteUntrackedContent says "untracked content"
 // in the language the app shows.
 func ChangesNoteUntrackedContent() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesNoteUntrackedContent() })
+	return Catalog.Say("changesNoteUntrackedContent", nil)
 }
 
 // ChangesNoteUntrackedContent says "untracked content"
@@ -5078,7 +5078,7 @@ func (msgs Messages) ChangesNoteUntrackedContent() string {
 // ChangesUnstageFiles says "{count, plural, one {Unstage File} other {Unstage # Files}}"
 // in the language the app shows.
 func ChangesUnstageFiles(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesUnstageFiles(count) })
+	return Catalog.Say("changesUnstageFiles", map[string]any{"count": count})
 }
 
 // ChangesUnstageFiles says "{count, plural, one {Unstage File} other {Unstage # Files}}"
@@ -5090,7 +5090,7 @@ func (msgs Messages) ChangesUnstageFiles(count int) string {
 // ChangesStageFiles says "{count, plural, one {Stage File} other {Stage # Files}}"
 // in the language the app shows.
 func ChangesStageFiles(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesStageFiles(count) })
+	return Catalog.Say("changesStageFiles", map[string]any{"count": count})
 }
 
 // ChangesStageFiles says "{count, plural, one {Stage File} other {Stage # Files}}"
@@ -5102,7 +5102,7 @@ func (msgs Messages) ChangesStageFiles(count int) string {
 // ChangesDiscardFiles says "{count, plural, one {Discard Changes to File…} other {Discard Changes to # Files…}}"
 // in the language the app shows.
 func ChangesDiscardFiles(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesDiscardFiles(count) })
+	return Catalog.Say("changesDiscardFiles", map[string]any{"count": count})
 }
 
 // ChangesDiscardFiles says "{count, plural, one {Discard Changes to File…} other {Discard Changes to # Files…}}"
@@ -5114,7 +5114,7 @@ func (msgs Messages) ChangesDiscardFiles(count int) string {
 // ChangesMarkResolved says "{count, plural, one {Mark File Resolved} other {Mark # Files Resolved}}"
 // in the language the app shows.
 func ChangesMarkResolved(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesMarkResolved(count) })
+	return Catalog.Say("changesMarkResolved", map[string]any{"count": count})
 }
 
 // ChangesMarkResolved says "{count, plural, one {Mark File Resolved} other {Mark # Files Resolved}}"
@@ -5126,7 +5126,7 @@ func (msgs Messages) ChangesMarkResolved(count int) string {
 // ChangesMarkResolvedTitle says "{count, plural, one {Mark a file with conflict markers resolved?} other {Mark # files with conflict markers resolved?}}"
 // in the language the app shows.
 func ChangesMarkResolvedTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesMarkResolvedTitle(count) })
+	return Catalog.Say("changesMarkResolvedTitle", map[string]any{"count": count})
 }
 
 // ChangesMarkResolvedTitle says "{count, plural, one {Mark a file with conflict markers resolved?} other {Mark # files with conflict markers resolved?}}"
@@ -5140,7 +5140,7 @@ func (msgs Messages) ChangesMarkResolvedTitle(count int) string {
 //
 // files is the list of paths, one per line.
 func ChangesMarkResolvedMessage(count int, files string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesMarkResolvedMessage(count, files) })
+	return Catalog.Say("changesMarkResolvedMessage", map[string]any{"count": count, "files": files})
 }
 
 // ChangesMarkResolvedMessage says "{count, plural, one {This file still holds conflict markers, or could not be read for them:\n{files}\n\nMarked resolved,…"
@@ -5154,7 +5154,7 @@ func (msgs Messages) ChangesMarkResolvedMessage(count int, files string) string 
 // ChangesMarkResolvedAnyway says "Mark Resolved Anyway"
 // in the language the app shows.
 func ChangesMarkResolvedAnyway() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesMarkResolvedAnyway() })
+	return Catalog.Say("changesMarkResolvedAnyway", nil)
 }
 
 // ChangesMarkResolvedAnyway says "Mark Resolved Anyway"
@@ -5166,7 +5166,7 @@ func (msgs Messages) ChangesMarkResolvedAnyway() string {
 // ChangesIgnorePath says "Ignore {path}"
 // in the language the app shows.
 func ChangesIgnorePath(path string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesIgnorePath(path) })
+	return Catalog.Say("changesIgnorePath", map[string]any{"path": path})
 }
 
 // ChangesIgnorePath says "Ignore {path}"
@@ -5180,7 +5180,7 @@ func (msgs Messages) ChangesIgnorePath(path string) string {
 //
 // Ignores every file with an extension; ext starts with its dot, as .log.
 func ChangesIgnoreExt(ext string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesIgnoreExt(ext) })
+	return Catalog.Say("changesIgnoreExt", map[string]any{"ext": ext})
 }
 
 // ChangesIgnoreExt says "Ignore All *{ext} Files"
@@ -5194,7 +5194,7 @@ func (msgs Messages) ChangesIgnoreExt(ext string) string {
 // ChangesStashFiles says "{count, plural, one {Stash Changes to File…} other {Stash Changes to # Files…}}"
 // in the language the app shows.
 func ChangesStashFiles(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesStashFiles(count) })
+	return Catalog.Say("changesStashFiles", map[string]any{"count": count})
 }
 
 // ChangesStashFiles says "{count, plural, one {Stash Changes to File…} other {Stash Changes to # Files…}}"
@@ -5206,7 +5206,7 @@ func (msgs Messages) ChangesStashFiles(count int) string {
 // ChangesStashStaged says "Stash Staged Changes…"
 // in the language the app shows.
 func ChangesStashStaged() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesStashStaged() })
+	return Catalog.Say("changesStashStaged", nil)
 }
 
 // ChangesStashStaged says "Stash Staged Changes…"
@@ -5218,7 +5218,7 @@ func (msgs Messages) ChangesStashStaged() string {
 // ChangesSavePatch says "{count, plural, one {Save Changes to File as Patch…} other {Save Changes to # Files as Patch…}}"
 // in the language the app shows.
 func ChangesSavePatch(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesSavePatch(count) })
+	return Catalog.Say("changesSavePatch", map[string]any{"count": count})
 }
 
 // ChangesSavePatch says "{count, plural, one {Save Changes to File as Patch…} other {Save Changes to # Files as Patch…}}"
@@ -5230,7 +5230,7 @@ func (msgs Messages) ChangesSavePatch(count int) string {
 // ChangesDiscardTitle says "Discard {count, plural, one {# file} other {# files}}?"
 // in the language the app shows.
 func ChangesDiscardTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesDiscardTitle(count) })
+	return Catalog.Say("changesDiscardTitle", map[string]any{"count": count})
 }
 
 // ChangesDiscardTitle says "Discard {count, plural, one {# file} other {# files}}?"
@@ -5244,7 +5244,7 @@ func (msgs Messages) ChangesDiscardTitle(count int) string {
 //
 // files is the list of paths, one per line.
 func ChangesDiscardTracked(tracked int, files string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesDiscardTracked(tracked, files) })
+	return Catalog.Say("changesDiscardTracked", map[string]any{"tracked": tracked, "files": files})
 }
 
 // ChangesDiscardTracked says "This will discard the changes to {tracked, plural, one {# file} other {# files}}:\n{files}\n\nA snapshot is kept: Undo o…"
@@ -5260,7 +5260,7 @@ func (msgs Messages) ChangesDiscardTracked(tracked int, files string) string {
 //
 // files is the list of paths, one per line.
 func ChangesDiscardUntracked(untracked int, files string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesDiscardUntracked(untracked, files) })
+	return Catalog.Say("changesDiscardUntracked", map[string]any{"untracked": untracked, "files": files})
 }
 
 // ChangesDiscardUntracked says "This will delete {untracked, plural, one {# file} other {# files}} Git does not track:\n{files}\n\nA snapshot is kept: U…"
@@ -5276,7 +5276,7 @@ func (msgs Messages) ChangesDiscardUntracked(untracked int, files string) string
 //
 // files is the list of paths, one per line.
 func ChangesDiscardBoth(tracked int, untracked int, files string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesDiscardBoth(tracked, untracked, files) })
+	return Catalog.Say("changesDiscardBoth", map[string]any{"tracked": tracked, "untracked": untracked, "files": files})
 }
 
 // ChangesDiscardBoth says "This will discard the changes to {tracked, plural, one {# file} other {# files}} and delete {untracked, plural, one {…"
@@ -5292,7 +5292,7 @@ func (msgs Messages) ChangesDiscardBoth(tracked int, untracked int, files string
 //
 // A button that discards changes, as a verb.
 func ChangesDiscard() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesDiscard() })
+	return Catalog.Say("changesDiscard", nil)
 }
 
 // ChangesDiscard says "Discard"
@@ -5309,7 +5309,7 @@ func (msgs Messages) ChangesDiscard() string {
 // A button over the patch's pane, for an untracked folder chosen: stages
 // all its files.
 func ChangesStageFolder() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesStageFolder() })
+	return Catalog.Say("changesStageFolder", nil)
 }
 
 // ChangesStageFolder says "Stage Folder"
@@ -5327,7 +5327,7 @@ func (msgs Messages) ChangesStageFolder() string {
 // A button over the patch's pane, for an untracked folder chosen: deletes
 // it, after asking.
 func ChangesDiscardFolder() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesDiscardFolder() })
+	return Catalog.Say("changesDiscardFolder", nil)
 }
 
 // ChangesDiscardFolder says "Discard Folder…"
@@ -5345,7 +5345,7 @@ func (msgs Messages) ChangesDiscardFolder() string {
 // How many files an untracked folder holds, beside its name over the
 // patch's pane.
 func ChangesFolderFiles(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesFolderFiles(count) })
+	return Catalog.Say("changesFolderFiles", map[string]any{"count": count})
 }
 
 // ChangesFolderFiles says "{count, plural, one {# file} other {# files}}"
@@ -5363,7 +5363,7 @@ func (msgs Messages) ChangesFolderFiles(count int) string {
 // The last row under the files of an untracked folder in the changes list,
 // when it holds more than are listed: how many more.
 func ChangesFolderMore(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesFolderMore(count) })
+	return Catalog.Say("changesFolderMore", map[string]any{"count": count})
 }
 
 // ChangesFolderMore says "{count, plural, one {# more file} other {# more files}}"
@@ -5381,7 +5381,7 @@ func (msgs Messages) ChangesFolderMore(count int) string {
 // Read aloud for a folder git does not track in the changes list, which
 // opens to show its files; state is open or closed.
 func ChangesUntrackedFolderLabel(state string, name string) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesUntrackedFolderLabel(state, name) })
+	return Catalog.Say("changesUntrackedFolderLabel", map[string]any{"state": state, "name": name})
 }
 
 // ChangesUntrackedFolderLabel says "{state, select, open {untracked folder {name}, open} other {untracked folder {name}, closed}}"
@@ -5398,7 +5398,7 @@ func (msgs Messages) ChangesUntrackedFolderLabel(state string, name string) stri
 //
 // Ends a list of paths cut short.
 func ChangesAndMore(n int) string {
-	return i18n.Say(func(l string) string { return In(l).ChangesAndMore(n) })
+	return Catalog.Say("changesAndMore", map[string]any{"n": n})
 }
 
 // ChangesAndMore says "and {n} more"
@@ -5414,7 +5414,7 @@ func (msgs Messages) ChangesAndMore(n int) string {
 //
 // The first line of a commit message.
 func CommitBoxSummary() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxSummary() })
+	return Catalog.Say("commitBoxSummary", nil)
 }
 
 // CommitBoxSummary says "Summary"
@@ -5430,7 +5430,7 @@ func (msgs Messages) CommitBoxSummary() string {
 //
 // A menu of recent commit messages.
 func CommitBoxRecent() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxRecent() })
+	return Catalog.Say("commitBoxRecent", nil)
 }
 
 // CommitBoxRecent says "Recent"
@@ -5446,7 +5446,7 @@ func (msgs Messages) CommitBoxRecent() string {
 //
 // The body of a commit message, under its summary.
 func CommitBoxDescription() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxDescription() })
+	return Catalog.Say("commitBoxDescription", nil)
 }
 
 // CommitBoxDescription says "Description"
@@ -5463,7 +5463,7 @@ func (msgs Messages) CommitBoxDescription() string {
 // Names the people chosen as co-authors of the commit, shown under its
 // description.
 func CommitBoxCoAuthors() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxCoAuthors() })
+	return Catalog.Say("commitBoxCoAuthors", nil)
 }
 
 // CommitBoxCoAuthors says "Co-authors"
@@ -5478,7 +5478,7 @@ func (msgs Messages) CommitBoxCoAuthors() string {
 // CommitBoxAddCoAuthor says "Add Co-Author"
 // in the language the app shows.
 func CommitBoxAddCoAuthor() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxAddCoAuthor() })
+	return Catalog.Say("commitBoxAddCoAuthor", nil)
 }
 
 // CommitBoxAddCoAuthor says "Add Co-Author"
@@ -5490,7 +5490,7 @@ func (msgs Messages) CommitBoxAddCoAuthor() string {
 // CommitBoxSearchPeople says "Search People"
 // in the language the app shows.
 func CommitBoxSearchPeople() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxSearchPeople() })
+	return Catalog.Say("commitBoxSearchPeople", nil)
 }
 
 // CommitBoxSearchPeople says "Search People"
@@ -5505,7 +5505,7 @@ func (msgs Messages) CommitBoxSearchPeople() string {
 // Names the list of people who wrote the repository's recent commits, to
 // choose co-authors from.
 func CommitBoxPeople() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxPeople() })
+	return Catalog.Say("commitBoxPeople", nil)
 }
 
 // CommitBoxPeople says "People"
@@ -5523,7 +5523,7 @@ func (msgs Messages) CommitBoxPeople() string {
 // A row adding someone typed in the search as Name <email>, who has no
 // commit here.
 func CommitBoxAddPerson(person string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxAddPerson(person) })
+	return Catalog.Say("commitBoxAddPerson", map[string]any{"person": person})
 }
 
 // CommitBoxAddPerson says "Add {person}"
@@ -5538,7 +5538,7 @@ func (msgs Messages) CommitBoxAddPerson(person string) string {
 // CommitBoxNoPeople says "No matching people"
 // in the language the app shows.
 func CommitBoxNoPeople() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxNoPeople() })
+	return Catalog.Say("commitBoxNoPeople", nil)
 }
 
 // CommitBoxNoPeople says "No matching people"
@@ -5550,7 +5550,7 @@ func (msgs Messages) CommitBoxNoPeople() string {
 // CommitBoxRemoveCoAuthor says "Remove {name}"
 // in the language the app shows.
 func CommitBoxRemoveCoAuthor(name string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxRemoveCoAuthor(name) })
+	return Catalog.Say("commitBoxRemoveCoAuthor", map[string]any{"name": name})
 }
 
 // CommitBoxRemoveCoAuthor says "Remove {name}"
@@ -5564,7 +5564,7 @@ func (msgs Messages) CommitBoxRemoveCoAuthor(name string) string {
 //
 // A checkbox: the commit replaces the last one.
 func CommitBoxAmend() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxAmend() })
+	return Catalog.Say("commitBoxAmend", nil)
 }
 
 // CommitBoxAmend says "Amend"
@@ -5580,7 +5580,7 @@ func (msgs Messages) CommitBoxAmend() string {
 //
 // A checkbox: add a Signed-off-by line to the message.
 func CommitBoxSignOff() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxSignOff() })
+	return Catalog.Say("commitBoxSignOff", nil)
 }
 
 // CommitBoxSignOff says "Sign off"
@@ -5596,7 +5596,7 @@ func (msgs Messages) CommitBoxSignOff() string {
 //
 // A checkbox: sign the commit cryptographically.
 func CommitBoxSign() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxSign() })
+	return Catalog.Say("commitBoxSign", nil)
 }
 
 // CommitBoxSign says "Sign"
@@ -5610,7 +5610,7 @@ func (msgs Messages) CommitBoxSign() string {
 // CommitBoxSkipHooks says "Skip hooks"
 // in the language the app shows.
 func CommitBoxSkipHooks() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxSkipHooks() })
+	return Catalog.Say("commitBoxSkipHooks", nil)
 }
 
 // CommitBoxSkipHooks says "Skip hooks"
@@ -5622,7 +5622,7 @@ func (msgs Messages) CommitBoxSkipHooks() string {
 // CommitBoxReplaceTitle says "Replace the message?"
 // in the language the app shows.
 func CommitBoxReplaceTitle() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxReplaceTitle() })
+	return Catalog.Say("commitBoxReplaceTitle", nil)
 }
 
 // CommitBoxReplaceTitle says "Replace the message?"
@@ -5634,7 +5634,7 @@ func (msgs Messages) CommitBoxReplaceTitle() string {
 // CommitBoxReplaceMessage says "The message written so far is replaced by the one chosen."
 // in the language the app shows.
 func CommitBoxReplaceMessage() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxReplaceMessage() })
+	return Catalog.Say("commitBoxReplaceMessage", nil)
 }
 
 // CommitBoxReplaceMessage says "The message written so far is replaced by the one chosen."
@@ -5646,7 +5646,7 @@ func (msgs Messages) CommitBoxReplaceMessage() string {
 // CommitBoxReplace says "Replace"
 // in the language the app shows.
 func CommitBoxReplace() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxReplace() })
+	return Catalog.Say("commitBoxReplace", nil)
 }
 
 // CommitBoxReplace says "Replace"
@@ -5658,7 +5658,7 @@ func (msgs Messages) CommitBoxReplace() string {
 // CommitBoxCommitTo says "Commit to {branch}"
 // in the language the app shows.
 func CommitBoxCommitTo(branch string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxCommitTo(branch) })
+	return Catalog.Say("commitBoxCommitTo", map[string]any{"branch": branch})
 }
 
 // CommitBoxCommitTo says "Commit to {branch}"
@@ -5672,7 +5672,7 @@ func (msgs Messages) CommitBoxCommitTo(branch string) string {
 //
 // A button that commits, as a verb.
 func CommitBoxCommit() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxCommit() })
+	return Catalog.Say("commitBoxCommit", nil)
 }
 
 // CommitBoxCommit says "Commit"
@@ -5686,7 +5686,7 @@ func (msgs Messages) CommitBoxCommit() string {
 // CommitBoxAmendLast says "Amend Last Commit"
 // in the language the app shows.
 func CommitBoxAmendLast() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxAmendLast() })
+	return Catalog.Say("commitBoxAmendLast", nil)
 }
 
 // CommitBoxAmendLast says "Amend Last Commit"
@@ -5701,7 +5701,7 @@ func (msgs Messages) CommitBoxAmendLast() string {
 // The commit button while Amend is ticked and the last commit is already on
 // the branch's upstream.
 func CommitBoxAmendPushed() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxAmendPushed() })
+	return Catalog.Say("commitBoxAmendPushed", nil)
 }
 
 // CommitBoxAmendPushed says "Amend Pushed Commit"
@@ -5719,7 +5719,7 @@ func (msgs Messages) CommitBoxAmendPushed() string {
 // The commit button while a merge, cherry-pick or revert stopped: the
 // commit that ends it. operation is merge, cherryPick or revert.
 func CommitBoxCommitOperation(operation string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxCommitOperation(operation) })
+	return Catalog.Say("commitBoxCommitOperation", map[string]any{"operation": operation})
 }
 
 // CommitBoxCommitOperation says "{operation, select, merge {Commit Merge} cherryPick {Commit Cherry-Pick} revert {Commit Revert} other {Commit}}"
@@ -5734,7 +5734,7 @@ func (msgs Messages) CommitBoxCommitOperation(operation string) string {
 // CommitBoxCommitting says "Committing…"
 // in the language the app shows.
 func CommitBoxCommitting() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxCommitting() })
+	return Catalog.Say("commitBoxCommitting", nil)
 }
 
 // CommitBoxCommitting says "Committing…"
@@ -5748,7 +5748,7 @@ func (msgs Messages) CommitBoxCommitting() string {
 //
 // Tooltip of the commit button, disabled: why it cannot commit.
 func CommitBoxWhyConflicts() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxWhyConflicts() })
+	return Catalog.Say("commitBoxWhyConflicts", nil)
 }
 
 // CommitBoxWhyConflicts says "Resolve the conflicts to commit"
@@ -5764,7 +5764,7 @@ func (msgs Messages) CommitBoxWhyConflicts() string {
 //
 // Tooltip of the commit button, disabled: why it cannot commit.
 func CommitBoxWhyNothingStaged() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxWhyNothingStaged() })
+	return Catalog.Say("commitBoxWhyNothingStaged", nil)
 }
 
 // CommitBoxWhyNothingStaged says "Stage changes to commit"
@@ -5780,7 +5780,7 @@ func (msgs Messages) CommitBoxWhyNothingStaged() string {
 //
 // Tooltip of the commit button, disabled: why it cannot commit.
 func CommitBoxWhySummary() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxWhySummary() })
+	return Catalog.Say("commitBoxWhySummary", nil)
 }
 
 // CommitBoxWhySummary says "Write a summary to commit"
@@ -5796,7 +5796,7 @@ func (msgs Messages) CommitBoxWhySummary() string {
 //
 // A toast after a commit; subject is its first line.
 func CommitBoxCommitted(subject string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxCommitted(subject) })
+	return Catalog.Say("commitBoxCommitted", map[string]any{"subject": subject})
 }
 
 // CommitBoxCommitted says "Committed “{subject}”"
@@ -5812,7 +5812,7 @@ func (msgs Messages) CommitBoxCommitted(subject string) string {
 //
 // A toast after an amend; subject is the commit's first line.
 func CommitBoxAmended(subject string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxAmended(subject) })
+	return Catalog.Say("commitBoxAmended", map[string]any{"subject": subject})
 }
 
 // CommitBoxAmended says "Amended “{subject}”"
@@ -5829,7 +5829,7 @@ func (msgs Messages) CommitBoxAmended(subject string) string {
 // The button of the toast after a commit: undoes the commit, keeping its
 // changes staged.
 func CommitBoxUndo() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxUndo() })
+	return Catalog.Say("commitBoxUndo", nil)
 }
 
 // CommitBoxUndo says "Undo"
@@ -5847,7 +5847,7 @@ func (msgs Messages) CommitBoxUndo() string {
 // Beside a commit that failed where git hooks ran: commits once more, this
 // time not running them.
 func CommitBoxWithoutHooks() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxWithoutHooks() })
+	return Catalog.Say("commitBoxWithoutHooks", nil)
 }
 
 // CommitBoxWithoutHooks says "Commit Without Hooks"
@@ -5862,7 +5862,7 @@ func (msgs Messages) CommitBoxWithoutHooks() string {
 // CommitBoxCommitAndPush says "Commit and Push"
 // in the language the app shows.
 func CommitBoxCommitAndPush() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxCommitAndPush() })
+	return Catalog.Say("commitBoxCommitAndPush", nil)
 }
 
 // CommitBoxCommitAndPush says "Commit and Push"
@@ -5874,7 +5874,7 @@ func (msgs Messages) CommitBoxCommitAndPush() string {
 // CommitBoxAmendAndPush says "Amend and Push"
 // in the language the app shows.
 func CommitBoxAmendAndPush() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxAmendAndPush() })
+	return Catalog.Say("commitBoxAmendAndPush", nil)
 }
 
 // CommitBoxAmendAndPush says "Amend and Push"
@@ -5889,7 +5889,7 @@ func (msgs Messages) CommitBoxAmendAndPush() string {
 // Amends the last commit, already on the upstream, and pushes it with
 // force, after asking.
 func CommitBoxAmendAndForcePush() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxAmendAndForcePush() })
+	return Catalog.Say("commitBoxAmendAndForcePush", nil)
 }
 
 // CommitBoxAmendAndForcePush says "Amend and Force Push…"
@@ -5904,7 +5904,7 @@ func (msgs Messages) CommitBoxAmendAndForcePush() string {
 // CommitBoxAmendForcePush says "Amend and Force Push"
 // in the language the app shows.
 func CommitBoxAmendForcePush() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxAmendForcePush() })
+	return Catalog.Say("commitBoxAmendForcePush", nil)
 }
 
 // CommitBoxAmendForcePush says "Amend and Force Push"
@@ -5916,7 +5916,7 @@ func (msgs Messages) CommitBoxAmendForcePush() string {
 // CommitBoxNotPushed says "Committed, but not pushed: {reason}"
 // in the language the app shows.
 func CommitBoxNotPushed(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxNotPushed(reason) })
+	return Catalog.Say("commitBoxNotPushed", map[string]any{"reason": reason})
 }
 
 // CommitBoxNotPushed says "Committed, but not pushed: {reason}"
@@ -5928,7 +5928,7 @@ func (msgs Messages) CommitBoxNotPushed(reason string) string {
 // CommitBoxNoRemote says "this branch has no upstream, and no single remote or origin to push it to"
 // in the language the app shows.
 func CommitBoxNoRemote() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxNoRemote() })
+	return Catalog.Say("commitBoxNoRemote", nil)
 }
 
 // CommitBoxNoRemote says "this branch has no upstream, and no single remote or origin to push it to"
@@ -5940,7 +5940,7 @@ func (msgs Messages) CommitBoxNoRemote() string {
 // CommitBoxLineEndsNotChecked says "Line endings not checked: {reason}"
 // in the language the app shows.
 func CommitBoxLineEndsNotChecked(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxLineEndsNotChecked(reason) })
+	return Catalog.Say("commitBoxLineEndsNotChecked", map[string]any{"reason": reason})
 }
 
 // CommitBoxLineEndsNotChecked says "Line endings not checked: {reason}"
@@ -5952,7 +5952,7 @@ func (msgs Messages) CommitBoxLineEndsNotChecked(reason string) string {
 // CommitBoxLineEndsTitle says "Line endings change in {count, plural, one {# file} other {# files}}"
 // in the language the app shows.
 func CommitBoxLineEndsTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxLineEndsTitle(count) })
+	return Catalog.Say("commitBoxLineEndsTitle", map[string]any{"count": count})
 }
 
 // CommitBoxLineEndsTitle says "Line endings change in {count, plural, one {# file} other {# files}}"
@@ -5964,7 +5964,7 @@ func (msgs Messages) CommitBoxLineEndsTitle(count int) string {
 // CommitBoxCommitAnyway says "Commit Anyway"
 // in the language the app shows.
 func CommitBoxCommitAnyway() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxCommitAnyway() })
+	return Catalog.Say("commitBoxCommitAnyway", nil)
 }
 
 // CommitBoxCommitAnyway says "Commit Anyway"
@@ -5976,7 +5976,7 @@ func (msgs Messages) CommitBoxCommitAnyway() string {
 // CommitBoxMixedEndings says "{path} mixes LF and CRLF line endings"
 // in the language the app shows.
 func CommitBoxMixedEndings(path string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxMixedEndings(path) })
+	return Catalog.Say("commitBoxMixedEndings", map[string]any{"path": path})
 }
 
 // CommitBoxMixedEndings says "{path} mixes LF and CRLF line endings"
@@ -5988,7 +5988,7 @@ func (msgs Messages) CommitBoxMixedEndings(path string) string {
 // CommitBoxMixedEndingsAttr says "{path} mixes LF and CRLF line endings (.gitattributes: {attr})"
 // in the language the app shows.
 func CommitBoxMixedEndingsAttr(path string, attr string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxMixedEndingsAttr(path, attr) })
+	return Catalog.Say("commitBoxMixedEndingsAttr", map[string]any{"path": path, "attr": attr})
 }
 
 // CommitBoxMixedEndingsAttr says "{path} mixes LF and CRLF line endings (.gitattributes: {attr})"
@@ -6000,7 +6000,7 @@ func (msgs Messages) CommitBoxMixedEndingsAttr(path string, attr string) string 
 // CommitBoxAddsCRLF says "{path} gets CRLF line endings; it had LF only"
 // in the language the app shows.
 func CommitBoxAddsCRLF(path string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxAddsCRLF(path) })
+	return Catalog.Say("commitBoxAddsCRLF", map[string]any{"path": path})
 }
 
 // CommitBoxAddsCRLF says "{path} gets CRLF line endings; it had LF only"
@@ -6012,7 +6012,7 @@ func (msgs Messages) CommitBoxAddsCRLF(path string) string {
 // CommitBoxAddsCRLFAttr says "{path} gets CRLF line endings; it had LF only (.gitattributes: {attr})"
 // in the language the app shows.
 func CommitBoxAddsCRLFAttr(path string, attr string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxAddsCRLFAttr(path, attr) })
+	return Catalog.Say("commitBoxAddsCRLFAttr", map[string]any{"path": path, "attr": attr})
 }
 
 // CommitBoxAddsCRLFAttr says "{path} gets CRLF line endings; it had LF only (.gitattributes: {attr})"
@@ -6026,7 +6026,7 @@ func (msgs Messages) CommitBoxAddsCRLFAttr(path string, attr string) string {
 //
 // Two git settings and their values; keep the setting names.
 func CommitBoxEndingSettings(autocrlf string, eol string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxEndingSettings(autocrlf, eol) })
+	return Catalog.Say("commitBoxEndingSettings", map[string]any{"autocrlf": autocrlf, "eol": eol})
 }
 
 // CommitBoxEndingSettings says "core.autocrlf: {autocrlf}, core.eol: {eol}"
@@ -6042,7 +6042,7 @@ func (msgs Messages) CommitBoxEndingSettings(autocrlf string, eol string) string
 //
 // The value of a git setting that has none.
 func CommitBoxNotSet() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxNotSet() })
+	return Catalog.Say("commitBoxNotSet", nil)
 }
 
 // CommitBoxNotSet says "not set"
@@ -6056,7 +6056,7 @@ func (msgs Messages) CommitBoxNotSet() string {
 // CommitBoxNotAllChecked says "Some staged files were too many or too large to check."
 // in the language the app shows.
 func CommitBoxNotAllChecked() string {
-	return i18n.Say(func(l string) string { return In(l).CommitBoxNotAllChecked() })
+	return Catalog.Say("commitBoxNotAllChecked", nil)
 }
 
 // CommitBoxNotAllChecked says "Some staged files were too many or too large to check."
@@ -6068,7 +6068,7 @@ func (msgs Messages) CommitBoxNotAllChecked() string {
 // CommitAuthor says "Author"
 // in the language the app shows.
 func CommitAuthor() string {
-	return i18n.Say(func(l string) string { return In(l).CommitAuthor() })
+	return Catalog.Say("commitAuthor", nil)
 }
 
 // CommitAuthor says "Author"
@@ -6082,7 +6082,7 @@ func (msgs Messages) CommitAuthor() string {
 //
 // Labels the people a commit's Co-authored-by trailers name.
 func CommitCoAuthors(count int) string {
-	return i18n.Say(func(l string) string { return In(l).CommitCoAuthors(count) })
+	return Catalog.Say("commitCoAuthors", map[string]any{"count": count})
 }
 
 // CommitCoAuthors says "{count, plural, one {Co-author} other {Co-authors}}"
@@ -6099,7 +6099,7 @@ func (msgs Messages) CommitCoAuthors(count int) string {
 // Tooltip of a person's name in a commit: a click filters the history to
 // their commits.
 func CommitShowPersonHistory(name string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitShowPersonHistory(name) })
+	return Catalog.Say("commitShowPersonHistory", map[string]any{"name": name})
 }
 
 // CommitShowPersonHistory says "Show commits by {name}"
@@ -6114,7 +6114,7 @@ func (msgs Messages) CommitShowPersonHistory(name string) string {
 // TimeMonthsAgo says "{count, plural, one {# month ago} other {# months ago}}"
 // in the language the app shows.
 func TimeMonthsAgo(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TimeMonthsAgo(count) })
+	return Catalog.Say("timeMonthsAgo", map[string]any{"count": count})
 }
 
 // TimeMonthsAgo says "{count, plural, one {# month ago} other {# months ago}}"
@@ -6126,7 +6126,7 @@ func (msgs Messages) TimeMonthsAgo(count int) string {
 // TimeYearsAgo says "{count, plural, one {# year ago} other {# years ago}}"
 // in the language the app shows.
 func TimeYearsAgo(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TimeYearsAgo(count) })
+	return Catalog.Say("timeYearsAgo", map[string]any{"count": count})
 }
 
 // TimeYearsAgo says "{count, plural, one {# year ago} other {# years ago}}"
@@ -6141,7 +6141,7 @@ func (msgs Messages) TimeYearsAgo(count int) string {
 // How long ago a branch last moved, in a few letters beside it in the
 // branch picker: under a minute.
 func TimeShortNow() string {
-	return i18n.Say(func(l string) string { return In(l).TimeShortNow() })
+	return Catalog.Say("timeShortNow", nil)
 }
 
 // TimeShortNow says "now"
@@ -6158,7 +6158,7 @@ func (msgs Messages) TimeShortNow() string {
 //
 // How long ago, in a few letters: minutes, as 5m.
 func TimeShortMinutes(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TimeShortMinutes(count) })
+	return Catalog.Say("timeShortMinutes", map[string]any{"count": count})
 }
 
 // TimeShortMinutes says "{count, number}m"
@@ -6174,7 +6174,7 @@ func (msgs Messages) TimeShortMinutes(count int) string {
 //
 // How long ago, in a few letters: hours, as 3h.
 func TimeShortHours(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TimeShortHours(count) })
+	return Catalog.Say("timeShortHours", map[string]any{"count": count})
 }
 
 // TimeShortHours says "{count, number}h"
@@ -6190,7 +6190,7 @@ func (msgs Messages) TimeShortHours(count int) string {
 //
 // How long ago, in a few letters: days, as 2d.
 func TimeShortDays(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TimeShortDays(count) })
+	return Catalog.Say("timeShortDays", map[string]any{"count": count})
 }
 
 // TimeShortDays says "{count, number}d"
@@ -6206,7 +6206,7 @@ func (msgs Messages) TimeShortDays(count int) string {
 //
 // How long ago, in a few letters: weeks, as 4w.
 func TimeShortWeeks(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TimeShortWeeks(count) })
+	return Catalog.Say("timeShortWeeks", map[string]any{"count": count})
 }
 
 // TimeShortWeeks says "{count, number}w"
@@ -6222,7 +6222,7 @@ func (msgs Messages) TimeShortWeeks(count int) string {
 //
 // How long ago, in a few letters: months, as 3mo.
 func TimeShortMonths(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TimeShortMonths(count) })
+	return Catalog.Say("timeShortMonths", map[string]any{"count": count})
 }
 
 // TimeShortMonths says "{count, number}mo"
@@ -6238,7 +6238,7 @@ func (msgs Messages) TimeShortMonths(count int) string {
 //
 // How long ago, in a few letters: years, as 2y.
 func TimeShortYears(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TimeShortYears(count) })
+	return Catalog.Say("timeShortYears", map[string]any{"count": count})
 }
 
 // TimeShortYears says "{count, number}y"
@@ -6254,7 +6254,7 @@ func (msgs Messages) TimeShortYears(count int) string {
 //
 // Labels the commits whose parent a commit is.
 func CommitChildren(count int) string {
-	return i18n.Say(func(l string) string { return In(l).CommitChildren(count) })
+	return Catalog.Say("commitChildren", map[string]any{"count": count})
 }
 
 // CommitChildren says "{count, plural, one {Child} other {Children}}"
@@ -6268,7 +6268,7 @@ func (msgs Messages) CommitChildren(count int) string {
 // CommitGoToChild says "Go to child"
 // in the language the app shows.
 func CommitGoToChild() string {
-	return i18n.Say(func(l string) string { return In(l).CommitGoToChild() })
+	return Catalog.Say("commitGoToChild", nil)
 }
 
 // CommitGoToChild says "Go to child"
@@ -6280,7 +6280,7 @@ func (msgs Messages) CommitGoToChild() string {
 // CommitMoreChildren says "{count, plural, one {# more child} other {# more children}}"
 // in the language the app shows.
 func CommitMoreChildren(count int) string {
-	return i18n.Say(func(l string) string { return In(l).CommitMoreChildren(count) })
+	return Catalog.Say("commitMoreChildren", map[string]any{"count": count})
 }
 
 // CommitMoreChildren says "{count, plural, one {# more child} other {# more children}}"
@@ -6294,7 +6294,7 @@ func (msgs Messages) CommitMoreChildren(count int) string {
 //
 // Labels the branches and tags whose history holds a commit.
 func CommitContainedIn() string {
-	return i18n.Say(func(l string) string { return In(l).CommitContainedIn() })
+	return Catalog.Say("commitContainedIn", nil)
 }
 
 // CommitContainedIn says "Contained in"
@@ -6311,7 +6311,7 @@ func (msgs Messages) CommitContainedIn() string {
 // After the branches and tags listed that contain a commit: how many others
 // do.
 func CommitMoreRefs(count int) string {
-	return i18n.Say(func(l string) string { return In(l).CommitMoreRefs(count) })
+	return Catalog.Say("commitMoreRefs", map[string]any{"count": count})
 }
 
 // CommitMoreRefs says "{count, plural, one {# more} other {# more}}"
@@ -6329,7 +6329,7 @@ func (msgs Messages) CommitMoreRefs(count int) string {
 // When a commit was made, on its author's clock; offset is like +8 or
 // -3:30, empty for UTC itself.
 func CommitTimeZone(time_ string, offset string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitTimeZone(time_, offset) })
+	return Catalog.Say("commitTimeZone", map[string]any{"time": time_, "offset": offset})
 }
 
 // CommitTimeZone says "{time} UTC{offset}"
@@ -6347,7 +6347,7 @@ func (msgs Messages) CommitTimeZone(time_ string, offset string) string {
 // As commitTimeZone, with a place that was at that offset then, where the
 // author may have been.
 func CommitTimeZoneIn1(time_ string, offset string, place1 string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitTimeZoneIn1(time_, offset, place1) })
+	return Catalog.Say("commitTimeZoneIn1", map[string]any{"time": time_, "offset": offset, "place1": place1})
 }
 
 // CommitTimeZoneIn1 says "{time} UTC{offset} ({place1})"
@@ -6364,7 +6364,7 @@ func (msgs Messages) CommitTimeZoneIn1(time_ string, offset string, place1 strin
 //
 // As commitTimeZoneIn1, with two places.
 func CommitTimeZoneIn2(time_ string, offset string, place1 string, place2 string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitTimeZoneIn2(time_, offset, place1, place2) })
+	return Catalog.Say("commitTimeZoneIn2", map[string]any{"time": time_, "offset": offset, "place1": place1, "place2": place2})
 }
 
 // CommitTimeZoneIn2 says "{time} UTC{offset} ({place1}, {place2})"
@@ -6380,7 +6380,7 @@ func (msgs Messages) CommitTimeZoneIn2(time_ string, offset string, place1 strin
 //
 // As commitTimeZoneIn1, with three places.
 func CommitTimeZoneIn3(time_ string, offset string, place1 string, place2 string, place3 string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitTimeZoneIn3(time_, offset, place1, place2, place3) })
+	return Catalog.Say("commitTimeZoneIn3", map[string]any{"time": time_, "offset": offset, "place1": place1, "place2": place2, "place3": place3})
 }
 
 // CommitTimeZoneIn3 says "{time} UTC{offset} ({place1}, {place2}, {place3})"
@@ -6397,7 +6397,7 @@ func (msgs Messages) CommitTimeZoneIn3(time_ string, offset string, place1 strin
 // A city or region that names a time zone, in commitTimeZoneIn1 and the
 // like.
 func TimeZonePlace(place string) string {
-	return i18n.Say(func(l string) string { return In(l).TimeZonePlace(place) })
+	return Catalog.Say("timeZonePlace", map[string]any{"place": place})
 }
 
 // TimeZonePlace says "{place, select, losangeles {Los Angeles} newyork {New York} chicago {Chicago} denver {Denver} phoenix {Phoenix} ancho…"
@@ -6412,7 +6412,7 @@ func (msgs Messages) TimeZonePlace(place string) string {
 // CommitCommitter says "Committer"
 // in the language the app shows.
 func CommitCommitter() string {
-	return i18n.Say(func(l string) string { return In(l).CommitCommitter() })
+	return Catalog.Say("commitCommitter", nil)
 }
 
 // CommitCommitter says "Committer"
@@ -6426,7 +6426,7 @@ func (msgs Messages) CommitCommitter() string {
 //
 // Labels a commit's hash, as a noun.
 func CommitHashLabel() string {
-	return i18n.Say(func(l string) string { return In(l).CommitHashLabel() })
+	return Catalog.Say("commitHashLabel", nil)
 }
 
 // CommitHashLabel says "Commit"
@@ -6440,7 +6440,7 @@ func (msgs Messages) CommitHashLabel() string {
 // CommitSignature says "Signature"
 // in the language the app shows.
 func CommitSignature() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSignature() })
+	return Catalog.Say("commitSignature", nil)
 }
 
 // CommitSignature says "Signature"
@@ -6454,7 +6454,7 @@ func (msgs Messages) CommitSignature() string {
 //
 // Labels the text encoding of a commit's message.
 func CommitEncoding() string {
-	return i18n.Say(func(l string) string { return In(l).CommitEncoding() })
+	return Catalog.Say("commitEncoding", nil)
 }
 
 // CommitEncoding says "Encoding"
@@ -6468,7 +6468,7 @@ func (msgs Messages) CommitEncoding() string {
 // CommitEncodingInvalid says "Not valid {encoding}: bytes shown as \\xNN"
 // in the language the app shows.
 func CommitEncodingInvalid(encoding string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitEncodingInvalid(encoding) })
+	return Catalog.Say("commitEncodingInvalid", map[string]any{"encoding": encoding})
 }
 
 // CommitEncodingInvalid says "Not valid {encoding}: bytes shown as \\xNN"
@@ -6482,7 +6482,7 @@ func (msgs Messages) CommitEncodingInvalid(encoding string) string {
 //
 // Labels a commit's parent commits.
 func CommitParents(count int) string {
-	return i18n.Say(func(l string) string { return In(l).CommitParents(count) })
+	return Catalog.Say("commitParents", map[string]any{"count": count})
 }
 
 // CommitParents says "{count, plural, one {Parent} other {Parents}}"
@@ -6496,7 +6496,7 @@ func (msgs Messages) CommitParents(count int) string {
 // CommitGoToParent says "Go to Parent"
 // in the language the app shows.
 func CommitGoToParent() string {
-	return i18n.Say(func(l string) string { return In(l).CommitGoToParent() })
+	return Catalog.Say("commitGoToParent", nil)
 }
 
 // CommitGoToParent says "Go to Parent"
@@ -6510,7 +6510,7 @@ func (msgs Messages) CommitGoToParent() string {
 //
 // Labels the GitHub pull request a commit came in by.
 func CommitPullRequest(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitPullRequest(kind) })
+	return Catalog.Say("commitPullRequest", map[string]any{"kind": kind})
 }
 
 // CommitPullRequest says "{kind, select, gitlab {Merge request} other {Pull request}}"
@@ -6524,7 +6524,7 @@ func (msgs Messages) CommitPullRequest(kind string) string {
 // CommitCopyPatch says "Copy Patch"
 // in the language the app shows.
 func CommitCopyPatch() string {
-	return i18n.Say(func(l string) string { return In(l).CommitCopyPatch() })
+	return Catalog.Say("commitCopyPatch", nil)
 }
 
 // CommitCopyPatch says "Copy Patch"
@@ -6536,7 +6536,7 @@ func (msgs Messages) CommitCopyPatch() string {
 // CommitSigGood says "Good signature"
 // in the language the app shows.
 func CommitSigGood() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigGood() })
+	return Catalog.Say("commitSigGood", nil)
 }
 
 // CommitSigGood says "Good signature"
@@ -6548,7 +6548,7 @@ func (msgs Messages) CommitSigGood() string {
 // CommitSigGoodBy says "Good signature by {signer}"
 // in the language the app shows.
 func CommitSigGoodBy(signer string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigGoodBy(signer) })
+	return Catalog.Say("commitSigGoodBy", map[string]any{"signer": signer})
 }
 
 // CommitSigGoodBy says "Good signature by {signer}"
@@ -6560,7 +6560,7 @@ func (msgs Messages) CommitSigGoodBy(signer string) string {
 // CommitSigBad says "Bad signature"
 // in the language the app shows.
 func CommitSigBad() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigBad() })
+	return Catalog.Say("commitSigBad", nil)
 }
 
 // CommitSigBad says "Bad signature"
@@ -6572,7 +6572,7 @@ func (msgs Messages) CommitSigBad() string {
 // CommitSigBadBy says "Bad signature by {signer}"
 // in the language the app shows.
 func CommitSigBadBy(signer string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigBadBy(signer) })
+	return Catalog.Say("commitSigBadBy", map[string]any{"signer": signer})
 }
 
 // CommitSigBadBy says "Bad signature by {signer}"
@@ -6584,7 +6584,7 @@ func (msgs Messages) CommitSigBadBy(signer string) string {
 // CommitSigUntrusted says "Good signature, from a key not trusted"
 // in the language the app shows.
 func CommitSigUntrusted() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigUntrusted() })
+	return Catalog.Say("commitSigUntrusted", nil)
 }
 
 // CommitSigUntrusted says "Good signature, from a key not trusted"
@@ -6596,7 +6596,7 @@ func (msgs Messages) CommitSigUntrusted() string {
 // CommitSigUntrustedBy says "Good signature by {signer}, from a key not trusted"
 // in the language the app shows.
 func CommitSigUntrustedBy(signer string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigUntrustedBy(signer) })
+	return Catalog.Say("commitSigUntrustedBy", map[string]any{"signer": signer})
 }
 
 // CommitSigUntrustedBy says "Good signature by {signer}, from a key not trusted"
@@ -6608,7 +6608,7 @@ func (msgs Messages) CommitSigUntrustedBy(signer string) string {
 // CommitSigExpired says "Good signature, expired"
 // in the language the app shows.
 func CommitSigExpired() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigExpired() })
+	return Catalog.Say("commitSigExpired", nil)
 }
 
 // CommitSigExpired says "Good signature, expired"
@@ -6620,7 +6620,7 @@ func (msgs Messages) CommitSigExpired() string {
 // CommitSigExpiredBy says "Good signature by {signer}, expired"
 // in the language the app shows.
 func CommitSigExpiredBy(signer string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigExpiredBy(signer) })
+	return Catalog.Say("commitSigExpiredBy", map[string]any{"signer": signer})
 }
 
 // CommitSigExpiredBy says "Good signature by {signer}, expired"
@@ -6632,7 +6632,7 @@ func (msgs Messages) CommitSigExpiredBy(signer string) string {
 // CommitSigExpiredKey says "Good signature, from an expired key"
 // in the language the app shows.
 func CommitSigExpiredKey() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigExpiredKey() })
+	return Catalog.Say("commitSigExpiredKey", nil)
 }
 
 // CommitSigExpiredKey says "Good signature, from an expired key"
@@ -6644,7 +6644,7 @@ func (msgs Messages) CommitSigExpiredKey() string {
 // CommitSigExpiredKeyBy says "Good signature by {signer}, from an expired key"
 // in the language the app shows.
 func CommitSigExpiredKeyBy(signer string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigExpiredKeyBy(signer) })
+	return Catalog.Say("commitSigExpiredKeyBy", map[string]any{"signer": signer})
 }
 
 // CommitSigExpiredKeyBy says "Good signature by {signer}, from an expired key"
@@ -6656,7 +6656,7 @@ func (msgs Messages) CommitSigExpiredKeyBy(signer string) string {
 // CommitSigRevoked says "Good signature, from a revoked key"
 // in the language the app shows.
 func CommitSigRevoked() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigRevoked() })
+	return Catalog.Say("commitSigRevoked", nil)
 }
 
 // CommitSigRevoked says "Good signature, from a revoked key"
@@ -6668,7 +6668,7 @@ func (msgs Messages) CommitSigRevoked() string {
 // CommitSigRevokedBy says "Good signature by {signer}, from a revoked key"
 // in the language the app shows.
 func CommitSigRevokedBy(signer string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigRevokedBy(signer) })
+	return Catalog.Say("commitSigRevokedBy", map[string]any{"signer": signer})
 }
 
 // CommitSigRevokedBy says "Good signature by {signer}, from a revoked key"
@@ -6680,7 +6680,7 @@ func (msgs Messages) CommitSigRevokedBy(signer string) string {
 // CommitSigCannotCheck says "Cannot be checked here"
 // in the language the app shows.
 func CommitSigCannotCheck() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigCannotCheck() })
+	return Catalog.Say("commitSigCannotCheck", nil)
 }
 
 // CommitSigCannotCheck says "Cannot be checked here"
@@ -6695,7 +6695,7 @@ func (msgs Messages) CommitSigCannotCheck() string {
 // The info button beside a signature that was not checked, which shows
 // git's reason.
 func CommitSigWhy() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigWhy() })
+	return Catalog.Say("commitSigWhy", nil)
 }
 
 // CommitSigWhy says "Why"
@@ -6710,7 +6710,7 @@ func (msgs Messages) CommitSigWhy() string {
 // CommitSigNotTrusted says "Not checked until you trust this repository"
 // in the language the app shows.
 func CommitSigNotTrusted() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigNotTrusted() })
+	return Catalog.Say("commitSigNotTrusted", nil)
 }
 
 // CommitSigNotTrusted says "Not checked until you trust this repository"
@@ -6722,7 +6722,7 @@ func (msgs Messages) CommitSigNotTrusted() string {
 // CommitSigNone says "Not signed"
 // in the language the app shows.
 func CommitSigNone() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigNone() })
+	return Catalog.Say("commitSigNone", nil)
 }
 
 // CommitSigNone says "Not signed"
@@ -6736,7 +6736,7 @@ func (msgs Messages) CommitSigNone() string {
 //
 // A badge before a commit's signature naming the kind of key that made it.
 func CommitSigKind(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigKind(kind) })
+	return Catalog.Say("commitSigKind", map[string]any{"kind": kind})
 }
 
 // CommitSigKind says "{kind, select, ssh {SSH} openpgp {GPG} x509 {X.509} other {Key}}"
@@ -6750,7 +6750,7 @@ func (msgs Messages) CommitSigKind(kind string) string {
 // CommitNoFiles says "No files changed"
 // in the language the app shows.
 func CommitNoFiles() string {
-	return i18n.Say(func(l string) string { return In(l).CommitNoFiles() })
+	return Catalog.Say("commitNoFiles", nil)
 }
 
 // CommitNoFiles says "No files changed"
@@ -6762,7 +6762,7 @@ func (msgs Messages) CommitNoFiles() string {
 // CommitFilesChanged says "{count, plural, one {# file changed} other {# files changed}}"
 // in the language the app shows.
 func CommitFilesChanged(count int) string {
-	return i18n.Say(func(l string) string { return In(l).CommitFilesChanged(count) })
+	return Catalog.Say("commitFilesChanged", map[string]any{"count": count})
 }
 
 // CommitFilesChanged says "{count, plural, one {# file changed} other {# files changed}}"
@@ -6774,7 +6774,7 @@ func (msgs Messages) CommitFilesChanged(count int) string {
 // CommitFilesLabel says "Files of the commit"
 // in the language the app shows.
 func CommitFilesLabel() string {
-	return i18n.Say(func(l string) string { return In(l).CommitFilesLabel() })
+	return Catalog.Say("commitFilesLabel", nil)
 }
 
 // CommitFilesLabel says "Files of the commit"
@@ -6789,7 +6789,7 @@ func (msgs Messages) CommitFilesLabel() string {
 // A menu item of a file a commit changed: copies its path in the
 // repository.
 func CommitCopyPath() string {
-	return i18n.Say(func(l string) string { return In(l).CommitCopyPath() })
+	return Catalog.Say("commitCopyPath", nil)
 }
 
 // CommitCopyPath says "Copy Path"
@@ -6807,7 +6807,7 @@ func (msgs Messages) CommitCopyPath() string {
 // The button that closes the patch of the chosen file, named by its path,
 // for assistive technology.
 func CommitClosePatch(file string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitClosePatch(file) })
+	return Catalog.Say("commitClosePatch", map[string]any{"file": file})
 }
 
 // CommitClosePatch says "Close Patch of {file}"
@@ -6824,7 +6824,7 @@ func (msgs Messages) CommitClosePatch(file string) string {
 //
 // A commit's signature is being checked.
 func CommitSigCheckingVerdict() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigCheckingVerdict() })
+	return Catalog.Say("commitSigCheckingVerdict", nil)
 }
 
 // CommitSigCheckingVerdict says "Checking…"
@@ -6838,7 +6838,7 @@ func (msgs Messages) CommitSigCheckingVerdict() string {
 // CommitSigNotChecked says "Not checked"
 // in the language the app shows.
 func CommitSigNotChecked() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSigNotChecked() })
+	return Catalog.Say("commitSigNotChecked", nil)
 }
 
 // CommitSigNotChecked says "Not checked"
@@ -6850,7 +6850,7 @@ func (msgs Messages) CommitSigNotChecked() string {
 // CommitCheckOut says "Check Out Commit"
 // in the language the app shows.
 func CommitCheckOut() string {
-	return i18n.Say(func(l string) string { return In(l).CommitCheckOut() })
+	return Catalog.Say("commitCheckOut", nil)
 }
 
 // CommitCheckOut says "Check Out Commit"
@@ -6862,7 +6862,7 @@ func (msgs Messages) CommitCheckOut() string {
 // CommitCreateBranchHere says "Create Branch Here…"
 // in the language the app shows.
 func CommitCreateBranchHere() string {
-	return i18n.Say(func(l string) string { return In(l).CommitCreateBranchHere() })
+	return Catalog.Say("commitCreateBranchHere", nil)
 }
 
 // CommitCreateBranchHere says "Create Branch Here…"
@@ -6874,7 +6874,7 @@ func (msgs Messages) CommitCreateBranchHere() string {
 // CommitCreateTagHere says "Create Tag Here…"
 // in the language the app shows.
 func CommitCreateTagHere() string {
-	return i18n.Say(func(l string) string { return In(l).CommitCreateTagHere() })
+	return Catalog.Say("commitCreateTagHere", nil)
 }
 
 // CommitCreateTagHere says "Create Tag Here…"
@@ -6888,7 +6888,7 @@ func (msgs Messages) CommitCreateTagHere() string {
 //
 // A submenu that resets a branch, or HEAD, to the commit.
 func CommitResetTo(branch string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitResetTo(branch) })
+	return Catalog.Say("commitResetTo", map[string]any{"branch": branch})
 }
 
 // CommitResetTo says "Reset {branch} to Here"
@@ -6902,7 +6902,7 @@ func (msgs Messages) CommitResetTo(branch string) string {
 // CommitResetSoft says "Soft: Keep Index and Files"
 // in the language the app shows.
 func CommitResetSoft() string {
-	return i18n.Say(func(l string) string { return In(l).CommitResetSoft() })
+	return Catalog.Say("commitResetSoft", nil)
 }
 
 // CommitResetSoft says "Soft: Keep Index and Files"
@@ -6914,7 +6914,7 @@ func (msgs Messages) CommitResetSoft() string {
 // CommitResetMixed says "Mixed: Keep Files"
 // in the language the app shows.
 func CommitResetMixed() string {
-	return i18n.Say(func(l string) string { return In(l).CommitResetMixed() })
+	return Catalog.Say("commitResetMixed", nil)
 }
 
 // CommitResetMixed says "Mixed: Keep Files"
@@ -6926,7 +6926,7 @@ func (msgs Messages) CommitResetMixed() string {
 // CommitResetKeep says "Keep: Update Files, Keep Local Changes"
 // in the language the app shows.
 func CommitResetKeep() string {
-	return i18n.Say(func(l string) string { return In(l).CommitResetKeep() })
+	return Catalog.Say("commitResetKeep", nil)
 }
 
 // CommitResetKeep says "Keep: Update Files, Keep Local Changes"
@@ -6938,7 +6938,7 @@ func (msgs Messages) CommitResetKeep() string {
 // CommitResetHard says "Hard: Discard Local Changes…"
 // in the language the app shows.
 func CommitResetHard() string {
-	return i18n.Say(func(l string) string { return In(l).CommitResetHard() })
+	return Catalog.Say("commitResetHard", nil)
 }
 
 // CommitResetHard says "Hard: Discard Local Changes…"
@@ -6950,7 +6950,7 @@ func (msgs Messages) CommitResetHard() string {
 // CommitResetHardTitle says "Discard local changes and reset to {commit}?"
 // in the language the app shows.
 func CommitResetHardTitle(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitResetHardTitle(commit) })
+	return Catalog.Say("commitResetHardTitle", map[string]any{"commit": commit})
 }
 
 // CommitResetHardTitle says "Discard local changes and reset to {commit}?"
@@ -6962,7 +6962,7 @@ func (msgs Messages) CommitResetHardTitle(commit string) string {
 // CommitResetHardMessage says "Changed files are kept in a snapshot first, and the branch in a backup; Undo brings both back."
 // in the language the app shows.
 func CommitResetHardMessage() string {
-	return i18n.Say(func(l string) string { return In(l).CommitResetHardMessage() })
+	return Catalog.Say("commitResetHardMessage", nil)
 }
 
 // CommitResetHardMessage says "Changed files are kept in a snapshot first, and the branch in a backup; Undo brings both back."
@@ -6976,7 +6976,7 @@ func (msgs Messages) CommitResetHardMessage() string {
 //
 // A button that resets the branch, as a verb.
 func CommitReset() string {
-	return i18n.Say(func(l string) string { return In(l).CommitReset() })
+	return Catalog.Say("commitReset", nil)
 }
 
 // CommitReset says "Reset"
@@ -6993,7 +6993,7 @@ func (msgs Messages) CommitReset() string {
 // A toast once a branch, or HEAD, was reset to a commit, named by its short
 // hash; it offers Undo.
 func CommitResetDone(branch string, commit string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitResetDone(branch, commit) })
+	return Catalog.Say("commitResetDone", map[string]any{"branch": branch, "commit": commit})
 }
 
 // CommitResetDone says "Reset {branch} to {commit}"
@@ -7008,7 +7008,7 @@ func (msgs Messages) CommitResetDone(branch string, commit string) string {
 // CommitCreateBranchAt says "Create Branch at {commit}"
 // in the language the app shows.
 func CommitCreateBranchAt(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitCreateBranchAt(commit) })
+	return Catalog.Say("commitCreateBranchAt", map[string]any{"commit": commit})
 }
 
 // CommitCreateBranchAt says "Create Branch at {commit}"
@@ -7023,7 +7023,7 @@ func (msgs Messages) CommitCreateBranchAt(commit string) string {
 // The title of the dialog that makes a branch where the branch checked out
 // is; branch is its name.
 func CommitCreateBranchFrom(branch string) string {
-	return i18n.Say(func(l string) string { return In(l).CommitCreateBranchFrom(branch) })
+	return Catalog.Say("commitCreateBranchFrom", map[string]any{"branch": branch})
 }
 
 // CommitCreateBranchFrom says "New Branch from {branch}"
@@ -7040,7 +7040,7 @@ func (msgs Messages) CommitCreateBranchFrom(branch string) string {
 //
 // A checkbox: check out the branch once it is made.
 func CommitSwitchToBranch() string {
-	return i18n.Say(func(l string) string { return In(l).CommitSwitchToBranch() })
+	return Catalog.Say("commitSwitchToBranch", nil)
 }
 
 // CommitSwitchToBranch says "Switch to it"
@@ -7054,7 +7054,7 @@ func (msgs Messages) CommitSwitchToBranch() string {
 // DiffUnstage says "Unstage"
 // in the language the app shows.
 func DiffUnstage() string {
-	return i18n.Say(func(l string) string { return In(l).DiffUnstage() })
+	return Catalog.Say("diffUnstage", nil)
 }
 
 // DiffUnstage says "Unstage"
@@ -7066,7 +7066,7 @@ func (msgs Messages) DiffUnstage() string {
 // DiffDiscardChange says "Discard…"
 // in the language the app shows.
 func DiffDiscardChange() string {
-	return i18n.Say(func(l string) string { return In(l).DiffDiscardChange() })
+	return Catalog.Say("diffDiscardChange", nil)
 }
 
 // DiffDiscardChange says "Discard…"
@@ -7080,7 +7080,7 @@ func (msgs Messages) DiffDiscardChange() string {
 //
 // A button that stages a change, as a verb.
 func DiffStage() string {
-	return i18n.Say(func(l string) string { return In(l).DiffStage() })
+	return Catalog.Say("diffStage", nil)
 }
 
 // DiffStage says "Stage"
@@ -7094,7 +7094,7 @@ func (msgs Messages) DiffStage() string {
 // DiffUnstageLines says "{count, plural, one {Unstage # Line} other {Unstage # Lines}}"
 // in the language the app shows.
 func DiffUnstageLines(count int) string {
-	return i18n.Say(func(l string) string { return In(l).DiffUnstageLines(count) })
+	return Catalog.Say("diffUnstageLines", map[string]any{"count": count})
 }
 
 // DiffUnstageLines says "{count, plural, one {Unstage # Line} other {Unstage # Lines}}"
@@ -7106,7 +7106,7 @@ func (msgs Messages) DiffUnstageLines(count int) string {
 // DiffDiscardLines says "{count, plural, one {Discard # Line…} other {Discard # Lines…}}"
 // in the language the app shows.
 func DiffDiscardLines(count int) string {
-	return i18n.Say(func(l string) string { return In(l).DiffDiscardLines(count) })
+	return Catalog.Say("diffDiscardLines", map[string]any{"count": count})
 }
 
 // DiffDiscardLines says "{count, plural, one {Discard # Line…} other {Discard # Lines…}}"
@@ -7118,7 +7118,7 @@ func (msgs Messages) DiffDiscardLines(count int) string {
 // DiffStageLines says "{count, plural, one {Stage # Line} other {Stage # Lines}}"
 // in the language the app shows.
 func DiffStageLines(count int) string {
-	return i18n.Say(func(l string) string { return In(l).DiffStageLines(count) })
+	return Catalog.Say("diffStageLines", map[string]any{"count": count})
 }
 
 // DiffStageLines says "{count, plural, one {Stage # Line} other {Stage # Lines}}"
@@ -7130,7 +7130,7 @@ func (msgs Messages) DiffStageLines(count int) string {
 // DiffOpenInTool says "Open in Diff Tool"
 // in the language the app shows.
 func DiffOpenInTool() string {
-	return i18n.Say(func(l string) string { return In(l).DiffOpenInTool() })
+	return Catalog.Say("diffOpenInTool", nil)
 }
 
 // DiffOpenInTool says "Open in Diff Tool"
@@ -7144,7 +7144,7 @@ func (msgs Messages) DiffOpenInTool() string {
 //
 // Heading of a renamed file's patch: the path it had and the one it has.
 func DiffRenamedPath(from string, to string) string {
-	return i18n.Say(func(l string) string { return In(l).DiffRenamedPath(from, to) })
+	return Catalog.Say("diffRenamedPath", map[string]any{"from": from, "to": to})
 }
 
 // DiffRenamedPath says "{from} → {to}"
@@ -7161,7 +7161,7 @@ func (msgs Messages) DiffRenamedPath(from string, to string) string {
 // Over a patch shown ignoring whitespace, which hides the buttons that
 // stage or discard part of it.
 func DiffWhitespaceNoStaging() string {
-	return i18n.Say(func(l string) string { return In(l).DiffWhitespaceNoStaging() })
+	return Catalog.Say("diffWhitespaceNoStaging", nil)
 }
 
 // DiffWhitespaceNoStaging says "Lines can be staged only with all whitespace shown"
@@ -7176,7 +7176,7 @@ func (msgs Messages) DiffWhitespaceNoStaging() string {
 // DiffDiscardLinesTitle says "Discard {count, plural, one {# changed line} other {# changed lines}}?"
 // in the language the app shows.
 func DiffDiscardLinesTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).DiffDiscardLinesTitle(count) })
+	return Catalog.Say("diffDiscardLinesTitle", map[string]any{"count": count})
 }
 
 // DiffDiscardLinesTitle says "Discard {count, plural, one {# changed line} other {# changed lines}}?"
@@ -7188,7 +7188,7 @@ func (msgs Messages) DiffDiscardLinesTitle(count int) string {
 // DiffDiscardLinesMessage says "This takes {count, plural, one {# changed line} other {# changed lines}} in {path} back to what is staged.\n\nA snapsho…"
 // in the language the app shows.
 func DiffDiscardLinesMessage(count int, path string) string {
-	return i18n.Say(func(l string) string { return In(l).DiffDiscardLinesMessage(count, path) })
+	return Catalog.Say("diffDiscardLinesMessage", map[string]any{"count": count, "path": path})
 }
 
 // DiffDiscardLinesMessage says "This takes {count, plural, one {# changed line} other {# changed lines}} in {path} back to what is staged.\n\nA snapsho…"
@@ -7202,7 +7202,7 @@ func (msgs Messages) DiffDiscardLinesMessage(count int, path string) string {
 //
 // Patches show every change of white space.
 func DiffAllWhiteSpace() string {
-	return i18n.Say(func(l string) string { return In(l).DiffAllWhiteSpace() })
+	return Catalog.Say("diffAllWhiteSpace", nil)
 }
 
 // DiffAllWhiteSpace says "Show All Whitespace"
@@ -7219,7 +7219,7 @@ func (msgs Messages) DiffAllWhiteSpace() string {
 // Patches leave out changes in the amount of white space, as git's
 // --ignore-space-change.
 func DiffIgnoreSpaceChanges() string {
-	return i18n.Say(func(l string) string { return In(l).DiffIgnoreSpaceChanges() })
+	return Catalog.Say("diffIgnoreSpaceChanges", nil)
 }
 
 // DiffIgnoreSpaceChanges says "Ignore Whitespace Changes"
@@ -7237,7 +7237,7 @@ func (msgs Messages) DiffIgnoreSpaceChanges() string {
 // Patches leave out white space when comparing lines, as git's
 // --ignore-all-space.
 func DiffIgnoreAllSpace() string {
-	return i18n.Say(func(l string) string { return In(l).DiffIgnoreAllSpace() })
+	return Catalog.Say("diffIgnoreAllSpace", nil)
 }
 
 // DiffIgnoreAllSpace says "Ignore All Whitespace"
@@ -7255,7 +7255,7 @@ func (msgs Messages) DiffIgnoreAllSpace() string {
 // A checkbox, off by default: each line of a patch stays on one line,
 // scrolled sideways, instead of wrapping.
 func DiffNoWrap() string {
-	return i18n.Say(func(l string) string { return In(l).DiffNoWrap() })
+	return Catalog.Say("diffNoWrap", nil)
 }
 
 // DiffNoWrap says "No wrap"
@@ -7273,7 +7273,7 @@ func (msgs Messages) DiffNoWrap() string {
 // A patch's layout with both sides in one column; the other choice is
 // Split.
 func DiffUnified() string {
-	return i18n.Say(func(l string) string { return In(l).DiffUnified() })
+	return Catalog.Say("diffUnified", nil)
 }
 
 // DiffUnified says "Unified"
@@ -7288,7 +7288,7 @@ func (msgs Messages) DiffUnified() string {
 // DiffOptions says "Patch Options"
 // in the language the app shows.
 func DiffOptions() string {
-	return i18n.Say(func(l string) string { return In(l).DiffOptions() })
+	return Catalog.Say("diffOptions", nil)
 }
 
 // DiffOptions says "Patch Options"
@@ -7303,7 +7303,7 @@ func (msgs Messages) DiffOptions() string {
 // A patch's layout with its sides side by side; the other choice is
 // Unified.
 func DiffSplit() string {
-	return i18n.Say(func(l string) string { return In(l).DiffSplit() })
+	return Catalog.Say("diffSplit", nil)
 }
 
 // DiffSplit says "Split"
@@ -7318,7 +7318,7 @@ func (msgs Messages) DiffSplit() string {
 // DiffSettingsNotSaved says "Settings not saved: {reason}"
 // in the language the app shows.
 func DiffSettingsNotSaved(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).DiffSettingsNotSaved(reason) })
+	return Catalog.Say("diffSettingsNotSaved", map[string]any{"reason": reason})
 }
 
 // DiffSettingsNotSaved says "Settings not saved: {reason}"
@@ -7330,7 +7330,7 @@ func (msgs Messages) DiffSettingsNotSaved(reason string) string {
 // PatchNoDifferences says "No differences in content"
 // in the language the app shows.
 func PatchNoDifferences() string {
-	return i18n.Say(func(l string) string { return In(l).PatchNoDifferences() })
+	return Catalog.Say("patchNoDifferences", nil)
 }
 
 // PatchNoDifferences says "No differences in content"
@@ -7342,7 +7342,7 @@ func (msgs Messages) PatchNoDifferences() string {
 // PatchBinary says "Binary file"
 // in the language the app shows.
 func PatchBinary() string {
-	return i18n.Say(func(l string) string { return In(l).PatchBinary() })
+	return Catalog.Say("patchBinary", nil)
 }
 
 // PatchBinary says "Binary file"
@@ -7356,7 +7356,7 @@ func (msgs Messages) PatchBinary() string {
 //
 // A binary file added or deleted, with its size, as 3.0 KB.
 func PatchBinarySize(size string) string {
-	return i18n.Say(func(l string) string { return In(l).PatchBinarySize(size) })
+	return Catalog.Say("patchBinarySize", map[string]any{"size": size})
 }
 
 // PatchBinarySize says "Binary file, {size}"
@@ -7373,7 +7373,7 @@ func (msgs Messages) PatchBinarySize(size string) string {
 // A binary file changed, with its size before and after, as 2.1 KB and 720
 // bytes.
 func PatchBinarySizes(from string, to string) string {
-	return i18n.Say(func(l string) string { return In(l).PatchBinarySizes(from, to) })
+	return Catalog.Say("patchBinarySizes", map[string]any{"from": from, "to": to})
 }
 
 // PatchBinarySizes says "Binary file, {from} to {to}"
@@ -7388,7 +7388,7 @@ func (msgs Messages) PatchBinarySizes(from string, to string) string {
 // PatchCannotShow says "This patch cannot be shown"
 // in the language the app shows.
 func PatchCannotShow() string {
-	return i18n.Say(func(l string) string { return In(l).PatchCannotShow() })
+	return Catalog.Say("patchCannotShow", nil)
 }
 
 // PatchCannotShow says "This patch cannot be shown"
@@ -7400,7 +7400,7 @@ func (msgs Messages) PatchCannotShow() string {
 // PatchEndingsToLF says "Line endings change from CRLF to LF on every line shown"
 // in the language the app shows.
 func PatchEndingsToLF() string {
-	return i18n.Say(func(l string) string { return In(l).PatchEndingsToLF() })
+	return Catalog.Say("patchEndingsToLF", nil)
 }
 
 // PatchEndingsToLF says "Line endings change from CRLF to LF on every line shown"
@@ -7412,7 +7412,7 @@ func (msgs Messages) PatchEndingsToLF() string {
 // PatchEndingsToCRLF says "Line endings change from LF to CRLF on every line shown"
 // in the language the app shows.
 func PatchEndingsToCRLF() string {
-	return i18n.Say(func(l string) string { return In(l).PatchEndingsToCRLF() })
+	return Catalog.Say("patchEndingsToCRLF", nil)
 }
 
 // PatchEndingsToCRLF says "Line endings change from LF to CRLF on every line shown"
@@ -7426,7 +7426,7 @@ func (msgs Messages) PatchEndingsToCRLF() string {
 //
 // A picture before its change.
 func PatchBefore() string {
-	return i18n.Say(func(l string) string { return In(l).PatchBefore() })
+	return Catalog.Say("patchBefore", nil)
 }
 
 // PatchBefore says "Before"
@@ -7442,7 +7442,7 @@ func (msgs Messages) PatchBefore() string {
 //
 // A picture after its change.
 func PatchAfter() string {
-	return i18n.Say(func(l string) string { return In(l).PatchAfter() })
+	return Catalog.Say("patchAfter", nil)
 }
 
 // PatchAfter says "After"
@@ -7456,7 +7456,7 @@ func (msgs Messages) PatchAfter() string {
 // PatchNotAPicture says "Not a picture that can be shown"
 // in the language the app shows.
 func PatchNotAPicture() string {
-	return i18n.Say(func(l string) string { return In(l).PatchNotAPicture() })
+	return Catalog.Say("patchNotAPicture", nil)
 }
 
 // PatchNotAPicture says "Not a picture that can be shown"
@@ -7471,7 +7471,7 @@ func (msgs Messages) PatchNotAPicture() string {
 // Read aloud for the choice of how a picture's sides before and after its
 // change compare, and for the picture compared.
 func PictureCompare() string {
-	return i18n.Say(func(l string) string { return In(l).PictureCompare() })
+	return Catalog.Say("pictureCompare", nil)
 }
 
 // PictureCompare says "Compare Pictures"
@@ -7488,7 +7488,7 @@ func (msgs Messages) PictureCompare() string {
 //
 // A picture's sides before and after its change shown next to each other.
 func PictureSideBySide() string {
-	return i18n.Say(func(l string) string { return In(l).PictureSideBySide() })
+	return Catalog.Say("pictureSideBySide", nil)
 }
 
 // PictureSideBySide says "Side by Side"
@@ -7505,7 +7505,7 @@ func (msgs Messages) PictureSideBySide() string {
 // A picture after its change shown over the one before, up to a line the
 // user drags across it.
 func PictureSwipe() string {
-	return i18n.Say(func(l string) string { return In(l).PictureSwipe() })
+	return Catalog.Say("pictureSwipe", nil)
 }
 
 // PictureSwipe says "Swipe"
@@ -7523,7 +7523,7 @@ func (msgs Messages) PictureSwipe() string {
 // A picture after its change faded in over the one before, as far as a
 // slider says.
 func PictureOnionSkin() string {
-	return i18n.Say(func(l string) string { return In(l).PictureOnionSkin() })
+	return Catalog.Say("pictureOnionSkin", nil)
 }
 
 // PictureOnionSkin says "Onion Skin"
@@ -7541,7 +7541,7 @@ func (msgs Messages) PictureOnionSkin() string {
 // A picture of what changed: black where the sides before and after are the
 // same, brighter as they differ.
 func PictureDifference() string {
-	return i18n.Say(func(l string) string { return In(l).PictureDifference() })
+	return Catalog.Say("pictureDifference", nil)
 }
 
 // PictureDifference says "Difference"
@@ -7556,7 +7556,7 @@ func (msgs Messages) PictureDifference() string {
 // PicturePixelsDiffer says "{count, plural, one {# pixel differs} other {# pixels differ}}"
 // in the language the app shows.
 func PicturePixelsDiffer(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PicturePixelsDiffer(count) })
+	return Catalog.Say("picturePixelsDiffer", map[string]any{"count": count})
 }
 
 // PicturePixelsDiffer says "{count, plural, one {# pixel differs} other {# pixels differ}}"
@@ -7571,7 +7571,7 @@ func (msgs Messages) PicturePixelsDiffer(count int) string {
 // The sides of a changed picture are the same pixels: what changed is in
 // the file, as its metadata.
 func PictureNoPixelsDiffer() string {
-	return i18n.Say(func(l string) string { return In(l).PictureNoPixelsDiffer() })
+	return Catalog.Say("pictureNoPixelsDiffer", nil)
 }
 
 // PictureNoPixelsDiffer says "No pixels differ"
@@ -7586,7 +7586,7 @@ func (msgs Messages) PictureNoPixelsDiffer() string {
 // PictureTooLargeToCompare says "Too large to compare by difference"
 // in the language the app shows.
 func PictureTooLargeToCompare() string {
-	return i18n.Say(func(l string) string { return In(l).PictureTooLargeToCompare() })
+	return Catalog.Say("pictureTooLargeToCompare", nil)
 }
 
 // PictureTooLargeToCompare says "Too large to compare by difference"
@@ -7602,7 +7602,7 @@ func (msgs Messages) PictureTooLargeToCompare() string {
 // elsewhere; features lists them as they are written in SVG, as <pattern>,
 // filter.
 func PictureNotDrawn(features string) string {
-	return i18n.Say(func(l string) string { return In(l).PictureNotDrawn(features) })
+	return Catalog.Say("pictureNotDrawn", map[string]any{"features": features})
 }
 
 // PictureNotDrawn says "Not drawn: {features}"
@@ -7621,7 +7621,7 @@ func (msgs Messages) PictureNotDrawn(features string) string {
 // Read aloud for the choice of showing a picture that is text, as SVG, as
 // its text or as the picture.
 func PictureShowAs() string {
-	return i18n.Say(func(l string) string { return In(l).PictureShowAs() })
+	return Catalog.Say("pictureShowAs", nil)
 }
 
 // PictureShowAs says "Show As"
@@ -7638,7 +7638,7 @@ func (msgs Messages) PictureShowAs() string {
 //
 // Shows an SVG's change as the lines of its text.
 func PictureAsText() string {
-	return i18n.Say(func(l string) string { return In(l).PictureAsText() })
+	return Catalog.Say("pictureAsText", nil)
 }
 
 // PictureAsText says "Text"
@@ -7654,7 +7654,7 @@ func (msgs Messages) PictureAsText() string {
 //
 // Shows an SVG's change as the picture it draws.
 func PictureAsPicture() string {
-	return i18n.Say(func(l string) string { return In(l).PictureAsPicture() })
+	return Catalog.Say("pictureAsPicture", nil)
 }
 
 // PictureAsPicture says "Picture"
@@ -7668,7 +7668,7 @@ func (msgs Messages) PictureAsPicture() string {
 // PatchSubmoduleAdded says "Submodule added at {commit}"
 // in the language the app shows.
 func PatchSubmoduleAdded(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleAdded(commit) })
+	return Catalog.Say("patchSubmoduleAdded", map[string]any{"commit": commit})
 }
 
 // PatchSubmoduleAdded says "Submodule added at {commit}"
@@ -7680,7 +7680,7 @@ func (msgs Messages) PatchSubmoduleAdded(commit string) string {
 // PatchSubmoduleRemoved says "Submodule removed, was at {commit}"
 // in the language the app shows.
 func PatchSubmoduleRemoved(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleRemoved(commit) })
+	return Catalog.Say("patchSubmoduleRemoved", map[string]any{"commit": commit})
 }
 
 // PatchSubmoduleRemoved says "Submodule removed, was at {commit}"
@@ -7692,7 +7692,7 @@ func (msgs Messages) PatchSubmoduleRemoved(commit string) string {
 // PatchSubmoduleAt says "Submodule at {commit}"
 // in the language the app shows.
 func PatchSubmoduleAt(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleAt(commit) })
+	return Catalog.Say("patchSubmoduleAt", map[string]any{"commit": commit})
 }
 
 // PatchSubmoduleAt says "Submodule at {commit}"
@@ -7704,7 +7704,7 @@ func (msgs Messages) PatchSubmoduleAt(commit string) string {
 // PatchSubmoduleMoves says "Submodule moves from {from} to {to}"
 // in the language the app shows.
 func PatchSubmoduleMoves(from string, to string) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleMoves(from, to) })
+	return Catalog.Say("patchSubmoduleMoves", map[string]any{"from": from, "to": to})
 }
 
 // PatchSubmoduleMoves says "Submodule moves from {from} to {to}"
@@ -7716,7 +7716,7 @@ func (msgs Messages) PatchSubmoduleMoves(from string, to string) string {
 // PatchSubmoduleDirty says "Its work tree has changes of its own"
 // in the language the app shows.
 func PatchSubmoduleDirty() string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleDirty() })
+	return Catalog.Say("patchSubmoduleDirty", nil)
 }
 
 // PatchSubmoduleDirty says "Its work tree has changes of its own"
@@ -7728,7 +7728,7 @@ func (msgs Messages) PatchSubmoduleDirty() string {
 // PatchSubmoduleSummary says "{added, plural, one {# commit} other {# commits}} added"
 // in the language the app shows.
 func PatchSubmoduleSummary(added int) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleSummary(added) })
+	return Catalog.Say("patchSubmoduleSummary", map[string]any{"added": added})
 }
 
 // PatchSubmoduleSummary says "{added, plural, one {# commit} other {# commits}} added"
@@ -7740,7 +7740,7 @@ func (msgs Messages) PatchSubmoduleSummary(added int) string {
 // PatchSubmoduleSummaryMore says "{added, plural, one {# commit} other {# commits}} added, the latest 500 each way listed"
 // in the language the app shows.
 func PatchSubmoduleSummaryMore(added int) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleSummaryMore(added) })
+	return Catalog.Say("patchSubmoduleSummaryMore", map[string]any{"added": added})
 }
 
 // PatchSubmoduleSummaryMore says "{added, plural, one {# commit} other {# commits}} added, the latest 500 each way listed"
@@ -7752,7 +7752,7 @@ func (msgs Messages) PatchSubmoduleSummaryMore(added int) string {
 // PatchSubmoduleSummaryRemoved says "{added, plural, one {# commit} other {# commits}} added, {removed, plural, one {# commit} other {# commits}} removed"
 // in the language the app shows.
 func PatchSubmoduleSummaryRemoved(added int, removed int) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleSummaryRemoved(added, removed) })
+	return Catalog.Say("patchSubmoduleSummaryRemoved", map[string]any{"added": added, "removed": removed})
 }
 
 // PatchSubmoduleSummaryRemoved says "{added, plural, one {# commit} other {# commits}} added, {removed, plural, one {# commit} other {# commits}} removed"
@@ -7764,7 +7764,7 @@ func (msgs Messages) PatchSubmoduleSummaryRemoved(added int, removed int) string
 // PatchSubmoduleSummaryRemovedMore says "{added, plural, one {# commit} other {# commits}} added, {removed, plural, one {# commit} other {# commits}} removed,…"
 // in the language the app shows.
 func PatchSubmoduleSummaryRemovedMore(added int, removed int) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleSummaryRemovedMore(added, removed) })
+	return Catalog.Say("patchSubmoduleSummaryRemovedMore", map[string]any{"added": added, "removed": removed})
 }
 
 // PatchSubmoduleSummaryRemovedMore says "{added, plural, one {# commit} other {# commits}} added, {removed, plural, one {# commit} other {# commits}} removed,…"
@@ -7779,7 +7779,7 @@ func (msgs Messages) PatchSubmoduleSummaryRemovedMore(added int, removed int) st
 // Read aloud for a commit the submodule gained; subject is its message's
 // first line.
 func PatchSubmoduleCommitAdded(subject string) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleCommitAdded(subject) })
+	return Catalog.Say("patchSubmoduleCommitAdded", map[string]any{"subject": subject})
 }
 
 // PatchSubmoduleCommitAdded says "added {subject}"
@@ -7797,7 +7797,7 @@ func (msgs Messages) PatchSubmoduleCommitAdded(subject string) string {
 // Read aloud for a commit the submodule lost; subject is its message's
 // first line.
 func PatchSubmoduleCommitRemoved(subject string) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleCommitRemoved(subject) })
+	return Catalog.Say("patchSubmoduleCommitRemoved", map[string]any{"subject": subject})
 }
 
 // PatchSubmoduleCommitRemoved says "removed {subject}"
@@ -7812,7 +7812,7 @@ func (msgs Messages) PatchSubmoduleCommitRemoved(subject string) string {
 // PatchSubmoduleCommits says "Submodule commits"
 // in the language the app shows.
 func PatchSubmoduleCommits() string {
-	return i18n.Say(func(l string) string { return In(l).PatchSubmoduleCommits() })
+	return Catalog.Say("patchSubmoduleCommits", nil)
 }
 
 // PatchSubmoduleCommits says "Submodule commits"
@@ -7824,7 +7824,7 @@ func (msgs Messages) PatchSubmoduleCommits() string {
 // PatchSizeMB says "{n} MB"
 // in the language the app shows.
 func PatchSizeMB(n int) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSizeMB(n) })
+	return Catalog.Say("patchSizeMB", map[string]any{"n": n})
 }
 
 // PatchSizeMB says "{n} MB"
@@ -7836,7 +7836,7 @@ func (msgs Messages) PatchSizeMB(n int) string {
 // PatchSizeKB says "{n} KB"
 // in the language the app shows.
 func PatchSizeKB(n int) string {
-	return i18n.Say(func(l string) string { return In(l).PatchSizeKB(n) })
+	return Catalog.Say("patchSizeKB", map[string]any{"n": n})
 }
 
 // PatchSizeKB says "{n} KB"
@@ -7848,7 +7848,7 @@ func (msgs Messages) PatchSizeKB(n int) string {
 // PatchShowingFirst says "Showing the first {size} while the rest is read"
 // in the language the app shows.
 func PatchShowingFirst(size string) string {
-	return i18n.Say(func(l string) string { return In(l).PatchShowingFirst(size) })
+	return Catalog.Say("patchShowingFirst", map[string]any{"size": size})
 }
 
 // PatchShowingFirst says "Showing the first {size} while the rest is read"
@@ -7860,7 +7860,7 @@ func (msgs Messages) PatchShowingFirst(size string) string {
 // PatchShownInPart says "Only the first {size} of this patch are shown"
 // in the language the app shows.
 func PatchShownInPart(size string) string {
-	return i18n.Say(func(l string) string { return In(l).PatchShownInPart(size) })
+	return Catalog.Say("patchShownInPart", map[string]any{"size": size})
 }
 
 // PatchShownInPart says "Only the first {size} of this patch are shown"
@@ -7872,7 +7872,7 @@ func (msgs Messages) PatchShownInPart(size string) string {
 // PatchShownInPartNoStaging says "Only the first {size} of this patch are shown; lines cannot be staged from it"
 // in the language the app shows.
 func PatchShownInPartNoStaging(size string) string {
-	return i18n.Say(func(l string) string { return In(l).PatchShownInPartNoStaging(size) })
+	return Catalog.Say("patchShownInPartNoStaging", map[string]any{"size": size})
 }
 
 // PatchShownInPartNoStaging says "Only the first {size} of this patch are shown; lines cannot be staged from it"
@@ -7884,7 +7884,7 @@ func (msgs Messages) PatchShownInPartNoStaging(size string) string {
 // PatchSidesTooLarge says "The file is too large to unfold the lines around the changes"
 // in the language the app shows.
 func PatchSidesTooLarge() string {
-	return i18n.Say(func(l string) string { return In(l).PatchSidesTooLarge() })
+	return Catalog.Say("patchSidesTooLarge", nil)
 }
 
 // PatchSidesTooLarge says "The file is too large to unfold the lines around the changes"
@@ -7896,7 +7896,7 @@ func (msgs Messages) PatchSidesTooLarge() string {
 // PatchLoadWhole says "Load Whole Patch"
 // in the language the app shows.
 func PatchLoadWhole() string {
-	return i18n.Say(func(l string) string { return In(l).PatchLoadWhole() })
+	return Catalog.Say("patchLoadWhole", nil)
 }
 
 // PatchLoadWhole says "Load Whole Patch"
@@ -7910,7 +7910,7 @@ func (msgs Messages) PatchLoadWhole() string {
 //
 // In the history editor: keep the commit as it is.
 func RewriteActionPick() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteActionPick() })
+	return Catalog.Say("rewriteActionPick", nil)
 }
 
 // RewriteActionPick says "Pick"
@@ -7927,7 +7927,7 @@ func (msgs Messages) RewriteActionPick() string {
 // Change a commit's message, as a verb: a history editor action and a
 // button.
 func RewriteReword() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteReword() })
+	return Catalog.Say("rewriteReword", nil)
 }
 
 // RewriteReword says "Reword"
@@ -7944,7 +7944,7 @@ func (msgs Messages) RewriteReword() string {
 //
 // In the history editor: stop at the commit to change it.
 func RewriteActionEdit() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteActionEdit() })
+	return Catalog.Say("rewriteActionEdit", nil)
 }
 
 // RewriteActionEdit says "Edit"
@@ -7961,7 +7961,7 @@ func (msgs Messages) RewriteActionEdit() string {
 // Fold a commit into the one before, as a verb: a history editor action and
 // a button.
 func RewriteSquash() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteSquash() })
+	return Catalog.Say("rewriteSquash", nil)
 }
 
 // RewriteSquash says "Squash"
@@ -7979,7 +7979,7 @@ func (msgs Messages) RewriteSquash() string {
 // In the history editor: fold the commit into the one before, dropping its
 // message.
 func RewriteActionFixUp() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteActionFixUp() })
+	return Catalog.Say("rewriteActionFixUp", nil)
 }
 
 // RewriteActionFixUp says "Fix Up"
@@ -7997,7 +7997,7 @@ func (msgs Messages) RewriteActionFixUp() string {
 // Remove a commit from the history, as a verb: a history editor action and
 // a button.
 func RewriteDrop() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteDrop() })
+	return Catalog.Say("rewriteDrop", nil)
 }
 
 // RewriteDrop says "Drop"
@@ -8012,7 +8012,7 @@ func (msgs Messages) RewriteDrop() string {
 // RewriteEditHistoryFrom says "Edit History from {commit}"
 // in the language the app shows.
 func RewriteEditHistoryFrom(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).RewriteEditHistoryFrom(commit) })
+	return Catalog.Say("rewriteEditHistoryFrom", map[string]any{"commit": commit})
 }
 
 // RewriteEditHistoryFrom says "Edit History from {commit}"
@@ -8027,7 +8027,7 @@ func (msgs Messages) RewriteEditHistoryFrom(commit string) string {
 // Read aloud for a commit in the history editor: what is done with it, and
 // its message's first line.
 func RewriteRowLabel(action string, subject string) string {
-	return i18n.Say(func(l string) string { return In(l).RewriteRowLabel(action, subject) })
+	return Catalog.Say("rewriteRowLabel", map[string]any{"action": action, "subject": subject})
 }
 
 // RewriteRowLabel says "{action}, {subject}"
@@ -8042,7 +8042,7 @@ func (msgs Messages) RewriteRowLabel(action string, subject string) string {
 // RewriteCommitsLabel says "Commits, newest first"
 // in the language the app shows.
 func RewriteCommitsLabel() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteCommitsLabel() })
+	return Catalog.Say("rewriteCommitsLabel", nil)
 }
 
 // RewriteCommitsLabel says "Commits, newest first"
@@ -8054,7 +8054,7 @@ func (msgs Messages) RewriteCommitsLabel() string {
 // RewriteSquashPlaceholder says "The messages, one after another"
 // in the language the app shows.
 func RewriteSquashPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteSquashPlaceholder() })
+	return Catalog.Say("rewriteSquashPlaceholder", nil)
 }
 
 // RewriteSquashPlaceholder says "The messages, one after another"
@@ -8066,7 +8066,7 @@ func (msgs Messages) RewriteSquashPlaceholder() string {
 // RewriteCommits says "{count, plural, one {Rewrite # Commit} other {Rewrite # Commits}}"
 // in the language the app shows.
 func RewriteCommits(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RewriteCommits(count) })
+	return Catalog.Say("rewriteCommits", map[string]any{"count": count})
 }
 
 // RewriteCommits says "{count, plural, one {Rewrite # Commit} other {Rewrite # Commits}}"
@@ -8078,7 +8078,7 @@ func (msgs Messages) RewriteCommits(count int) string {
 // RewriteNotOnFirstParents says "the commits are not all on HEAD's line of first parents"
 // in the language the app shows.
 func RewriteNotOnFirstParents() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteNotOnFirstParents() })
+	return Catalog.Say("rewriteNotOnFirstParents", nil)
 }
 
 // RewriteNotOnFirstParents says "the commits are not all on HEAD's line of first parents"
@@ -8090,7 +8090,7 @@ func (msgs Messages) RewriteNotOnFirstParents() string {
 // RewriteSquashCommits says "{count, plural, one {Squash # Commit…} other {Squash # Commits…}}"
 // in the language the app shows.
 func RewriteSquashCommits(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RewriteSquashCommits(count) })
+	return Catalog.Say("rewriteSquashCommits", map[string]any{"count": count})
 }
 
 // RewriteSquashCommits says "{count, plural, one {Squash # Commit…} other {Squash # Commits…}}"
@@ -8102,7 +8102,7 @@ func (msgs Messages) RewriteSquashCommits(count int) string {
 // RewriteDropCommits says "{count, plural, one {Drop # Commit…} other {Drop # Commits…}}"
 // in the language the app shows.
 func RewriteDropCommits(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RewriteDropCommits(count) })
+	return Catalog.Say("rewriteDropCommits", map[string]any{"count": count})
 }
 
 // RewriteDropCommits says "{count, plural, one {Drop # Commit…} other {Drop # Commits…}}"
@@ -8117,7 +8117,7 @@ func (msgs Messages) RewriteDropCommits(count int) string {
 // A submenu of a commit's menu holding what rewrites it: reword, fix up,
 // squash, drop.
 func RewriteEditCommit() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteEditCommit() })
+	return Catalog.Say("rewriteEditCommit", nil)
 }
 
 // RewriteEditCommit says "Edit Commit"
@@ -8132,7 +8132,7 @@ func (msgs Messages) RewriteEditCommit() string {
 // RewriteRewordMenu says "Reword…"
 // in the language the app shows.
 func RewriteRewordMenu() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteRewordMenu() })
+	return Catalog.Say("rewriteRewordMenu", nil)
 }
 
 // RewriteRewordMenu says "Reword…"
@@ -8144,7 +8144,7 @@ func (msgs Messages) RewriteRewordMenu() string {
 // RewriteRewordTitle says "Reword {commit}"
 // in the language the app shows.
 func RewriteRewordTitle(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).RewriteRewordTitle(commit) })
+	return Catalog.Say("rewriteRewordTitle", map[string]any{"commit": commit})
 }
 
 // RewriteRewordTitle says "Reword {commit}"
@@ -8156,7 +8156,7 @@ func (msgs Messages) RewriteRewordTitle(commit string) string {
 // RewriteFixUpStaged says "Fix Up with Staged Changes"
 // in the language the app shows.
 func RewriteFixUpStaged() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteFixUpStaged() })
+	return Catalog.Say("rewriteFixUpStaged", nil)
 }
 
 // RewriteFixUpStaged says "Fix Up with Staged Changes"
@@ -8168,7 +8168,7 @@ func (msgs Messages) RewriteFixUpStaged() string {
 // RewriteSquashStaged says "Squash Staged Changes into This…"
 // in the language the app shows.
 func RewriteSquashStaged() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteSquashStaged() })
+	return Catalog.Say("rewriteSquashStaged", nil)
 }
 
 // RewriteSquashStaged says "Squash Staged Changes into This…"
@@ -8180,7 +8180,7 @@ func (msgs Messages) RewriteSquashStaged() string {
 // RewriteSquashIntoTitle says "Squash into {commit}"
 // in the language the app shows.
 func RewriteSquashIntoTitle(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).RewriteSquashIntoTitle(commit) })
+	return Catalog.Say("rewriteSquashIntoTitle", map[string]any{"commit": commit})
 }
 
 // RewriteSquashIntoTitle says "Squash into {commit}"
@@ -8192,7 +8192,7 @@ func (msgs Messages) RewriteSquashIntoTitle(commit string) string {
 // RewriteEditHistoryHere says "Edit History from Here…"
 // in the language the app shows.
 func RewriteEditHistoryHere() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteEditHistoryHere() })
+	return Catalog.Say("rewriteEditHistoryHere", nil)
 }
 
 // RewriteEditHistoryHere says "Edit History from Here…"
@@ -8204,7 +8204,7 @@ func (msgs Messages) RewriteEditHistoryHere() string {
 // RewriteDropCommit says "Drop Commit…"
 // in the language the app shows.
 func RewriteDropCommit() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteDropCommit() })
+	return Catalog.Say("rewriteDropCommit", nil)
 }
 
 // RewriteDropCommit says "Drop Commit…"
@@ -8216,7 +8216,7 @@ func (msgs Messages) RewriteDropCommit() string {
 // RewriteDropTitle says "Drop {commit}?"
 // in the language the app shows.
 func RewriteDropTitle(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).RewriteDropTitle(commit) })
+	return Catalog.Say("rewriteDropTitle", map[string]any{"commit": commit})
 }
 
 // RewriteDropTitle says "Drop {commit}?"
@@ -8228,7 +8228,7 @@ func (msgs Messages) RewriteDropTitle(commit string) string {
 // RewriteDropMessage says "“{subject}” and its changes leave the history; the commits after it are rewritten. Undo brings it back."
 // in the language the app shows.
 func RewriteDropMessage(subject string) string {
-	return i18n.Say(func(l string) string { return In(l).RewriteDropMessage(subject) })
+	return Catalog.Say("rewriteDropMessage", map[string]any{"subject": subject})
 }
 
 // RewriteDropMessage says "“{subject}” and its changes leave the history; the commits after it are rewritten. Undo brings it back."
@@ -8240,7 +8240,7 @@ func (msgs Messages) RewriteDropMessage(subject string) string {
 // RewriteNeedsNewerGit says "this git cannot do it; git 2.55 or later can"
 // in the language the app shows.
 func RewriteNeedsNewerGit() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteNeedsNewerGit() })
+	return Catalog.Say("rewriteNeedsNewerGit", nil)
 }
 
 // RewriteNeedsNewerGit says "this git cannot do it; git 2.55 or later can"
@@ -8252,7 +8252,7 @@ func (msgs Messages) RewriteNeedsNewerGit() string {
 // RewritePushedOffer says "{branch} was rewritten after it was pushed to {upstream}"
 // in the language the app shows.
 func RewritePushedOffer(branch string, upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).RewritePushedOffer(branch, upstream) })
+	return Catalog.Say("rewritePushedOffer", map[string]any{"branch": branch, "upstream": upstream})
 }
 
 // RewritePushedOffer says "{branch} was rewritten after it was pushed to {upstream}"
@@ -8264,7 +8264,7 @@ func (msgs Messages) RewritePushedOffer(branch string, upstream string) string {
 // RewriteNotNow says "Not Now"
 // in the language the app shows.
 func RewriteNotNow() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteNotNow() })
+	return Catalog.Say("rewriteNotNow", nil)
 }
 
 // RewriteNotNow says "Not Now"
@@ -8276,7 +8276,7 @@ func (msgs Messages) RewriteNotNow() string {
 // RewriteForcePush says "Force Push with Lease"
 // in the language the app shows.
 func RewriteForcePush() string {
-	return i18n.Say(func(l string) string { return In(l).RewriteForcePush() })
+	return Catalog.Say("rewriteForcePush", nil)
 }
 
 // RewriteForcePush says "Force Push with Lease"
@@ -8292,7 +8292,7 @@ func (msgs Messages) RewriteForcePush() string {
 // confirmed once another branch was checked out: git would have pushed that
 // one instead.
 func RewriteForcePushMoved(branch string) string {
-	return i18n.Say(func(l string) string { return In(l).RewriteForcePushMoved(branch) })
+	return Catalog.Say("rewriteForcePushMoved", map[string]any{"branch": branch})
 }
 
 // RewriteForcePushMoved says "Nothing was pushed: {branch} is no longer checked out."
@@ -8310,7 +8310,7 @@ func (msgs Messages) RewriteForcePushMoved(branch string) string {
 //
 // A commit's menu item; branch is the current branch, or HEAD.
 func OpsCherryPick(count int, branch string) string {
-	return i18n.Say(func(l string) string { return In(l).OpsCherryPick(count, branch) })
+	return Catalog.Say("opsCherryPick", map[string]any{"count": count, "branch": branch})
 }
 
 // OpsCherryPick says "{count, plural, =1 {Cherry-Pick Commit onto {branch}} one {Cherry-Pick # Commit onto {branch}} other {Cherry-Pick # C…"
@@ -8328,7 +8328,7 @@ func (msgs Messages) OpsCherryPick(count int, branch string) string {
 // merge changed as against its parent number n, as git cherry-pick -m n
 // does.
 func OpsCherryPickAgainst(n int) string {
-	return i18n.Say(func(l string) string { return In(l).OpsCherryPickAgainst(n) })
+	return Catalog.Say("opsCherryPickAgainst", map[string]any{"n": n})
 }
 
 // OpsCherryPickAgainst says "Changes Against Parent {n}"
@@ -8348,7 +8348,7 @@ func (msgs Messages) OpsCherryPickAgainst(n int) string {
 // commits are picked and one of them is a merge: git needs the parent of
 // each merge named, which only the merge's own menu does.
 func OpsPickedMerge() string {
-	return i18n.Say(func(l string) string { return In(l).OpsPickedMerge() })
+	return Catalog.Say("opsPickedMerge", nil)
 }
 
 // OpsPickedMerge says "A merge is among them: cherry-pick or revert it on its own"
@@ -8367,7 +8367,7 @@ func (msgs Messages) OpsPickedMerge() string {
 // A toast once commits were cherry-picked; it offers Undo. branch is the
 // current branch, or HEAD.
 func OpsCherryPicked(count int, branch string) string {
-	return i18n.Say(func(l string) string { return In(l).OpsCherryPicked(count, branch) })
+	return Catalog.Say("opsCherryPicked", map[string]any{"count": count, "branch": branch})
 }
 
 // OpsCherryPicked says "{count, plural, one {Cherry-picked # commit onto {branch}} other {Cherry-picked # commits onto {branch}}}"
@@ -8382,7 +8382,7 @@ func (msgs Messages) OpsCherryPicked(count int, branch string) string {
 // OpsRevert says "{count, plural, =1 {Revert Commit} one {Revert # Commit} other {Revert # Commits}}"
 // in the language the app shows.
 func OpsRevert(count int) string {
-	return i18n.Say(func(l string) string { return In(l).OpsRevert(count) })
+	return Catalog.Say("opsRevert", map[string]any{"count": count})
 }
 
 // OpsRevert says "{count, plural, =1 {Revert Commit} one {Revert # Commit} other {Revert # Commits}}"
@@ -8397,7 +8397,7 @@ func (msgs Messages) OpsRevert(count int) string {
 // An item of the revert submenu of a merge commit: undoes what the merge
 // brought in, keeping its parent number n, as git revert -m n does.
 func OpsRevertKeeping(n int) string {
-	return i18n.Say(func(l string) string { return In(l).OpsRevertKeeping(n) })
+	return Catalog.Say("opsRevertKeeping", map[string]any{"n": n})
 }
 
 // OpsRevertKeeping says "Keeping Parent {n}"
@@ -8414,7 +8414,7 @@ func (msgs Messages) OpsRevertKeeping(n int) string {
 //
 // A toast once commits were reverted; it offers Undo.
 func OpsReverted(count int) string {
-	return i18n.Say(func(l string) string { return In(l).OpsReverted(count) })
+	return Catalog.Say("opsReverted", map[string]any{"count": count})
 }
 
 // OpsReverted says "{count, plural, one {Reverted # commit} other {Reverted # commits}}"
@@ -8428,7 +8428,7 @@ func (msgs Messages) OpsReverted(count int) string {
 // OpsSaveAsPatch says "{count, plural, =1 {Save Commit as Patch…} one {Save # Commit as Patch…} other {Save # Commits as Patch…}}"
 // in the language the app shows.
 func OpsSaveAsPatch(count int) string {
-	return i18n.Say(func(l string) string { return In(l).OpsSaveAsPatch(count) })
+	return Catalog.Say("opsSaveAsPatch", map[string]any{"count": count})
 }
 
 // OpsSaveAsPatch says "{count, plural, =1 {Save Commit as Patch…} one {Save # Commit as Patch…} other {Save # Commits as Patch…}}"
@@ -8440,7 +8440,7 @@ func (msgs Messages) OpsSaveAsPatch(count int) string {
 // OpsCompareTheseCommits says "Compare These Commits"
 // in the language the app shows.
 func OpsCompareTheseCommits() string {
-	return i18n.Say(func(l string) string { return In(l).OpsCompareTheseCommits() })
+	return Catalog.Say("opsCompareTheseCommits", nil)
 }
 
 // OpsCompareTheseCommits says "Compare These Commits"
@@ -8452,7 +8452,7 @@ func (msgs Messages) OpsCompareTheseCommits() string {
 // OpsCompareWithHead says "Compare with HEAD"
 // in the language the app shows.
 func OpsCompareWithHead() string {
-	return i18n.Say(func(l string) string { return In(l).OpsCompareWithHead() })
+	return Catalog.Say("opsCompareWithHead", nil)
 }
 
 // OpsCompareWithHead says "Compare with HEAD"
@@ -8467,7 +8467,7 @@ func (msgs Messages) OpsCompareWithHead() string {
 // A commit's menu item: shows what changed from the commit to the files on
 // disk, as git diff <commit> does.
 func OpsCompareWithWorkTree() string {
-	return i18n.Say(func(l string) string { return In(l).OpsCompareWithWorkTree() })
+	return Catalog.Say("opsCompareWithWorkTree", nil)
 }
 
 // OpsCompareWithWorkTree says "Compare with Working Tree"
@@ -8482,7 +8482,7 @@ func (msgs Messages) OpsCompareWithWorkTree() string {
 // OpsBisectBetween says "Bisect Between These"
 // in the language the app shows.
 func OpsBisectBetween() string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisectBetween() })
+	return Catalog.Say("opsBisectBetween", nil)
 }
 
 // OpsBisectBetween says "Bisect Between These"
@@ -8496,7 +8496,7 @@ func (msgs Messages) OpsBisectBetween() string {
 //
 // A submenu of a commit's menu, holding the bisect marks.
 func OpsBisect() string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisect() })
+	return Catalog.Say("opsBisect", nil)
 }
 
 // OpsBisect says "Bisect"
@@ -8510,7 +8510,7 @@ func (msgs Messages) OpsBisect() string {
 // OpsMarkBad says "Mark Bad"
 // in the language the app shows.
 func OpsMarkBad() string {
-	return i18n.Say(func(l string) string { return In(l).OpsMarkBad() })
+	return Catalog.Say("opsMarkBad", nil)
 }
 
 // OpsMarkBad says "Mark Bad"
@@ -8522,7 +8522,7 @@ func (msgs Messages) OpsMarkBad() string {
 // OpsMarkGood says "Mark Good"
 // in the language the app shows.
 func OpsMarkGood() string {
-	return i18n.Say(func(l string) string { return In(l).OpsMarkGood() })
+	return Catalog.Say("opsMarkGood", nil)
 }
 
 // OpsMarkGood says "Mark Good"
@@ -8536,7 +8536,7 @@ func (msgs Messages) OpsMarkGood() string {
 //
 // Verb: a bisect mark that skips the commit.
 func OpsBisectSkip() string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisectSkip() })
+	return Catalog.Say("opsBisectSkip", nil)
 }
 
 // OpsBisectSkip says "Skip"
@@ -8552,7 +8552,7 @@ func (msgs Messages) OpsBisectSkip() string {
 //
 // A button marking the commit checked out good, in a bisect.
 func OpsBisectGood() string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisectGood() })
+	return Catalog.Say("opsBisectGood", nil)
 }
 
 // OpsBisectGood says "Good"
@@ -8568,7 +8568,7 @@ func (msgs Messages) OpsBisectGood() string {
 //
 // A button marking the commit checked out bad, in a bisect.
 func OpsBisectBad() string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisectBad() })
+	return Catalog.Say("opsBisectBad", nil)
 }
 
 // OpsBisectBad says "Bad"
@@ -8584,7 +8584,7 @@ func (msgs Messages) OpsBisectBad() string {
 //
 // The title of the save dialog for a patch.
 func OpsSavePatchTitle() string {
-	return i18n.Say(func(l string) string { return In(l).OpsSavePatchTitle() })
+	return Catalog.Say("opsSavePatchTitle", nil)
 }
 
 // OpsSavePatchTitle says "Save Patch"
@@ -8600,7 +8600,7 @@ func (msgs Messages) OpsSavePatchTitle() string {
 //
 // The title of the open dialog choosing a patch file.
 func OpsApplyPatchTitle() string {
-	return i18n.Say(func(l string) string { return In(l).OpsApplyPatchTitle() })
+	return Catalog.Say("opsApplyPatchTitle", nil)
 }
 
 // OpsApplyPatchTitle says "Apply Patch"
@@ -8616,7 +8616,7 @@ func (msgs Messages) OpsApplyPatchTitle() string {
 //
 // The first five files a patch changes, and how many more.
 func OpsApplyMoreFiles(n int, files string) string {
-	return i18n.Say(func(l string) string { return In(l).OpsApplyMoreFiles(n, files) })
+	return Catalog.Say("opsApplyMoreFiles", map[string]any{"n": n, "files": files})
 }
 
 // OpsApplyMoreFiles says "{files} and {n} more"
@@ -8630,7 +8630,7 @@ func (msgs Messages) OpsApplyMoreFiles(n int, files string) string {
 // OpsApplyTitle says "Apply {name}?"
 // in the language the app shows.
 func OpsApplyTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).OpsApplyTitle(name) })
+	return Catalog.Say("opsApplyTitle", map[string]any{"name": name})
 }
 
 // OpsApplyTitle says "Apply {name}?"
@@ -8642,7 +8642,7 @@ func (msgs Messages) OpsApplyTitle(name string) string {
 // OpsApplyMessage says "It changes {count, plural, one {# file} other {# files}}: {files}."
 // in the language the app shows.
 func OpsApplyMessage(count int, files string) string {
-	return i18n.Say(func(l string) string { return In(l).OpsApplyMessage(count, files) })
+	return Catalog.Say("opsApplyMessage", map[string]any{"count": count, "files": files})
 }
 
 // OpsApplyMessage says "It changes {count, plural, one {# file} other {# files}}: {files}."
@@ -8654,7 +8654,7 @@ func (msgs Messages) OpsApplyMessage(count int, files string) string {
 // OpsApplyMailboxTitle says "Apply {name} as commits?"
 // in the language the app shows.
 func OpsApplyMailboxTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).OpsApplyMailboxTitle(name) })
+	return Catalog.Say("opsApplyMailboxTitle", map[string]any{"name": name})
 }
 
 // OpsApplyMailboxTitle says "Apply {name} as commits?"
@@ -8666,7 +8666,7 @@ func (msgs Messages) OpsApplyMailboxTitle(name string) string {
 // OpsApplyMailboxMessage says "It changes {count, plural, one {# file} other {# files}}: {files}. Each patch in it becomes a commit on the current b…"
 // in the language the app shows.
 func OpsApplyMailboxMessage(count int, files string) string {
-	return i18n.Say(func(l string) string { return In(l).OpsApplyMailboxMessage(count, files) })
+	return Catalog.Say("opsApplyMailboxMessage", map[string]any{"count": count, "files": files})
 }
 
 // OpsApplyMailboxMessage says "It changes {count, plural, one {# file} other {# files}}: {files}. Each patch in it becomes a commit on the current b…"
@@ -8678,7 +8678,7 @@ func (msgs Messages) OpsApplyMailboxMessage(count int, files string) string {
 // OpsApply says "Apply"
 // in the language the app shows.
 func OpsApply() string {
-	return i18n.Say(func(l string) string { return In(l).OpsApply() })
+	return Catalog.Say("opsApply", nil)
 }
 
 // OpsApply says "Apply"
@@ -8690,7 +8690,7 @@ func (msgs Messages) OpsApply() string {
 // OpsBisectFirstBad says "First bad commit: {commit}"
 // in the language the app shows.
 func OpsBisectFirstBad(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisectFirstBad(commit) })
+	return Catalog.Say("opsBisectFirstBad", map[string]any{"commit": commit})
 }
 
 // OpsBisectFirstBad says "First bad commit: {commit}"
@@ -8702,7 +8702,7 @@ func (msgs Messages) OpsBisectFirstBad(commit string) string {
 // OpsBisectProgress says "Bisecting: {left} left to test, about {steps, plural, one {# step} other {# steps}}"
 // in the language the app shows.
 func OpsBisectProgress(left int, steps int) string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisectProgress(left, steps) })
+	return Catalog.Say("opsBisectProgress", map[string]any{"left": left, "steps": steps})
 }
 
 // OpsBisectProgress says "Bisecting: {left} left to test, about {steps, plural, one {# step} other {# steps}}"
@@ -8714,7 +8714,7 @@ func (msgs Messages) OpsBisectProgress(left int, steps int) string {
 // OpsBisectMarkBad says "Bisecting: mark a bad commit"
 // in the language the app shows.
 func OpsBisectMarkBad() string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisectMarkBad() })
+	return Catalog.Say("opsBisectMarkBad", nil)
 }
 
 // OpsBisectMarkBad says "Bisecting: mark a bad commit"
@@ -8726,7 +8726,7 @@ func (msgs Messages) OpsBisectMarkBad() string {
 // OpsBisectMarkGood says "Bisecting: mark a good commit"
 // in the language the app shows.
 func OpsBisectMarkGood() string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisectMarkGood() })
+	return Catalog.Say("opsBisectMarkGood", nil)
 }
 
 // OpsBisectMarkGood says "Bisecting: mark a good commit"
@@ -8738,7 +8738,7 @@ func (msgs Messages) OpsBisectMarkGood() string {
 // OpsBisectOnlySkipped says "Bisecting: only skipped commits are left to test"
 // in the language the app shows.
 func OpsBisectOnlySkipped() string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisectOnlySkipped() })
+	return Catalog.Say("opsBisectOnlySkipped", nil)
 }
 
 // OpsBisectOnlySkipped says "Bisecting: only skipped commits are left to test"
@@ -8754,7 +8754,7 @@ func (msgs Messages) OpsBisectOnlySkipped() string {
 // with, in place of bad and good; keep them as they are. Bad and Good are
 // the labels of the buttons that mark the commit under test.
 func OpsBisectOwnTerms(new string, old string) string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisectOwnTerms(new, old) })
+	return Catalog.Say("opsBisectOwnTerms", map[string]any{"new": new, "old": old})
 }
 
 // OpsBisectOwnTerms says "Bisecting with the terms {new} and {old}: Bad marks a commit {new}, Good marks it {old}"
@@ -8772,7 +8772,7 @@ func (msgs Messages) OpsBisectOwnTerms(new string, old string) string {
 //
 // Shows the first bad commit a bisect found.
 func OpsBisectShow() string {
-	return i18n.Say(func(l string) string { return In(l).OpsBisectShow() })
+	return Catalog.Say("opsBisectShow", nil)
 }
 
 // OpsBisectShow says "Show"
@@ -8786,7 +8786,7 @@ func (msgs Messages) OpsBisectShow() string {
 // OpsEndBisect says "End Bisect"
 // in the language the app shows.
 func OpsEndBisect() string {
-	return i18n.Say(func(l string) string { return In(l).OpsEndBisect() })
+	return Catalog.Say("opsEndBisect", nil)
 }
 
 // OpsEndBisect says "End Bisect"
@@ -8798,7 +8798,7 @@ func (msgs Messages) OpsEndBisect() string {
 // OpsCleanTitle says "Clean Untracked Files"
 // in the language the app shows.
 func OpsCleanTitle() string {
-	return i18n.Say(func(l string) string { return In(l).OpsCleanTitle() })
+	return Catalog.Say("opsCleanTitle", nil)
 }
 
 // OpsCleanTitle says "Clean Untracked Files"
@@ -8810,7 +8810,7 @@ func (msgs Messages) OpsCleanTitle() string {
 // OpsIncludeIgnoredFiles says "Include ignored files"
 // in the language the app shows.
 func OpsIncludeIgnoredFiles() string {
-	return i18n.Say(func(l string) string { return In(l).OpsIncludeIgnoredFiles() })
+	return Catalog.Say("opsIncludeIgnoredFiles", nil)
 }
 
 // OpsIncludeIgnoredFiles says "Include ignored files"
@@ -8822,7 +8822,7 @@ func (msgs Messages) OpsIncludeIgnoredFiles() string {
 // OpsNothingToClean says "Nothing to clean"
 // in the language the app shows.
 func OpsNothingToClean() string {
-	return i18n.Say(func(l string) string { return In(l).OpsNothingToClean() })
+	return Catalog.Say("opsNothingToClean", nil)
 }
 
 // OpsNothingToClean says "Nothing to clean"
@@ -8834,7 +8834,7 @@ func (msgs Messages) OpsNothingToClean() string {
 // OpsFilesToDelete says "Files to delete"
 // in the language the app shows.
 func OpsFilesToDelete() string {
-	return i18n.Say(func(l string) string { return In(l).OpsFilesToDelete() })
+	return Catalog.Say("opsFilesToDelete", nil)
 }
 
 // OpsFilesToDelete says "Files to delete"
@@ -8846,7 +8846,7 @@ func (msgs Messages) OpsFilesToDelete() string {
 // OpsDeleteItems says "{count, plural, one {Delete # Item} other {Delete # Items}}"
 // in the language the app shows.
 func OpsDeleteItems(count int) string {
-	return i18n.Say(func(l string) string { return In(l).OpsDeleteItems(count) })
+	return Catalog.Say("opsDeleteItems", map[string]any{"count": count})
 }
 
 // OpsDeleteItems says "{count, plural, one {Delete # Item} other {Delete # Items}}"
@@ -8858,7 +8858,7 @@ func (msgs Messages) OpsDeleteItems(count int) string {
 // RepoOpening says "Opening {path}"
 // in the language the app shows.
 func RepoOpening(path string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoOpening(path) })
+	return Catalog.Say("repoOpening", map[string]any{"path": path})
 }
 
 // RepoOpening says "Opening {path}"
@@ -8870,7 +8870,7 @@ func (msgs Messages) RepoOpening(path string) string {
 // RepoCannotOpen says "Cannot open {path}"
 // in the language the app shows.
 func RepoCannotOpen(path string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoCannotOpen(path) })
+	return Catalog.Say("repoCannotOpen", map[string]any{"path": path})
 }
 
 // RepoCannotOpen says "Cannot open {path}"
@@ -8882,7 +8882,7 @@ func (msgs Messages) RepoCannotOpen(path string) string {
 // RepoTrustBanner says "Read-only until you trust this repository: its hooks, filters and the commands its config names do not run."
 // in the language the app shows.
 func RepoTrustBanner() string {
-	return i18n.Say(func(l string) string { return In(l).RepoTrustBanner() })
+	return Catalog.Say("repoTrustBanner", nil)
 }
 
 // RepoTrustBanner says "Read-only until you trust this repository: its hooks, filters and the commands its config names do not run."
@@ -8897,7 +8897,7 @@ func (msgs Messages) RepoTrustBanner() string {
 // Banner of a tab opened view-only on a worktree a coding agent or other
 // program is using; nothing writes there until the user takes it over.
 func RepoHeldBanner() string {
-	return i18n.Say(func(l string) string { return In(l).RepoHeldBanner() })
+	return Catalog.Say("repoHeldBanner", nil)
 }
 
 // RepoHeldBanner says "Another program is working in this worktree."
@@ -8914,7 +8914,7 @@ func (msgs Messages) RepoHeldBanner() string {
 //
 // Verb: lets the app write in a worktree it opened view-only.
 func RepoTakeOver() string {
-	return i18n.Say(func(l string) string { return In(l).RepoTakeOver() })
+	return Catalog.Say("repoTakeOver", nil)
 }
 
 // RepoTakeOver says "Take Over"
@@ -8930,7 +8930,7 @@ func (msgs Messages) RepoTakeOver() string {
 //
 // Verb: trusts the repository, so its hooks and filters run.
 func RepoTrust() string {
-	return i18n.Say(func(l string) string { return In(l).RepoTrust() })
+	return Catalog.Say("repoTrust", nil)
 }
 
 // RepoTrust says "Trust Repository"
@@ -8944,7 +8944,7 @@ func (msgs Messages) RepoTrust() string {
 // RepoPanic says "Something in Ramus failed while working on this repository: {error}"
 // in the language the app shows.
 func RepoPanic(error string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoPanic(error) })
+	return Catalog.Say("repoPanic", map[string]any{"error": error})
 }
 
 // RepoPanic says "Something in Ramus failed while working on this repository: {error}"
@@ -8956,7 +8956,7 @@ func (msgs Messages) RepoPanic(error string) string {
 // RepoCopyDetails says "Copy Details"
 // in the language the app shows.
 func RepoCopyDetails() string {
-	return i18n.Say(func(l string) string { return In(l).RepoCopyDetails() })
+	return Catalog.Say("repoCopyDetails", nil)
 }
 
 // RepoCopyDetails says "Copy Details"
@@ -8968,7 +8968,7 @@ func (msgs Messages) RepoCopyDetails() string {
 // RepoReopen says "Reopen"
 // in the language the app shows.
 func RepoReopen() string {
-	return i18n.Say(func(l string) string { return In(l).RepoReopen() })
+	return Catalog.Say("repoReopen", nil)
 }
 
 // RepoReopen says "Reopen"
@@ -8983,7 +8983,7 @@ func (msgs Messages) RepoReopen() string {
 // Stands for the entries not shown: refs past a sidebar section's limit, or
 // a treemap's smallest tiles.
 func RepoMore(n int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoMore(n) })
+	return Catalog.Say("repoMore", map[string]any{"n": n})
 }
 
 // RepoMore says "{n} more"
@@ -9001,7 +9001,7 @@ func (msgs Messages) RepoMore(n int) string {
 // Read aloud for a folder of branches or tags sharing the prefix name, and
 // whether it shows them; state is open or closed.
 func RefsFolderLabel(state string, name string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsFolderLabel(state, name) })
+	return Catalog.Say("refsFolderLabel", map[string]any{"state": state, "name": name})
 }
 
 // RefsFolderLabel says "{state, select, open {Folder {name}, open} other {Folder {name}, closed}}"
@@ -9019,7 +9019,7 @@ func (msgs Messages) RefsFolderLabel(state string, name string) string {
 // Read aloud for the arrow before a folder of branches or tags, which opens
 // or closes it; state is open or closed.
 func RefsFolderToggle(state string) string {
-	return i18n.Say(func(l string) string { return In(l).RefsFolderToggle(state) })
+	return Catalog.Say("refsFolderToggle", map[string]any{"state": state})
 }
 
 // RefsFolderToggle says "{state, select, open {Close folder} other {Open folder}}"
@@ -9037,7 +9037,7 @@ func (msgs Messages) RefsFolderToggle(state string) string {
 // Tooltip of a branch or tag in the sidebar that the history leaves out:
 // its whole name and why it is dimmed.
 func RepoHiddenRef(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoHiddenRef(name) })
+	return Catalog.Say("repoHiddenRef", map[string]any{"name": name})
 }
 
 // RepoHiddenRef says "{name}, hidden in history"
@@ -9054,7 +9054,7 @@ func (msgs Messages) RepoHiddenRef(name string) string {
 //
 // Noun: the sidebar item listing the work tree's changes.
 func RepoSectionChanges() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionChanges() })
+	return Catalog.Say("repoSectionChanges", nil)
 }
 
 // RepoSectionChanges says "Changes"
@@ -9068,7 +9068,7 @@ func (msgs Messages) RepoSectionChanges() string {
 // RepoSectionChangesCount says "Changes ({n})"
 // in the language the app shows.
 func RepoSectionChangesCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionChangesCount(n) })
+	return Catalog.Say("repoSectionChangesCount", map[string]any{"n": n})
 }
 
 // RepoSectionChangesCount says "Changes ({n})"
@@ -9082,7 +9082,7 @@ func (msgs Messages) RepoSectionChangesCount(n int) string {
 //
 // A sidebar item, and the file view's mode listing a file's commits.
 func RepoSectionHistory() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionHistory() })
+	return Catalog.Say("repoSectionHistory", nil)
 }
 
 // RepoSectionHistory says "History"
@@ -9096,7 +9096,7 @@ func (msgs Messages) RepoSectionHistory() string {
 // RepoSectionReflog says "Reflog"
 // in the language the app shows.
 func RepoSectionReflog() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionReflog() })
+	return Catalog.Say("repoSectionReflog", nil)
 }
 
 // RepoSectionReflog says "Reflog"
@@ -9108,7 +9108,7 @@ func (msgs Messages) RepoSectionReflog() string {
 // RepoSectionRefs says "Branches and Tags"
 // in the language the app shows.
 func RepoSectionRefs() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionRefs() })
+	return Catalog.Say("repoSectionRefs", nil)
 }
 
 // RepoSectionRefs says "Branches and Tags"
@@ -9120,7 +9120,7 @@ func (msgs Messages) RepoSectionRefs() string {
 // RepoSectionStats says "Statistics"
 // in the language the app shows.
 func RepoSectionStats() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionStats() })
+	return Catalog.Say("repoSectionStats", nil)
 }
 
 // RepoSectionStats says "Statistics"
@@ -9132,7 +9132,7 @@ func (msgs Messages) RepoSectionStats() string {
 // RepoSectionLog says "Command Log"
 // in the language the app shows.
 func RepoSectionLog() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionLog() })
+	return Catalog.Say("repoSectionLog", nil)
 }
 
 // RepoSectionLog says "Command Log"
@@ -9144,7 +9144,7 @@ func (msgs Messages) RepoSectionLog() string {
 // RepoSectionSnapshots says "Snapshots"
 // in the language the app shows.
 func RepoSectionSnapshots() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionSnapshots() })
+	return Catalog.Say("repoSectionSnapshots", nil)
 }
 
 // RepoSectionSnapshots says "Snapshots"
@@ -9156,7 +9156,7 @@ func (msgs Messages) RepoSectionSnapshots() string {
 // RepoSectionTools says "Tools"
 // in the language the app shows.
 func RepoSectionTools() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionTools() })
+	return Catalog.Say("repoSectionTools", nil)
 }
 
 // RepoSectionTools says "Tools"
@@ -9168,7 +9168,7 @@ func (msgs Messages) RepoSectionTools() string {
 // RepoSectionBranches says "Branches"
 // in the language the app shows.
 func RepoSectionBranches() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionBranches() })
+	return Catalog.Say("repoSectionBranches", nil)
 }
 
 // RepoSectionBranches says "Branches"
@@ -9180,7 +9180,7 @@ func (msgs Messages) RepoSectionBranches() string {
 // RepoSectionBranchesCount says "Branches ({n})"
 // in the language the app shows.
 func RepoSectionBranchesCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionBranchesCount(n) })
+	return Catalog.Say("repoSectionBranchesCount", map[string]any{"n": n})
 }
 
 // RepoSectionBranchesCount says "Branches ({n})"
@@ -9195,7 +9195,7 @@ func (msgs Messages) RepoSectionBranchesCount(n int) string {
 // A branch in the sidebar with the commits it is ahead of and behind its
 // upstream.
 func RepoSideBranch(name string, ahead int, behind int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoSideBranch(name, ahead, behind) })
+	return Catalog.Say("repoSideBranch", map[string]any{"name": name, "ahead": ahead, "behind": behind})
 }
 
 // RepoSideBranch says "{name}{ahead, plural, =0 {} one { ↑#} other { ↑#}}{behind, plural, =0 {} one { ↓#} other { ↓#}}"
@@ -9210,7 +9210,7 @@ func (msgs Messages) RepoSideBranch(name string, ahead int, behind int) string {
 // RepoSectionRemotes says "Remote Branches"
 // in the language the app shows.
 func RepoSectionRemotes() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionRemotes() })
+	return Catalog.Say("repoSectionRemotes", nil)
 }
 
 // RepoSectionRemotes says "Remote Branches"
@@ -9222,7 +9222,7 @@ func (msgs Messages) RepoSectionRemotes() string {
 // RepoSectionRemotesCount says "Remote Branches ({n})"
 // in the language the app shows.
 func RepoSectionRemotesCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionRemotesCount(n) })
+	return Catalog.Say("repoSectionRemotesCount", map[string]any{"n": n})
 }
 
 // RepoSectionRemotesCount says "Remote Branches ({n})"
@@ -9234,7 +9234,7 @@ func (msgs Messages) RepoSectionRemotesCount(n int) string {
 // RepoSectionTags says "Tags"
 // in the language the app shows.
 func RepoSectionTags() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionTags() })
+	return Catalog.Say("repoSectionTags", nil)
 }
 
 // RepoSectionTags says "Tags"
@@ -9246,7 +9246,7 @@ func (msgs Messages) RepoSectionTags() string {
 // RepoSectionTagsCount says "Tags ({n})"
 // in the language the app shows.
 func RepoSectionTagsCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionTagsCount(n) })
+	return Catalog.Say("repoSectionTagsCount", map[string]any{"n": n})
 }
 
 // RepoSectionTagsCount says "Tags ({n})"
@@ -9260,7 +9260,7 @@ func (msgs Messages) RepoSectionTagsCount(n int) string {
 //
 // Noun: the sidebar item listing the stashes.
 func RepoSectionStashes() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionStashes() })
+	return Catalog.Say("repoSectionStashes", nil)
 }
 
 // RepoSectionStashes says "Stashes"
@@ -9274,7 +9274,7 @@ func (msgs Messages) RepoSectionStashes() string {
 // RepoSectionStashesCount says "Stashes ({n})"
 // in the language the app shows.
 func RepoSectionStashesCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionStashesCount(n) })
+	return Catalog.Say("repoSectionStashesCount", map[string]any{"n": n})
 }
 
 // RepoSectionStashesCount says "Stashes ({n})"
@@ -9286,7 +9286,7 @@ func (msgs Messages) RepoSectionStashesCount(n int) string {
 // RepoSectionWorktrees says "Worktrees"
 // in the language the app shows.
 func RepoSectionWorktrees() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionWorktrees() })
+	return Catalog.Say("repoSectionWorktrees", nil)
 }
 
 // RepoSectionWorktrees says "Worktrees"
@@ -9298,7 +9298,7 @@ func (msgs Messages) RepoSectionWorktrees() string {
 // RepoSectionWorktreesCount says "Worktrees ({n})"
 // in the language the app shows.
 func RepoSectionWorktreesCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionWorktreesCount(n) })
+	return Catalog.Say("repoSectionWorktreesCount", map[string]any{"n": n})
 }
 
 // RepoSectionWorktreesCount says "Worktrees ({n})"
@@ -9310,7 +9310,7 @@ func (msgs Messages) RepoSectionWorktreesCount(n int) string {
 // RepoSectionSubmodules says "Submodules"
 // in the language the app shows.
 func RepoSectionSubmodules() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionSubmodules() })
+	return Catalog.Say("repoSectionSubmodules", nil)
 }
 
 // RepoSectionSubmodules says "Submodules"
@@ -9322,7 +9322,7 @@ func (msgs Messages) RepoSectionSubmodules() string {
 // RepoSectionSubmodulesCount says "Submodules ({n})"
 // in the language the app shows.
 func RepoSectionSubmodulesCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionSubmodulesCount(n) })
+	return Catalog.Say("repoSectionSubmodulesCount", map[string]any{"n": n})
 }
 
 // RepoSectionSubmodulesCount says "Submodules ({n})"
@@ -9334,7 +9334,7 @@ func (msgs Messages) RepoSectionSubmodulesCount(n int) string {
 // RepoSectionComparison says "Comparison"
 // in the language the app shows.
 func RepoSectionComparison() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionComparison() })
+	return Catalog.Say("repoSectionComparison", nil)
 }
 
 // RepoSectionComparison says "Comparison"
@@ -9346,7 +9346,7 @@ func (msgs Messages) RepoSectionComparison() string {
 // RepoAllWorktrees says "All Worktrees"
 // in the language the app shows.
 func RepoAllWorktrees() string {
-	return i18n.Say(func(l string) string { return In(l).RepoAllWorktrees() })
+	return Catalog.Say("repoAllWorktrees", nil)
 }
 
 // RepoAllWorktrees says "All Worktrees"
@@ -9358,7 +9358,7 @@ func (msgs Messages) RepoAllWorktrees() string {
 // RepoSections says "Repository sections"
 // in the language the app shows.
 func RepoSections() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSections() })
+	return Catalog.Say("repoSections", nil)
 }
 
 // RepoSections says "Repository sections"
@@ -9373,7 +9373,7 @@ func (msgs Messages) RepoSections() string {
 // What assistive technology calls the toolbar holding the sidebar toggle,
 // Back and Forward.
 func NavToolbar() string {
-	return i18n.Say(func(l string) string { return In(l).NavToolbar() })
+	return Catalog.Say("navToolbar", nil)
 }
 
 // NavToolbar says "Navigation"
@@ -9391,7 +9391,7 @@ func (msgs Messages) NavToolbar() string {
 // The warning bar; operation is git's name for it: merge, rebase, am,
 // cherry-pick, revert or bisect.
 func RepoOperationInProgress(operation string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoOperationInProgress(operation) })
+	return Catalog.Say("repoOperationInProgress", map[string]any{"operation": operation})
 }
 
 // RepoOperationInProgress says "{operation} in progress"
@@ -9408,7 +9408,7 @@ func (msgs Messages) RepoOperationInProgress(operation string) string {
 //
 // The tab bar: a write running, and what it printed last.
 func RepoRunning(name string, progress string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoRunning(name, progress) })
+	return Catalog.Say("repoRunning", map[string]any{"name": name, "progress": progress})
 }
 
 // RepoRunning says "{name}: {progress}"
@@ -9422,7 +9422,7 @@ func (msgs Messages) RepoRunning(name string, progress string) string {
 // RepoCancelRunning says "Cancel {name}"
 // in the language the app shows.
 func RepoCancelRunning(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoCancelRunning(name) })
+	return Catalog.Say("repoCancelRunning", map[string]any{"name": name})
 }
 
 // RepoCancelRunning says "Cancel {name}"
@@ -9434,7 +9434,7 @@ func (msgs Messages) RepoCancelRunning(name string) string {
 // RepoNotWatching says "Not watching for changes: {error}; refreshing when the window is focused"
 // in the language the app shows.
 func RepoNotWatching(error string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoNotWatching(error) })
+	return Catalog.Say("repoNotWatching", map[string]any{"error": error})
 }
 
 // RepoNotWatching says "Not watching for changes: {error}; refreshing when the window is focused"
@@ -9446,7 +9446,7 @@ func (msgs Messages) RepoNotWatching(error string) string {
 // RepoTooManyFolders says "Too many folders to watch for changes; refreshing when the window is focused"
 // in the language the app shows.
 func RepoTooManyFolders() string {
-	return i18n.Say(func(l string) string { return In(l).RepoTooManyFolders() })
+	return Catalog.Say("repoTooManyFolders", nil)
 }
 
 // RepoTooManyFolders says "Too many folders to watch for changes; refreshing when the window is focused"
@@ -9458,7 +9458,7 @@ func (msgs Messages) RepoTooManyFolders() string {
 // RepoRefreshFailed says "Refresh failed: {error}"
 // in the language the app shows.
 func RepoRefreshFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoRefreshFailed(error) })
+	return Catalog.Say("repoRefreshFailed", map[string]any{"error": error})
 }
 
 // RepoRefreshFailed says "Refresh failed: {error}"
@@ -9473,7 +9473,7 @@ func (msgs Messages) RepoRefreshFailed(error string) string {
 // The repository's error bar: name is the command the app ran, as Push or
 // Commit; error is what git said.
 func RepoWriteFailed(name string, error string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoWriteFailed(name, error) })
+	return Catalog.Say("repoWriteFailed", map[string]any{"name": name, "error": error})
 }
 
 // RepoWriteFailed says "{name} failed: {error}"
@@ -9492,7 +9492,7 @@ func (msgs Messages) RepoWriteFailed(name string, error string) string {
 // delete) and failed part way: name is the write, as Discard changes to a;
 // error is what git said. Undo is the Edit menu's Undo.
 func RepoFailedKeptUndo(name string, error string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoFailedKeptUndo(name, error) })
+	return Catalog.Say("repoFailedKeptUndo", map[string]any{"name": name, "error": error})
 }
 
 // RepoFailedKeptUndo says "{name} failed: {error}. What it changed before it stopped is kept in a snapshot, and Undo puts it back."
@@ -9512,7 +9512,7 @@ func (msgs Messages) RepoFailedKeptUndo(name string, error string) string {
 // and failed part way: name is the write; error is what git said. The
 // Snapshots view lists the snapshots and restores their files.
 func RepoFailedKeptSnapshot(name string, error string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoFailedKeptSnapshot(name, error) })
+	return Catalog.Say("repoFailedKeptSnapshot", map[string]any{"name": name, "error": error})
 }
 
 // RepoFailedKeptSnapshot says "{name} failed: {error}. What it changed before it stopped is kept in a snapshot, in the Snapshots view."
@@ -9531,7 +9531,7 @@ func (msgs Messages) RepoFailedKeptSnapshot(name string, error string) string {
 // A button in the error bar: shows the failed command's output in the
 // Command Log.
 func RepoShowInLog() string {
-	return i18n.Say(func(l string) string { return In(l).RepoShowInLog() })
+	return Catalog.Say("repoShowInLog", nil)
 }
 
 // RepoShowInLog says "Show in Log"
@@ -9549,7 +9549,7 @@ func (msgs Messages) RepoShowInLog() string {
 // A button in the error bar: shows the whole message, which the bar cuts to
 // one line, to read and copy.
 func RepoNoticeDetails() string {
-	return i18n.Say(func(l string) string { return In(l).RepoNoticeDetails() })
+	return Catalog.Say("repoNoticeDetails", nil)
 }
 
 // RepoNoticeDetails says "Details"
@@ -9566,7 +9566,7 @@ func (msgs Messages) RepoNoticeDetails() string {
 //
 // A button beside a message's whole text: copies it.
 func RepoNoticeCopy() string {
-	return i18n.Say(func(l string) string { return In(l).RepoNoticeCopy() })
+	return Catalog.Say("repoNoticeCopy", nil)
 }
 
 // RepoNoticeCopy says "Copy"
@@ -9582,7 +9582,7 @@ func (msgs Messages) RepoNoticeCopy() string {
 //
 // The error bar's close button: takes the error away.
 func RepoDismiss() string {
-	return i18n.Say(func(l string) string { return In(l).RepoDismiss() })
+	return Catalog.Say("repoDismiss", nil)
 }
 
 // RepoDismiss says "Dismiss Message"
@@ -9599,7 +9599,7 @@ func (msgs Messages) RepoDismiss() string {
 // A notice of the window, for a clone whose dialog was closed while it ran:
 // folder is where it cloned to; error what git said.
 func CloneFailed(folder string, error string) string {
-	return i18n.Say(func(l string) string { return In(l).CloneFailed(folder, error) })
+	return Catalog.Say("cloneFailed", map[string]any{"folder": folder, "error": error})
 }
 
 // CloneFailed says "Cloning into {folder} failed: {error}"
@@ -9617,7 +9617,7 @@ func (msgs Messages) CloneFailed(folder string, error string) string {
 // The warning bar: the background fetch stopped for want of the user (a
 // login, a password, a host key); error is git's or ssh's reason.
 func RepoFetchStopped(error string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoFetchStopped(error) })
+	return Catalog.Say("repoFetchStopped", map[string]any{"error": error})
 }
 
 // RepoFetchStopped says "Background fetch stopped: {error}"
@@ -9635,7 +9635,7 @@ func (msgs Messages) RepoFetchStopped(error string) string {
 // A button in the warning bar: lets the background fetch that stopped run
 // again, as after logging in.
 func RepoResumeFetch() string {
-	return i18n.Say(func(l string) string { return In(l).RepoResumeFetch() })
+	return Catalog.Say("repoResumeFetch", nil)
 }
 
 // RepoResumeFetch says "Resume"
@@ -9653,7 +9653,7 @@ func (msgs Messages) RepoResumeFetch() string {
 // The screen of a repository that cannot open because of git's dubious
 // ownership check; the safe.directory command follows it.
 func RepoNotOwned() string {
-	return i18n.Say(func(l string) string { return In(l).RepoNotOwned() })
+	return Catalog.Say("repoNotOwned", nil)
 }
 
 // RepoNotOwned says "This repository belongs to another user, so git refuses to work in it. This command marks it safe in your git config:"
@@ -9670,7 +9670,7 @@ func (msgs Messages) RepoNotOwned() string {
 //
 // A button: copies the command shown beside it.
 func RepoCopyCommand() string {
-	return i18n.Say(func(l string) string { return In(l).RepoCopyCommand() })
+	return Catalog.Say("repoCopyCommand", nil)
 }
 
 // RepoCopyCommand says "Copy Command"
@@ -9687,7 +9687,7 @@ func (msgs Messages) RepoCopyCommand() string {
 // A button in the error bar: runs the write that failed once more, as it
 // was.
 func RepoTryAgain() string {
-	return i18n.Say(func(l string) string { return In(l).RepoTryAgain() })
+	return Catalog.Say("repoTryAgain", nil)
 }
 
 // RepoTryAgain says "Try Again"
@@ -9705,7 +9705,7 @@ func (msgs Messages) RepoTryAgain() string {
 // The error bar, for a write that left conflicts and no operation to
 // continue, as a stash pop: name is the write, as Pop stash.
 func RepoStoppedConflicts(name string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoStoppedConflicts(name, count) })
+	return Catalog.Say("repoStoppedConflicts", map[string]any{"name": name, "count": count})
 }
 
 // RepoStoppedConflicts says "{name} stopped with {count, plural, one {# conflicted file} other {# conflicted files}}"
@@ -9723,7 +9723,7 @@ func (msgs Messages) RepoStoppedConflicts(name string, count int) string {
 // A button in the error bar: shows the changes, where the conflicted files
 // are.
 func RepoShowConflicts() string {
-	return i18n.Say(func(l string) string { return In(l).RepoShowConflicts() })
+	return Catalog.Say("repoShowConflicts", nil)
 }
 
 // RepoShowConflicts says "Show Conflicts"
@@ -9742,7 +9742,7 @@ func (msgs Messages) RepoShowConflicts() string {
 // is the lock file's path in the git directory, as index.lock; holders the
 // programs holding it.
 func RepoLockHeld(name string, lock string, holders string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoLockHeld(name, lock, holders) })
+	return Catalog.Say("repoLockHeld", map[string]any{"name": name, "lock": lock, "holders": holders})
 }
 
 // RepoLockHeld says "{name} failed: {lock} is held by {holders}"
@@ -9761,7 +9761,7 @@ func (msgs Messages) RepoLockHeld(name string, lock string, holders string) stri
 // The error bar: a lock file that no process holds, most likely left by git
 // crashing. lock is its path in the git directory, as index.lock.
 func RepoLockLeft(name string, lock string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoLockLeft(name, lock) })
+	return Catalog.Say("repoLockLeft", map[string]any{"name": name, "lock": lock})
 }
 
 // RepoLockLeft says "{name} failed: a git command that ended left {lock} behind"
@@ -9776,7 +9776,7 @@ func (msgs Messages) RepoLockLeft(name string, lock string) string {
 // RepoLockInUse says "{name} failed: {lock} is in use by a git command running now"
 // in the language the app shows.
 func RepoLockInUse(name string, lock string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoLockInUse(name, lock) })
+	return Catalog.Say("repoLockInUse", map[string]any{"name": name, "lock": lock})
 }
 
 // RepoLockInUse says "{name} failed: {lock} is in use by a git command running now"
@@ -9790,7 +9790,7 @@ func (msgs Messages) RepoLockInUse(name string, lock string) string {
 //
 // A button in the error bar: deletes the lock file no process holds.
 func RepoRemoveLock() string {
-	return i18n.Say(func(l string) string { return In(l).RepoRemoveLock() })
+	return Catalog.Say("repoRemoveLock", nil)
 }
 
 // RepoRemoveLock says "Remove Lock"
@@ -9807,7 +9807,7 @@ func (msgs Messages) RepoRemoveLock() string {
 // A button in the error bar: deletes the lock file no process holds, then
 // runs the write that failed once more.
 func RepoRemoveLockTryAgain() string {
-	return i18n.Say(func(l string) string { return In(l).RepoRemoveLockTryAgain() })
+	return Catalog.Say("repoRemoveLockTryAgain", nil)
 }
 
 // RepoRemoveLockTryAgain says "Remove Lock and Try Again"
@@ -9824,7 +9824,7 @@ func (msgs Messages) RepoRemoveLockTryAgain() string {
 //
 // The error bar: the write ran past its time limit.
 func RepoTimedOut(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoTimedOut(name) })
+	return Catalog.Say("repoTimedOut", map[string]any{"name": name})
 }
 
 // RepoTimedOut says "{name} took too long and was stopped"
@@ -9841,7 +9841,7 @@ func (msgs Messages) RepoTimedOut(name string) string {
 // The error bar: a fetch, pull or push heard nothing from the server for
 // minutes.
 func RepoStalled(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoStalled(name) })
+	return Catalog.Say("repoStalled", map[string]any{"name": name})
 }
 
 // RepoStalled says "{name} was stopped: the server stopped answering"
@@ -9859,7 +9859,7 @@ func (msgs Messages) RepoStalled(name string) string {
 // The error bar: the remote refused the push because the branch is behind
 // it.
 func RepoPushBehind() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPushBehind() })
+	return Catalog.Say("repoPushBehind", nil)
 }
 
 // RepoPushBehind says "Push failed: the remote branch has commits this branch does not have"
@@ -9877,7 +9877,7 @@ func (msgs Messages) RepoPushBehind() string {
 // A button in the error bar: pulls the upstream's commits, as git's config
 // says, then pushes again.
 func RepoPullAndPush() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPullAndPush() })
+	return Catalog.Say("repoPullAndPush", nil)
 }
 
 // RepoPullAndPush says "Pull and Push"
@@ -9895,7 +9895,7 @@ func (msgs Messages) RepoPullAndPush() string {
 // The error bar: git refused a switch, checkout or pull because local
 // changes would be lost.
 func RepoWouldOverwrite(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoWouldOverwrite(name) })
+	return Catalog.Say("repoWouldOverwrite", map[string]any{"name": name})
 }
 
 // RepoWouldOverwrite says "{name} failed: it would overwrite your uncommitted changes"
@@ -9913,7 +9913,7 @@ func (msgs Messages) RepoWouldOverwrite(name string) string {
 // A button in the error bar: stashes the uncommitted changes, then runs the
 // switch or pull again; a pull takes them back after.
 func RepoStashTryAgain() string {
-	return i18n.Say(func(l string) string { return In(l).RepoStashTryAgain() })
+	return Catalog.Say("repoStashTryAgain", nil)
 }
 
 // RepoStashTryAgain says "Stash and Try Again"
@@ -9931,7 +9931,7 @@ func (msgs Messages) RepoStashTryAgain() string {
 // The error bar: ssh refused the server, whose key is not in known_hosts or
 // differs from the one there.
 func RepoHostKey(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoHostKey(name) })
+	return Catalog.Say("repoHostKey", map[string]any{"name": name})
 }
 
 // RepoHostKey says "{name} failed: the server's host key is not known, or changed"
@@ -9948,7 +9948,7 @@ func (msgs Messages) RepoHostKey(name string) string {
 //
 // The error bar: the remote refused the credentials or the ssh key.
 func RepoLoginRefused(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoLoginRefused(name) })
+	return Catalog.Say("repoLoginRefused", map[string]any{"name": name})
 }
 
 // RepoLoginRefused says "{name} failed: the server refused the login"
@@ -9965,7 +9965,7 @@ func (msgs Messages) RepoLoginRefused(name string) string {
 // The error bar: git refused to commit because user.name or user.email is
 // not set.
 func RepoIdentityUnknown(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoIdentityUnknown(name) })
+	return Catalog.Say("repoIdentityUnknown", map[string]any{"name": name})
 }
 
 // RepoIdentityUnknown says "{name} failed: git does not know your name and email"
@@ -9983,7 +9983,7 @@ func (msgs Messages) RepoIdentityUnknown(name string) string {
 // A button in the error bar: opens Settings at the name and email git
 // commits with.
 func RepoSetIdentity() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSetIdentity() })
+	return Catalog.Say("repoSetIdentity", nil)
 }
 
 // RepoSetIdentity says "Set Name and Email…"
@@ -10001,7 +10001,7 @@ func (msgs Messages) RepoSetIdentity() string {
 // Why a path is flagged; reasons are one or more of the repoPath* reasons,
 // joined by commas.
 func RepoPathFlagged(reasons string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoPathFlagged(reasons) })
+	return Catalog.Say("repoPathFlagged", map[string]any{"reasons": reasons})
 }
 
 // RepoPathFlagged says "This path {reasons}"
@@ -10018,7 +10018,7 @@ func (msgs Messages) RepoPathFlagged(reasons string) string {
 //
 // Completes "This path …".
 func RepoPathNotUTF8() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPathNotUTF8() })
+	return Catalog.Say("repoPathNotUTF8", nil)
 }
 
 // RepoPathNotUTF8 says "is not UTF-8, its other bytes shown as \\xNN"
@@ -10034,7 +10034,7 @@ func (msgs Messages) RepoPathNotUTF8() string {
 //
 // Completes "This path …".
 func RepoPathDotGit() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPathDotGit() })
+	return Catalog.Say("repoPathDotGit", nil)
 }
 
 // RepoPathDotGit says "looks like .git"
@@ -10050,7 +10050,7 @@ func (msgs Messages) RepoPathDotGit() string {
 //
 // Completes "This path …".
 func RepoPathDotDot() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPathDotDot() })
+	return Catalog.Say("repoPathDotDot", nil)
 }
 
 // RepoPathDotDot says "has . or .. in it"
@@ -10066,7 +10066,7 @@ func (msgs Messages) RepoPathDotDot() string {
 //
 // Completes "This path …".
 func RepoPathLineBreak() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPathLineBreak() })
+	return Catalog.Say("repoPathLineBreak", nil)
 }
 
 // RepoPathLineBreak says "has a line break or control character"
@@ -10082,7 +10082,7 @@ func (msgs Messages) RepoPathLineBreak() string {
 //
 // Completes "This path …".
 func RepoPathAbsolute() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPathAbsolute() })
+	return Catalog.Say("repoPathAbsolute", nil)
 }
 
 // RepoPathAbsolute says "is absolute"
@@ -10099,7 +10099,7 @@ func (msgs Messages) RepoPathAbsolute() string {
 // Completes "This path …". Shown on Windows for a name such as CON or
 // nul.txt, or one holding a colon.
 func RepoPathReserved() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPathReserved() })
+	return Catalog.Say("repoPathReserved", nil)
 }
 
 // RepoPathReserved says "names a Windows device or data stream"
@@ -10114,7 +10114,7 @@ func (msgs Messages) RepoPathReserved() string {
 // HistoryNoCommits says "No commits yet"
 // in the language the app shows.
 func HistoryNoCommits() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryNoCommits() })
+	return Catalog.Say("historyNoCommits", nil)
 }
 
 // HistoryNoCommits says "No commits yet"
@@ -10126,7 +10126,7 @@ func (msgs Messages) HistoryNoCommits() string {
 // HistoryNoMatch says "No commits match"
 // in the language the app shows.
 func HistoryNoMatch() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryNoMatch() })
+	return Catalog.Say("historyNoMatch", nil)
 }
 
 // HistoryNoMatch says "No commits match"
@@ -10138,7 +10138,7 @@ func (msgs Messages) HistoryNoMatch() string {
 // HistoryGoTo says "Go to hash or ref"
 // in the language the app shows.
 func HistoryGoTo() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryGoTo() })
+	return Catalog.Say("historyGoTo", nil)
 }
 
 // HistoryGoTo says "Go to hash or ref"
@@ -10150,7 +10150,7 @@ func (msgs Messages) HistoryGoTo() string {
 // HistorySearching says "Searching, {n} found"
 // in the language the app shows.
 func HistorySearching(n int) string {
-	return i18n.Say(func(l string) string { return In(l).HistorySearching(n) })
+	return Catalog.Say("historySearching", map[string]any{"n": n})
 }
 
 // HistorySearching says "Searching, {n} found"
@@ -10162,7 +10162,7 @@ func (msgs Messages) HistorySearching(n int) string {
 // HistoryCommitsSoFar says "{count, plural, one {# commit so far} other {# commits so far}}"
 // in the language the app shows.
 func HistoryCommitsSoFar(count int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryCommitsSoFar(count) })
+	return Catalog.Say("historyCommitsSoFar", map[string]any{"count": count})
 }
 
 // HistoryCommitsSoFar says "{count, plural, one {# commit so far} other {# commits so far}}"
@@ -10174,7 +10174,7 @@ func (msgs Messages) HistoryCommitsSoFar(count int) string {
 // HistoryCommitCount says "{count, plural, one {# commit} other {# commits}}"
 // in the language the app shows.
 func HistoryCommitCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryCommitCount(count) })
+	return Catalog.Say("historyCommitCount", map[string]any{"count": count})
 }
 
 // HistoryCommitCount says "{count, plural, one {# commit} other {# commits}}"
@@ -10189,7 +10189,7 @@ func (msgs Messages) HistoryCommitCount(count int) string {
 // The number of commits in the history, alone, where the history's bar has
 // no room for the words around it.
 func HistoryCommitNumber(count int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryCommitNumber(count) })
+	return Catalog.Say("historyCommitNumber", map[string]any{"count": count})
 }
 
 // HistoryCommitNumber says "{count, number}"
@@ -10206,7 +10206,7 @@ func (msgs Messages) HistoryCommitNumber(count int) string {
 //
 // A label on the commit a bisect marked bad.
 func HistoryBisectBad() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryBisectBad() })
+	return Catalog.Say("historyBisectBad", nil)
 }
 
 // HistoryBisectBad says "bad"
@@ -10222,7 +10222,7 @@ func (msgs Messages) HistoryBisectBad() string {
 //
 // A label on a commit a bisect marked good.
 func HistoryBisectGood() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryBisectGood() })
+	return Catalog.Say("historyBisectGood", nil)
 }
 
 // HistoryBisectGood says "good"
@@ -10238,7 +10238,7 @@ func (msgs Messages) HistoryBisectGood() string {
 //
 // A label on a commit a bisect skipped.
 func HistoryBisectSkipped() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryBisectSkipped() })
+	return Catalog.Say("historyBisectSkipped", nil)
 }
 
 // HistoryBisectSkipped says "skipped"
@@ -10254,7 +10254,7 @@ func (msgs Messages) HistoryBisectSkipped() string {
 //
 // What a screen reader reads for a history row whose text is not read yet.
 func HistoryRowLoading() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryRowLoading() })
+	return Catalog.Say("historyRowLoading", nil)
 }
 
 // HistoryRowLoading says "commit, loading"
@@ -10270,7 +10270,7 @@ func (msgs Messages) HistoryRowLoading() string {
 //
 // What a screen reader reads for a history row.
 func HistoryRow(subject string, author string, date string) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryRow(subject, author, date) })
+	return Catalog.Say("historyRow", map[string]any{"subject": subject, "author": author, "date": date})
 }
 
 // HistoryRow says "{subject}, {author}, {date}"
@@ -10287,7 +10287,7 @@ func (msgs Messages) HistoryRow(subject string, author string, date string) stri
 // What a screen reader reads for a merge's history row; parents are
 // abbreviated hashes.
 func HistoryRowMerge(parents string, subject string, author string, date string) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryRowMerge(parents, subject, author, date) })
+	return Catalog.Say("historyRowMerge", map[string]any{"parents": parents, "subject": subject, "author": author, "date": date})
 }
 
 // HistoryRowMerge says "merge of {parents}, {subject}, {author}, {date}"
@@ -10304,7 +10304,7 @@ func (msgs Messages) HistoryRowMerge(parents string, subject string, author stri
 //
 // A history row and the refs at its commit, for a screen reader.
 func HistoryRowAt(row string, refs string) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryRowAt(row, refs) })
+	return Catalog.Say("historyRowAt", map[string]any{"row": row, "refs": refs})
 }
 
 // HistoryRowAt says "{row}, at {refs}"
@@ -10321,7 +10321,7 @@ func (msgs Messages) HistoryRowAt(row string, refs string) string {
 // A ref at a commit, for a screen reader: kind is one of the historyKind*
 // words.
 func HistoryRefNamed(kind string, name string) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryRefNamed(kind, name) })
+	return Catalog.Say("historyRefNamed", map[string]any{"kind": kind, "name": name})
 }
 
 // HistoryRefNamed says "{kind} {name}"
@@ -10339,7 +10339,7 @@ func (msgs Messages) HistoryRefNamed(kind string, name string) string {
 // The first refs at a commit, named, and how many more there are, for a
 // screen reader.
 func HistoryRefsMore(refs string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryRefsMore(refs, count) })
+	return Catalog.Say("historyRefsMore", map[string]any{"refs": refs, "count": count})
 }
 
 // HistoryRefsMore says "{refs}, {count, plural, one {# more ref} other {# more refs}}"
@@ -10354,7 +10354,7 @@ func (msgs Messages) HistoryRefsMore(refs string, count int) string {
 // HistoryCommits says "Commits"
 // in the language the app shows.
 func HistoryCommits() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryCommits() })
+	return Catalog.Say("historyCommits", nil)
 }
 
 // HistoryCommits says "Commits"
@@ -10369,7 +10369,7 @@ func (msgs Messages) HistoryCommits() string {
 // Heads the history list's column of branch lines, and toggles it in the
 // header's menu.
 func HistoryColumnGraph() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryColumnGraph() })
+	return Catalog.Say("historyColumnGraph", nil)
 }
 
 // HistoryColumnGraph says "Graph"
@@ -10386,7 +10386,7 @@ func (msgs Messages) HistoryColumnGraph() string {
 //
 // Heads the history list's column of commit subjects.
 func HistoryColumnMessage() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryColumnMessage() })
+	return Catalog.Say("historyColumnMessage", nil)
 }
 
 // HistoryColumnMessage says "Message"
@@ -10400,7 +10400,7 @@ func (msgs Messages) HistoryColumnMessage() string {
 // HistoryColumnAuthor says "Author"
 // in the language the app shows.
 func HistoryColumnAuthor() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryColumnAuthor() })
+	return Catalog.Say("historyColumnAuthor", nil)
 }
 
 // HistoryColumnAuthor says "Author"
@@ -10412,7 +10412,7 @@ func (msgs Messages) HistoryColumnAuthor() string {
 // HistoryColumnDate says "Date"
 // in the language the app shows.
 func HistoryColumnDate() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryColumnDate() })
+	return Catalog.Say("historyColumnDate", nil)
 }
 
 // HistoryColumnDate says "Date"
@@ -10426,7 +10426,7 @@ func (msgs Messages) HistoryColumnDate() string {
 //
 // Heads the history list's column of abbreviated commit hashes.
 func HistoryColumnCommit() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryColumnCommit() })
+	return Catalog.Say("historyColumnCommit", nil)
 }
 
 // HistoryColumnCommit says "Commit"
@@ -10443,7 +10443,7 @@ func (msgs Messages) HistoryColumnCommit() string {
 // Names, for a screen reader, the thin column left in the history's header
 // where the user shut a column; column is one of the historyColumn* titles.
 func HistoryColumnShow(column string) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryColumnShow(column) })
+	return Catalog.Say("historyColumnShow", map[string]any{"column": column})
 }
 
 // HistoryColumnShow says "Show {column}"
@@ -10462,7 +10462,7 @@ func (msgs Messages) HistoryColumnShow(column string) string {
 // also names the graph's title, which a click collapses, for a screen
 // reader.
 func HistoryGraphCollapse() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryGraphCollapse() })
+	return Catalog.Say("historyGraphCollapse", nil)
 }
 
 // HistoryGraphCollapse says "Collapse Graph"
@@ -10482,7 +10482,7 @@ func (msgs Messages) HistoryGraphCollapse() string {
 // also names the thin graph's title, which a click expands, for a screen
 // reader.
 func HistoryGraphExpand() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryGraphExpand() })
+	return Catalog.Say("historyGraphExpand", nil)
 }
 
 // HistoryGraphExpand says "Expand Graph"
@@ -10500,7 +10500,7 @@ func (msgs Messages) HistoryGraphExpand() string {
 //
 // In the history header's menu: shows every column again at its own width.
 func HistoryColumnsReset() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryColumnsReset() })
+	return Catalog.Say("historyColumnsReset", nil)
 }
 
 // HistoryColumnsReset says "Reset Columns"
@@ -10516,7 +10516,7 @@ func (msgs Messages) HistoryColumnsReset() string {
 //
 // A column heading of the branch and tag lists.
 func ColumnName() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnName() })
+	return Catalog.Say("columnName", nil)
 }
 
 // ColumnName says "Name"
@@ -10533,7 +10533,7 @@ func (msgs Messages) ColumnName() string {
 // A column heading: the remote branch a branch tracks, and how far ahead
 // and behind it is.
 func ColumnUpstream() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnUpstream() })
+	return Catalog.Say("columnUpstream", nil)
 }
 
 // ColumnUpstream says "Upstream"
@@ -10550,7 +10550,7 @@ func (msgs Messages) ColumnUpstream() string {
 //
 // A column heading: the subject of a branch's newest commit.
 func ColumnLastCommit() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnLastCommit() })
+	return Catalog.Say("columnLastCommit", nil)
 }
 
 // ColumnLastCommit says "Last Commit"
@@ -10566,7 +10566,7 @@ func (msgs Messages) ColumnLastCommit() string {
 //
 // A column heading: whether a tag is lightweight, annotated or signed.
 func ColumnKind() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnKind() })
+	return Catalog.Say("columnKind", nil)
 }
 
 // ColumnKind says "Kind"
@@ -10583,7 +10583,7 @@ func (msgs Messages) ColumnKind() string {
 // A column heading: a commit's subject, a tag's, a stash's or a reflog
 // entry's message.
 func ColumnMessage() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnMessage() })
+	return Catalog.Say("columnMessage", nil)
 }
 
 // ColumnMessage says "Message"
@@ -10598,7 +10598,7 @@ func (msgs Messages) ColumnMessage() string {
 // ColumnAuthor says "Author"
 // in the language the app shows.
 func ColumnAuthor() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnAuthor() })
+	return Catalog.Say("columnAuthor", nil)
 }
 
 // ColumnAuthor says "Author"
@@ -10610,7 +10610,7 @@ func (msgs Messages) ColumnAuthor() string {
 // ColumnDate says "Date"
 // in the language the app shows.
 func ColumnDate() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnDate() })
+	return Catalog.Say("columnDate", nil)
 }
 
 // ColumnDate says "Date"
@@ -10624,7 +10624,7 @@ func (msgs Messages) ColumnDate() string {
 //
 // A column heading: an abbreviated commit hash.
 func ColumnCommit() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnCommit() })
+	return Catalog.Say("columnCommit", nil)
 }
 
 // ColumnCommit says "Commit"
@@ -10641,7 +10641,7 @@ func (msgs Messages) ColumnCommit() string {
 // A column heading: git's name of a reflog or stash entry, as HEAD@{2} or
 // stash@{0}.
 func ColumnEntry() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnEntry() })
+	return Catalog.Say("columnEntry", nil)
 }
 
 // ColumnEntry says "Entry"
@@ -10659,7 +10659,7 @@ func (msgs Messages) ColumnEntry() string {
 // In a list header's menu: puts its columns back in their own order and
 // widths.
 func ColumnsReset() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnsReset() })
+	return Catalog.Say("columnsReset", nil)
 }
 
 // ColumnsReset says "Reset Columns"
@@ -10674,7 +10674,7 @@ func (msgs Messages) ColumnsReset() string {
 // HistoryBadEncoding says "Not valid in its encoding: bytes shown as \\xNN"
 // in the language the app shows.
 func HistoryBadEncoding() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryBadEncoding() })
+	return Catalog.Say("historyBadEncoding", nil)
 }
 
 // HistoryBadEncoding says "Not valid in its encoding: bytes shown as \\xNN"
@@ -10688,7 +10688,7 @@ func (msgs Messages) HistoryBadEncoding() string {
 //
 // Noun: what a screen reader reads for a row of the history's graph.
 func HistoryGraphCommit() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryGraphCommit() })
+	return Catalog.Say("historyGraphCommit", nil)
 }
 
 // HistoryGraphCommit says "commit"
@@ -10702,7 +10702,7 @@ func (msgs Messages) HistoryGraphCommit() string {
 // HistoryGraphMergeOf says "merge of {parents}"
 // in the language the app shows.
 func HistoryGraphMergeOf(parents string) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryGraphMergeOf(parents) })
+	return Catalog.Say("historyGraphMergeOf", map[string]any{"parents": parents})
 }
 
 // HistoryGraphMergeOf says "merge of {parents}"
@@ -10714,7 +10714,7 @@ func (msgs Messages) HistoryGraphMergeOf(parents string) string {
 // HistoryGraphMergeParents says "{count, plural, one {merge of # parent} other {merge of # parents}}"
 // in the language the app shows.
 func HistoryGraphMergeParents(count int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryGraphMergeParents(count) })
+	return Catalog.Say("historyGraphMergeParents", map[string]any{"count": count})
 }
 
 // HistoryGraphMergeParents says "{count, plural, one {merge of # parent} other {merge of # parents}}"
@@ -10726,7 +10726,7 @@ func (msgs Messages) HistoryGraphMergeParents(count int) string {
 // HistoryGraphHidden says "{what}, {count, plural, one {# more branch line not drawn} other {# more branch lines not drawn}}"
 // in the language the app shows.
 func HistoryGraphHidden(what string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryGraphHidden(what, count) })
+	return Catalog.Say("historyGraphHidden", map[string]any{"what": what, "count": count})
 }
 
 // HistoryGraphHidden says "{what}, {count, plural, one {# more branch line not drawn} other {# more branch lines not drawn}}"
@@ -10738,7 +10738,7 @@ func (msgs Messages) HistoryGraphHidden(what string, count int) string {
 // HistoryKindBranch says "branch"
 // in the language the app shows.
 func HistoryKindBranch() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryKindBranch() })
+	return Catalog.Say("historyKindBranch", nil)
 }
 
 // HistoryKindBranch says "branch"
@@ -10750,7 +10750,7 @@ func (msgs Messages) HistoryKindBranch() string {
 // HistoryKindCurrentBranch says "current branch"
 // in the language the app shows.
 func HistoryKindCurrentBranch() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryKindCurrentBranch() })
+	return Catalog.Say("historyKindCurrentBranch", nil)
 }
 
 // HistoryKindCurrentBranch says "current branch"
@@ -10762,7 +10762,7 @@ func (msgs Messages) HistoryKindCurrentBranch() string {
 // HistoryKindRemoteBranch says "remote branch"
 // in the language the app shows.
 func HistoryKindRemoteBranch() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryKindRemoteBranch() })
+	return Catalog.Say("historyKindRemoteBranch", nil)
 }
 
 // HistoryKindRemoteBranch says "remote branch"
@@ -10776,7 +10776,7 @@ func (msgs Messages) HistoryKindRemoteBranch() string {
 //
 // Noun: the kind of a ref label, for a screen reader.
 func HistoryKindTag() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryKindTag() })
+	return Catalog.Say("historyKindTag", nil)
 }
 
 // HistoryKindTag says "tag"
@@ -10792,7 +10792,7 @@ func (msgs Messages) HistoryKindTag() string {
 //
 // Noun: the kind of a ref label, for a screen reader.
 func HistoryKindStash() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryKindStash() })
+	return Catalog.Say("historyKindStash", nil)
 }
 
 // HistoryKindStash says "stash"
@@ -10806,7 +10806,7 @@ func (msgs Messages) HistoryKindStash() string {
 // HistoryKindBisectMark says "bisect mark"
 // in the language the app shows.
 func HistoryKindBisectMark() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryKindBisectMark() })
+	return Catalog.Say("historyKindBisectMark", nil)
 }
 
 // HistoryKindBisectMark says "bisect mark"
@@ -10818,7 +10818,7 @@ func (msgs Messages) HistoryKindBisectMark() string {
 // HistoryKindDetachedHead says "detached HEAD"
 // in the language the app shows.
 func HistoryKindDetachedHead() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryKindDetachedHead() })
+	return Catalog.Say("historyKindDetachedHead", nil)
 }
 
 // HistoryKindDetachedHead says "detached HEAD"
@@ -10830,7 +10830,7 @@ func (msgs Messages) HistoryKindDetachedHead() string {
 // HistoryCopyMessage says "Copy Message"
 // in the language the app shows.
 func HistoryCopyMessage() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryCopyMessage() })
+	return Catalog.Say("historyCopyMessage", nil)
 }
 
 // HistoryCopyMessage says "Copy Message"
@@ -10842,7 +10842,7 @@ func (msgs Messages) HistoryCopyMessage() string {
 // HistoryCopyPatch says "Copy Patch"
 // in the language the app shows.
 func HistoryCopyPatch() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryCopyPatch() })
+	return Catalog.Say("historyCopyPatch", nil)
 }
 
 // HistoryCopyPatch says "Copy Patch"
@@ -10857,7 +10857,7 @@ func (msgs Messages) HistoryCopyPatch() string {
 // The bar under the history list while several commits are picked, before
 // what acts on them.
 func HistoryPicked(count int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryPicked(count) })
+	return Catalog.Say("historyPicked", map[string]any{"count": count})
 }
 
 // HistoryPicked says "{count, plural, one {# commit picked} other {# commits picked}}"
@@ -10875,7 +10875,7 @@ func (msgs Messages) HistoryPicked(count int) string {
 // A button of the bar of commits picked, shown when two are: compares the
 // older with the newer.
 func HistoryPickedCompare() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryPickedCompare() })
+	return Catalog.Say("historyPickedCompare", nil)
 }
 
 // HistoryPickedCompare says "Compare"
@@ -10893,7 +10893,7 @@ func (msgs Messages) HistoryPickedCompare() string {
 // A button of the bar of commits picked: cherry-picks them onto the branch
 // checked out, oldest first.
 func HistoryPickedCherryPick() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryPickedCherryPick() })
+	return Catalog.Say("historyPickedCherryPick", nil)
 }
 
 // HistoryPickedCherryPick says "Cherry-Pick"
@@ -10911,7 +10911,7 @@ func (msgs Messages) HistoryPickedCherryPick() string {
 // A button of the bar of commits picked: lets go of them, the chosen commit
 // kept.
 func HistoryPickedClear() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryPickedClear() })
+	return Catalog.Say("historyPickedClear", nil)
 }
 
 // HistoryPickedClear says "Clear"
@@ -10929,7 +10929,7 @@ func (msgs Messages) HistoryPickedClear() string {
 // A menu item of several commits picked: copies their hashes, one a line,
 // oldest first.
 func HistoryCopyHashes(count int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryCopyHashes(count) })
+	return Catalog.Say("historyCopyHashes", map[string]any{"count": count})
 }
 
 // HistoryCopyHashes says "{count, plural, one {Copy # Hash} other {Copy # Hashes}}"
@@ -10947,7 +10947,7 @@ func (msgs Messages) HistoryCopyHashes(count int) string {
 // A menu item of several commits picked: copies their subjects, one a line,
 // oldest first.
 func HistoryCopySubjects(count int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryCopySubjects(count) })
+	return Catalog.Say("historyCopySubjects", map[string]any{"count": count})
 }
 
 // HistoryCopySubjects says "{count, plural, one {Copy # Subject} other {Copy # Subjects}}"
@@ -10965,7 +10965,7 @@ func (msgs Messages) HistoryCopySubjects(count int) string {
 // A commit's menu item: filters the history to the commits of its author,
 // named.
 func HistoryShowAuthorCommits(name string) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryShowAuthorCommits(name) })
+	return Catalog.Say("historyShowAuthorCommits", map[string]any{"name": name})
 }
 
 // HistoryShowAuthorCommits says "Show Commits by {name}"
@@ -10980,7 +10980,7 @@ func (msgs Messages) HistoryShowAuthorCommits(name string) string {
 // HistoryDateFormat says "Dates are written as 2024-01-31"
 // in the language the app shows.
 func HistoryDateFormat() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryDateFormat() })
+	return Catalog.Say("historyDateFormat", nil)
 }
 
 // HistoryDateFormat says "Dates are written as 2024-01-31"
@@ -10994,7 +10994,7 @@ func (msgs Messages) HistoryDateFormat() string {
 //
 // The button opening the history filter, with how many filters are set.
 func HistoryFilterCount(n int) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterCount(n) })
+	return Catalog.Say("historyFilterCount", map[string]any{"n": n})
 }
 
 // HistoryFilterCount says "Filter ({n})"
@@ -11008,7 +11008,7 @@ func (msgs Messages) HistoryFilterCount(n int) string {
 // HistoryAllBranches says "All Branches"
 // in the language the app shows.
 func HistoryAllBranches() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryAllBranches() })
+	return Catalog.Say("historyAllBranches", nil)
 }
 
 // HistoryAllBranches says "All Branches"
@@ -11020,7 +11020,7 @@ func (msgs Messages) HistoryAllBranches() string {
 // HistoryFilterAuthor says "Author"
 // in the language the app shows.
 func HistoryFilterAuthor() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterAuthor() })
+	return Catalog.Say("historyFilterAuthor", nil)
 }
 
 // HistoryFilterAuthor says "Author"
@@ -11035,7 +11035,7 @@ func (msgs Messages) HistoryFilterAuthor() string {
 // Names, for assistive technology, the history filter's author shown as a
 // person's name, after a click on that person in a commit.
 func HistoryFilterPerson(name string) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterPerson(name) })
+	return Catalog.Say("historyFilterPerson", map[string]any{"name": name})
 }
 
 // HistoryFilterPerson says "Author: {name}"
@@ -11053,7 +11053,7 @@ func (msgs Messages) HistoryFilterPerson(name string) string {
 // Label and tooltip of the x on the person the history is filtered to: it
 // clears the author filter.
 func HistoryFilterRemovePerson(name string) string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterRemovePerson(name) })
+	return Catalog.Say("historyFilterRemovePerson", map[string]any{"name": name})
 }
 
 // HistoryFilterRemovePerson says "Stop filtering by {name}"
@@ -11068,7 +11068,7 @@ func (msgs Messages) HistoryFilterRemovePerson(name string) string {
 // HistoryFilterPath says "Path"
 // in the language the app shows.
 func HistoryFilterPath() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterPath() })
+	return Catalog.Say("historyFilterPath", nil)
 }
 
 // HistoryFilterPath says "Path"
@@ -11082,7 +11082,7 @@ func (msgs Messages) HistoryFilterPath() string {
 //
 // Names the history filter's field for text that commits add or remove.
 func HistoryFilterChanged() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterChanged() })
+	return Catalog.Say("historyFilterChanged", nil)
 }
 
 // HistoryFilterChanged says "Content"
@@ -11098,7 +11098,7 @@ func (msgs Messages) HistoryFilterChanged() string {
 //
 // Tooltip of the history filter's Content field.
 func HistoryFilterChangedTip() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterChangedTip() })
+	return Catalog.Say("historyFilterChangedTip", nil)
 }
 
 // HistoryFilterChangedTip says "Commits that add or remove this text"
@@ -11112,7 +11112,7 @@ func (msgs Messages) HistoryFilterChangedTip() string {
 // HistoryFilterRegexp says "Regular expression"
 // in the language the app shows.
 func HistoryFilterRegexp() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterRegexp() })
+	return Catalog.Say("historyFilterRegexp", nil)
 }
 
 // HistoryFilterRegexp says "Regular expression"
@@ -11124,7 +11124,7 @@ func (msgs Messages) HistoryFilterRegexp() string {
 // HistoryFilterSince says "Since"
 // in the language the app shows.
 func HistoryFilterSince() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterSince() })
+	return Catalog.Say("historyFilterSince", nil)
 }
 
 // HistoryFilterSince says "Since"
@@ -11139,7 +11139,7 @@ func (msgs Messages) HistoryFilterSince() string {
 // Placeholder of the history filter's Since field, showing how a day is
 // written; keep YYYY-MM-DD as it is.
 func HistoryFilterSinceDay() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterSinceDay() })
+	return Catalog.Say("historyFilterSinceDay", nil)
 }
 
 // HistoryFilterSinceDay says "Since YYYY-MM-DD"
@@ -11154,7 +11154,7 @@ func (msgs Messages) HistoryFilterSinceDay() string {
 // HistoryFilterUntil says "Until"
 // in the language the app shows.
 func HistoryFilterUntil() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterUntil() })
+	return Catalog.Say("historyFilterUntil", nil)
 }
 
 // HistoryFilterUntil says "Until"
@@ -11169,7 +11169,7 @@ func (msgs Messages) HistoryFilterUntil() string {
 // Placeholder of the history filter's Until field, showing how a day is
 // written; keep YYYY-MM-DD as it is.
 func HistoryFilterUntilDay() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterUntilDay() })
+	return Catalog.Say("historyFilterUntilDay", nil)
 }
 
 // HistoryFilterUntilDay says "Until YYYY-MM-DD"
@@ -11184,7 +11184,7 @@ func (msgs Messages) HistoryFilterUntilDay() string {
 // HistoryFilterFirstParent says "First parent only"
 // in the language the app shows.
 func HistoryFilterFirstParent() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterFirstParent() })
+	return Catalog.Say("historyFilterFirstParent", nil)
 }
 
 // HistoryFilterFirstParent says "First parent only"
@@ -11196,7 +11196,7 @@ func (msgs Messages) HistoryFilterFirstParent() string {
 // HistoryFilterNoMerges says "Hide merges"
 // in the language the app shows.
 func HistoryFilterNoMerges() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterNoMerges() })
+	return Catalog.Say("historyFilterNoMerges", nil)
 }
 
 // HistoryFilterNoMerges says "Hide merges"
@@ -11208,7 +11208,7 @@ func (msgs Messages) HistoryFilterNoMerges() string {
 // HistoryFilterClear says "Clear"
 // in the language the app shows.
 func HistoryFilterClear() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterClear() })
+	return Catalog.Say("historyFilterClear", nil)
 }
 
 // HistoryFilterClear says "Clear"
@@ -11222,7 +11222,7 @@ func (msgs Messages) HistoryFilterClear() string {
 //
 // Button under "No commits match" that clears the history filter.
 func HistoryFilterClearAll() string {
-	return i18n.Say(func(l string) string { return In(l).HistoryFilterClearAll() })
+	return Catalog.Say("historyFilterClearAll", nil)
 }
 
 // HistoryFilterClearAll says "Clear Filter"
@@ -11236,7 +11236,7 @@ func (msgs Messages) HistoryFilterClearAll() string {
 // ReflogLostCommits says "Lost Commits"
 // in the language the app shows.
 func ReflogLostCommits() string {
-	return i18n.Say(func(l string) string { return In(l).ReflogLostCommits() })
+	return Catalog.Say("reflogLostCommits", nil)
 }
 
 // ReflogLostCommits says "Lost Commits"
@@ -11248,7 +11248,7 @@ func (msgs Messages) ReflogLostCommits() string {
 // ReflogNoEntries says "No reflog entries"
 // in the language the app shows.
 func ReflogNoEntries() string {
-	return i18n.Say(func(l string) string { return In(l).ReflogNoEntries() })
+	return Catalog.Say("reflogNoEntries", nil)
 }
 
 // ReflogNoEntries says "No reflog entries"
@@ -11263,7 +11263,7 @@ func (msgs Messages) ReflogNoEntries() string {
 // What a screen reader reads for a reflog entry; selector is git's name for
 // it.
 func ReflogEntry(selector string, message string) string {
-	return i18n.Say(func(l string) string { return In(l).ReflogEntry(selector, message) })
+	return Catalog.Say("reflogEntry", map[string]any{"selector": selector, "message": message})
 }
 
 // ReflogEntry says "{selector}, {message}"
@@ -11278,7 +11278,7 @@ func (msgs Messages) ReflogEntry(selector string, message string) string {
 // ReflogEntries says "Reflog entries"
 // in the language the app shows.
 func ReflogEntries() string {
-	return i18n.Say(func(l string) string { return In(l).ReflogEntries() })
+	return Catalog.Say("reflogEntries", nil)
 }
 
 // ReflogEntries says "Reflog entries"
@@ -11290,7 +11290,7 @@ func (msgs Messages) ReflogEntries() string {
 // ReflogFindLost says "Find Lost Commits"
 // in the language the app shows.
 func ReflogFindLost() string {
-	return i18n.Say(func(l string) string { return In(l).ReflogFindLost() })
+	return Catalog.Say("reflogFindLost", nil)
 }
 
 // ReflogFindLost says "Find Lost Commits"
@@ -11302,7 +11302,7 @@ func (msgs Messages) ReflogFindLost() string {
 // ReflogNoLost says "No lost commits"
 // in the language the app shows.
 func ReflogNoLost() string {
-	return i18n.Say(func(l string) string { return In(l).ReflogNoLost() })
+	return Catalog.Say("reflogNoLost", nil)
 }
 
 // ReflogNoLost says "No lost commits"
@@ -11316,7 +11316,7 @@ func (msgs Messages) ReflogNoLost() string {
 //
 // What a screen reader reads for a lost commit.
 func ReflogLost(subject string, author string) string {
-	return i18n.Say(func(l string) string { return In(l).ReflogLost(subject, author) })
+	return Catalog.Say("reflogLost", map[string]any{"subject": subject, "author": author})
 }
 
 // ReflogLost says "{subject}, {author}"
@@ -11330,7 +11330,7 @@ func (msgs Messages) ReflogLost(subject string, author string) string {
 // ReflogLostList says "Lost commits"
 // in the language the app shows.
 func ReflogLostList() string {
-	return i18n.Say(func(l string) string { return In(l).ReflogLostList() })
+	return Catalog.Say("reflogLostList", nil)
 }
 
 // ReflogLostList says "Lost commits"
@@ -11342,7 +11342,7 @@ func (msgs Messages) ReflogLostList() string {
 // ReflogJustNow says "just now"
 // in the language the app shows.
 func ReflogJustNow() string {
-	return i18n.Say(func(l string) string { return In(l).ReflogJustNow() })
+	return Catalog.Say("reflogJustNow", nil)
 }
 
 // ReflogJustNow says "just now"
@@ -11354,7 +11354,7 @@ func (msgs Messages) ReflogJustNow() string {
 // ReflogMinutesAgo says "{count, plural, one {# minute ago} other {# minutes ago}}"
 // in the language the app shows.
 func ReflogMinutesAgo(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ReflogMinutesAgo(count) })
+	return Catalog.Say("reflogMinutesAgo", map[string]any{"count": count})
 }
 
 // ReflogMinutesAgo says "{count, plural, one {# minute ago} other {# minutes ago}}"
@@ -11366,7 +11366,7 @@ func (msgs Messages) ReflogMinutesAgo(count int) string {
 // ReflogHoursAgo says "{count, plural, one {# hour ago} other {# hours ago}}"
 // in the language the app shows.
 func ReflogHoursAgo(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ReflogHoursAgo(count) })
+	return Catalog.Say("reflogHoursAgo", map[string]any{"count": count})
 }
 
 // ReflogHoursAgo says "{count, plural, one {# hour ago} other {# hours ago}}"
@@ -11378,7 +11378,7 @@ func (msgs Messages) ReflogHoursAgo(count int) string {
 // ReflogDaysAgo says "{count, plural, one {# day ago} other {# days ago}}"
 // in the language the app shows.
 func ReflogDaysAgo(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ReflogDaysAgo(count) })
+	return Catalog.Say("reflogDaysAgo", map[string]any{"count": count})
 }
 
 // ReflogDaysAgo says "{count, plural, one {# day ago} other {# days ago}}"
@@ -11390,7 +11390,7 @@ func (msgs Messages) ReflogDaysAgo(count int) string {
 // FileHistoryLinesItem says "{count, plural, =1 {History of This Line} one {History of # Line} other {History of These # Lines}}"
 // in the language the app shows.
 func FileHistoryLinesItem(count int) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryLinesItem(count) })
+	return Catalog.Say("fileHistoryLinesItem", map[string]any{"count": count})
 }
 
 // FileHistoryLinesItem says "{count, plural, =1 {History of This Line} one {History of # Line} other {History of These # Lines}}"
@@ -11402,7 +11402,7 @@ func (msgs Messages) FileHistoryLinesItem(count int) string {
 // FileHistoryLine says "Line {line, number, ::group-off}"
 // in the language the app shows.
 func FileHistoryLine(line int) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryLine(line) })
+	return Catalog.Say("fileHistoryLine", map[string]any{"line": line})
 }
 
 // FileHistoryLine says "Line {line, number, ::group-off}"
@@ -11414,7 +11414,7 @@ func (msgs Messages) FileHistoryLine(line int) string {
 // FileHistoryLines says "Lines {from, number, ::group-off}–{to, number, ::group-off}"
 // in the language the app shows.
 func FileHistoryLines(from int, to int) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryLines(from, to) })
+	return Catalog.Say("fileHistoryLines", map[string]any{"from": from, "to": to})
 }
 
 // FileHistoryLines says "Lines {from, number, ::group-off}–{to, number, ::group-off}"
@@ -11426,7 +11426,7 @@ func (msgs Messages) FileHistoryLines(from int, to int) string {
 // FileHistoryLatest says "The latest {n} commits"
 // in the language the app shows.
 func FileHistoryLatest(n int) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryLatest(n) })
+	return Catalog.Say("fileHistoryLatest", map[string]any{"n": n})
 }
 
 // FileHistoryLatest says "The latest {n} commits"
@@ -11441,7 +11441,7 @@ func (msgs Messages) FileHistoryLatest(n int) string {
 // What a screen reader reads for a commit of a file's history; when is as 3
 // days ago.
 func FileHistoryCommit(subject string, author string, when string) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryCommit(subject, author, when) })
+	return Catalog.Say("fileHistoryCommit", map[string]any{"subject": subject, "author": author, "when": when})
 }
 
 // FileHistoryCommit says "{subject}, {author}, {when}"
@@ -11458,7 +11458,7 @@ func (msgs Messages) FileHistoryCommit(subject string, author string, when strin
 //
 // The path a file had in a commit, when it was renamed since.
 func FileHistoryAsPath(path string) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryAsPath(path) })
+	return Catalog.Say("fileHistoryAsPath", map[string]any{"path": path})
 }
 
 // FileHistoryAsPath says "as {path}"
@@ -11472,7 +11472,7 @@ func (msgs Messages) FileHistoryAsPath(path string) string {
 // FileHistoryShowInHistory says "Show in History"
 // in the language the app shows.
 func FileHistoryShowInHistory() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryShowInHistory() })
+	return Catalog.Say("fileHistoryShowInHistory", nil)
 }
 
 // FileHistoryShowInHistory says "Show in History"
@@ -11484,7 +11484,7 @@ func (msgs Messages) FileHistoryShowInHistory() string {
 // FileHistoryLineCommits says "Commits that changed the lines"
 // in the language the app shows.
 func FileHistoryLineCommits() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryLineCommits() })
+	return Catalog.Say("fileHistoryLineCommits", nil)
 }
 
 // FileHistoryLineCommits says "Commits that changed the lines"
@@ -11496,7 +11496,7 @@ func (msgs Messages) FileHistoryLineCommits() string {
 // FileHistoryFollowRenames says "Follow renames"
 // in the language the app shows.
 func FileHistoryFollowRenames() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryFollowRenames() })
+	return Catalog.Say("fileHistoryFollowRenames", nil)
 }
 
 // FileHistoryFollowRenames says "Follow renames"
@@ -11508,7 +11508,7 @@ func (msgs Messages) FileHistoryFollowRenames() string {
 // FileHistoryHideMerges says "Hide merges"
 // in the language the app shows.
 func FileHistoryHideMerges() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryHideMerges() })
+	return Catalog.Say("fileHistoryHideMerges", nil)
 }
 
 // FileHistoryHideMerges says "Hide merges"
@@ -11522,7 +11522,7 @@ func (msgs Messages) FileHistoryHideMerges() string {
 //
 // Noun: the file view's mode showing the commit each line comes from.
 func FileHistoryBlame() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryBlame() })
+	return Catalog.Say("fileHistoryBlame", nil)
 }
 
 // FileHistoryBlame says "Blame"
@@ -11536,7 +11536,7 @@ func (msgs Messages) FileHistoryBlame() string {
 // FileHistoryNoCommits says "No commits changed this path"
 // in the language the app shows.
 func FileHistoryNoCommits() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryNoCommits() })
+	return Catalog.Say("fileHistoryNoCommits", nil)
 }
 
 // FileHistoryNoCommits says "No commits changed this path"
@@ -11548,7 +11548,7 @@ func (msgs Messages) FileHistoryNoCommits() string {
 // FileHistoryFileCommits says "Commits of the file"
 // in the language the app shows.
 func FileHistoryFileCommits() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryFileCommits() })
+	return Catalog.Say("fileHistoryFileCommits", nil)
 }
 
 // FileHistoryFileCommits says "Commits of the file"
@@ -11560,7 +11560,7 @@ func (msgs Messages) FileHistoryFileCommits() string {
 // FileHistoryBlaming says "Blaming"
 // in the language the app shows.
 func FileHistoryBlaming() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryBlaming() })
+	return Catalog.Say("fileHistoryBlaming", nil)
 }
 
 // FileHistoryBlaming says "Blaming"
@@ -11572,7 +11572,7 @@ func (msgs Messages) FileHistoryBlaming() string {
 // FileHistoryNotBlamed says "not blamed yet"
 // in the language the app shows.
 func FileHistoryNotBlamed() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryNotBlamed() })
+	return Catalog.Say("fileHistoryNotBlamed", nil)
 }
 
 // FileHistoryNotBlamed says "not blamed yet"
@@ -11587,7 +11587,7 @@ func (msgs Messages) FileHistoryNotBlamed() string {
 // What a screen reader reads for a blamed line: who names the commit, text
 // is the line.
 func FileHistoryBlameLine(line int, who string, text string) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryBlameLine(line, who, text) })
+	return Catalog.Say("fileHistoryBlameLine", map[string]any{"line": line, "who": who, "text": text})
 }
 
 // FileHistoryBlameLine says "Line {line, number, ::group-off}, {who}: {text}"
@@ -11602,7 +11602,7 @@ func (msgs Messages) FileHistoryBlameLine(line int, who string, text string) str
 // FileHistoryShowCommit says "Show Commit in History"
 // in the language the app shows.
 func FileHistoryShowCommit() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryShowCommit() })
+	return Catalog.Say("fileHistoryShowCommit", nil)
 }
 
 // FileHistoryShowCommit says "Show Commit in History"
@@ -11614,7 +11614,7 @@ func (msgs Messages) FileHistoryShowCommit() string {
 // FileHistoryBlameLines says "Lines by commit"
 // in the language the app shows.
 func FileHistoryBlameLines() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryBlameLines() })
+	return Catalog.Say("fileHistoryBlameLines", nil)
 }
 
 // FileHistoryBlameLines says "Lines by commit"
@@ -11626,7 +11626,7 @@ func (msgs Messages) FileHistoryBlameLines() string {
 // FileHistoryNotCommitted says "not committed"
 // in the language the app shows.
 func FileHistoryNotCommitted() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryNotCommitted() })
+	return Catalog.Say("fileHistoryNotCommitted", nil)
 }
 
 // FileHistoryNotCommitted says "not committed"
@@ -11641,7 +11641,7 @@ func (msgs Messages) FileHistoryNotCommitted() string {
 // The commit a line is blamed on: its abbreviated hash, author, and when,
 // as 3 days ago.
 func FileHistoryBlameWho(commit string, author string, when string) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryBlameWho(commit, author, when) })
+	return Catalog.Say("fileHistoryBlameWho", map[string]any{"commit": commit, "author": author, "when": when})
 }
 
 // FileHistoryBlameWho says "{commit}  {author}, {when}"
@@ -11656,7 +11656,7 @@ func (msgs Messages) FileHistoryBlameWho(commit string, author string, when stri
 // FileHistoryRestoreFile says "Restore File as of This Commit…"
 // in the language the app shows.
 func FileHistoryRestoreFile() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryRestoreFile() })
+	return Catalog.Say("fileHistoryRestoreFile", nil)
 }
 
 // FileHistoryRestoreFile says "Restore File as of This Commit…"
@@ -11668,7 +11668,7 @@ func (msgs Messages) FileHistoryRestoreFile() string {
 // FileHistoryRestoreFolder says "Restore Folder as of This Commit…"
 // in the language the app shows.
 func FileHistoryRestoreFolder() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryRestoreFolder() })
+	return Catalog.Say("fileHistoryRestoreFolder", nil)
 }
 
 // FileHistoryRestoreFolder says "Restore Folder as of This Commit…"
@@ -11683,7 +11683,7 @@ func (msgs Messages) FileHistoryRestoreFolder() string {
 // A file's menu item in a comparison: puts the file back in the work tree
 // as the newer side has it; name is that side's short hash or ref name.
 func FileHistoryRestoreFileAsOf(name string) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryRestoreFileAsOf(name) })
+	return Catalog.Say("fileHistoryRestoreFileAsOf", map[string]any{"name": name})
 }
 
 // FileHistoryRestoreFileAsOf says "Restore File as of {name}…"
@@ -11700,7 +11700,7 @@ func (msgs Messages) FileHistoryRestoreFileAsOf(name string) string {
 //
 // As fileHistoryRestoreFileAsOf, for a folder.
 func FileHistoryRestoreFolderAsOf(name string) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryRestoreFolderAsOf(name) })
+	return Catalog.Say("fileHistoryRestoreFolderAsOf", map[string]any{"name": name})
 }
 
 // FileHistoryRestoreFolderAsOf says "Restore Folder as of {name}…"
@@ -11714,7 +11714,7 @@ func (msgs Messages) FileHistoryRestoreFolderAsOf(name string) string {
 // FileHistoryRestoreTitle says "Restore {path}?"
 // in the language the app shows.
 func FileHistoryRestoreTitle(path string) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryRestoreTitle(path) })
+	return Catalog.Say("fileHistoryRestoreTitle", map[string]any{"path": path})
 }
 
 // FileHistoryRestoreTitle says "Restore {path}?"
@@ -11726,7 +11726,7 @@ func (msgs Messages) FileHistoryRestoreTitle(path string) string {
 // FileHistoryRestoreMessage says "The work tree copy becomes as it was in {commit}; the change is left unstaged.\n\nA snapshot is kept: Undo or the Snaps…"
 // in the language the app shows.
 func FileHistoryRestoreMessage(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryRestoreMessage(commit) })
+	return Catalog.Say("fileHistoryRestoreMessage", map[string]any{"commit": commit})
 }
 
 // FileHistoryRestoreMessage says "The work tree copy becomes as it was in {commit}; the change is left unstaged.\n\nA snapshot is kept: Undo or the Snaps…"
@@ -11738,7 +11738,7 @@ func (msgs Messages) FileHistoryRestoreMessage(commit string) string {
 // FileHistoryRestore says "Restore"
 // in the language the app shows.
 func FileHistoryRestore() string {
-	return i18n.Say(func(l string) string { return In(l).FileHistoryRestore() })
+	return Catalog.Say("fileHistoryRestore", nil)
 }
 
 // FileHistoryRestore says "Restore"
@@ -11750,7 +11750,7 @@ func (msgs Messages) FileHistoryRestore() string {
 // ReviewToReview says "{count, plural, one {# file to review} other {# files to review}}"
 // in the language the app shows.
 func ReviewToReview(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ReviewToReview(count) })
+	return Catalog.Say("reviewToReview", map[string]any{"count": count})
 }
 
 // ReviewToReview says "{count, plural, one {# file to review} other {# files to review}}"
@@ -11762,7 +11762,7 @@ func (msgs Messages) ReviewToReview(count int) string {
 // ReviewChangedSinceSeenCount says "{count, plural, one {# file changed since seen} other {# files changed since seen}}"
 // in the language the app shows.
 func ReviewChangedSinceSeenCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ReviewChangedSinceSeenCount(count) })
+	return Catalog.Say("reviewChangedSinceSeenCount", map[string]any{"count": count})
 }
 
 // ReviewChangedSinceSeenCount says "{count, plural, one {# file changed since seen} other {# files changed since seen}}"
@@ -11774,7 +11774,7 @@ func (msgs Messages) ReviewChangedSinceSeenCount(count int) string {
 // ReviewChangedSinceSeen says "Changed since seen"
 // in the language the app shows.
 func ReviewChangedSinceSeen() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewChangedSinceSeen() })
+	return Catalog.Say("reviewChangedSinceSeen", nil)
 }
 
 // ReviewChangedSinceSeen says "Changed since seen"
@@ -11786,7 +11786,7 @@ func (msgs Messages) ReviewChangedSinceSeen() string {
 // ReviewMarkAllSeen says "Mark All Seen"
 // in the language the app shows.
 func ReviewMarkAllSeen() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewMarkAllSeen() })
+	return Catalog.Say("reviewMarkAllSeen", nil)
 }
 
 // ReviewMarkAllSeen says "Mark All Seen"
@@ -11798,7 +11798,7 @@ func (msgs Messages) ReviewMarkAllSeen() string {
 // ReviewNothingSinceSeen says "Nothing changed since you marked it seen"
 // in the language the app shows.
 func ReviewNothingSinceSeen() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewNothingSinceSeen() })
+	return Catalog.Say("reviewNothingSinceSeen", nil)
 }
 
 // ReviewNothingSinceSeen says "Nothing changed since you marked it seen"
@@ -11810,7 +11810,7 @@ func (msgs Messages) ReviewNothingSinceSeen() string {
 // ReviewNothing says "Nothing to review"
 // in the language the app shows.
 func ReviewNothing() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewNothing() })
+	return Catalog.Say("reviewNothing", nil)
 }
 
 // ReviewNothing says "Nothing to review"
@@ -11822,7 +11822,7 @@ func (msgs Messages) ReviewNothing() string {
 // ReviewChanges says "Changes to review"
 // in the language the app shows.
 func ReviewChanges() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewChanges() })
+	return Catalog.Say("reviewChanges", nil)
 }
 
 // ReviewChanges says "Changes to review"
@@ -11834,7 +11834,7 @@ func (msgs Messages) ReviewChanges() string {
 // ReviewDiscardLines says "{count, plural, one {Discard # Line…} other {Discard # Lines…}}"
 // in the language the app shows.
 func ReviewDiscardLines(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ReviewDiscardLines(count) })
+	return Catalog.Say("reviewDiscardLines", map[string]any{"count": count})
 }
 
 // ReviewDiscardLines says "{count, plural, one {Discard # Line…} other {Discard # Lines…}}"
@@ -11848,7 +11848,7 @@ func (msgs Messages) ReviewDiscardLines(count int) string {
 //
 // Stages the lines chosen.
 func ReviewKeepLines(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ReviewKeepLines(count) })
+	return Catalog.Say("reviewKeepLines", map[string]any{"count": count})
 }
 
 // ReviewKeepLines says "{count, plural, one {Keep # Line} other {Keep # Lines}}"
@@ -11862,7 +11862,7 @@ func (msgs Messages) ReviewKeepLines(count int) string {
 // ReviewDiscardFile says "Discard File…"
 // in the language the app shows.
 func ReviewDiscardFile() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewDiscardFile() })
+	return Catalog.Say("reviewDiscardFile", nil)
 }
 
 // ReviewDiscardFile says "Discard File…"
@@ -11874,7 +11874,7 @@ func (msgs Messages) ReviewDiscardFile() string {
 // ReviewDiscardPath says "Discard {path}…"
 // in the language the app shows.
 func ReviewDiscardPath(path string) string {
-	return i18n.Say(func(l string) string { return In(l).ReviewDiscardPath(path) })
+	return Catalog.Say("reviewDiscardPath", map[string]any{"path": path})
 }
 
 // ReviewDiscardPath says "Discard {path}…"
@@ -11888,7 +11888,7 @@ func (msgs Messages) ReviewDiscardPath(path string) string {
 //
 // Stages the file.
 func ReviewKeepFile() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewKeepFile() })
+	return Catalog.Say("reviewKeepFile", nil)
 }
 
 // ReviewKeepFile says "Keep File"
@@ -11902,7 +11902,7 @@ func (msgs Messages) ReviewKeepFile() string {
 // ReviewKeepPath says "Keep {path}"
 // in the language the app shows.
 func ReviewKeepPath(path string) string {
-	return i18n.Say(func(l string) string { return In(l).ReviewKeepPath(path) })
+	return Catalog.Say("reviewKeepPath", map[string]any{"path": path})
 }
 
 // ReviewKeepPath says "Keep {path}"
@@ -11914,7 +11914,7 @@ func (msgs Messages) ReviewKeepPath(path string) string {
 // ReviewTooLarge says "Too large to review here"
 // in the language the app shows.
 func ReviewTooLarge() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewTooLarge() })
+	return Catalog.Say("reviewTooLarge", nil)
 }
 
 // ReviewTooLarge says "Too large to review here"
@@ -11926,7 +11926,7 @@ func (msgs Messages) ReviewTooLarge() string {
 // ReviewShowInChanges says "Show in Changes"
 // in the language the app shows.
 func ReviewShowInChanges() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewShowInChanges() })
+	return Catalog.Say("reviewShowInChanges", nil)
 }
 
 // ReviewShowInChanges says "Show in Changes"
@@ -11938,7 +11938,7 @@ func (msgs Messages) ReviewShowInChanges() string {
 // ReviewShowPathInChanges says "Show {path} in Changes"
 // in the language the app shows.
 func ReviewShowPathInChanges(path string) string {
-	return i18n.Say(func(l string) string { return In(l).ReviewShowPathInChanges(path) })
+	return Catalog.Say("reviewShowPathInChanges", map[string]any{"path": path})
 }
 
 // ReviewShowPathInChanges says "Show {path} in Changes"
@@ -11950,7 +11950,7 @@ func (msgs Messages) ReviewShowPathInChanges(path string) string {
 // ReviewNoDifferences says "No differences in content"
 // in the language the app shows.
 func ReviewNoDifferences() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewNoDifferences() })
+	return Catalog.Say("reviewNoDifferences", nil)
 }
 
 // ReviewNoDifferences says "No differences in content"
@@ -11962,7 +11962,7 @@ func (msgs Messages) ReviewNoDifferences() string {
 // ReviewSubmoduleChange says "Submodule change"
 // in the language the app shows.
 func ReviewSubmoduleChange() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewSubmoduleChange() })
+	return Catalog.Say("reviewSubmoduleChange", nil)
 }
 
 // ReviewSubmoduleChange says "Submodule change"
@@ -11974,7 +11974,7 @@ func (msgs Messages) ReviewSubmoduleChange() string {
 // ReviewBinary says "Binary file"
 // in the language the app shows.
 func ReviewBinary() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewBinary() })
+	return Catalog.Say("reviewBinary", nil)
 }
 
 // ReviewBinary says "Binary file"
@@ -11986,7 +11986,7 @@ func (msgs Messages) ReviewBinary() string {
 // ReviewCannotShow says "This patch cannot be shown"
 // in the language the app shows.
 func ReviewCannotShow() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewCannotShow() })
+	return Catalog.Say("reviewCannotShow", nil)
 }
 
 // ReviewCannotShow says "This patch cannot be shown"
@@ -12000,7 +12000,7 @@ func (msgs Messages) ReviewCannotShow() string {
 //
 // endings is "CRLF to LF" or "LF to CRLF".
 func ReviewLineEndings(endings string) string {
-	return i18n.Say(func(l string) string { return In(l).ReviewLineEndings(endings) })
+	return Catalog.Say("reviewLineEndings", map[string]any{"endings": endings})
 }
 
 // ReviewLineEndings says "Line endings change from {endings} on every line shown"
@@ -12014,7 +12014,7 @@ func (msgs Messages) ReviewLineEndings(endings string) string {
 // ReviewDiscardChange says "Discard…"
 // in the language the app shows.
 func ReviewDiscardChange() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewDiscardChange() })
+	return Catalog.Say("reviewDiscardChange", nil)
 }
 
 // ReviewDiscardChange says "Discard…"
@@ -12028,7 +12028,7 @@ func (msgs Messages) ReviewDiscardChange() string {
 //
 // Verb: stages one change of a file.
 func ReviewKeep() string {
-	return i18n.Say(func(l string) string { return In(l).ReviewKeep() })
+	return Catalog.Say("reviewKeep", nil)
 }
 
 // ReviewKeep says "Keep"
@@ -12042,7 +12042,7 @@ func (msgs Messages) ReviewKeep() string {
 // SnapshotsNow says "Snapshot Now"
 // in the language the app shows.
 func SnapshotsNow() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsNow() })
+	return Catalog.Say("snapshotsNow", nil)
 }
 
 // SnapshotsNow says "Snapshot Now"
@@ -12056,7 +12056,7 @@ func (msgs Messages) SnapshotsNow() string {
 //
 // The placeholder of the optional name of a snapshot taken by hand.
 func SnapshotsName() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsName() })
+	return Catalog.Say("snapshotsName", nil)
 }
 
 // SnapshotsName says "Name"
@@ -12073,7 +12073,7 @@ func (msgs Messages) SnapshotsName() string {
 // Placeholder of the field naming the next snapshot; blank, the snapshot is
 // named by where it is taken.
 func SnapshotsNamePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsNamePlaceholder() })
+	return Catalog.Say("snapshotsNamePlaceholder", nil)
 }
 
 // SnapshotsNamePlaceholder says "Name (optional)"
@@ -12088,7 +12088,7 @@ func (msgs Messages) SnapshotsNamePlaceholder() string {
 // SnapshotsDelete says "Delete"
 // in the language the app shows.
 func SnapshotsDelete() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsDelete() })
+	return Catalog.Say("snapshotsDelete", nil)
 }
 
 // SnapshotsDelete says "Delete"
@@ -12100,7 +12100,7 @@ func (msgs Messages) SnapshotsDelete() string {
 // SnapshotsDeleteTitle says "Delete snapshot “{name}”?"
 // in the language the app shows.
 func SnapshotsDeleteTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsDeleteTitle(name) })
+	return Catalog.Say("snapshotsDeleteTitle", map[string]any{"name": name})
 }
 
 // SnapshotsDeleteTitle says "Delete snapshot “{name}”?"
@@ -12112,7 +12112,7 @@ func (msgs Messages) SnapshotsDeleteTitle(name string) string {
 // SnapshotsDeleteMessage says "Its files can no longer be restored."
 // in the language the app shows.
 func SnapshotsDeleteMessage() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsDeleteMessage() })
+	return Catalog.Say("snapshotsDeleteMessage", nil)
 }
 
 // SnapshotsDeleteMessage says "Its files can no longer be restored."
@@ -12124,7 +12124,7 @@ func (msgs Messages) SnapshotsDeleteMessage() string {
 // SnapshotsNone says "No snapshots. One is kept before anything the app does that drops changes."
 // in the language the app shows.
 func SnapshotsNone() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsNone() })
+	return Catalog.Say("snapshotsNone", nil)
 }
 
 // SnapshotsNone says "No snapshots. One is kept before anything the app does that drops changes."
@@ -12136,7 +12136,7 @@ func (msgs Messages) SnapshotsNone() string {
 // SnapshotsReading says "Reading snapshots…"
 // in the language the app shows.
 func SnapshotsReading() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsReading() })
+	return Catalog.Say("snapshotsReading", nil)
 }
 
 // SnapshotsReading says "Reading snapshots…"
@@ -12148,7 +12148,7 @@ func (msgs Messages) SnapshotsReading() string {
 // SnapshotsSaved says "Saved snapshots"
 // in the language the app shows.
 func SnapshotsSaved() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsSaved() })
+	return Catalog.Say("snapshotsSaved", nil)
 }
 
 // SnapshotsSaved says "Saved snapshots"
@@ -12160,7 +12160,7 @@ func (msgs Messages) SnapshotsSaved() string {
 // SnapshotsTakenOn says "Taken on {commit}"
 // in the language the app shows.
 func SnapshotsTakenOn(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsTakenOn(commit) })
+	return Catalog.Say("snapshotsTakenOn", map[string]any{"commit": commit})
 }
 
 // SnapshotsTakenOn says "Taken on {commit}"
@@ -12172,7 +12172,7 @@ func (msgs Messages) SnapshotsTakenOn(commit string) string {
 // SnapshotsTakenOnIgnored says "Taken on {commit}, ignored files included"
 // in the language the app shows.
 func SnapshotsTakenOnIgnored(commit string) string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsTakenOnIgnored(commit) })
+	return Catalog.Say("snapshotsTakenOnIgnored", map[string]any{"commit": commit})
 }
 
 // SnapshotsTakenOnIgnored says "Taken on {commit}, ignored files included"
@@ -12187,7 +12187,7 @@ func (msgs Messages) SnapshotsTakenOnIgnored(commit string) string {
 // Under a snapshot whose commit is not known, when it holds ignored files
 // too.
 func SnapshotsIgnoredIncluded() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsIgnoredIncluded() })
+	return Catalog.Say("snapshotsIgnoredIncluded", nil)
 }
 
 // SnapshotsIgnoredIncluded says ", ignored files included"
@@ -12202,7 +12202,7 @@ func (msgs Messages) SnapshotsIgnoredIncluded() string {
 // SnapshotsNothingDiffers says "Nothing in it differs from the commit it was taken on"
 // in the language the app shows.
 func SnapshotsNothingDiffers() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsNothingDiffers() })
+	return Catalog.Say("snapshotsNothingDiffers", nil)
 }
 
 // SnapshotsNothingDiffers says "Nothing in it differs from the commit it was taken on"
@@ -12214,7 +12214,7 @@ func (msgs Messages) SnapshotsNothingDiffers() string {
 // SnapshotsFiles says "Files in the snapshot"
 // in the language the app shows.
 func SnapshotsFiles() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsFiles() })
+	return Catalog.Say("snapshotsFiles", nil)
 }
 
 // SnapshotsFiles says "Files in the snapshot"
@@ -12226,7 +12226,7 @@ func (msgs Messages) SnapshotsFiles() string {
 // SnapshotsRestoreSelected says "Restore Selected ({n})"
 // in the language the app shows.
 func SnapshotsRestoreSelected(n int) string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsRestoreSelected(n) })
+	return Catalog.Say("snapshotsRestoreSelected", map[string]any{"n": n})
 }
 
 // SnapshotsRestoreSelected says "Restore Selected ({n})"
@@ -12238,7 +12238,7 @@ func (msgs Messages) SnapshotsRestoreSelected(n int) string {
 // SnapshotsRestoreAll says "Restore All"
 // in the language the app shows.
 func SnapshotsRestoreAll() string {
-	return i18n.Say(func(l string) string { return In(l).SnapshotsRestoreAll() })
+	return Catalog.Say("snapshotsRestoreAll", nil)
 }
 
 // SnapshotsRestoreAll says "Restore All"
@@ -12252,7 +12252,7 @@ func (msgs Messages) SnapshotsRestoreAll() string {
 //
 // part is a sidebar section's name, one of the repoSection* messages.
 func HidingHideFromSidebar(part string) string {
-	return i18n.Say(func(l string) string { return In(l).HidingHideFromSidebar(part) })
+	return Catalog.Say("hidingHideFromSidebar", map[string]any{"part": part})
 }
 
 // HidingHideFromSidebar says "Hide {part} from the Sidebar"
@@ -12268,7 +12268,7 @@ func (msgs Messages) HidingHideFromSidebar(part string) string {
 //
 // part is a sidebar section's name, one of the repoSection* messages.
 func HidingShowInSidebar(part string) string {
-	return i18n.Say(func(l string) string { return In(l).HidingShowInSidebar(part) })
+	return Catalog.Say("hidingShowInSidebar", map[string]any{"part": part})
 }
 
 // HidingShowInSidebar says "Show {part} in the Sidebar"
@@ -12282,7 +12282,7 @@ func (msgs Messages) HidingShowInSidebar(part string) string {
 // HidingShowSidebar says "Show Sidebar"
 // in the language the app shows.
 func HidingShowSidebar() string {
-	return i18n.Say(func(l string) string { return In(l).HidingShowSidebar() })
+	return Catalog.Say("hidingShowSidebar", nil)
 }
 
 // HidingShowSidebar says "Show Sidebar"
@@ -12294,7 +12294,7 @@ func (msgs Messages) HidingShowSidebar() string {
 // HidingHideSidebar says "Hide Sidebar"
 // in the language the app shows.
 func HidingHideSidebar() string {
-	return i18n.Say(func(l string) string { return In(l).HidingHideSidebar() })
+	return Catalog.Say("hidingHideSidebar", nil)
 }
 
 // HidingHideSidebar says "Hide Sidebar"
@@ -12306,7 +12306,7 @@ func (msgs Messages) HidingHideSidebar() string {
 // HidingSettingsNotSaved says "Settings not saved: {error}"
 // in the language the app shows.
 func HidingSettingsNotSaved(error string) string {
-	return i18n.Say(func(l string) string { return In(l).HidingSettingsNotSaved(error) })
+	return Catalog.Say("hidingSettingsNotSaved", map[string]any{"error": error})
 }
 
 // HidingSettingsNotSaved says "Settings not saved: {error}"
@@ -12318,7 +12318,7 @@ func (msgs Messages) HidingSettingsNotSaved(error string) string {
 // TreemapNoFiles says "No files"
 // in the language the app shows.
 func TreemapNoFiles() string {
-	return i18n.Say(func(l string) string { return In(l).TreemapNoFiles() })
+	return Catalog.Say("treemapNoFiles", nil)
 }
 
 // TreemapNoFiles says "No files"
@@ -12330,7 +12330,7 @@ func (msgs Messages) TreemapNoFiles() string {
 // TreemapAllFiles says "All Files"
 // in the language the app shows.
 func TreemapAllFiles() string {
-	return i18n.Say(func(l string) string { return In(l).TreemapAllFiles() })
+	return Catalog.Say("treemapAllFiles", nil)
 }
 
 // TreemapAllFiles says "All Files"
@@ -12342,7 +12342,7 @@ func (msgs Messages) TreemapAllFiles() string {
 // TreemapSmaller says "{count, plural, one {# smaller entry: {size}} other {# smaller entries: {size}}}"
 // in the language the app shows.
 func TreemapSmaller(count int, size string) string {
-	return i18n.Say(func(l string) string { return In(l).TreemapSmaller(count, size) })
+	return Catalog.Say("treemapSmaller", map[string]any{"count": count, "size": size})
 }
 
 // TreemapSmaller says "{count, plural, one {# smaller entry: {size}} other {# smaller entries: {size}}}"
@@ -12357,7 +12357,7 @@ func (msgs Messages) TreemapSmaller(count int, size string) string {
 // A treemap tile's tooltip: a file or folder, its size or changes, and its
 // share of the folder shown.
 func TreemapTile(share float64, name string, size string) string {
-	return i18n.Say(func(l string) string { return In(l).TreemapTile(share, name, size) })
+	return Catalog.Say("treemapTile", map[string]any{"share": share, "name": name, "size": size})
 }
 
 // TreemapTile says "{name}: {size}, {share, number, ::percent .0}"
@@ -12374,7 +12374,7 @@ func (msgs Messages) TreemapTile(share float64, name string, size string) string
 //
 // A size in gigabytes, with one fraction digit.
 func TreemapSizeGB(size float64) string {
-	return i18n.Say(func(l string) string { return In(l).TreemapSizeGB(size) })
+	return Catalog.Say("treemapSizeGB", map[string]any{"size": size})
 }
 
 // TreemapSizeGB says "{size, number, ::.0} GB"
@@ -12390,7 +12390,7 @@ func (msgs Messages) TreemapSizeGB(size float64) string {
 //
 // A size in megabytes, with one fraction digit.
 func TreemapSizeMB(size float64) string {
-	return i18n.Say(func(l string) string { return In(l).TreemapSizeMB(size) })
+	return Catalog.Say("treemapSizeMB", map[string]any{"size": size})
 }
 
 // TreemapSizeMB says "{size, number, ::.0} MB"
@@ -12406,7 +12406,7 @@ func (msgs Messages) TreemapSizeMB(size float64) string {
 //
 // A size in kilobytes, with one fraction digit.
 func TreemapSizeKB(size float64) string {
-	return i18n.Say(func(l string) string { return In(l).TreemapSizeKB(size) })
+	return Catalog.Say("treemapSizeKB", map[string]any{"size": size})
 }
 
 // TreemapSizeKB says "{size, number, ::.0} KB"
@@ -12420,7 +12420,7 @@ func (msgs Messages) TreemapSizeKB(size float64) string {
 // TreemapSizeBytes says "{count, plural, one {# byte} other {# bytes}}"
 // in the language the app shows.
 func TreemapSizeBytes(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TreemapSizeBytes(count) })
+	return Catalog.Say("treemapSizeBytes", map[string]any{"count": count})
 }
 
 // TreemapSizeBytes says "{count, plural, one {# byte} other {# bytes}}"
@@ -12432,7 +12432,7 @@ func (msgs Messages) TreemapSizeBytes(count int) string {
 // TreemapChangeCount says "{count, plural, one {# change} other {# changes}}"
 // in the language the app shows.
 func TreemapChangeCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TreemapChangeCount(count) })
+	return Catalog.Say("treemapChangeCount", map[string]any{"count": count})
 }
 
 // TreemapChangeCount says "{count, plural, one {# change} other {# changes}}"
@@ -12446,7 +12446,7 @@ func (msgs Messages) TreemapChangeCount(count int) string {
 //
 // The settings dialog's title, over the names of its panes.
 func SettingsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsTitle() })
+	return Catalog.Say("settingsTitle", nil)
 }
 
 // SettingsTitle says "Settings"
@@ -12463,7 +12463,7 @@ func (msgs Messages) SettingsTitle() string {
 // The first pane of the settings, in its sidebar and as its heading:
 // appearance, language, keyboard shortcuts and the settings file.
 func SettingsGeneral() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsGeneral() })
+	return Catalog.Say("settingsGeneral", nil)
 }
 
 // SettingsGeneral says "General"
@@ -12482,7 +12482,7 @@ func (msgs Messages) SettingsGeneral() string {
 // heading: who commits are by, the user's other email addresses, the branch
 // a new repository starts on.
 func SettingsGit() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsGit() })
+	return Catalog.Say("settingsGit", nil)
 }
 
 // SettingsGit says "Git"
@@ -12501,7 +12501,7 @@ func (msgs Messages) SettingsGit() string {
 // The name git puts on the user's commits (user.name in git's global
 // config).
 func SettingsGitName() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsGitName() })
+	return Catalog.Say("settingsGitName", nil)
 }
 
 // SettingsGitName says "Name"
@@ -12519,7 +12519,7 @@ func (msgs Messages) SettingsGitName() string {
 // The email address git puts on the user's commits (user.email in git's
 // global config).
 func SettingsGitEmail() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsGitEmail() })
+	return Catalog.Say("settingsGitEmail", nil)
 }
 
 // SettingsGitEmail says "Email"
@@ -12538,7 +12538,7 @@ func (msgs Messages) SettingsGitEmail() string {
 // from a file the global git config includes, rather than the global config
 // itself; a change is saved to that file. {file} is its path.
 func SettingsGitFromFile(file string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsGitFromFile(file) })
+	return Catalog.Say("settingsGitFromFile", map[string]any{"file": file})
 }
 
 // SettingsGitFromFile says "Read from and saved to {file}"
@@ -12559,7 +12559,7 @@ func (msgs Messages) SettingsGitFromFile(file string) string {
 // repository's value, but a change is saved to the global config, which the
 // app writes instead. {file} is the path of the repository's config file.
 func SettingsGitRepositoryOwn(file string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsGitRepositoryOwn(file) })
+	return Catalog.Say("settingsGitRepositoryOwn", map[string]any{"file": file})
 }
 
 // SettingsGitRepositoryOwn says "This repository sets its own in {file}; a change goes to your global git config"
@@ -12579,7 +12579,7 @@ func (msgs Messages) SettingsGitRepositoryOwn(file string) string {
 // The branch a new repository starts on (init.defaultBranch in git's global
 // config).
 func SettingsDefaultBranch() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDefaultBranch() })
+	return Catalog.Say("settingsDefaultBranch", nil)
 }
 
 // SettingsDefaultBranch says "Default branch for new repositories"
@@ -12596,7 +12596,7 @@ func (msgs Messages) SettingsDefaultBranch() string {
 //
 // The placeholder of an empty default branch: git then uses its own.
 func SettingsDefaultBranchGit() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDefaultBranchGit() })
+	return Catalog.Say("settingsDefaultBranchGit", nil)
 }
 
 // SettingsDefaultBranchGit says "Git's default"
@@ -12612,7 +12612,7 @@ func (msgs Messages) SettingsDefaultBranchGit() string {
 //
 // The default branch typed is a name git refuses for a branch.
 func SettingsDefaultBranchInvalid(name string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDefaultBranchInvalid(name) })
+	return Catalog.Say("settingsDefaultBranchInvalid", map[string]any{"name": name})
 }
 
 // SettingsDefaultBranchInvalid says "{name} cannot be a branch's name"
@@ -12628,7 +12628,7 @@ func (msgs Messages) SettingsDefaultBranchInvalid(name string) string {
 //
 // Writing the name, email or default branch to git's global config failed.
 func SettingsGitFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsGitFailed(error) })
+	return Catalog.Say("settingsGitFailed", map[string]any{"error": error})
 }
 
 // SettingsGitFailed says "Could not change git's settings: {error}"
@@ -12645,7 +12645,7 @@ func (msgs Messages) SettingsGitFailed(error string) string {
 // Reading the name, email and default branch from git's global config
 // failed, so their fields cannot be edited.
 func SettingsGitReadFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsGitReadFailed(error) })
+	return Catalog.Say("settingsGitReadFailed", map[string]any{"error": error})
 }
 
 // SettingsGitReadFailed says "Could not read git's settings: {error}"
@@ -12663,7 +12663,7 @@ func (msgs Messages) SettingsGitReadFailed(error string) string {
 // The pane of the settings for open repositories, in its sidebar and as its
 // heading: fetching, refreshing, pull requests, the recent list, snapshots.
 func SettingsRepositories() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRepositories() })
+	return Catalog.Say("settingsRepositories", nil)
 }
 
 // SettingsRepositories says "Repositories"
@@ -12681,7 +12681,7 @@ func (msgs Messages) SettingsRepositories() string {
 // The pane of the settings with the app's version, the check for updates
 // and the licenses, in its sidebar and as its heading.
 func SettingsAbout() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsAbout() })
+	return Catalog.Say("settingsAbout", nil)
 }
 
 // SettingsAbout says "About"
@@ -12699,7 +12699,7 @@ func (msgs Messages) SettingsAbout() string {
 // The pane of the settings naming the editor and terminal the app opens, in
 // its sidebar and as its heading.
 func SettingsTools() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsTools() })
+	return Catalog.Say("settingsTools", nil)
 }
 
 // SettingsTools says "Tools"
@@ -12714,7 +12714,7 @@ func (msgs Messages) SettingsTools() string {
 // SettingsAppearance says "Appearance"
 // in the language the app shows.
 func SettingsAppearance() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsAppearance() })
+	return Catalog.Say("settingsAppearance", nil)
 }
 
 // SettingsAppearance says "Appearance"
@@ -12729,7 +12729,7 @@ func (msgs Messages) SettingsAppearance() string {
 // A row of the General settings: how a patch shown side by side pairs its
 // two sides.
 func SettingsSplitDiffs() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSplitDiffs() })
+	return Catalog.Say("settingsSplitDiffs", nil)
 }
 
 // SettingsSplitDiffs says "Split Diffs"
@@ -12747,7 +12747,7 @@ func (msgs Messages) SettingsSplitDiffs() string {
 // Split Diffs: the rows of the two sides line up, with blank rows where a
 // side has fewer lines.
 func SettingsSplitAligned() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSplitAligned() })
+	return Catalog.Say("settingsSplitAligned", nil)
 }
 
 // SettingsSplitAligned says "Aligned"
@@ -12765,7 +12765,7 @@ func (msgs Messages) SettingsSplitAligned() string {
 // Split Diffs: each side is as high as its own lines, and a band between
 // the sides joins each change to its place on the other.
 func SettingsSplitConnected() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSplitConnected() })
+	return Catalog.Say("settingsSplitConnected", nil)
 }
 
 // SettingsSplitConnected says "Connected"
@@ -12780,7 +12780,7 @@ func (msgs Messages) SettingsSplitConnected() string {
 // SettingsLanguage says "Language"
 // in the language the app shows.
 func SettingsLanguage() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLanguage() })
+	return Catalog.Say("settingsLanguage", nil)
 }
 
 // SettingsLanguage says "Language"
@@ -12795,7 +12795,7 @@ func (msgs Messages) SettingsLanguage() string {
 // The language choice that follows the system's language, first in the
 // Language menu of Settings.
 func SettingsLanguageSystem() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsLanguageSystem() })
+	return Catalog.Say("settingsLanguageSystem", nil)
 }
 
 // SettingsLanguageSystem says "System"
@@ -12812,7 +12812,7 @@ func (msgs Messages) SettingsLanguageSystem() string {
 //
 // Appearance: follow the system's light or dark mode.
 func SettingsThemeSystem() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsThemeSystem() })
+	return Catalog.Say("settingsThemeSystem", nil)
 }
 
 // SettingsThemeSystem says "System"
@@ -12828,7 +12828,7 @@ func (msgs Messages) SettingsThemeSystem() string {
 //
 // Appearance: light mode.
 func SettingsThemeLight() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsThemeLight() })
+	return Catalog.Say("settingsThemeLight", nil)
 }
 
 // SettingsThemeLight says "Light"
@@ -12844,7 +12844,7 @@ func (msgs Messages) SettingsThemeLight() string {
 //
 // Appearance: dark mode.
 func SettingsThemeDark() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsThemeDark() })
+	return Catalog.Say("settingsThemeDark", nil)
 }
 
 // SettingsThemeDark says "Dark"
@@ -12860,7 +12860,7 @@ func (msgs Messages) SettingsThemeDark() string {
 //
 // The text editor the app opens files in.
 func SettingsEditor() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEditor() })
+	return Catalog.Say("settingsEditor", nil)
 }
 
 // SettingsEditor says "Editor"
@@ -12876,7 +12876,7 @@ func (msgs Messages) SettingsEditor() string {
 //
 // The terminal app the app opens repositories in.
 func SettingsTerminal() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsTerminal() })
+	return Catalog.Say("settingsTerminal", nil)
 }
 
 // SettingsTerminal says "Terminal"
@@ -12893,7 +12893,7 @@ func (msgs Messages) SettingsTerminal() string {
 // The email addresses the user commits with besides each repository's
 // user.email (git's setting), which mark their own commits.
 func SettingsEmails() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmails() })
+	return Catalog.Say("settingsEmails", nil)
 }
 
 // SettingsEmails says "Other emails you commit with"
@@ -12910,7 +12910,7 @@ func (msgs Messages) SettingsEmails() string {
 //
 // Example email addresses in an empty field.
 func SettingsEmailsExample() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEmailsExample() })
+	return Catalog.Say("settingsEmailsExample", nil)
 }
 
 // SettingsEmailsExample says "you@example.com, you@work.example"
@@ -12924,7 +12924,7 @@ func (msgs Messages) SettingsEmailsExample() string {
 // SettingsSnapshotDays says "Keep snapshots for"
 // in the language the app shows.
 func SettingsSnapshotDays() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsSnapshotDays() })
+	return Catalog.Say("settingsSnapshotDays", nil)
 }
 
 // SettingsSnapshotDays says "Keep snapshots for"
@@ -12936,7 +12936,7 @@ func (msgs Messages) SettingsSnapshotDays() string {
 // SettingsRecentLimit says "Recent repositories to show"
 // in the language the app shows.
 func SettingsRecentLimit() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsRecentLimit() })
+	return Catalog.Say("settingsRecentLimit", nil)
 }
 
 // SettingsRecentLimit says "Recent repositories to show"
@@ -12948,7 +12948,7 @@ func (msgs Messages) SettingsRecentLimit() string {
 // SettingsFocusRefresh says "Refresh when the window becomes active"
 // in the language the app shows.
 func SettingsFocusRefresh() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFocusRefresh() })
+	return Catalog.Say("settingsFocusRefresh", nil)
 }
 
 // SettingsFocusRefresh says "Refresh when the window becomes active"
@@ -12964,7 +12964,7 @@ func (msgs Messages) SettingsFocusRefresh() string {
 // does not track are left out of the changes, and out of staging,
 // discarding and stashing.
 func SettingsHideDependencies() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsHideDependencies() })
+	return Catalog.Say("settingsHideDependencies", nil)
 }
 
 // SettingsHideDependencies says "Hide dependency folders git does not track"
@@ -12980,7 +12980,7 @@ func (msgs Messages) SettingsHideDependencies() string {
 // SettingsFetch says "Fetch in the background"
 // in the language the app shows.
 func SettingsFetch() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFetch() })
+	return Catalog.Say("settingsFetch", nil)
 }
 
 // SettingsFetch says "Fetch in the background"
@@ -12994,7 +12994,7 @@ func (msgs Messages) SettingsFetch() string {
 //
 // gh and glab are the names of programs.
 func SettingsPullRequests() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsPullRequests() })
+	return Catalog.Say("settingsPullRequests", nil)
 }
 
 // SettingsPullRequests says "Show pull requests (needs gh or glab)"
@@ -13010,7 +13010,7 @@ func (msgs Messages) SettingsPullRequests() string {
 //
 // difftool and mergetool are git's own words.
 func SettingsDiffTool() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDiffTool() })
+	return Catalog.Say("settingsDiffTool", nil)
 }
 
 // SettingsDiffTool says "Use Ramus as git's diff and merge tool"
@@ -13026,7 +13026,7 @@ func (msgs Messages) SettingsDiffTool() string {
 //
 // In the menu of how often to fetch in the background.
 func SettingsFetchNever() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFetchNever() })
+	return Catalog.Say("settingsFetchNever", nil)
 }
 
 // SettingsFetchNever says "Never"
@@ -13040,7 +13040,7 @@ func (msgs Messages) SettingsFetchNever() string {
 // SettingsEveryMinutes says "{n, plural, one {Every minute} other {Every # minutes}}"
 // in the language the app shows.
 func SettingsEveryMinutes(n int) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEveryMinutes(n) })
+	return Catalog.Say("settingsEveryMinutes", map[string]any{"n": n})
 }
 
 // SettingsEveryMinutes says "{n, plural, one {Every minute} other {Every # minutes}}"
@@ -13052,7 +13052,7 @@ func (msgs Messages) SettingsEveryMinutes(n int) string {
 // SettingsEveryHours says "{n, plural, one {Every hour} other {Every # hours}}"
 // in the language the app shows.
 func SettingsEveryHours(n int) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsEveryHours(n) })
+	return Catalog.Say("settingsEveryHours", map[string]any{"n": n})
 }
 
 // SettingsEveryHours says "{n, plural, one {Every hour} other {Every # hours}}"
@@ -13066,7 +13066,7 @@ func (msgs Messages) SettingsEveryHours(n int) string {
 //
 // How long snapshots of dropped work are kept, in a menu.
 func SettingsDays(n int) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDays(n) })
+	return Catalog.Say("settingsDays", map[string]any{"n": n})
 }
 
 // SettingsDays says "{n, plural, one {# day} other {# days}}"
@@ -13083,7 +13083,7 @@ func (msgs Messages) SettingsDays(n int) string {
 // The first choice of editor or terminal: the app picks the one set as the
 // system's default, or used last; name is that app.
 func SettingsToolAutomatic(name string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsToolAutomatic(name) })
+	return Catalog.Say("settingsToolAutomatic", map[string]any{"name": name})
 }
 
 // SettingsToolAutomatic says "Automatic ({name})"
@@ -13098,7 +13098,7 @@ func (msgs Messages) SettingsToolAutomatic(name string) string {
 // SettingsToolAutomaticNone says "Automatic"
 // in the language the app shows.
 func SettingsToolAutomaticNone() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsToolAutomaticNone() })
+	return Catalog.Say("settingsToolAutomaticNone", nil)
 }
 
 // SettingsToolAutomaticNone says "Automatic"
@@ -13112,7 +13112,7 @@ func (msgs Messages) SettingsToolAutomaticNone() string {
 //
 // The last choice of editor or terminal, which asks for an app on the disk.
 func SettingsToolOther() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsToolOther() })
+	return Catalog.Say("settingsToolOther", nil)
 }
 
 // SettingsToolOther says "Other…"
@@ -13126,7 +13126,7 @@ func (msgs Messages) SettingsToolOther() string {
 // SettingsChooseEditor says "Choose an editor"
 // in the language the app shows.
 func SettingsChooseEditor() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsChooseEditor() })
+	return Catalog.Say("settingsChooseEditor", nil)
 }
 
 // SettingsChooseEditor says "Choose an editor"
@@ -13138,7 +13138,7 @@ func (msgs Messages) SettingsChooseEditor() string {
 // SettingsChooseTerminal says "Choose a terminal"
 // in the language the app shows.
 func SettingsChooseTerminal() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsChooseTerminal() })
+	return Catalog.Say("settingsChooseTerminal", nil)
 }
 
 // SettingsChooseTerminal says "Choose a terminal"
@@ -13150,7 +13150,7 @@ func (msgs Messages) SettingsChooseTerminal() string {
 // SettingsDiffToolFailed says "Could not change git's difftool and mergetool: {error}"
 // in the language the app shows.
 func SettingsDiffToolFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsDiffToolFailed(error) })
+	return Catalog.Say("settingsDiffToolFailed", map[string]any{"error": error})
 }
 
 // SettingsDiffToolFailed says "Could not change git's difftool and mergetool: {error}"
@@ -13162,7 +13162,7 @@ func (msgs Messages) SettingsDiffToolFailed(error string) string {
 // SettingsKeyboardShortcuts says "Keyboard shortcuts"
 // in the language the app shows.
 func SettingsKeyboardShortcuts() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsKeyboardShortcuts() })
+	return Catalog.Say("settingsKeyboardShortcuts", nil)
 }
 
 // SettingsKeyboardShortcuts says "Keyboard shortcuts"
@@ -13177,7 +13177,7 @@ func (msgs Messages) SettingsKeyboardShortcuts() string {
 // A button in the Keyboard shortcuts row of Settings: opens the list of
 // shortcuts to change.
 func SettingsCustomize() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsCustomize() })
+	return Catalog.Say("settingsCustomize", nil)
 }
 
 // SettingsCustomize says "Customize…"
@@ -13192,7 +13192,7 @@ func (msgs Messages) SettingsCustomize() string {
 // SettingsOpenFile says "Open"
 // in the language the app shows.
 func SettingsOpenFile() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsOpenFile() })
+	return Catalog.Say("settingsOpenFile", nil)
 }
 
 // SettingsOpenFile says "Open"
@@ -13207,7 +13207,7 @@ func (msgs Messages) SettingsOpenFile() string {
 // A row of Settings: the file the settings are kept in, which Open opens in
 // the editor.
 func SettingsFile() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsFile() })
+	return Catalog.Say("settingsFile", nil)
 }
 
 // SettingsFile says "Settings file"
@@ -13222,7 +13222,7 @@ func (msgs Messages) SettingsFile() string {
 // SettingsNotSaved says "Settings not saved: {error}"
 // in the language the app shows.
 func SettingsNotSaved(error string) string {
-	return i18n.Say(func(l string) string { return In(l).SettingsNotSaved(error) })
+	return Catalog.Say("settingsNotSaved", map[string]any{"error": error})
 }
 
 // SettingsNotSaved says "Settings not saved: {error}"
@@ -13236,7 +13236,7 @@ func (msgs Messages) SettingsNotSaved(error string) string {
 //
 // The first day counted.
 func StatsFrom() string {
-	return i18n.Say(func(l string) string { return In(l).StatsFrom() })
+	return Catalog.Say("statsFrom", nil)
 }
 
 // StatsFrom says "From"
@@ -13252,7 +13252,7 @@ func (msgs Messages) StatsFrom() string {
 //
 // YYYY-MM-DD is the form a day is typed in; keep it as is.
 func StatsFromPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).StatsFromPlaceholder() })
+	return Catalog.Say("statsFromPlaceholder", nil)
 }
 
 // StatsFromPlaceholder says "From YYYY-MM-DD"
@@ -13268,7 +13268,7 @@ func (msgs Messages) StatsFromPlaceholder() string {
 //
 // The last day counted.
 func StatsTo() string {
-	return i18n.Say(func(l string) string { return In(l).StatsTo() })
+	return Catalog.Say("statsTo", nil)
 }
 
 // StatsTo says "To"
@@ -13284,7 +13284,7 @@ func (msgs Messages) StatsTo() string {
 //
 // YYYY-MM-DD is the form a day is typed in; keep it as is.
 func StatsToPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).StatsToPlaceholder() })
+	return Catalog.Say("statsToPlaceholder", nil)
 }
 
 // StatsToPlaceholder says "To YYYY-MM-DD"
@@ -13298,7 +13298,7 @@ func (msgs Messages) StatsToPlaceholder() string {
 // StatsActivity says "Activity"
 // in the language the app shows.
 func StatsActivity() string {
-	return i18n.Say(func(l string) string { return In(l).StatsActivity() })
+	return Catalog.Say("statsActivity", nil)
 }
 
 // StatsActivity says "Activity"
@@ -13310,7 +13310,7 @@ func (msgs Messages) StatsActivity() string {
 // StatsFilesBySize says "Files by Size"
 // in the language the app shows.
 func StatsFilesBySize() string {
-	return i18n.Say(func(l string) string { return In(l).StatsFilesBySize() })
+	return Catalog.Say("statsFilesBySize", nil)
 }
 
 // StatsFilesBySize says "Files by Size"
@@ -13322,7 +13322,7 @@ func (msgs Messages) StatsFilesBySize() string {
 // StatsFilesByChanges says "Files by Changes"
 // in the language the app shows.
 func StatsFilesByChanges() string {
-	return i18n.Say(func(l string) string { return In(l).StatsFilesByChanges() })
+	return Catalog.Say("statsFilesByChanges", nil)
 }
 
 // StatsFilesByChanges says "Files by Changes"
@@ -13334,7 +13334,7 @@ func (msgs Messages) StatsFilesByChanges() string {
 // StatsReadCommits says "Read {read} of {total, plural, one {# commit} other {# commits}}"
 // in the language the app shows.
 func StatsReadCommits(read int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsReadCommits(read, total) })
+	return Catalog.Say("statsReadCommits", map[string]any{"read": read, "total": total})
 }
 
 // StatsReadCommits says "Read {read} of {total, plural, one {# commit} other {# commits}}"
@@ -13346,7 +13346,7 @@ func (msgs Messages) StatsReadCommits(read int, total int) string {
 // StatsReadingFileSizes says "Reading file sizes…"
 // in the language the app shows.
 func StatsReadingFileSizes() string {
-	return i18n.Say(func(l string) string { return In(l).StatsReadingFileSizes() })
+	return Catalog.Say("statsReadingFileSizes", nil)
 }
 
 // StatsReadingFileSizes says "Reading file sizes…"
@@ -13358,7 +13358,7 @@ func (msgs Messages) StatsReadingFileSizes() string {
 // StatsChangesOver says "Changes over {count, plural, one {# commit} other {# commits}}"
 // in the language the app shows.
 func StatsChangesOver(count int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsChangesOver(count) })
+	return Catalog.Say("statsChangesOver", map[string]any{"count": count})
 }
 
 // StatsChangesOver says "Changes over {count, plural, one {# commit} other {# commits}}"
@@ -13370,7 +13370,7 @@ func (msgs Messages) StatsChangesOver(count int) string {
 // StatsChangesOverLimited says "Changes over {count, plural, one {# commit} other {# commits}}, the latest; choose a start date to go further back"
 // in the language the app shows.
 func StatsChangesOverLimited(count int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsChangesOverLimited(count) })
+	return Catalog.Say("statsChangesOverLimited", map[string]any{"count": count})
 }
 
 // StatsChangesOverLimited says "Changes over {count, plural, one {# commit} other {# commits}}, the latest; choose a start date to go further back"
@@ -13382,7 +13382,7 @@ func (msgs Messages) StatsChangesOverLimited(count int) string {
 // StatsCountingChanges says "Counting changes…"
 // in the language the app shows.
 func StatsCountingChanges() string {
-	return i18n.Say(func(l string) string { return In(l).StatsCountingChanges() })
+	return Catalog.Say("statsCountingChanges", nil)
 }
 
 // StatsCountingChanges says "Counting changes…"
@@ -13394,7 +13394,7 @@ func (msgs Messages) StatsCountingChanges() string {
 // StatsReadingCommits says "Reading commits…"
 // in the language the app shows.
 func StatsReadingCommits() string {
-	return i18n.Say(func(l string) string { return In(l).StatsReadingCommits() })
+	return Catalog.Say("statsReadingCommits", nil)
 }
 
 // StatsReadingCommits says "Reading commits…"
@@ -13406,7 +13406,7 @@ func (msgs Messages) StatsReadingCommits() string {
 // StatsNoCommits says "No commits in this range"
 // in the language the app shows.
 func StatsNoCommits() string {
-	return i18n.Say(func(l string) string { return In(l).StatsNoCommits() })
+	return Catalog.Say("statsNoCommits", nil)
 }
 
 // StatsNoCommits says "No commits in this range"
@@ -13420,7 +13420,7 @@ func (msgs Messages) StatsNoCommits() string {
 //
 // Follows the number of commits, shown large; first and last are days.
 func StatsCommitsBy(commits int, people int, first string, last string) string {
-	return i18n.Say(func(l string) string { return In(l).StatsCommitsBy(commits, people, first, last) })
+	return Catalog.Say("statsCommitsBy", map[string]any{"commits": commits, "people": people, "first": first, "last": last})
 }
 
 // StatsCommitsBy says "{commits, plural, one {commit} other {commits}} by {people, plural, one {# person} other {# people}}, {first} to {last}"
@@ -13434,7 +13434,7 @@ func (msgs Messages) StatsCommitsBy(commits int, people int, first string, last 
 // StatsByWeekday says "By weekday"
 // in the language the app shows.
 func StatsByWeekday() string {
-	return i18n.Say(func(l string) string { return In(l).StatsByWeekday() })
+	return Catalog.Say("statsByWeekday", nil)
 }
 
 // StatsByWeekday says "By weekday"
@@ -13446,7 +13446,7 @@ func (msgs Messages) StatsByWeekday() string {
 // StatsByHour says "By hour of the author's day"
 // in the language the app shows.
 func StatsByHour() string {
-	return i18n.Say(func(l string) string { return In(l).StatsByHour() })
+	return Catalog.Say("statsByHour", nil)
 }
 
 // StatsByHour says "By hour of the author's day"
@@ -13460,7 +13460,7 @@ func (msgs Messages) StatsByHour() string {
 //
 // day is what the user typed, quoted.
 func StatsNotADay(day string) string {
-	return i18n.Say(func(l string) string { return In(l).StatsNotADay(day) })
+	return Catalog.Say("statsNotADay", map[string]any{"day": day})
 }
 
 // StatsNotADay says "{day} is not a day like 2024-03-31"
@@ -13474,7 +13474,7 @@ func (msgs Messages) StatsNotADay(day string) string {
 // StatsAllBranches says "All Branches and Tags"
 // in the language the app shows.
 func StatsAllBranches() string {
-	return i18n.Say(func(l string) string { return In(l).StatsAllBranches() })
+	return Catalog.Say("statsAllBranches", nil)
 }
 
 // StatsAllBranches says "All Branches and Tags"
@@ -13486,7 +13486,7 @@ func (msgs Messages) StatsAllBranches() string {
 // StatsPerWeek says "Commits per week"
 // in the language the app shows.
 func StatsPerWeek() string {
-	return i18n.Say(func(l string) string { return In(l).StatsPerWeek() })
+	return Catalog.Say("statsPerWeek", nil)
 }
 
 // StatsPerWeek says "Commits per week"
@@ -13498,7 +13498,7 @@ func (msgs Messages) StatsPerWeek() string {
 // StatsPerMonth says "Commits per month"
 // in the language the app shows.
 func StatsPerMonth() string {
-	return i18n.Say(func(l string) string { return In(l).StatsPerMonth() })
+	return Catalog.Say("statsPerMonth", nil)
 }
 
 // StatsPerMonth says "Commits per month"
@@ -13510,7 +13510,7 @@ func (msgs Messages) StatsPerMonth() string {
 // StatsPerQuarter says "Commits per quarter"
 // in the language the app shows.
 func StatsPerQuarter() string {
-	return i18n.Say(func(l string) string { return In(l).StatsPerQuarter() })
+	return Catalog.Say("statsPerQuarter", nil)
 }
 
 // StatsPerQuarter says "Commits per quarter"
@@ -13522,7 +13522,7 @@ func (msgs Messages) StatsPerQuarter() string {
 // StatsPerYear says "Commits per year"
 // in the language the app shows.
 func StatsPerYear() string {
-	return i18n.Say(func(l string) string { return In(l).StatsPerYear() })
+	return Catalog.Say("statsPerYear", nil)
 }
 
 // StatsPerYear says "Commits per year"
@@ -13536,7 +13536,7 @@ func (msgs Messages) StatsPerYear() string {
 //
 // day is the week's first day, as 2024-03-31.
 func StatsWeekOf(day string) string {
-	return i18n.Say(func(l string) string { return In(l).StatsWeekOf(day) })
+	return Catalog.Say("statsWeekOf", map[string]any{"day": day})
 }
 
 // StatsWeekOf says "Week of {day}"
@@ -13552,7 +13552,7 @@ func (msgs Messages) StatsWeekOf(day string) string {
 //
 // A month and its year, as January 2024.
 func StatsMonth(month time.Time) string {
-	return i18n.Say(func(l string) string { return In(l).StatsMonth(month) })
+	return Catalog.Say("statsMonth", map[string]any{"month": month})
 }
 
 // StatsMonth says "{month, date, ::yMMMM}"
@@ -13568,7 +13568,7 @@ func (msgs Messages) StatsMonth(month time.Time) string {
 //
 // A quarter of a year, as Q1 2024.
 func StatsQuarter(quarter int, year int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsQuarter(quarter, year) })
+	return Catalog.Say("statsQuarter", map[string]any{"quarter": quarter, "year": year})
 }
 
 // StatsQuarter says "Q{quarter} {year, number, ::group-off}"
@@ -13584,7 +13584,7 @@ func (msgs Messages) StatsQuarter(quarter int, year int) string {
 //
 // The name of a day of the week, as Monday.
 func StatsWeekday(day time.Time) string {
-	return i18n.Say(func(l string) string { return In(l).StatsWeekday(day) })
+	return Catalog.Say("statsWeekday", map[string]any{"day": day})
 }
 
 // StatsWeekday says "{day, date, ::EEEE}"
@@ -13600,7 +13600,7 @@ func (msgs Messages) StatsWeekday(day time.Time) string {
 //
 // The short name of a day of the week, as Mon.
 func StatsWeekdayShort(day time.Time) string {
-	return i18n.Say(func(l string) string { return In(l).StatsWeekdayShort(day) })
+	return Catalog.Say("statsWeekdayShort", map[string]any{"day": day})
 }
 
 // StatsWeekdayShort says "{day, date, ::EEE}"
@@ -13617,7 +13617,7 @@ func (msgs Messages) StatsWeekdayShort(day time.Time) string {
 // A span of days, as 2024-01-01 to 2024-03-31, or of an hour, as 09:00 to
 // 09:59.
 func StatsRange(from string, to string) string {
-	return i18n.Say(func(l string) string { return In(l).StatsRange(from, to) })
+	return Catalog.Say("statsRange", map[string]any{"from": from, "to": to})
 }
 
 // StatsRange says "{from} to {to}"
@@ -13634,7 +13634,7 @@ func (msgs Messages) StatsRange(from string, to string) string {
 //
 // The largest count a chart shows.
 func StatsMost(n int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsMost(n) })
+	return Catalog.Say("statsMost", map[string]any{"n": n})
 }
 
 // StatsMost says "most {n}"
@@ -13650,7 +13650,7 @@ func (msgs Messages) StatsMost(n int) string {
 //
 // A bar of a chart: label is its period, as Week of 2024-03-31.
 func StatsBarTip(label string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsBarTip(label, count) })
+	return Catalog.Say("statsBarTip", map[string]any{"label": label, "count": count})
 }
 
 // StatsBarTip says "{label}: {count, plural, one {# commit} other {# commits}}"
@@ -13666,7 +13666,7 @@ func (msgs Messages) StatsBarTip(label string, count int) string {
 //
 // A person or a repository in a list, and its commits.
 func StatsNameCommits(name string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsNameCommits(name, count) })
+	return Catalog.Say("statsNameCommits", map[string]any{"name": name, "count": count})
 }
 
 // StatsNameCommits says "{name}, {count, plural, one {# commit} other {# commits}}"
@@ -13680,7 +13680,7 @@ func (msgs Messages) StatsNameCommits(name string, count int) string {
 // StatsPerson says "Person"
 // in the language the app shows.
 func StatsPerson() string {
-	return i18n.Say(func(l string) string { return In(l).StatsPerson() })
+	return Catalog.Say("statsPerson", nil)
 }
 
 // StatsPerson says "Person"
@@ -13694,7 +13694,7 @@ func (msgs Messages) StatsPerson() string {
 //
 // A column heading: the number of commits.
 func StatsCommits() string {
-	return i18n.Say(func(l string) string { return In(l).StatsCommits() })
+	return Catalog.Say("statsCommits", nil)
 }
 
 // StatsCommits says "Commits"
@@ -13710,7 +13710,7 @@ func (msgs Messages) StatsCommits() string {
 //
 // A column heading: a person's share of the commits.
 func StatsShare() string {
-	return i18n.Say(func(l string) string { return In(l).StatsShare() })
+	return Catalog.Say("statsShare", nil)
 }
 
 // StatsShare says "Share"
@@ -13726,7 +13726,7 @@ func (msgs Messages) StatsShare() string {
 //
 // A column heading: the days from a person's first commit to their last.
 func StatsActive() string {
-	return i18n.Say(func(l string) string { return In(l).StatsActive() })
+	return Catalog.Say("statsActive", nil)
 }
 
 // StatsActive says "Active"
@@ -13740,7 +13740,7 @@ func (msgs Messages) StatsActive() string {
 // StatsAuthors says "Authors"
 // in the language the app shows.
 func StatsAuthors() string {
-	return i18n.Say(func(l string) string { return In(l).StatsAuthors() })
+	return Catalog.Say("statsAuthors", nil)
 }
 
 // StatsAuthors says "Authors"
@@ -13752,7 +13752,7 @@ func (msgs Messages) StatsAuthors() string {
 // StatsLibraryTitle says "Library Statistics"
 // in the language the app shows.
 func StatsLibraryTitle() string {
-	return i18n.Say(func(l string) string { return In(l).StatsLibraryTitle() })
+	return Catalog.Say("statsLibraryTitle", nil)
 }
 
 // StatsLibraryTitle says "Library Statistics"
@@ -13764,7 +13764,7 @@ func (msgs Messages) StatsLibraryTitle() string {
 // StatsOnlyMine says "Only my commits"
 // in the language the app shows.
 func StatsOnlyMine() string {
-	return i18n.Say(func(l string) string { return In(l).StatsOnlyMine() })
+	return Catalog.Say("statsOnlyMine", nil)
 }
 
 // StatsOnlyMine says "Only my commits"
@@ -13776,7 +13776,7 @@ func (msgs Messages) StatsOnlyMine() string {
 // StatsReadRepositories says "Read {read} of {total, plural, one {# repository} other {# repositories}}"
 // in the language the app shows.
 func StatsReadRepositories(read int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsReadRepositories(read, total) })
+	return Catalog.Say("statsReadRepositories", map[string]any{"read": read, "total": total})
 }
 
 // StatsReadRepositories says "Read {read} of {total, plural, one {# repository} other {# repositories}}"
@@ -13788,7 +13788,7 @@ func (msgs Messages) StatsReadRepositories(read int, total int) string {
 // StatsNoRepositories says "No repositories"
 // in the language the app shows.
 func StatsNoRepositories() string {
-	return i18n.Say(func(l string) string { return In(l).StatsNoRepositories() })
+	return Catalog.Say("statsNoRepositories", nil)
 }
 
 // StatsNoRepositories says "No repositories"
@@ -13802,7 +13802,7 @@ func (msgs Messages) StatsNoRepositories() string {
 //
 // Follows the number of commits, shown large.
 func StatsLibrarySummary(commits int, people int, days int, repos int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsLibrarySummary(commits, people, days, repos) })
+	return Catalog.Say("statsLibrarySummary", map[string]any{"commits": commits, "people": people, "days": days, "repos": repos})
 }
 
 // StatsLibrarySummary says "{commits, plural, one {commit} other {commits}} by {people, plural, one {# person} other {# people}} on {days, plural…"
@@ -13816,7 +13816,7 @@ func (msgs Messages) StatsLibrarySummary(commits int, people int, days int, repo
 // StatsByWeekdayAndHour says "By weekday and hour of the author's day"
 // in the language the app shows.
 func StatsByWeekdayAndHour() string {
-	return i18n.Say(func(l string) string { return In(l).StatsByWeekdayAndHour() })
+	return Catalog.Say("statsByWeekdayAndHour", nil)
 }
 
 // StatsByWeekdayAndHour says "By weekday and hour of the author's day"
@@ -13828,7 +13828,7 @@ func (msgs Messages) StatsByWeekdayAndHour() string {
 // StatsDaysWithCommits says "Days with commits"
 // in the language the app shows.
 func StatsDaysWithCommits() string {
-	return i18n.Say(func(l string) string { return In(l).StatsDaysWithCommits() })
+	return Catalog.Say("statsDaysWithCommits", nil)
 }
 
 // StatsDaysWithCommits says "Days with commits"
@@ -13840,7 +13840,7 @@ func (msgs Messages) StatsDaysWithCommits() string {
 // StatsAllRepositories says "All Repositories"
 // in the language the app shows.
 func StatsAllRepositories() string {
-	return i18n.Say(func(l string) string { return In(l).StatsAllRepositories() })
+	return Catalog.Say("statsAllRepositories", nil)
 }
 
 // StatsAllRepositories says "All Repositories"
@@ -13855,7 +13855,7 @@ func (msgs Messages) StatsAllRepositories() string {
 // A cell of the chart by weekday and hour, as Monday 09:00 to 09:59: 3
 // commits.
 func StatsHeatTip(day time.Time, from string, to string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsHeatTip(day, from, to, count) })
+	return Catalog.Say("statsHeatTip", map[string]any{"day": day, "from": from, "to": to, "count": count})
 }
 
 // StatsHeatTip says "{day, date, ::EEEE} {from} to {to}: {count, plural, one {# commit} other {# commits}}"
@@ -13872,7 +13872,7 @@ func (msgs Messages) StatsHeatTip(day time.Time, from string, to string, count i
 //
 // A day of the calendar, as Mon 2024-03-31: 3 commits.
 func StatsCalendarTip(weekday time.Time, day string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsCalendarTip(weekday, day, count) })
+	return Catalog.Say("statsCalendarTip", map[string]any{"weekday": weekday, "day": day, "count": count})
 }
 
 // StatsCalendarTip says "{weekday, date, ::EEE} {day}: {count, plural, one {# commit} other {# commits}}"
@@ -13886,7 +13886,7 @@ func (msgs Messages) StatsCalendarTip(weekday time.Time, day string, count int) 
 // StatsLongestStreak says "Longest streak"
 // in the language the app shows.
 func StatsLongestStreak() string {
-	return i18n.Say(func(l string) string { return In(l).StatsLongestStreak() })
+	return Catalog.Say("statsLongestStreak", nil)
 }
 
 // StatsLongestStreak says "Longest streak"
@@ -13898,7 +13898,7 @@ func (msgs Messages) StatsLongestStreak() string {
 // StatsCurrentStreak says "Current streak"
 // in the language the app shows.
 func StatsCurrentStreak() string {
-	return i18n.Say(func(l string) string { return In(l).StatsCurrentStreak() })
+	return Catalog.Say("statsCurrentStreak", nil)
 }
 
 // StatsCurrentStreak says "Current streak"
@@ -13910,7 +13910,7 @@ func (msgs Messages) StatsCurrentStreak() string {
 // StatsDays says "{count, plural, one {# day} other {# days}}"
 // in the language the app shows.
 func StatsDays(count int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsDays(count) })
+	return Catalog.Say("statsDays", map[string]any{"count": count})
 }
 
 // StatsDays says "{count, plural, one {# day} other {# days}}"
@@ -13922,7 +13922,7 @@ func (msgs Messages) StatsDays(count int) string {
 // StatsMonths says "{count, plural, one {# month} other {# months}}"
 // in the language the app shows.
 func StatsMonths(count int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsMonths(count) })
+	return Catalog.Say("statsMonths", map[string]any{"count": count})
 }
 
 // StatsMonths says "{count, plural, one {# month} other {# months}}"
@@ -13934,7 +13934,7 @@ func (msgs Messages) StatsMonths(count int) string {
 // StatsYears says "{count, plural, one {# year} other {# years}}"
 // in the language the app shows.
 func StatsYears(count int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsYears(count) })
+	return Catalog.Say("statsYears", map[string]any{"count": count})
 }
 
 // StatsYears says "{count, plural, one {# year} other {# years}}"
@@ -13948,7 +13948,7 @@ func (msgs Messages) StatsYears(count int) string {
 //
 // The day a streak ended, as to 2024-03-31.
 func StatsToDay(day string) string {
-	return i18n.Say(func(l string) string { return In(l).StatsToDay(day) })
+	return Catalog.Say("statsToDay", map[string]any{"day": day})
 }
 
 // StatsToDay says "to {day}"
@@ -13964,7 +13964,7 @@ func (msgs Messages) StatsToDay(day string) string {
 //
 // No streak at all.
 func StatsNone() string {
-	return i18n.Say(func(l string) string { return In(l).StatsNone() })
+	return Catalog.Say("statsNone", nil)
 }
 
 // StatsNone says "None"
@@ -13978,7 +13978,7 @@ func (msgs Messages) StatsNone() string {
 // StatsBusiestDay says "Busiest day"
 // in the language the app shows.
 func StatsBusiestDay() string {
-	return i18n.Say(func(l string) string { return In(l).StatsBusiestDay() })
+	return Catalog.Say("statsBusiestDay", nil)
 }
 
 // StatsBusiestDay says "Busiest day"
@@ -13990,7 +13990,7 @@ func (msgs Messages) StatsBusiestDay() string {
 // StatsMostActiveMonth says "Most active month"
 // in the language the app shows.
 func StatsMostActiveMonth() string {
-	return i18n.Say(func(l string) string { return In(l).StatsMostActiveMonth() })
+	return Catalog.Say("statsMostActiveMonth", nil)
 }
 
 // StatsMostActiveMonth says "Most active month"
@@ -14002,7 +14002,7 @@ func (msgs Messages) StatsMostActiveMonth() string {
 // StatsCommitCount says "{count, plural, one {# commit} other {# commits}}"
 // in the language the app shows.
 func StatsCommitCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsCommitCount(count) })
+	return Catalog.Say("statsCommitCount", map[string]any{"count": count})
 }
 
 // StatsCommitCount says "{count, plural, one {# commit} other {# commits}}"
@@ -14016,7 +14016,7 @@ func (msgs Messages) StatsCommitCount(count int) string {
 //
 // A column heading.
 func StatsRepository() string {
-	return i18n.Say(func(l string) string { return In(l).StatsRepository() })
+	return Catalog.Say("statsRepository", nil)
 }
 
 // StatsRepository says "Repository"
@@ -14032,7 +14032,7 @@ func (msgs Messages) StatsRepository() string {
 //
 // A column heading: the days with commits.
 func StatsActiveDays() string {
-	return i18n.Say(func(l string) string { return In(l).StatsActiveDays() })
+	return Catalog.Say("statsActiveDays", nil)
 }
 
 // StatsActiveDays says "Active Days"
@@ -14048,7 +14048,7 @@ func (msgs Messages) StatsActiveDays() string {
 //
 // A column heading: the number of people who committed.
 func StatsPeople() string {
-	return i18n.Say(func(l string) string { return In(l).StatsPeople() })
+	return Catalog.Say("statsPeople", nil)
 }
 
 // StatsPeople says "People"
@@ -14064,7 +14064,7 @@ func (msgs Messages) StatsPeople() string {
 //
 // A column heading: how long ago a repository's first commit was.
 func StatsAge() string {
-	return i18n.Say(func(l string) string { return In(l).StatsAge() })
+	return Catalog.Say("statsAge", nil)
 }
 
 // StatsAge says "Age"
@@ -14080,7 +14080,7 @@ func (msgs Messages) StatsAge() string {
 //
 // A column heading: a repository's size on disk.
 func StatsSize() string {
-	return i18n.Say(func(l string) string { return In(l).StatsSize() })
+	return Catalog.Say("statsSize", nil)
 }
 
 // StatsSize says "Size"
@@ -14094,7 +14094,7 @@ func (msgs Messages) StatsSize() string {
 // StatsReadingCommitsOf says "Reading {read} of {total, plural, one {# commit} other {# commits}}"
 // in the language the app shows.
 func StatsReadingCommitsOf(read int, total int) string {
-	return i18n.Say(func(l string) string { return In(l).StatsReadingCommitsOf(read, total) })
+	return Catalog.Say("statsReadingCommitsOf", map[string]any{"read": read, "total": total})
 }
 
 // StatsReadingCommitsOf says "Reading {read} of {total, plural, one {# commit} other {# commits}}"
@@ -14106,7 +14106,7 @@ func (msgs Messages) StatsReadingCommitsOf(read int, total int) string {
 // StatsByRepository says "Statistics by repository"
 // in the language the app shows.
 func StatsByRepository() string {
-	return i18n.Say(func(l string) string { return In(l).StatsByRepository() })
+	return Catalog.Say("statsByRepository", nil)
 }
 
 // StatsByRepository says "Statistics by repository"
@@ -14120,7 +14120,7 @@ func (msgs Messages) StatsByRepository() string {
 //
 // The title of the dialog listing every known repository.
 func ManagerTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ManagerTitle() })
+	return Catalog.Say("managerTitle", nil)
 }
 
 // ManagerTitle says "Repositories"
@@ -14134,7 +14134,7 @@ func (msgs Messages) ManagerTitle() string {
 // ManagerSearchLabel says "Search"
 // in the language the app shows.
 func ManagerSearchLabel() string {
-	return i18n.Say(func(l string) string { return In(l).ManagerSearchLabel() })
+	return Catalog.Say("managerSearchLabel", nil)
 }
 
 // ManagerSearchLabel says "Search"
@@ -14146,7 +14146,7 @@ func (msgs Messages) ManagerSearchLabel() string {
 // ManagerSearchPlaceholder says "Search repositories"
 // in the language the app shows.
 func ManagerSearchPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).ManagerSearchPlaceholder() })
+	return Catalog.Say("managerSearchPlaceholder", nil)
 }
 
 // ManagerSearchPlaceholder says "Search repositories"
@@ -14160,7 +14160,7 @@ func (msgs Messages) ManagerSearchPlaceholder() string {
 //
 // A menu item: opens the repository.
 func ManagerOpen() string {
-	return i18n.Say(func(l string) string { return In(l).ManagerOpen() })
+	return Catalog.Say("managerOpen", nil)
 }
 
 // ManagerOpen says "Open"
@@ -14176,7 +14176,7 @@ func (msgs Messages) ManagerOpen() string {
 //
 // A menu item with a check mark.
 func ManagerFetchInBackground() string {
-	return i18n.Say(func(l string) string { return In(l).ManagerFetchInBackground() })
+	return Catalog.Say("managerFetchInBackground", nil)
 }
 
 // ManagerFetchInBackground says "Fetch in the Background"
@@ -14190,7 +14190,7 @@ func (msgs Messages) ManagerFetchInBackground() string {
 // ManagerForget says "Remove from This List"
 // in the language the app shows.
 func ManagerForget() string {
-	return i18n.Say(func(l string) string { return In(l).ManagerForget() })
+	return Catalog.Say("managerForget", nil)
 }
 
 // ManagerForget says "Remove from This List"
@@ -14202,7 +14202,7 @@ func (msgs Messages) ManagerForget() string {
 // ManagerKnown says "Known repositories"
 // in the language the app shows.
 func ManagerKnown() string {
-	return i18n.Say(func(l string) string { return In(l).ManagerKnown() })
+	return Catalog.Say("managerKnown", nil)
 }
 
 // ManagerKnown says "Known repositories"
@@ -14214,7 +14214,7 @@ func (msgs Messages) ManagerKnown() string {
 // ManagerMarkFavourite says "Mark {name} as favorite"
 // in the language the app shows.
 func ManagerMarkFavourite(name string) string {
-	return i18n.Say(func(l string) string { return In(l).ManagerMarkFavourite(name) })
+	return Catalog.Say("managerMarkFavourite", map[string]any{"name": name})
 }
 
 // ManagerMarkFavourite says "Mark {name} as favorite"
@@ -14226,7 +14226,7 @@ func (msgs Messages) ManagerMarkFavourite(name string) string {
 // ManagerUnmarkFavourite says "Unmark {name} as favorite"
 // in the language the app shows.
 func ManagerUnmarkFavourite(name string) string {
-	return i18n.Say(func(l string) string { return In(l).ManagerUnmarkFavourite(name) })
+	return Catalog.Say("managerUnmarkFavourite", map[string]any{"name": name})
 }
 
 // ManagerUnmarkFavourite says "Unmark {name} as favorite"
@@ -14238,7 +14238,7 @@ func (msgs Messages) ManagerUnmarkFavourite(name string) string {
 // ManagerGroups says "Groups"
 // in the language the app shows.
 func ManagerGroups() string {
-	return i18n.Say(func(l string) string { return In(l).ManagerGroups() })
+	return Catalog.Say("managerGroups", nil)
 }
 
 // ManagerGroups says "Groups"
@@ -14252,7 +14252,7 @@ func (msgs Messages) ManagerGroups() string {
 //
 // A group of repositories and how many it has.
 func ManagerGroupCount(name string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).ManagerGroupCount(name, count) })
+	return Catalog.Say("managerGroupCount", map[string]any{"name": name, "count": count})
 }
 
 // ManagerGroupCount says "{name} ({count})"
@@ -14268,7 +14268,7 @@ func (msgs Messages) ManagerGroupCount(name string, count int) string {
 //
 // Opens every repository of the group name.
 func ManagerOpenGroup(name string) string {
-	return i18n.Say(func(l string) string { return In(l).ManagerOpenGroup(name) })
+	return Catalog.Say("managerOpenGroup", map[string]any{"name": name})
 }
 
 // ManagerOpenGroup says "Open {name}"
@@ -14284,7 +14284,7 @@ func (msgs Messages) ManagerOpenGroup(name string) string {
 //
 // Deletes the group name; its repositories stay.
 func ManagerDeleteGroup(name string) string {
-	return i18n.Say(func(l string) string { return In(l).ManagerDeleteGroup(name) })
+	return Catalog.Say("managerDeleteGroup", map[string]any{"name": name})
 }
 
 // ManagerDeleteGroup says "Delete {name}"
@@ -14298,7 +14298,7 @@ func (msgs Messages) ManagerDeleteGroup(name string) string {
 // ManagerNoGroups says "Open repositories to save them as a group."
 // in the language the app shows.
 func ManagerNoGroups() string {
-	return i18n.Say(func(l string) string { return In(l).ManagerNoGroups() })
+	return Catalog.Say("managerNoGroups", nil)
 }
 
 // ManagerNoGroups says "Open repositories to save them as a group."
@@ -14310,7 +14310,7 @@ func (msgs Messages) ManagerNoGroups() string {
 // ManagerGroupName says "Group name"
 // in the language the app shows.
 func ManagerGroupName() string {
-	return i18n.Say(func(l string) string { return In(l).ManagerGroupName() })
+	return Catalog.Say("managerGroupName", nil)
 }
 
 // ManagerGroupName says "Group name"
@@ -14322,7 +14322,7 @@ func (msgs Messages) ManagerGroupName() string {
 // ManagerSaveGroup says "Save Open Tabs as Group"
 // in the language the app shows.
 func ManagerSaveGroup() string {
-	return i18n.Say(func(l string) string { return In(l).ManagerSaveGroup() })
+	return Catalog.Say("managerSaveGroup", nil)
 }
 
 // ManagerSaveGroup says "Save Open Tabs as Group"
@@ -14336,7 +14336,7 @@ func (msgs Messages) ManagerSaveGroup() string {
 //
 // A user's action that could not run, and why.
 func ActionsError(name string, error string) string {
-	return i18n.Say(func(l string) string { return In(l).ActionsError(name, error) })
+	return Catalog.Say("actionsError", map[string]any{"name": name, "error": error})
 }
 
 // ActionsError says "{name}: {error}"
@@ -14352,7 +14352,7 @@ func (msgs Messages) ActionsError(name string, error string) string {
 //
 // A button: runs the user's action.
 func ActionsRun() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsRun() })
+	return Catalog.Say("actionsRun", nil)
 }
 
 // ActionsRun says "Run"
@@ -14368,7 +14368,7 @@ func (msgs Messages) ActionsRun() string {
 //
 // A submenu of the editors a repository's files open in.
 func ActionsOpenFilesIn() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsOpenFilesIn() })
+	return Catalog.Say("actionsOpenFilesIn", nil)
 }
 
 // ActionsOpenFilesIn says "Open Files In"
@@ -14384,7 +14384,7 @@ func (msgs Messages) ActionsOpenFilesIn() string {
 //
 // The editor used unless one is chosen; editor is its name.
 func ActionsDefaultEditor(editor string) string {
-	return i18n.Say(func(l string) string { return In(l).ActionsDefaultEditor(editor) })
+	return Catalog.Say("actionsDefaultEditor", map[string]any{"editor": editor})
 }
 
 // ActionsDefaultEditor says "Default ({editor})"
@@ -14398,7 +14398,7 @@ func (msgs Messages) ActionsDefaultEditor(editor string) string {
 // ActionsShowFileHistory says "Show File History"
 // in the language the app shows.
 func ActionsShowFileHistory() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsShowFileHistory() })
+	return Catalog.Say("actionsShowFileHistory", nil)
 }
 
 // ActionsShowFileHistory says "Show File History"
@@ -14413,7 +14413,7 @@ func (msgs Messages) ActionsShowFileHistory() string {
 // A menu item: shows who last changed each line of the file, as git blame
 // does.
 func ActionsBlame() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsBlame() })
+	return Catalog.Say("actionsBlame", nil)
 }
 
 // ActionsBlame says "Blame"
@@ -14428,7 +14428,7 @@ func (msgs Messages) ActionsBlame() string {
 // ActionsOpenInEditor says "Open in Editor"
 // in the language the app shows.
 func ActionsOpenInEditor() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsOpenInEditor() })
+	return Catalog.Say("actionsOpenInEditor", nil)
 }
 
 // ActionsOpenInEditor says "Open in Editor"
@@ -14440,7 +14440,7 @@ func (msgs Messages) ActionsOpenInEditor() string {
 // ActionsReveal says "Reveal in File Manager"
 // in the language the app shows.
 func ActionsReveal() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsReveal() })
+	return Catalog.Say("actionsReveal", nil)
 }
 
 // ActionsReveal says "Reveal in File Manager"
@@ -14454,7 +14454,7 @@ func (msgs Messages) ActionsReveal() string {
 //
 // The log of the writes and the user's actions the app ran.
 func ActionsActions() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsActions() })
+	return Catalog.Say("actionsActions", nil)
 }
 
 // ActionsActions says "Actions"
@@ -14470,7 +14470,7 @@ func (msgs Messages) ActionsActions() string {
 //
 // The log of every git command the app ran.
 func ActionsGitCommands() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsGitCommands() })
+	return Catalog.Say("actionsGitCommands", nil)
 }
 
 // ActionsGitCommands says "Git Commands"
@@ -14484,7 +14484,7 @@ func (msgs Messages) ActionsGitCommands() string {
 // ActionsEmpty says "Commands the app runs here show up in this log"
 // in the language the app shows.
 func ActionsEmpty() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsEmpty() })
+	return Catalog.Say("actionsEmpty", nil)
 }
 
 // ActionsEmpty says "Commands the app runs here show up in this log"
@@ -14496,7 +14496,7 @@ func (msgs Messages) ActionsEmpty() string {
 // ActionsCommandsRun says "Commands run"
 // in the language the app shows.
 func ActionsCommandsRun() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsCommandsRun() })
+	return Catalog.Say("actionsCommandsRun", nil)
 }
 
 // ActionsCommandsRun says "Commands run"
@@ -14508,7 +14508,7 @@ func (msgs Messages) ActionsCommandsRun() string {
 // ActionsLinesDropped says "{count, plural, one {# earlier line not kept} other {# earlier lines not kept}}"
 // in the language the app shows.
 func ActionsLinesDropped(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ActionsLinesDropped(count) })
+	return Catalog.Say("actionsLinesDropped", map[string]any{"count": count})
 }
 
 // ActionsLinesDropped says "{count, plural, one {# earlier line not kept} other {# earlier lines not kept}}"
@@ -14520,7 +14520,7 @@ func (msgs Messages) ActionsLinesDropped(count int) string {
 // ActionsOutput says "Command output"
 // in the language the app shows.
 func ActionsOutput() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsOutput() })
+	return Catalog.Say("actionsOutput", nil)
 }
 
 // ActionsOutput says "Command output"
@@ -14534,7 +14534,7 @@ func (msgs Messages) ActionsOutput() string {
 //
 // A command still running.
 func ActionsRunning() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsRunning() })
+	return Catalog.Say("actionsRunning", nil)
 }
 
 // ActionsRunning says "running"
@@ -14550,7 +14550,7 @@ func (msgs Messages) ActionsRunning() string {
 //
 // A command that failed.
 func ActionsFailed() string {
-	return i18n.Say(func(l string) string { return In(l).ActionsFailed() })
+	return Catalog.Say("actionsFailed", nil)
 }
 
 // ActionsFailed says "failed"
@@ -14566,7 +14566,7 @@ func (msgs Messages) ActionsFailed() string {
 //
 // A command that finished; duration is as 1.25s.
 func ActionsDoneIn(duration string) string {
-	return i18n.Say(func(l string) string { return In(l).ActionsDoneIn(duration) })
+	return Catalog.Say("actionsDoneIn", map[string]any{"duration": duration})
 }
 
 // ActionsDoneIn says "done in {duration}"
@@ -14580,7 +14580,7 @@ func (msgs Messages) ActionsDoneIn(duration string) string {
 // CloneTitle says "Clone a repository"
 // in the language the app shows.
 func CloneTitle() string {
-	return i18n.Say(func(l string) string { return In(l).CloneTitle() })
+	return Catalog.Say("cloneTitle", nil)
 }
 
 // CloneTitle says "Clone a repository"
@@ -14595,7 +14595,7 @@ func (msgs Messages) CloneTitle() string {
 // The placeholder of the clone dialog's URL field: an example of a
 // repository's URL.
 func CloneURLExample() string {
-	return i18n.Say(func(l string) string { return In(l).CloneURLExample() })
+	return Catalog.Say("cloneURLExample", nil)
 }
 
 // CloneURLExample says "https://github.com/owner/repo.git"
@@ -14610,7 +14610,7 @@ func (msgs Messages) CloneURLExample() string {
 // CloneSubmodules says "Clone submodules too"
 // in the language the app shows.
 func CloneSubmodules() string {
-	return i18n.Say(func(l string) string { return In(l).CloneSubmodules() })
+	return Catalog.Say("cloneSubmodules", nil)
 }
 
 // CloneSubmodules says "Clone submodules too"
@@ -14624,7 +14624,7 @@ func (msgs Messages) CloneSubmodules() string {
 //
 // Names the clone dialog's progress bar for assistive technology.
 func CloneProgress() string {
-	return i18n.Say(func(l string) string { return In(l).CloneProgress() })
+	return Catalog.Say("cloneProgress", nil)
 }
 
 // CloneProgress says "Cloning"
@@ -14640,7 +14640,7 @@ func (msgs Messages) CloneProgress() string {
 //
 // A button: stops the clone running.
 func CloneStop() string {
-	return i18n.Say(func(l string) string { return In(l).CloneStop() })
+	return Catalog.Say("cloneStop", nil)
 }
 
 // CloneStop says "Stop"
@@ -14656,7 +14656,7 @@ func (msgs Messages) CloneStop() string {
 //
 // A button: starts the clone.
 func CloneClone() string {
-	return i18n.Say(func(l string) string { return In(l).CloneClone() })
+	return Catalog.Say("cloneClone", nil)
 }
 
 // CloneClone says "Clone"
@@ -14672,7 +14672,7 @@ func (msgs Messages) CloneClone() string {
 //
 // The title of the folder picker for where to clone.
 func CloneInto() string {
-	return i18n.Say(func(l string) string { return In(l).CloneInto() })
+	return Catalog.Say("cloneInto", nil)
 }
 
 // CloneInto says "Choose a folder to clone into"
@@ -14686,7 +14686,7 @@ func (msgs Messages) CloneInto() string {
 // CloneNeedFolder says "Choose a folder to clone into, or type its full path"
 // in the language the app shows.
 func CloneNeedFolder() string {
-	return i18n.Say(func(l string) string { return In(l).CloneNeedFolder() })
+	return Catalog.Say("cloneNeedFolder", nil)
 }
 
 // CloneNeedFolder says "Choose a folder to clone into, or type its full path"
@@ -14700,7 +14700,7 @@ func (msgs Messages) CloneNeedFolder() string {
 //
 // The list of every command, searched by typing.
 func KeysPalette() string {
-	return i18n.Say(func(l string) string { return In(l).KeysPalette() })
+	return Catalog.Say("keysPalette", nil)
 }
 
 // KeysPalette says "Command Palette"
@@ -14714,7 +14714,7 @@ func (msgs Messages) KeysPalette() string {
 // KeysOpen says "Open Repository…"
 // in the language the app shows.
 func KeysOpen() string {
-	return i18n.Say(func(l string) string { return In(l).KeysOpen() })
+	return Catalog.Say("keysOpen", nil)
 }
 
 // KeysOpen says "Open Repository…"
@@ -14726,7 +14726,7 @@ func (msgs Messages) KeysOpen() string {
 // KeysClone says "Clone Repository…"
 // in the language the app shows.
 func KeysClone() string {
-	return i18n.Say(func(l string) string { return In(l).KeysClone() })
+	return Catalog.Say("keysClone", nil)
 }
 
 // KeysClone says "Clone Repository…"
@@ -14738,7 +14738,7 @@ func (msgs Messages) KeysClone() string {
 // KeysNew says "New Repository…"
 // in the language the app shows.
 func KeysNew() string {
-	return i18n.Say(func(l string) string { return In(l).KeysNew() })
+	return Catalog.Say("keysNew", nil)
 }
 
 // KeysNew says "New Repository…"
@@ -14750,7 +14750,7 @@ func (msgs Messages) KeysNew() string {
 // KeysRepositories says "Repositories…"
 // in the language the app shows.
 func KeysRepositories() string {
-	return i18n.Say(func(l string) string { return In(l).KeysRepositories() })
+	return Catalog.Say("keysRepositories", nil)
 }
 
 // KeysRepositories says "Repositories…"
@@ -14762,7 +14762,7 @@ func (msgs Messages) KeysRepositories() string {
 // KeysSettings says "Settings…"
 // in the language the app shows.
 func KeysSettings() string {
-	return i18n.Say(func(l string) string { return In(l).KeysSettings() })
+	return Catalog.Say("keysSettings", nil)
 }
 
 // KeysSettings says "Settings…"
@@ -14777,7 +14777,7 @@ func (msgs Messages) KeysSettings() string {
 // Names, for its tooltip and for a screen reader, the gear button at the
 // end of the tab bar, which opens the settings.
 func TabsApp() string {
-	return i18n.Say(func(l string) string { return In(l).TabsApp() })
+	return Catalog.Say("tabsApp", nil)
 }
 
 // TabsApp says "Settings"
@@ -14795,7 +14795,7 @@ func (msgs Messages) TabsApp() string {
 // The number of files changed, beside Changes in the bar's pair of Changes
 // and History.
 func TabsChangesCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).TabsChangesCount(count) })
+	return Catalog.Say("tabsChangesCount", map[string]any{"count": count})
 }
 
 // TabsChangesCount says "{count, number}"
@@ -14813,7 +14813,7 @@ func (msgs Messages) TabsChangesCount(count int) string {
 // Names, for a screen reader, the pair of buttons in the bar that show the
 // Changes page or the History page.
 func TabsViews() string {
-	return i18n.Say(func(l string) string { return In(l).TabsViews() })
+	return Catalog.Say("tabsViews", nil)
 }
 
 // TabsViews says "Views"
@@ -14831,7 +14831,7 @@ func (msgs Messages) TabsViews() string {
 // Tooltip of a button in the bar's Changes and History pair: the action,
 // such as Show History, and its keyboard shortcut, such as ⇧⌘H.
 func TabsViewTooltip(action string, shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).TabsViewTooltip(action, shortcut) })
+	return Catalog.Say("tabsViewTooltip", map[string]any{"action": action, "shortcut": shortcut})
 }
 
 // TabsViewTooltip says "{action} ({shortcut})"
@@ -14846,7 +14846,7 @@ func (msgs Messages) TabsViewTooltip(action string, shortcut string) string {
 // KeysKeyboardShortcuts says "Keyboard Shortcuts…"
 // in the language the app shows.
 func KeysKeyboardShortcuts() string {
-	return i18n.Say(func(l string) string { return In(l).KeysKeyboardShortcuts() })
+	return Catalog.Say("keysKeyboardShortcuts", nil)
 }
 
 // KeysKeyboardShortcuts says "Keyboard Shortcuts…"
@@ -14858,7 +14858,7 @@ func (msgs Messages) KeysKeyboardShortcuts() string {
 // KeysLibraryStats says "Library Statistics…"
 // in the language the app shows.
 func KeysLibraryStats() string {
-	return i18n.Say(func(l string) string { return In(l).KeysLibraryStats() })
+	return Catalog.Say("keysLibraryStats", nil)
 }
 
 // KeysLibraryStats says "Library Statistics…"
@@ -14870,7 +14870,7 @@ func (msgs Messages) KeysLibraryStats() string {
 // KeysCrashReports says "Show Crash Reports"
 // in the language the app shows.
 func KeysCrashReports() string {
-	return i18n.Say(func(l string) string { return In(l).KeysCrashReports() })
+	return Catalog.Say("keysCrashReports", nil)
 }
 
 // KeysCrashReports says "Show Crash Reports"
@@ -14882,7 +14882,7 @@ func (msgs Messages) KeysCrashReports() string {
 // KeysDiagnostics says "Diagnostics…"
 // in the language the app shows.
 func KeysDiagnostics() string {
-	return i18n.Say(func(l string) string { return In(l).KeysDiagnostics() })
+	return Catalog.Say("keysDiagnostics", nil)
 }
 
 // KeysDiagnostics says "Diagnostics…"
@@ -14894,7 +14894,7 @@ func (msgs Messages) KeysDiagnostics() string {
 // KeysNewWindow says "New Window"
 // in the language the app shows.
 func KeysNewWindow() string {
-	return i18n.Say(func(l string) string { return In(l).KeysNewWindow() })
+	return Catalog.Say("keysNewWindow", nil)
 }
 
 // KeysNewWindow says "New Window"
@@ -14906,7 +14906,7 @@ func (msgs Messages) KeysNewWindow() string {
 // KeysMoveToWindow says "Move Tab to New Window"
 // in the language the app shows.
 func KeysMoveToWindow() string {
-	return i18n.Say(func(l string) string { return In(l).KeysMoveToWindow() })
+	return Catalog.Say("keysMoveToWindow", nil)
 }
 
 // KeysMoveToWindow says "Move Tab to New Window"
@@ -14918,7 +14918,7 @@ func (msgs Messages) KeysMoveToWindow() string {
 // KeysCloseTab says "Close Tab"
 // in the language the app shows.
 func KeysCloseTab() string {
-	return i18n.Say(func(l string) string { return In(l).KeysCloseTab() })
+	return Catalog.Say("keysCloseTab", nil)
 }
 
 // KeysCloseTab says "Close Tab"
@@ -14932,7 +14932,7 @@ func (msgs Messages) KeysCloseTab() string {
 //
 // A command: shows the repository open after the one shown, round the end.
 func KeysNextTab() string {
-	return i18n.Say(func(l string) string { return In(l).KeysNextTab() })
+	return Catalog.Say("keysNextTab", nil)
 }
 
 // KeysNextTab says "Show Next Tab"
@@ -14949,7 +14949,7 @@ func (msgs Messages) KeysNextTab() string {
 // A command: shows the repository open before the one shown, round the
 // start.
 func KeysPreviousTab() string {
-	return i18n.Say(func(l string) string { return In(l).KeysPreviousTab() })
+	return Catalog.Say("keysPreviousTab", nil)
 }
 
 // KeysPreviousTab says "Show Previous Tab"
@@ -14967,7 +14967,7 @@ func (msgs Messages) KeysPreviousTab() string {
 // A command: puts the keyboard focus in the search or filter field of the
 // view shown.
 func KeysFind() string {
-	return i18n.Say(func(l string) string { return In(l).KeysFind() })
+	return Catalog.Say("keysFind", nil)
 }
 
 // KeysFind says "Find"
@@ -14984,7 +14984,7 @@ func (msgs Messages) KeysFind() string {
 //
 // A command: reads the repository again.
 func KeysRefresh() string {
-	return i18n.Say(func(l string) string { return In(l).KeysRefresh() })
+	return Catalog.Say("keysRefresh", nil)
 }
 
 // KeysRefresh says "Refresh"
@@ -15000,7 +15000,7 @@ func (msgs Messages) KeysRefresh() string {
 //
 // A command: undoes the last change the app made.
 func KeysUndo() string {
-	return i18n.Say(func(l string) string { return In(l).KeysUndo() })
+	return Catalog.Say("keysUndo", nil)
 }
 
 // KeysUndo says "Undo"
@@ -15016,7 +15016,7 @@ func (msgs Messages) KeysUndo() string {
 //
 // A command: redoes the last change undone.
 func KeysRedo() string {
-	return i18n.Say(func(l string) string { return In(l).KeysRedo() })
+	return Catalog.Say("keysRedo", nil)
 }
 
 // KeysRedo says "Redo"
@@ -15030,7 +15030,7 @@ func (msgs Messages) KeysRedo() string {
 // KeysShowChanges says "Show Changes"
 // in the language the app shows.
 func KeysShowChanges() string {
-	return i18n.Say(func(l string) string { return In(l).KeysShowChanges() })
+	return Catalog.Say("keysShowChanges", nil)
 }
 
 // KeysShowChanges says "Show Changes"
@@ -15042,7 +15042,7 @@ func (msgs Messages) KeysShowChanges() string {
 // KeysShowHistory says "Show History"
 // in the language the app shows.
 func KeysShowHistory() string {
-	return i18n.Say(func(l string) string { return In(l).KeysShowHistory() })
+	return Catalog.Say("keysShowHistory", nil)
 }
 
 // KeysShowHistory says "Show History"
@@ -15054,7 +15054,7 @@ func (msgs Messages) KeysShowHistory() string {
 // KeysShowReflog says "Show Reflog"
 // in the language the app shows.
 func KeysShowReflog() string {
-	return i18n.Say(func(l string) string { return In(l).KeysShowReflog() })
+	return Catalog.Say("keysShowReflog", nil)
 }
 
 // KeysShowReflog says "Show Reflog"
@@ -15066,7 +15066,7 @@ func (msgs Messages) KeysShowReflog() string {
 // KeysShowStats says "Show Statistics"
 // in the language the app shows.
 func KeysShowStats() string {
-	return i18n.Say(func(l string) string { return In(l).KeysShowStats() })
+	return Catalog.Say("keysShowStats", nil)
 }
 
 // KeysShowStats says "Show Statistics"
@@ -15078,7 +15078,7 @@ func (msgs Messages) KeysShowStats() string {
 // KeysLostCommits says "Find Lost Commits"
 // in the language the app shows.
 func KeysLostCommits() string {
-	return i18n.Say(func(l string) string { return In(l).KeysLostCommits() })
+	return Catalog.Say("keysLostCommits", nil)
 }
 
 // KeysLostCommits says "Find Lost Commits"
@@ -15090,7 +15090,7 @@ func (msgs Messages) KeysLostCommits() string {
 // KeysShowRefs says "Show Branches and Tags"
 // in the language the app shows.
 func KeysShowRefs() string {
-	return i18n.Say(func(l string) string { return In(l).KeysShowRefs() })
+	return Catalog.Say("keysShowRefs", nil)
 }
 
 // KeysShowRefs says "Show Branches and Tags"
@@ -15102,7 +15102,7 @@ func (msgs Messages) KeysShowRefs() string {
 // KeysShowStashes says "Show Stashes"
 // in the language the app shows.
 func KeysShowStashes() string {
-	return i18n.Say(func(l string) string { return In(l).KeysShowStashes() })
+	return Catalog.Say("keysShowStashes", nil)
 }
 
 // KeysShowStashes says "Show Stashes"
@@ -15114,7 +15114,7 @@ func (msgs Messages) KeysShowStashes() string {
 // KeysShowLog says "Show Command Log"
 // in the language the app shows.
 func KeysShowLog() string {
-	return i18n.Say(func(l string) string { return In(l).KeysShowLog() })
+	return Catalog.Say("keysShowLog", nil)
 }
 
 // KeysShowLog says "Show Command Log"
@@ -15126,7 +15126,7 @@ func (msgs Messages) KeysShowLog() string {
 // KeysShowSnapshots says "Show Snapshots"
 // in the language the app shows.
 func KeysShowSnapshots() string {
-	return i18n.Say(func(l string) string { return In(l).KeysShowSnapshots() })
+	return Catalog.Say("keysShowSnapshots", nil)
 }
 
 // KeysShowSnapshots says "Show Snapshots"
@@ -15140,7 +15140,7 @@ func (msgs Messages) KeysShowSnapshots() string {
 //
 // A command: commits the staged changes.
 func KeysCommit() string {
-	return i18n.Say(func(l string) string { return In(l).KeysCommit() })
+	return Catalog.Say("keysCommit", nil)
 }
 
 // KeysCommit says "Commit"
@@ -15154,7 +15154,7 @@ func (msgs Messages) KeysCommit() string {
 // KeysCommitPush says "Commit and Push"
 // in the language the app shows.
 func KeysCommitPush() string {
-	return i18n.Say(func(l string) string { return In(l).KeysCommitPush() })
+	return Catalog.Say("keysCommitPush", nil)
 }
 
 // KeysCommitPush says "Commit and Push"
@@ -15166,7 +15166,7 @@ func (msgs Messages) KeysCommitPush() string {
 // KeysStageAll says "Stage All"
 // in the language the app shows.
 func KeysStageAll() string {
-	return i18n.Say(func(l string) string { return In(l).KeysStageAll() })
+	return Catalog.Say("keysStageAll", nil)
 }
 
 // KeysStageAll says "Stage All"
@@ -15178,7 +15178,7 @@ func (msgs Messages) KeysStageAll() string {
 // KeysUnstageAll says "Unstage All"
 // in the language the app shows.
 func KeysUnstageAll() string {
-	return i18n.Say(func(l string) string { return In(l).KeysUnstageAll() })
+	return Catalog.Say("keysUnstageAll", nil)
 }
 
 // KeysUnstageAll says "Unstage All"
@@ -15190,7 +15190,7 @@ func (msgs Messages) KeysUnstageAll() string {
 // KeysFetch says "Fetch All Remotes"
 // in the language the app shows.
 func KeysFetch() string {
-	return i18n.Say(func(l string) string { return In(l).KeysFetch() })
+	return Catalog.Say("keysFetch", nil)
 }
 
 // KeysFetch says "Fetch All Remotes"
@@ -15202,7 +15202,7 @@ func (msgs Messages) KeysFetch() string {
 // KeysWriteCommitGraph says "Update Commit Graph"
 // in the language the app shows.
 func KeysWriteCommitGraph() string {
-	return i18n.Say(func(l string) string { return In(l).KeysWriteCommitGraph() })
+	return Catalog.Say("keysWriteCommitGraph", nil)
 }
 
 // KeysWriteCommitGraph says "Update Commit Graph"
@@ -15217,7 +15217,7 @@ func (msgs Messages) KeysWriteCommitGraph() string {
 // A command: pulls the branch's upstream the way git's config says, as the
 // sync button does.
 func KeysPull() string {
-	return i18n.Say(func(l string) string { return In(l).KeysPull() })
+	return Catalog.Say("keysPull", nil)
 }
 
 // KeysPull says "Pull"
@@ -15232,7 +15232,7 @@ func (msgs Messages) KeysPull() string {
 // KeysPullMerge says "Pull (Merge)"
 // in the language the app shows.
 func KeysPullMerge() string {
-	return i18n.Say(func(l string) string { return In(l).KeysPullMerge() })
+	return Catalog.Say("keysPullMerge", nil)
 }
 
 // KeysPullMerge says "Pull (Merge)"
@@ -15244,7 +15244,7 @@ func (msgs Messages) KeysPullMerge() string {
 // KeysPullRebase says "Pull (Rebase)"
 // in the language the app shows.
 func KeysPullRebase() string {
-	return i18n.Say(func(l string) string { return In(l).KeysPullRebase() })
+	return Catalog.Say("keysPullRebase", nil)
 }
 
 // KeysPullRebase says "Pull (Rebase)"
@@ -15256,7 +15256,7 @@ func (msgs Messages) KeysPullRebase() string {
 // KeysPullFF says "Pull (Fast-Forward Only)"
 // in the language the app shows.
 func KeysPullFF() string {
-	return i18n.Say(func(l string) string { return In(l).KeysPullFF() })
+	return Catalog.Say("keysPullFF", nil)
 }
 
 // KeysPullFF says "Pull (Fast-Forward Only)"
@@ -15270,7 +15270,7 @@ func (msgs Messages) KeysPullFF() string {
 //
 // A command: pushes the current branch.
 func KeysPush() string {
-	return i18n.Say(func(l string) string { return In(l).KeysPush() })
+	return Catalog.Say("keysPush", nil)
 }
 
 // KeysPush says "Push"
@@ -15284,7 +15284,7 @@ func (msgs Messages) KeysPush() string {
 // KeysNewBranch says "New Branch…"
 // in the language the app shows.
 func KeysNewBranch() string {
-	return i18n.Say(func(l string) string { return In(l).KeysNewBranch() })
+	return Catalog.Say("keysNewBranch", nil)
 }
 
 // KeysNewBranch says "New Branch…"
@@ -15296,7 +15296,7 @@ func (msgs Messages) KeysNewBranch() string {
 // KeysNewTag says "New Tag…"
 // in the language the app shows.
 func KeysNewTag() string {
-	return i18n.Say(func(l string) string { return In(l).KeysNewTag() })
+	return Catalog.Say("keysNewTag", nil)
 }
 
 // KeysNewTag says "New Tag…"
@@ -15308,7 +15308,7 @@ func (msgs Messages) KeysNewTag() string {
 // KeysStash says "Stash Changes…"
 // in the language the app shows.
 func KeysStash() string {
-	return i18n.Say(func(l string) string { return In(l).KeysStash() })
+	return Catalog.Say("keysStash", nil)
 }
 
 // KeysStash says "Stash Changes…"
@@ -15320,7 +15320,7 @@ func (msgs Messages) KeysStash() string {
 // KeysClean says "Clean Untracked Files…"
 // in the language the app shows.
 func KeysClean() string {
-	return i18n.Say(func(l string) string { return In(l).KeysClean() })
+	return Catalog.Say("keysClean", nil)
 }
 
 // KeysClean says "Clean Untracked Files…"
@@ -15332,7 +15332,7 @@ func (msgs Messages) KeysClean() string {
 // KeysApplyPatch says "Apply Patch File…"
 // in the language the app shows.
 func KeysApplyPatch() string {
-	return i18n.Say(func(l string) string { return In(l).KeysApplyPatch() })
+	return Catalog.Say("keysApplyPatch", nil)
 }
 
 // KeysApplyPatch says "Apply Patch File…"
@@ -15344,7 +15344,7 @@ func (msgs Messages) KeysApplyPatch() string {
 // KeysSnapshot says "Snapshot Now"
 // in the language the app shows.
 func KeysSnapshot() string {
-	return i18n.Say(func(l string) string { return In(l).KeysSnapshot() })
+	return Catalog.Say("keysSnapshot", nil)
 }
 
 // KeysSnapshot says "Snapshot Now"
@@ -15356,7 +15356,7 @@ func (msgs Messages) KeysSnapshot() string {
 // KeysTrust says "Trust This Repository"
 // in the language the app shows.
 func KeysTrust() string {
-	return i18n.Say(func(l string) string { return In(l).KeysTrust() })
+	return Catalog.Say("keysTrust", nil)
 }
 
 // KeysTrust says "Trust This Repository"
@@ -15368,7 +15368,7 @@ func (msgs Messages) KeysTrust() string {
 // KeysReveal says "Reveal in File Manager"
 // in the language the app shows.
 func KeysReveal() string {
-	return i18n.Say(func(l string) string { return In(l).KeysReveal() })
+	return Catalog.Say("keysReveal", nil)
 }
 
 // KeysReveal says "Reveal in File Manager"
@@ -15380,7 +15380,7 @@ func (msgs Messages) KeysReveal() string {
 // KeysIssueLinks says "Issue Links…"
 // in the language the app shows.
 func KeysIssueLinks() string {
-	return i18n.Say(func(l string) string { return In(l).KeysIssueLinks() })
+	return Catalog.Say("keysIssueLinks", nil)
 }
 
 // KeysIssueLinks says "Issue Links…"
@@ -15392,7 +15392,7 @@ func (msgs Messages) KeysIssueLinks() string {
 // KeysToggleSidebar says "Show or Hide the Sidebar"
 // in the language the app shows.
 func KeysToggleSidebar() string {
-	return i18n.Say(func(l string) string { return In(l).KeysToggleSidebar() })
+	return Catalog.Say("keysToggleSidebar", nil)
 }
 
 // KeysToggleSidebar says "Show or Hide the Sidebar"
@@ -15404,7 +15404,7 @@ func (msgs Messages) KeysToggleSidebar() string {
 // KeysSwitchBranch says "Switch Branch…"
 // in the language the app shows.
 func KeysSwitchBranch() string {
-	return i18n.Say(func(l string) string { return In(l).KeysSwitchBranch() })
+	return Catalog.Say("keysSwitchBranch", nil)
 }
 
 // KeysSwitchBranch says "Switch Branch…"
@@ -15416,7 +15416,7 @@ func (msgs Messages) KeysSwitchBranch() string {
 // KeysSwitchRepository says "Switch Repository…"
 // in the language the app shows.
 func KeysSwitchRepository() string {
-	return i18n.Say(func(l string) string { return In(l).KeysSwitchRepository() })
+	return Catalog.Say("keysSwitchRepository", nil)
 }
 
 // KeysSwitchRepository says "Switch Repository…"
@@ -15431,7 +15431,7 @@ func (msgs Messages) KeysSwitchRepository() string {
 // What assistive technology calls the tab bar's button naming the branch
 // checked out, which opens the branch picker.
 func BranchPickerLabel(name string) string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerLabel(name) })
+	return Catalog.Say("branchPickerLabel", map[string]any{"name": name})
 }
 
 // BranchPickerLabel says "Branch {name}"
@@ -15446,7 +15446,7 @@ func (msgs Messages) BranchPickerLabel(name string) string {
 // BranchPickerTooltip says "Switch Branch"
 // in the language the app shows.
 func BranchPickerTooltip() string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerTooltip() })
+	return Catalog.Say("branchPickerTooltip", nil)
 }
 
 // BranchPickerTooltip says "Switch Branch"
@@ -15461,7 +15461,7 @@ func (msgs Messages) BranchPickerTooltip() string {
 // A verb: what the sync button does when the branch is even with its
 // upstream, for assistive technology and the toolbar's overflow menu.
 func SyncFetch() string {
-	return i18n.Say(func(l string) string { return In(l).SyncFetch() })
+	return Catalog.Say("syncFetch", nil)
 }
 
 // SyncFetch says "Fetch"
@@ -15479,7 +15479,7 @@ func (msgs Messages) SyncFetch() string {
 // A count of commits beside an arrow: to pull beside one pointing down, to
 // push beside one pointing up.
 func SyncCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).SyncCount(count) })
+	return Catalog.Say("syncCount", map[string]any{"count": count})
 }
 
 // SyncCount says "{count, number}"
@@ -15497,7 +15497,7 @@ func (msgs Messages) SyncCount(count int) string {
 // What the sync button does for a branch behind its upstream, as
 // "origin/main"; also its tooltip.
 func SyncPullLabel(behind int, upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncPullLabel(behind, upstream) })
+	return Catalog.Say("syncPullLabel", map[string]any{"behind": behind, "upstream": upstream})
 }
 
 // SyncPullLabel says "Pull {behind, plural, one {# commit} other {# commits}} from {upstream}"
@@ -15515,7 +15515,7 @@ func (msgs Messages) SyncPullLabel(behind int, upstream string) string {
 // What the sync button does for a branch ahead of its upstream; also its
 // tooltip.
 func SyncPushLabel(ahead int, upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncPushLabel(ahead, upstream) })
+	return Catalog.Say("syncPushLabel", map[string]any{"ahead": ahead, "upstream": upstream})
 }
 
 // SyncPushLabel says "Push {ahead, plural, one {# commit} other {# commits}} to {upstream}"
@@ -15533,7 +15533,7 @@ func (msgs Messages) SyncPushLabel(ahead int, upstream string) string {
 // What the sync button does for a branch both behind and ahead of its
 // upstream: it pulls first.
 func SyncDivergedLabel(behind int, ahead int, upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncDivergedLabel(behind, ahead, upstream) })
+	return Catalog.Say("syncDivergedLabel", map[string]any{"behind": behind, "ahead": ahead, "upstream": upstream})
 }
 
 // SyncDivergedLabel says "Pull {behind, plural, one {# commit} other {# commits}} from {upstream}; {ahead, plural, one {# commit} other {# comm…"
@@ -15550,7 +15550,7 @@ func (msgs Messages) SyncDivergedLabel(behind int, ahead int, upstream string) s
 //
 // The sync button's tooltip when the branch is even with its upstream.
 func SyncUpToDate(upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncUpToDate(upstream) })
+	return Catalog.Say("syncUpToDate", map[string]any{"upstream": upstream})
 }
 
 // SyncUpToDate says "Up to date with {upstream}. Fetch to look for new commits."
@@ -15566,7 +15566,7 @@ func (msgs Messages) SyncUpToDate(upstream string) string {
 //
 // The sync button's tooltip while a fetch runs.
 func SyncFetching(upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncFetching(upstream) })
+	return Catalog.Say("syncFetching", map[string]any{"upstream": upstream})
 }
 
 // SyncFetching says "Fetching from {upstream}"
@@ -15582,7 +15582,7 @@ func (msgs Messages) SyncFetching(upstream string) string {
 //
 // The sync button's tooltip while a pull runs.
 func SyncPulling(upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncPulling(upstream) })
+	return Catalog.Say("syncPulling", map[string]any{"upstream": upstream})
 }
 
 // SyncPulling says "Pulling from {upstream}"
@@ -15598,7 +15598,7 @@ func (msgs Messages) SyncPulling(upstream string) string {
 //
 // The sync button's tooltip while a push runs.
 func SyncPushing(upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncPushing(upstream) })
+	return Catalog.Say("syncPushing", map[string]any{"upstream": upstream})
 }
 
 // SyncPushing says "Pushing to {upstream}"
@@ -15615,7 +15615,7 @@ func (msgs Messages) SyncPushing(upstream string) string {
 // A second line of the sync button's tooltip; ago is as "5 minutes ago" or
 // "just now".
 func SyncLastFetched(ago string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncLastFetched(ago) })
+	return Catalog.Say("syncLastFetched", map[string]any{"ago": ago})
 }
 
 // SyncLastFetched says "Last fetched {ago}"
@@ -15633,7 +15633,7 @@ func (msgs Messages) SyncLastFetched(ago string) string {
 // The small button beside the sync button that opens the menu of every way
 // to fetch, pull and push.
 func SyncMenu() string {
-	return i18n.Say(func(l string) string { return In(l).SyncMenu() })
+	return Catalog.Say("syncMenu", nil)
 }
 
 // SyncMenu says "Fetch, Pull or Push"
@@ -15650,7 +15650,7 @@ func (msgs Messages) SyncMenu() string {
 //
 // A toast once a fetch of every remote the user asked for ended well.
 func SyncFetchedAll() string {
-	return i18n.Say(func(l string) string { return In(l).SyncFetchedAll() })
+	return Catalog.Say("syncFetchedAll", nil)
 }
 
 // SyncFetchedAll says "Fetched all remotes"
@@ -15666,7 +15666,7 @@ func (msgs Messages) SyncFetchedAll() string {
 //
 // A toast once a fetch the user asked for ended well.
 func SyncFetched(remote string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncFetched(remote) })
+	return Catalog.Say("syncFetched", map[string]any{"remote": remote})
 }
 
 // SyncFetched says "Fetched {remote}"
@@ -15682,7 +15682,7 @@ func (msgs Messages) SyncFetched(remote string) string {
 //
 // A toast once a pull the user asked for ended well.
 func SyncPulled(count int, branch string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncPulled(count, branch) })
+	return Catalog.Say("syncPulled", map[string]any{"count": count, "branch": branch})
 }
 
 // SyncPulled says "Pulled {count, plural, one {# commit} other {# commits}} into {branch}"
@@ -15698,7 +15698,7 @@ func (msgs Messages) SyncPulled(count int, branch string) string {
 //
 // A toast once a push of the branch checked out ended well.
 func SyncPushed(branch string, remote string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncPushed(branch, remote) })
+	return Catalog.Say("syncPushed", map[string]any{"branch": branch, "remote": remote})
 }
 
 // SyncPushed says "Pushed {branch} to {remote}"
@@ -15714,7 +15714,7 @@ func (msgs Messages) SyncPushed(branch string, remote string) string {
 //
 // A toast once a pull ended well with nothing to take in.
 func SyncAlreadyUpToDate(upstream string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncAlreadyUpToDate(upstream) })
+	return Catalog.Say("syncAlreadyUpToDate", map[string]any{"upstream": upstream})
 }
 
 // SyncAlreadyUpToDate says "Already up to date with {upstream}"
@@ -15728,7 +15728,7 @@ func (msgs Messages) SyncAlreadyUpToDate(upstream string) string {
 // SyncPublish says "Publish Branch"
 // in the language the app shows.
 func SyncPublish() string {
-	return i18n.Say(func(l string) string { return In(l).SyncPublish() })
+	return Catalog.Say("syncPublish", nil)
 }
 
 // SyncPublish says "Publish Branch"
@@ -15743,7 +15743,7 @@ func (msgs Messages) SyncPublish() string {
 // Beside a cloud on the sync button of a branch with no upstream;
 // syncPublish names the button for assistive technology.
 func SyncPublishShort() string {
-	return i18n.Say(func(l string) string { return In(l).SyncPublishShort() })
+	return Catalog.Say("syncPublishShort", nil)
 }
 
 // SyncPublishShort says "Publish"
@@ -15758,7 +15758,7 @@ func (msgs Messages) SyncPublishShort() string {
 // SyncPublishTo says "Push the branch to {remote} and track it there"
 // in the language the app shows.
 func SyncPublishTo(remote string) string {
-	return i18n.Say(func(l string) string { return In(l).SyncPublishTo(remote) })
+	return Catalog.Say("syncPublishTo", map[string]any{"remote": remote})
 }
 
 // SyncPublishTo says "Push the branch to {remote} and track it there"
@@ -15772,7 +15772,7 @@ func (msgs Messages) SyncPublishTo(remote string) string {
 //
 // The branch button, in place of a branch name when HEAD is detached.
 func BranchPickerDetached() string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerDetached() })
+	return Catalog.Say("branchPickerDetached", nil)
 }
 
 // BranchPickerDetached says "Detached HEAD"
@@ -15789,7 +15789,7 @@ func (msgs Messages) BranchPickerDetached() string {
 // Read aloud for the check beside the branch checked out, in the branch
 // picker.
 func BranchPickerCurrent() string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerCurrent() })
+	return Catalog.Say("branchPickerCurrent", nil)
 }
 
 // BranchPickerCurrent says "Checked out"
@@ -15804,7 +15804,7 @@ func (msgs Messages) BranchPickerCurrent() string {
 // BranchPickerSearch says "Search branches"
 // in the language the app shows.
 func BranchPickerSearch() string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerSearch() })
+	return Catalog.Say("branchPickerSearch", nil)
 }
 
 // BranchPickerSearch says "Search branches"
@@ -15816,7 +15816,7 @@ func (msgs Messages) BranchPickerSearch() string {
 // BranchPickerList says "Branches"
 // in the language the app shows.
 func BranchPickerList() string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerList() })
+	return Catalog.Say("branchPickerList", nil)
 }
 
 // BranchPickerList says "Branches"
@@ -15830,7 +15830,7 @@ func (msgs Messages) BranchPickerList() string {
 //
 // The heading of the remote branches in the branch picker.
 func BranchPickerRemote() string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerRemote() })
+	return Catalog.Say("branchPickerRemote", nil)
 }
 
 // BranchPickerRemote says "Remote Branches"
@@ -15844,7 +15844,7 @@ func (msgs Messages) BranchPickerRemote() string {
 // BranchPickerNone says "No matching branches"
 // in the language the app shows.
 func BranchPickerNone() string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerNone() })
+	return Catalog.Say("branchPickerNone", nil)
 }
 
 // BranchPickerNone says "No matching branches"
@@ -15859,7 +15859,7 @@ func (msgs Messages) BranchPickerNone() string {
 // A row of the branch picker when no branch matches what was typed: makes a
 // branch of that name.
 func BranchPickerCreate(name string) string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerCreate(name) })
+	return Catalog.Say("branchPickerCreate", map[string]any{"name": name})
 }
 
 // BranchPickerCreate says "Create Branch {name}…"
@@ -15876,7 +15876,7 @@ func (msgs Messages) BranchPickerCreate(name string) string {
 //
 // Button beside the message of a fetch that failed in the branch picker.
 func BranchPickerRetry() string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerRetry() })
+	return Catalog.Say("branchPickerRetry", nil)
 }
 
 // BranchPickerRetry says "Retry"
@@ -15893,7 +15893,7 @@ func (msgs Messages) BranchPickerRetry() string {
 // What assistive technology calls the spinner in the branch picker while it
 // fetches the remotes.
 func BranchPickerFetching() string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerFetching() })
+	return Catalog.Say("branchPickerFetching", nil)
 }
 
 // BranchPickerFetching says "Fetching"
@@ -15911,7 +15911,7 @@ func (msgs Messages) BranchPickerFetching() string {
 // Below the branch picker's list, when the fetch it started as it opened
 // failed; the remote branches are as the last fetch left them.
 func BranchPickerFetchFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).BranchPickerFetchFailed(error) })
+	return Catalog.Say("branchPickerFetchFailed", map[string]any{"error": error})
 }
 
 // BranchPickerFetchFailed says "Could not fetch: {error}"
@@ -15926,7 +15926,7 @@ func (msgs Messages) BranchPickerFetchFailed(error string) string {
 // KeysGoToTab says "Go to Tab {n}"
 // in the language the app shows.
 func KeysGoToTab(n int) string {
-	return i18n.Say(func(l string) string { return In(l).KeysGoToTab(n) })
+	return Catalog.Say("keysGoToTab", map[string]any{"n": n})
 }
 
 // KeysGoToTab says "Go to Tab {n}"
@@ -15941,7 +15941,7 @@ func (msgs Messages) KeysGoToTab(n int) string {
 // A shortcut in the settings file the app cannot read; both are quoted as
 // typed there.
 func KeysUnknownModifier(modifier string, shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).KeysUnknownModifier(modifier, shortcut) })
+	return Catalog.Say("keysUnknownModifier", map[string]any{"modifier": modifier, "shortcut": shortcut})
 }
 
 // KeysUnknownModifier says "unknown modifier {modifier} in {shortcut}"
@@ -15959,7 +15959,7 @@ func (msgs Messages) KeysUnknownModifier(modifier string, shortcut string) strin
 // A shortcut in the settings file the app cannot read; both are quoted as
 // typed there.
 func KeysUnknownKey(key string, shortcut string) string {
-	return i18n.Say(func(l string) string { return In(l).KeysUnknownKey(key, shortcut) })
+	return Catalog.Say("keysUnknownKey", map[string]any{"key": key, "shortcut": shortcut})
 }
 
 // KeysUnknownKey says "unknown key {key} in {shortcut}"
@@ -15974,7 +15974,7 @@ func (msgs Messages) KeysUnknownKey(key string, shortcut string) string {
 // KeysTitle says "Keyboard Shortcuts"
 // in the language the app shows.
 func KeysTitle() string {
-	return i18n.Say(func(l string) string { return In(l).KeysTitle() })
+	return Catalog.Say("keysTitle", nil)
 }
 
 // KeysTitle says "Keyboard Shortcuts"
@@ -15988,7 +15988,7 @@ func (msgs Messages) KeysTitle() string {
 //
 // A command in the list of shortcuts, and the shortcuts that run it.
 func KeysListLabel(name string, shortcuts string) string {
-	return i18n.Say(func(l string) string { return In(l).KeysListLabel(name, shortcuts) })
+	return Catalog.Say("keysListLabel", map[string]any{"name": name, "shortcuts": shortcuts})
 }
 
 // KeysListLabel says "{name}, {shortcuts}"
@@ -16004,7 +16004,7 @@ func (msgs Messages) KeysListLabel(name string, shortcuts string) string {
 //
 // A button: gives the command its default shortcuts again.
 func KeysReset() string {
-	return i18n.Say(func(l string) string { return In(l).KeysReset() })
+	return Catalog.Say("keysReset", nil)
 }
 
 // KeysReset says "Reset"
@@ -16018,7 +16018,7 @@ func (msgs Messages) KeysReset() string {
 // KeysCommands says "Commands"
 // in the language the app shows.
 func KeysCommands() string {
-	return i18n.Say(func(l string) string { return In(l).KeysCommands() })
+	return Catalog.Say("keysCommands", nil)
 }
 
 // KeysCommands says "Commands"
@@ -16032,7 +16032,7 @@ func (msgs Messages) KeysCommands() string {
 //
 // A heading in the keyboard shortcuts: the commands of the app as a whole.
 func KeysGroupApp() string {
-	return i18n.Say(func(l string) string { return In(l).KeysGroupApp() })
+	return Catalog.Say("keysGroupApp", nil)
 }
 
 // KeysGroupApp says "App"
@@ -16049,7 +16049,7 @@ func (msgs Messages) KeysGroupApp() string {
 // A heading in the keyboard shortcuts: the commands on the window and the
 // repositories open in it.
 func KeysGroupWindow() string {
-	return i18n.Say(func(l string) string { return In(l).KeysGroupWindow() })
+	return Catalog.Say("keysGroupWindow", nil)
 }
 
 // KeysGroupWindow says "Window and Tabs"
@@ -16067,7 +16067,7 @@ func (msgs Messages) KeysGroupWindow() string {
 // A heading in the keyboard shortcuts: the commands showing a view of the
 // repository.
 func KeysGroupView() string {
-	return i18n.Say(func(l string) string { return In(l).KeysGroupView() })
+	return Catalog.Say("keysGroupView", nil)
 }
 
 // KeysGroupView says "View"
@@ -16085,7 +16085,7 @@ func (msgs Messages) KeysGroupView() string {
 // A heading in the keyboard shortcuts: the commands acting on the
 // repository shown.
 func KeysGroupRepository() string {
-	return i18n.Say(func(l string) string { return In(l).KeysGroupRepository() })
+	return Catalog.Say("keysGroupRepository", nil)
 }
 
 // KeysGroupRepository says "Repository"
@@ -16103,7 +16103,7 @@ func (msgs Messages) KeysGroupRepository() string {
 // A heading in the keyboard shortcuts: the commands the user defined in the
 // settings file.
 func KeysGroupActions() string {
-	return i18n.Say(func(l string) string { return In(l).KeysGroupActions() })
+	return Catalog.Say("keysGroupActions", nil)
 }
 
 // KeysGroupActions says "Your Actions"
@@ -16121,7 +16121,7 @@ func (msgs Messages) KeysGroupActions() string {
 // A heading in the keyboard shortcuts: opening the repository in an editor
 // or terminal found.
 func KeysGroupTools() string {
-	return i18n.Say(func(l string) string { return In(l).KeysGroupTools() })
+	return Catalog.Say("keysGroupTools", nil)
 }
 
 // KeysGroupTools says "Open in a Tool"
@@ -16136,7 +16136,7 @@ func (msgs Messages) KeysGroupTools() string {
 // KeysTypeShortcut says "Type a Shortcut"
 // in the language the app shows.
 func KeysTypeShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).KeysTypeShortcut() })
+	return Catalog.Say("keysTypeShortcut", nil)
 }
 
 // KeysTypeShortcut says "Type a Shortcut"
@@ -16151,7 +16151,7 @@ func (msgs Messages) KeysTypeShortcut() string {
 // A shortcut just taken from another command, as ⌘K no longer runs
 // Command Palette.
 func KeysNoLongerRuns(shortcut string, command string) string {
-	return i18n.Say(func(l string) string { return In(l).KeysNoLongerRuns(shortcut, command) })
+	return Catalog.Say("keysNoLongerRuns", map[string]any{"shortcut": shortcut, "command": command})
 }
 
 // KeysNoLongerRuns says "{shortcut} no longer runs {command}"
@@ -16169,7 +16169,7 @@ func (msgs Messages) KeysNoLongerRuns(shortcut string, command string) string {
 // The button clearing a command's shortcut, for assistive technology and as
 // its tooltip.
 func KeysClearShortcut(command string) string {
-	return i18n.Say(func(l string) string { return In(l).KeysClearShortcut(command) })
+	return Catalog.Say("keysClearShortcut", map[string]any{"command": command})
 }
 
 // KeysClearShortcut says "Remove the shortcuts of {command}"
@@ -16186,7 +16186,7 @@ func (msgs Messages) KeysClearShortcut(command string) string {
 //
 // A command with no shortcut.
 func KeysNone() string {
-	return i18n.Say(func(l string) string { return In(l).KeysNone() })
+	return Catalog.Say("keysNone", nil)
 }
 
 // KeysNone says "None"
@@ -16203,7 +16203,7 @@ func (msgs Messages) KeysNone() string {
 // The button of a command with no shortcut: pressed, it takes the next one
 // typed.
 func KeysAddShortcut() string {
-	return i18n.Say(func(l string) string { return In(l).KeysAddShortcut() })
+	return Catalog.Say("keysAddShortcut", nil)
 }
 
 // KeysAddShortcut says "Add Shortcut"
@@ -16221,7 +16221,7 @@ func (msgs Messages) KeysAddShortcut() string {
 // Opens the repository in an editor or terminal; tool is its name, as
 // Visual Studio Code or your editor.
 func PaletteOpenIn(tool string) string {
-	return i18n.Say(func(l string) string { return In(l).PaletteOpenIn(tool) })
+	return Catalog.Say("paletteOpenIn", map[string]any{"tool": tool})
 }
 
 // PaletteOpenIn says "Open in {tool}"
@@ -16238,7 +16238,7 @@ func (msgs Messages) PaletteOpenIn(tool string) string {
 //
 // Shows the tab of an open repository.
 func PaletteGoTo(repository string) string {
-	return i18n.Say(func(l string) string { return In(l).PaletteGoTo(repository) })
+	return Catalog.Say("paletteGoTo", map[string]any{"repository": repository})
 }
 
 // PaletteGoTo says "Go to {repository}"
@@ -16254,7 +16254,7 @@ func (msgs Messages) PaletteGoTo(repository string) string {
 //
 // A palette command: switches to the local branch name.
 func PaletteSwitchTo(name string) string {
-	return i18n.Say(func(l string) string { return In(l).PaletteSwitchTo(name) })
+	return Catalog.Say("paletteSwitchTo", map[string]any{"name": name})
 }
 
 // PaletteSwitchTo says "Switch to {name}"
@@ -16270,7 +16270,7 @@ func (msgs Messages) PaletteSwitchTo(name string) string {
 //
 // A palette command: opens the page listing the worktrees.
 func PaletteShowWorktrees() string {
-	return i18n.Say(func(l string) string { return In(l).PaletteShowWorktrees() })
+	return Catalog.Say("paletteShowWorktrees", nil)
 }
 
 // PaletteShowWorktrees says "Show Worktrees"
@@ -16286,7 +16286,7 @@ func (msgs Messages) PaletteShowWorktrees() string {
 //
 // A palette command and a sidebar item: makes a worktree of a new branch.
 func PaletteNewWorktree() string {
-	return i18n.Say(func(l string) string { return In(l).PaletteNewWorktree() })
+	return Catalog.Say("paletteNewWorktree", nil)
 }
 
 // PaletteNewWorktree says "New Worktree…"
@@ -16302,7 +16302,7 @@ func (msgs Messages) PaletteNewWorktree() string {
 //
 // A palette command: applies the newest stash and drops it.
 func PaletteStashPop() string {
-	return i18n.Say(func(l string) string { return In(l).PaletteStashPop() })
+	return Catalog.Say("paletteStashPop", nil)
 }
 
 // PaletteStashPop says "Pop Latest Stash"
@@ -16316,7 +16316,7 @@ func (msgs Messages) PaletteStashPop() string {
 // PaletteOpenGroup says "Open Group {name}"
 // in the language the app shows.
 func PaletteOpenGroup(name string) string {
-	return i18n.Say(func(l string) string { return In(l).PaletteOpenGroup(name) })
+	return Catalog.Say("paletteOpenGroup", map[string]any{"name": name})
 }
 
 // PaletteOpenGroup says "Open Group {name}"
@@ -16330,7 +16330,7 @@ func (msgs Messages) PaletteOpenGroup(name string) string {
 //
 // Opens a recent repository; path is its folder.
 func PaletteOpenRecent(name string, path string) string {
-	return i18n.Say(func(l string) string { return In(l).PaletteOpenRecent(name, path) })
+	return Catalog.Say("paletteOpenRecent", map[string]any{"name": name, "path": path})
 }
 
 // PaletteOpenRecent says "Open {name} ({path})"
@@ -16344,7 +16344,7 @@ func (msgs Messages) PaletteOpenRecent(name string, path string) string {
 // PaletteStopFetching says "Stop Fetching This Repository in the Background"
 // in the language the app shows.
 func PaletteStopFetching() string {
-	return i18n.Say(func(l string) string { return In(l).PaletteStopFetching() })
+	return Catalog.Say("paletteStopFetching", nil)
 }
 
 // PaletteStopFetching says "Stop Fetching This Repository in the Background"
@@ -16356,7 +16356,7 @@ func (msgs Messages) PaletteStopFetching() string {
 // PaletteStartFetching says "Fetch This Repository in the Background"
 // in the language the app shows.
 func PaletteStartFetching() string {
-	return i18n.Say(func(l string) string { return In(l).PaletteStartFetching() })
+	return Catalog.Say("paletteStartFetching", nil)
 }
 
 // PaletteStartFetching says "Fetch This Repository in the Background"
@@ -16370,7 +16370,7 @@ func (msgs Messages) PaletteStartFetching() string {
 //
 // what is the change undone, as Commit or Delete branch main.
 func PaletteUndo(what string) string {
-	return i18n.Say(func(l string) string { return In(l).PaletteUndo(what) })
+	return Catalog.Say("paletteUndo", map[string]any{"what": what})
 }
 
 // PaletteUndo says "Undo {what}"
@@ -16386,7 +16386,7 @@ func (msgs Messages) PaletteUndo(what string) string {
 //
 // what is the change redone, as Commit or Delete branch main.
 func PaletteRedo(what string) string {
-	return i18n.Say(func(l string) string { return In(l).PaletteRedo(what) })
+	return Catalog.Say("paletteRedo", map[string]any{"what": what})
 }
 
 // PaletteRedo says "Redo {what}"
@@ -16400,7 +16400,7 @@ func (msgs Messages) PaletteRedo(what string) string {
 // PalettePlaceholder says "Type a command"
 // in the language the app shows.
 func PalettePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).PalettePlaceholder() })
+	return Catalog.Say("palettePlaceholder", nil)
 }
 
 // PalettePlaceholder says "Type a command"
@@ -16414,7 +16414,7 @@ func (msgs Messages) PalettePlaceholder() string {
 //
 // The field of the command palette.
 func PaletteLabel() string {
-	return i18n.Say(func(l string) string { return In(l).PaletteLabel() })
+	return Catalog.Say("paletteLabel", nil)
 }
 
 // PaletteLabel says "Command"
@@ -16431,7 +16431,7 @@ func (msgs Messages) PaletteLabel() string {
 // Rules that make issue references in commit messages, as PROJ-123, into
 // links.
 func IssueLinksTitle() string {
-	return i18n.Say(func(l string) string { return In(l).IssueLinksTitle() })
+	return Catalog.Say("issueLinksTitle", nil)
 }
 
 // IssueLinksTitle says "Issue Links"
@@ -16448,7 +16448,7 @@ func (msgs Messages) IssueLinksTitle() string {
 //
 // A regular expression an issue reference matches.
 func IssueLinksPattern() string {
-	return i18n.Say(func(l string) string { return In(l).IssueLinksPattern() })
+	return Catalog.Say("issueLinksPattern", nil)
 }
 
 // IssueLinksPattern says "Pattern"
@@ -16464,7 +16464,7 @@ func (msgs Messages) IssueLinksPattern() string {
 //
 // The URL an issue reference links to.
 func IssueLinksLink() string {
-	return i18n.Say(func(l string) string { return In(l).IssueLinksLink() })
+	return Catalog.Say("issueLinksLink", nil)
 }
 
 // IssueLinksLink says "Link"
@@ -16478,7 +16478,7 @@ func (msgs Messages) IssueLinksLink() string {
 // IssueLinksAddRule says "Add Rule"
 // in the language the app shows.
 func IssueLinksAddRule() string {
-	return i18n.Say(func(l string) string { return In(l).IssueLinksAddRule() })
+	return Catalog.Say("issueLinksAddRule", nil)
 }
 
 // IssueLinksAddRule says "Add Rule"
@@ -16490,7 +16490,7 @@ func (msgs Messages) IssueLinksAddRule() string {
 // WelcomeOpen says "Open Repository…"
 // in the language the app shows.
 func WelcomeOpen() string {
-	return i18n.Say(func(l string) string { return In(l).WelcomeOpen() })
+	return Catalog.Say("welcomeOpen", nil)
 }
 
 // WelcomeOpen says "Open Repository…"
@@ -16504,7 +16504,7 @@ func (msgs Messages) WelcomeOpen() string {
 //
 // A button: clones a repository.
 func WelcomeClone() string {
-	return i18n.Say(func(l string) string { return In(l).WelcomeClone() })
+	return Catalog.Say("welcomeClone", nil)
 }
 
 // WelcomeClone says "Clone Repository…"
@@ -16520,7 +16520,7 @@ func (msgs Messages) WelcomeClone() string {
 //
 // A button: makes a new repository.
 func WelcomeNew() string {
-	return i18n.Say(func(l string) string { return In(l).WelcomeNew() })
+	return Catalog.Say("welcomeNew", nil)
 }
 
 // WelcomeNew says "New Repository…"
@@ -16534,7 +16534,7 @@ func (msgs Messages) WelcomeNew() string {
 // WelcomeFind says "Search repositories"
 // in the language the app shows.
 func WelcomeFind() string {
-	return i18n.Say(func(l string) string { return In(l).WelcomeFind() })
+	return Catalog.Say("welcomeFind", nil)
 }
 
 // WelcomeFind says "Search repositories"
@@ -16546,7 +16546,7 @@ func (msgs Messages) WelcomeFind() string {
 // WelcomeNoMatch says "No repository matches"
 // in the language the app shows.
 func WelcomeNoMatch() string {
-	return i18n.Say(func(l string) string { return In(l).WelcomeNoMatch() })
+	return Catalog.Say("welcomeNoMatch", nil)
 }
 
 // WelcomeNoMatch says "No repository matches"
@@ -16558,7 +16558,7 @@ func (msgs Messages) WelcomeNoMatch() string {
 // WelcomeRecent says "Recent repositories"
 // in the language the app shows.
 func WelcomeRecent() string {
-	return i18n.Say(func(l string) string { return In(l).WelcomeRecent() })
+	return Catalog.Say("welcomeRecent", nil)
 }
 
 // WelcomeRecent says "Recent repositories"
@@ -16573,7 +16573,7 @@ func (msgs Messages) WelcomeRecent() string {
 // A repository in the welcome window's list, for assistive technology: its
 // name and its folder.
 func WelcomeRepoLabel(name string, path string) string {
-	return i18n.Say(func(l string) string { return In(l).WelcomeRepoLabel(name, path) })
+	return Catalog.Say("welcomeRepoLabel", map[string]any{"name": name, "path": path})
 }
 
 // WelcomeRepoLabel says "{name}, {path}"
@@ -16588,7 +16588,7 @@ func (msgs Messages) WelcomeRepoLabel(name string, path string) string {
 // DiagnosticsTitle says "Diagnostics"
 // in the language the app shows.
 func DiagnosticsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).DiagnosticsTitle() })
+	return Catalog.Say("diagnosticsTitle", nil)
 }
 
 // DiagnosticsTitle says "Diagnostics"
@@ -16600,7 +16600,7 @@ func (msgs Messages) DiagnosticsTitle() string {
 // DiagnosticsNote says "Copy puts exactly this on the clipboard. Nothing is sent."
 // in the language the app shows.
 func DiagnosticsNote() string {
-	return i18n.Say(func(l string) string { return In(l).DiagnosticsNote() })
+	return Catalog.Say("diagnosticsNote", nil)
 }
 
 // DiagnosticsNote says "Copy puts exactly this on the clipboard. Nothing is sent."
@@ -16614,7 +16614,7 @@ func (msgs Messages) DiagnosticsNote() string {
 //
 // file is the crash report's file name.
 func DiagnosticsIncludeCrash(file string) string {
-	return i18n.Say(func(l string) string { return In(l).DiagnosticsIncludeCrash(file) })
+	return Catalog.Say("diagnosticsIncludeCrash", map[string]any{"file": file})
 }
 
 // DiagnosticsIncludeCrash says "Include the latest crash report ({file})"
@@ -16630,7 +16630,7 @@ func (msgs Messages) DiagnosticsIncludeCrash(file string) string {
 //
 // Opens the page where a user reports a problem with the app.
 func DiagnosticsOpenIssue() string {
-	return i18n.Say(func(l string) string { return In(l).DiagnosticsOpenIssue() })
+	return Catalog.Say("diagnosticsOpenIssue", nil)
 }
 
 // DiagnosticsOpenIssue says "Open Issue Page"
@@ -16644,7 +16644,7 @@ func (msgs Messages) DiagnosticsOpenIssue() string {
 // DiagnosticsCopy says "Copy Diagnostics"
 // in the language the app shows.
 func DiagnosticsCopy() string {
-	return i18n.Say(func(l string) string { return In(l).DiagnosticsCopy() })
+	return Catalog.Say("diagnosticsCopy", nil)
 }
 
 // DiagnosticsCopy says "Copy Diagnostics"
@@ -16656,7 +16656,7 @@ func (msgs Messages) DiagnosticsCopy() string {
 // AskpassUserName says "User name"
 // in the language the app shows.
 func AskpassUserName() string {
-	return i18n.Say(func(l string) string { return In(l).AskpassUserName() })
+	return Catalog.Say("askpassUserName", nil)
 }
 
 // AskpassUserName says "User name"
@@ -16668,7 +16668,7 @@ func (msgs Messages) AskpassUserName() string {
 // AskpassUserNameFor says "User name for {host}"
 // in the language the app shows.
 func AskpassUserNameFor(host string) string {
-	return i18n.Say(func(l string) string { return In(l).AskpassUserNameFor(host) })
+	return Catalog.Say("askpassUserNameFor", map[string]any{"host": host})
 }
 
 // AskpassUserNameFor says "User name for {host}"
@@ -16680,7 +16680,7 @@ func (msgs Messages) AskpassUserNameFor(host string) string {
 // AskpassPassword says "Password"
 // in the language the app shows.
 func AskpassPassword() string {
-	return i18n.Say(func(l string) string { return In(l).AskpassPassword() })
+	return Catalog.Say("askpassPassword", nil)
 }
 
 // AskpassPassword says "Password"
@@ -16692,7 +16692,7 @@ func (msgs Messages) AskpassPassword() string {
 // AskpassPasswordFor says "Password for {host}"
 // in the language the app shows.
 func AskpassPasswordFor(host string) string {
-	return i18n.Say(func(l string) string { return In(l).AskpassPasswordFor(host) })
+	return Catalog.Say("askpassPasswordFor", map[string]any{"host": host})
 }
 
 // AskpassPasswordFor says "Password for {host}"
@@ -16706,7 +16706,7 @@ func (msgs Messages) AskpassPasswordFor(host string) string {
 //
 // The passphrase of an SSH key.
 func AskpassPassphrase() string {
-	return i18n.Say(func(l string) string { return In(l).AskpassPassphrase() })
+	return Catalog.Say("askpassPassphrase", nil)
 }
 
 // AskpassPassphrase says "Passphrase"
@@ -16722,7 +16722,7 @@ func (msgs Messages) AskpassPassphrase() string {
 //
 // The passphrase of an SSH key.
 func AskpassPassphraseFor(host string) string {
-	return i18n.Say(func(l string) string { return In(l).AskpassPassphraseFor(host) })
+	return Catalog.Say("askpassPassphraseFor", map[string]any{"host": host})
 }
 
 // AskpassPassphraseFor says "Passphrase for {host}"
@@ -16738,7 +16738,7 @@ func (msgs Messages) AskpassPassphraseFor(host string) string {
 //
 // SSH asks whether to trust a server it has not met.
 func AskpassTrustHost() string {
-	return i18n.Say(func(l string) string { return In(l).AskpassTrustHost() })
+	return Catalog.Say("askpassTrustHost", nil)
 }
 
 // AskpassTrustHost says "Trust this host?"
@@ -16754,7 +16754,7 @@ func (msgs Messages) AskpassTrustHost() string {
 //
 // SSH asks whether to trust a server it has not met.
 func AskpassTrustHostNamed(host string) string {
-	return i18n.Say(func(l string) string { return In(l).AskpassTrustHostNamed(host) })
+	return Catalog.Say("askpassTrustHostNamed", map[string]any{"host": host})
 }
 
 // AskpassTrustHostNamed says "Trust host {host}?"
@@ -16768,7 +16768,7 @@ func (msgs Messages) AskpassTrustHostNamed(host string) string {
 // AskpassAllowThis says "Allow this?"
 // in the language the app shows.
 func AskpassAllowThis() string {
-	return i18n.Say(func(l string) string { return In(l).AskpassAllowThis() })
+	return Catalog.Say("askpassAllowThis", nil)
 }
 
 // AskpassAllowThis says "Allow this?"
@@ -16782,7 +16782,7 @@ func (msgs Messages) AskpassAllowThis() string {
 //
 // A hardware key, as a YubiKey, that SSH waits for.
 func AskpassSecurityKey() string {
-	return i18n.Say(func(l string) string { return In(l).AskpassSecurityKey() })
+	return Catalog.Say("askpassSecurityKey", nil)
 }
 
 // AskpassSecurityKey says "Security key"
@@ -16796,7 +16796,7 @@ func (msgs Messages) AskpassSecurityKey() string {
 // AskpassAllow says "Allow"
 // in the language the app shows.
 func AskpassAllow() string {
-	return i18n.Say(func(l string) string { return In(l).AskpassAllow() })
+	return Catalog.Say("askpassAllow", nil)
 }
 
 // AskpassAllow says "Allow"
@@ -16808,7 +16808,7 @@ func (msgs Messages) AskpassAllow() string {
 // AskpassConnect says "Connect"
 // in the language the app shows.
 func AskpassConnect() string {
-	return i18n.Say(func(l string) string { return In(l).AskpassConnect() })
+	return Catalog.Say("askpassConnect", nil)
 }
 
 // AskpassConnect says "Connect"
@@ -16820,7 +16820,7 @@ func (msgs Messages) AskpassConnect() string {
 // AskpassHide says "Hide"
 // in the language the app shows.
 func AskpassHide() string {
-	return i18n.Say(func(l string) string { return In(l).AskpassHide() })
+	return Catalog.Say("askpassHide", nil)
 }
 
 // AskpassHide says "Hide"
@@ -16832,7 +16832,7 @@ func (msgs Messages) AskpassHide() string {
 // TabsMoveToNewWindow says "Move to New Window"
 // in the language the app shows.
 func TabsMoveToNewWindow() string {
-	return i18n.Say(func(l string) string { return In(l).TabsMoveToNewWindow() })
+	return Catalog.Say("tabsMoveToNewWindow", nil)
 }
 
 // TabsMoveToNewWindow says "Move to New Window"
@@ -16847,7 +16847,7 @@ func (msgs Messages) TabsMoveToNewWindow() string {
 // Names, for a screen reader, the strip of tabs under the bar, one per
 // repository open in the window.
 func TabsList() string {
-	return i18n.Say(func(l string) string { return In(l).TabsList() })
+	return Catalog.Say("tabsList", nil)
 }
 
 // TabsList says "Open Repositories"
@@ -16866,7 +16866,7 @@ func (msgs Messages) TabsList() string {
 // repository's name; write is the command running there, as Push; changed
 // means its working tree has changes not committed.
 func TabsTab(state string, name string, write string) string {
-	return i18n.Say(func(l string) string { return In(l).TabsTab(state, name, write) })
+	return Catalog.Say("tabsTab", map[string]any{"state": state, "name": name, "write": write})
 }
 
 // TabsTab says "{state, select, running {{name}, {write} running} changed {{name}, uncommitted changes} other {{name}}}"
@@ -16885,7 +16885,7 @@ func (msgs Messages) TabsTab(state string, name string, write string) string {
 // The x button of a repository's tab, for its tooltip and a screen reader;
 // name is the repository's name.
 func TabsClose(name string) string {
-	return i18n.Say(func(l string) string { return In(l).TabsClose(name) })
+	return Catalog.Say("tabsClose", map[string]any{"name": name})
 }
 
 // TabsClose says "Close {name}"
@@ -16902,7 +16902,7 @@ func (msgs Messages) TabsClose(name string) string {
 //
 // Item of a repository tab's context menu that closes the tab.
 func TabsCloseTab() string {
-	return i18n.Say(func(l string) string { return In(l).TabsCloseTab() })
+	return Catalog.Say("tabsCloseTab", nil)
 }
 
 // TabsCloseTab says "Close Tab"
@@ -16916,7 +16916,7 @@ func (msgs Messages) TabsCloseTab() string {
 // RepoPickerSearch says "Search repositories"
 // in the language the app shows.
 func RepoPickerSearch() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerSearch() })
+	return Catalog.Say("repoPickerSearch", nil)
 }
 
 // RepoPickerSearch says "Search repositories"
@@ -16928,7 +16928,7 @@ func (msgs Messages) RepoPickerSearch() string {
 // RepoPickerLabel says "Repository {name}"
 // in the language the app shows.
 func RepoPickerLabel(name string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerLabel(name) })
+	return Catalog.Say("repoPickerLabel", map[string]any{"name": name})
 }
 
 // RepoPickerLabel says "Repository {name}"
@@ -16940,7 +16940,7 @@ func (msgs Messages) RepoPickerLabel(name string) string {
 // RepoPickerTooltip says "Switch Repository"
 // in the language the app shows.
 func RepoPickerTooltip() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerTooltip() })
+	return Catalog.Say("repoPickerTooltip", nil)
 }
 
 // RepoPickerTooltip says "Switch Repository"
@@ -16952,7 +16952,7 @@ func (msgs Messages) RepoPickerTooltip() string {
 // RepoPickerClose says "Close"
 // in the language the app shows.
 func RepoPickerClose() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerClose() })
+	return Catalog.Say("repoPickerClose", nil)
 }
 
 // RepoPickerClose says "Close"
@@ -16964,7 +16964,7 @@ func (msgs Messages) RepoPickerClose() string {
 // RepoPickerAdd says "Add"
 // in the language the app shows.
 func RepoPickerAdd() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerAdd() })
+	return Catalog.Say("repoPickerAdd", nil)
 }
 
 // RepoPickerAdd says "Add"
@@ -16976,7 +16976,7 @@ func (msgs Messages) RepoPickerAdd() string {
 // RepoPickerList says "Repositories"
 // in the language the app shows.
 func RepoPickerList() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerList() })
+	return Catalog.Say("repoPickerList", nil)
 }
 
 // RepoPickerList says "Repositories"
@@ -16988,7 +16988,7 @@ func (msgs Messages) RepoPickerList() string {
 // RepoPickerNone says "No repository matches"
 // in the language the app shows.
 func RepoPickerNone() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerNone() })
+	return Catalog.Say("repoPickerNone", nil)
 }
 
 // RepoPickerNone says "No repository matches"
@@ -17000,7 +17000,7 @@ func (msgs Messages) RepoPickerNone() string {
 // RepoPickerRecent says "Recent"
 // in the language the app shows.
 func RepoPickerRecent() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerRecent() })
+	return Catalog.Say("repoPickerRecent", nil)
 }
 
 // RepoPickerRecent says "Recent"
@@ -17012,7 +17012,7 @@ func (msgs Messages) RepoPickerRecent() string {
 // RepoPickerFavourites says "Favorites"
 // in the language the app shows.
 func RepoPickerFavourites() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerFavourites() })
+	return Catalog.Say("repoPickerFavourites", nil)
 }
 
 // RepoPickerFavourites says "Favorites"
@@ -17024,7 +17024,7 @@ func (msgs Messages) RepoPickerFavourites() string {
 // RepoPickerOther says "Other"
 // in the language the app shows.
 func RepoPickerOther() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerOther() })
+	return Catalog.Say("repoPickerOther", nil)
 }
 
 // RepoPickerOther says "Other"
@@ -17039,7 +17039,7 @@ func (msgs Messages) RepoPickerOther() string {
 // Read aloud for the check beside the repository the window shows, in the
 // repository picker.
 func RepoPickerShown() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerShown() })
+	return Catalog.Say("repoPickerShown", nil)
 }
 
 // RepoPickerShown says "Shown in this window"
@@ -17057,7 +17057,7 @@ func (msgs Messages) RepoPickerShown() string {
 // Read aloud for a repository open in another tab of the window, in the
 // repository picker.
 func RepoPickerOpen() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerOpen() })
+	return Catalog.Say("repoPickerOpen", nil)
 }
 
 // RepoPickerOpen says "Open in a tab"
@@ -17075,7 +17075,7 @@ func (msgs Messages) RepoPickerOpen() string {
 // Read aloud for the dot beside an open repository whose working tree has
 // changes, in the repository picker.
 func RepoPickerChanged() string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerChanged() })
+	return Catalog.Say("repoPickerChanged", nil)
 }
 
 // RepoPickerChanged says "Uncommitted changes"
@@ -17093,7 +17093,7 @@ func (msgs Messages) RepoPickerChanged() string {
 // Read aloud for the spinner beside an open repository where a command
 // runs, in the repository picker; write is the command, as Push.
 func RepoPickerRunning(write string) string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerRunning(write) })
+	return Catalog.Say("repoPickerRunning", map[string]any{"write": write})
 }
 
 // RepoPickerRunning says "{write} running"
@@ -17110,7 +17110,7 @@ func (msgs Messages) RepoPickerRunning(write string) string {
 //
 // Read aloud for the commits to push.
 func RepoPickerAheadLabel(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerAheadLabel(count) })
+	return Catalog.Say("repoPickerAheadLabel", map[string]any{"count": count})
 }
 
 // RepoPickerAheadLabel says "{count, plural, one {# commit to push} other {# commits to push}}"
@@ -17126,7 +17126,7 @@ func (msgs Messages) RepoPickerAheadLabel(count int) string {
 //
 // Read aloud for the commits to pull.
 func RepoPickerBehindLabel(count int) string {
-	return i18n.Say(func(l string) string { return In(l).RepoPickerBehindLabel(count) })
+	return Catalog.Say("repoPickerBehindLabel", map[string]any{"count": count})
 }
 
 // RepoPickerBehindLabel says "{count, plural, one {# commit to pull} other {# commits to pull}}"
@@ -17142,7 +17142,7 @@ func (msgs Messages) RepoPickerBehindLabel(count int) string {
 //
 // A git command in the log, and how it ended.
 func GitLogRowLabel(command string, status string) string {
-	return i18n.Say(func(l string) string { return In(l).GitLogRowLabel(command, status) })
+	return Catalog.Say("gitLogRowLabel", map[string]any{"command": command, "status": status})
 }
 
 // GitLogRowLabel says "{command}, {status}"
@@ -17156,7 +17156,7 @@ func (msgs Messages) GitLogRowLabel(command string, status string) string {
 // GitLogCommandsRun says "Git commands run"
 // in the language the app shows.
 func GitLogCommandsRun() string {
-	return i18n.Say(func(l string) string { return In(l).GitLogCommandsRun() })
+	return Catalog.Say("gitLogCommandsRun", nil)
 }
 
 // GitLogCommandsRun says "Git commands run"
@@ -17168,7 +17168,7 @@ func (msgs Messages) GitLogCommandsRun() string {
 // GitLogOutput says "Command output"
 // in the language the app shows.
 func GitLogOutput() string {
-	return i18n.Say(func(l string) string { return In(l).GitLogOutput() })
+	return Catalog.Say("gitLogOutput", nil)
 }
 
 // GitLogOutput says "Command output"
@@ -17180,7 +17180,7 @@ func (msgs Messages) GitLogOutput() string {
 // GitLogBytesDropped says "{count, plural, one {# more byte not kept} other {# more bytes not kept}}"
 // in the language the app shows.
 func GitLogBytesDropped(count int) string {
-	return i18n.Say(func(l string) string { return In(l).GitLogBytesDropped(count) })
+	return Catalog.Say("gitLogBytesDropped", map[string]any{"count": count})
 }
 
 // GitLogBytesDropped says "{count, plural, one {# more byte not kept} other {# more bytes not kept}}"
@@ -17194,7 +17194,7 @@ func (msgs Messages) GitLogBytesDropped(count int) string {
 //
 // A git command that runs in the background.
 func GitLogStarted() string {
-	return i18n.Say(func(l string) string { return In(l).GitLogStarted() })
+	return Catalog.Say("gitLogStarted", nil)
 }
 
 // GitLogStarted says "started"
@@ -17210,7 +17210,7 @@ func (msgs Messages) GitLogStarted() string {
 //
 // A git command the app stopped.
 func GitLogStopped() string {
-	return i18n.Say(func(l string) string { return In(l).GitLogStopped() })
+	return Catalog.Say("gitLogStopped", nil)
 }
 
 // GitLogStopped says "stopped"
@@ -17226,7 +17226,7 @@ func (msgs Messages) GitLogStopped() string {
 //
 // A git command that ended with an exit code.
 func GitLogExit(code int) string {
-	return i18n.Say(func(l string) string { return In(l).GitLogExit(code) })
+	return Catalog.Say("gitLogExit", map[string]any{"code": code})
 }
 
 // GitLogExit says "exit {code}"
@@ -17242,7 +17242,7 @@ func (msgs Messages) GitLogExit(code int) string {
 //
 // A git command that failed.
 func GitLogFailed() string {
-	return i18n.Say(func(l string) string { return In(l).GitLogFailed() })
+	return Catalog.Say("gitLogFailed", nil)
 }
 
 // GitLogFailed says "failed"
@@ -17256,7 +17256,7 @@ func (msgs Messages) GitLogFailed() string {
 // MonitorTurnOn says "Turn On"
 // in the language the app shows.
 func MonitorTurnOn() string {
-	return i18n.Say(func(l string) string { return In(l).MonitorTurnOn() })
+	return Catalog.Say("monitorTurnOn", nil)
 }
 
 // MonitorTurnOn says "Turn On"
@@ -17268,7 +17268,7 @@ func (msgs Messages) MonitorTurnOn() string {
 // MonitorNotNow says "Not Now"
 // in the language the app shows.
 func MonitorNotNow() string {
-	return i18n.Say(func(l string) string { return In(l).MonitorNotNow() })
+	return Catalog.Say("monitorNotNow", nil)
 }
 
 // MonitorNotNow says "Not Now"
@@ -17282,7 +17282,7 @@ func (msgs Messages) MonitorNotNow() string {
 //
 // The editor the settings name, as in Open in your editor.
 func AppYourEditor() string {
-	return i18n.Say(func(l string) string { return In(l).AppYourEditor() })
+	return Catalog.Say("appYourEditor", nil)
 }
 
 // AppYourEditor says "your editor"
@@ -17298,7 +17298,7 @@ func (msgs Messages) AppYourEditor() string {
 //
 // The terminal the settings name, as in Open in your terminal.
 func AppYourTerminal() string {
-	return i18n.Say(func(l string) string { return In(l).AppYourTerminal() })
+	return Catalog.Say("appYourTerminal", nil)
 }
 
 // AppYourTerminal says "your terminal"
@@ -17312,7 +17312,7 @@ func (msgs Messages) AppYourTerminal() string {
 // AppGitNotFound says "Git was not found: {error}"
 // in the language the app shows.
 func AppGitNotFound(error string) string {
-	return i18n.Say(func(l string) string { return In(l).AppGitNotFound(error) })
+	return Catalog.Say("appGitNotFound", map[string]any{"error": error})
 }
 
 // AppGitNotFound says "Git was not found: {error}"
@@ -17326,7 +17326,7 @@ func (msgs Messages) AppGitNotFound(error string) string {
 //
 // version is git's, as 2.39.1.
 func AppGitOutdated(version string) string {
-	return i18n.Say(func(l string) string { return In(l).AppGitOutdated(version) })
+	return Catalog.Say("appGitOutdated", map[string]any{"version": version})
 }
 
 // AppGitOutdated says "Git {version} lacks security fixes: update git"
@@ -17343,7 +17343,7 @@ func (msgs Messages) AppGitOutdated(version string) string {
 // found is the version of the git found, as 2.30.1; needed the oldest Ramus
 // runs, as 2.36.0.
 func AppGitTooOld(found string, needed string) string {
-	return i18n.Say(func(l string) string { return In(l).AppGitTooOld(found, needed) })
+	return Catalog.Say("appGitTooOld", map[string]any{"found": found, "needed": needed})
 }
 
 // AppGitTooOld says "Git {found} is too old for Ramus: install git {needed} or later"
@@ -17360,7 +17360,7 @@ func (msgs Messages) AppGitTooOld(found string, needed string) string {
 //
 // The title of the folder picker.
 func AppOpenRepository() string {
-	return i18n.Say(func(l string) string { return In(l).AppOpenRepository() })
+	return Catalog.Say("appOpenRepository", nil)
 }
 
 // AppOpenRepository says "Choose a repository folder"
@@ -17376,7 +17376,7 @@ func (msgs Messages) AppOpenRepository() string {
 //
 // The title of the folder picker.
 func AppNewRepository() string {
-	return i18n.Say(func(l string) string { return In(l).AppNewRepository() })
+	return Catalog.Say("appNewRepository", nil)
 }
 
 // AppNewRepository says "Choose a folder for the new repository"
@@ -17392,7 +17392,7 @@ func (msgs Messages) AppNewRepository() string {
 //
 // PATH is the environment variable; keep it as is.
 func AppShellNotRead(error string) string {
-	return i18n.Say(func(l string) string { return In(l).AppShellNotRead(error) })
+	return Catalog.Say("appShellNotRead", map[string]any{"error": error})
 }
 
 // AppShellNotRead says "Your login shell's settings were not read, so git runs with the app's own PATH: {error}"
@@ -17410,7 +17410,7 @@ func (msgs Messages) AppShellNotRead(error string) string {
 // windows open, a commit message being written) did not read at launch.
 // file and kept are full paths; error says what is wrong in it.
 func AppFileSetAside(file string, kept string, error string) string {
-	return i18n.Say(func(l string) string { return In(l).AppFileSetAside(file, kept, error) })
+	return Catalog.Say("appFileSetAside", map[string]any{"file": file, "kept": kept, "error": error})
 }
 
 // AppFileSetAside says "{file} could not be read, so it was moved to {kept} and Ramus goes on without it: {error}"
@@ -17429,7 +17429,7 @@ func (msgs Messages) AppFileSetAside(file string, kept string, error string) str
 // Some values in one of the app's own files did not read; the rest did.
 // file and kept are full paths; error names the values.
 func AppFilePartlyRead(file string, kept string, error string) string {
-	return i18n.Say(func(l string) string { return In(l).AppFilePartlyRead(file, kept, error) })
+	return Catalog.Say("appFilePartlyRead", map[string]any{"file": file, "kept": kept, "error": error})
 }
 
 // AppFilePartlyRead says "Part of {file} could not be read. Ramus goes on with the rest and kept a copy of the file as {kept}: {error}"
@@ -17447,7 +17447,7 @@ func (msgs Messages) AppFilePartlyRead(file string, kept string, error string) s
 // One of the app's own files did not read and could not be moved aside, so
 // the app leaves it alone; changes made in the app are not saved to it.
 func AppFileNotWritten(file string, error string) string {
-	return i18n.Say(func(l string) string { return In(l).AppFileNotWritten(file, error) })
+	return Catalog.Say("appFileNotWritten", map[string]any{"file": file, "error": error})
 }
 
 // AppFileNotWritten says "{file} could not be read, and Ramus will not write to it until it can: {error}"
@@ -17467,7 +17467,7 @@ func (msgs Messages) AppFileNotWritten(file string, error string) string {
 // is a comma-separated list of full paths, or git config --global for the
 // git identity; count is how many.
 func AppNotSavedAtQuit(count int, files string) string {
-	return i18n.Say(func(l string) string { return In(l).AppNotSavedAtQuit(count, files) })
+	return Catalog.Say("appNotSavedAtQuit", map[string]any{"count": count, "files": files})
 }
 
 // AppNotSavedAtQuit says "{count, plural, one {When Ramus last quit, {files} could not be written in time and may lack the last change made to …"
@@ -17486,7 +17486,7 @@ func (msgs Messages) AppNotSavedAtQuit(count int, files string) string {
 //
 // The editor the user chose is gone or is no program. program is its path.
 func AppEditorUnusable(program string, error string) string {
-	return i18n.Say(func(l string) string { return In(l).AppEditorUnusable(program, error) })
+	return Catalog.Say("appEditorUnusable", map[string]any{"program": program, "error": error})
 }
 
 // AppEditorUnusable says "The editor in the settings, {program}, cannot be used, so files open in another: {error}"
@@ -17503,7 +17503,7 @@ func (msgs Messages) AppEditorUnusable(program string, error string) string {
 // The terminal the user chose is gone or is no program. program is its
 // path.
 func AppTerminalUnusable(program string, error string) string {
-	return i18n.Say(func(l string) string { return In(l).AppTerminalUnusable(program, error) })
+	return Catalog.Say("appTerminalUnusable", map[string]any{"program": program, "error": error})
 }
 
 // AppTerminalUnusable says "The terminal in the settings, {program}, cannot be used, so repositories open in another: {error}"
@@ -17521,7 +17521,7 @@ func (msgs Messages) AppTerminalUnusable(program string, error string) string {
 // Some values in the settings file are of the wrong kind; the file keeps
 // them as written. error names them.
 func AppSettingsPartlyRead(file string, error string) string {
-	return i18n.Say(func(l string) string { return In(l).AppSettingsPartlyRead(file, error) })
+	return Catalog.Say("appSettingsPartlyRead", map[string]any{"file": file, "error": error})
 }
 
 // AppSettingsPartlyRead says "Some settings in {file} could not be read and are at their defaults until they are mended: {error}"
@@ -17539,7 +17539,7 @@ func (msgs Messages) AppSettingsPartlyRead(file string, error string) string {
 // A bug stopped work that belongs to no repository; error is what failed,
 // as the program says it.
 func AppPanic(error string) string {
-	return i18n.Say(func(l string) string { return In(l).AppPanic(error) })
+	return Catalog.Say("appPanic", map[string]any{"error": error})
 }
 
 // AppPanic says "Something in Ramus failed: {error}"
@@ -17557,7 +17557,7 @@ func (msgs Messages) AppPanic(error string) string {
 // Asked before closing a tab while git is still changing its repository;
 // name is the repository's.
 func AppCloseTabTitle(name string) string {
-	return i18n.Say(func(l string) string { return In(l).AppCloseTabTitle(name) })
+	return Catalog.Say("appCloseTabTitle", map[string]any{"name": name})
 }
 
 // AppCloseTabTitle says "Close {name}?"
@@ -17575,7 +17575,7 @@ func (msgs Messages) AppCloseTabTitle(name string) string {
 // Asked before closing a window while git is still changing one of its
 // repositories.
 func AppCloseWindowTitle() string {
-	return i18n.Say(func(l string) string { return In(l).AppCloseWindowTitle() })
+	return Catalog.Say("appCloseWindowTitle", nil)
 }
 
 // AppCloseWindowTitle says "Close this window?"
@@ -17592,7 +17592,7 @@ func (msgs Messages) AppCloseWindowTitle() string {
 //
 // Asked before quitting while git is still changing a repository.
 func AppQuitTitle() string {
-	return i18n.Say(func(l string) string { return In(l).AppQuitTitle() })
+	return Catalog.Say("appQuitTitle", nil)
 }
 
 // AppQuitTitle says "Quit Ramus?"
@@ -17606,7 +17606,7 @@ func (msgs Messages) AppQuitTitle() string {
 // AppCloneRunning says "The clone of {url} is still running, and stops part way."
 // in the language the app shows.
 func AppCloneRunning(url string) string {
-	return i18n.Say(func(l string) string { return In(l).AppCloneRunning(url) })
+	return Catalog.Say("appCloneRunning", map[string]any{"url": url})
 }
 
 // AppCloneRunning says "The clone of {url} is still running, and stops part way."
@@ -17621,7 +17621,7 @@ func (msgs Messages) AppCloneRunning(url string) string {
 // Why closing is asked about: name is the command running, as Push or
 // Commit; repo is the repository's name.
 func AppStillRunning(name string, repo string) string {
-	return i18n.Say(func(l string) string { return In(l).AppStillRunning(name, repo) })
+	return Catalog.Say("appStillRunning", map[string]any{"name": name, "repo": repo})
 }
 
 // AppStillRunning says "{name} is still running in {repo}. Stopping it part way can leave the repository half changed."
@@ -17636,7 +17636,7 @@ func (msgs Messages) AppStillRunning(name string, repo string) string {
 // AppStopAndClose says "Stop and Close"
 // in the language the app shows.
 func AppStopAndClose() string {
-	return i18n.Say(func(l string) string { return In(l).AppStopAndClose() })
+	return Catalog.Say("appStopAndClose", nil)
 }
 
 // AppStopAndClose says "Stop and Close"
@@ -17648,7 +17648,7 @@ func (msgs Messages) AppStopAndClose() string {
 // AppStopAndQuit says "Stop and Quit"
 // in the language the app shows.
 func AppStopAndQuit() string {
-	return i18n.Say(func(l string) string { return In(l).AppStopAndQuit() })
+	return Catalog.Say("appStopAndQuit", nil)
 }
 
 // AppStopAndQuit says "Stop and Quit"
@@ -17663,7 +17663,7 @@ func (msgs Messages) AppStopAndQuit() string {
 // The menu item that opens the About window; on macOS in the app's menu,
 // elsewhere in Help.
 func MenuAbout() string {
-	return i18n.Say(func(l string) string { return In(l).MenuAbout() })
+	return Catalog.Say("menuAbout", nil)
 }
 
 // MenuAbout says "About Ramus"
@@ -17680,7 +17680,7 @@ func (msgs Messages) MenuAbout() string {
 //
 // The Help menu, on Linux and Windows, which holds About.
 func MenuHelp() string {
-	return i18n.Say(func(l string) string { return In(l).MenuHelp() })
+	return Catalog.Say("menuHelp", nil)
 }
 
 // MenuHelp says "Help"
@@ -17696,7 +17696,7 @@ func (msgs Messages) MenuHelp() string {
 //
 // The app's name, under its icon in the About window.
 func AboutName() string {
-	return i18n.Say(func(l string) string { return In(l).AboutName() })
+	return Catalog.Say("aboutName", nil)
 }
 
 // AboutName says "Ramus"
@@ -17710,7 +17710,7 @@ func (msgs Messages) AboutName() string {
 // AboutVersion says "Version {version}"
 // in the language the app shows.
 func AboutVersion(version string) string {
-	return i18n.Say(func(l string) string { return In(l).AboutVersion(version) })
+	return Catalog.Say("aboutVersion", map[string]any{"version": version})
 }
 
 // AboutVersion says "Version {version}"
@@ -17724,7 +17724,7 @@ func (msgs Messages) AboutVersion(version string) string {
 //
 // The copyright line of the About window.
 func AboutCopyright() string {
-	return i18n.Say(func(l string) string { return In(l).AboutCopyright() })
+	return Catalog.Say("aboutCopyright", nil)
 }
 
 // AboutCopyright says "© 2026 PythonShe"
@@ -17738,7 +17738,7 @@ func (msgs Messages) AboutCopyright() string {
 // AboutCheckForUpdates says "Check for Updates"
 // in the language the app shows.
 func AboutCheckForUpdates() string {
-	return i18n.Say(func(l string) string { return In(l).AboutCheckForUpdates() })
+	return Catalog.Say("aboutCheckForUpdates", nil)
 }
 
 // AboutCheckForUpdates says "Check for Updates"
@@ -17750,7 +17750,7 @@ func (msgs Messages) AboutCheckForUpdates() string {
 // AboutChecking says "Checking for updates…"
 // in the language the app shows.
 func AboutChecking() string {
-	return i18n.Say(func(l string) string { return In(l).AboutChecking() })
+	return Catalog.Say("aboutChecking", nil)
 }
 
 // AboutChecking says "Checking for updates…"
@@ -17762,7 +17762,7 @@ func (msgs Messages) AboutChecking() string {
 // AboutUpToDate says "Ramus is up to date."
 // in the language the app shows.
 func AboutUpToDate() string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpToDate() })
+	return Catalog.Say("aboutUpToDate", nil)
 }
 
 // AboutUpToDate says "Ramus is up to date."
@@ -17776,7 +17776,7 @@ func (msgs Messages) AboutUpToDate() string {
 //
 // After a check in a build without updates, as one run in development.
 func AboutUpdatesOff() string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpdatesOff() })
+	return Catalog.Say("aboutUpdatesOff", nil)
 }
 
 // AboutUpdatesOff says "This build of Ramus does not update itself."
@@ -17790,7 +17790,7 @@ func (msgs Messages) AboutUpdatesOff() string {
 // AboutCheckFailed says "Could not check for updates: {error}"
 // in the language the app shows.
 func AboutCheckFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).AboutCheckFailed(error) })
+	return Catalog.Say("aboutCheckFailed", map[string]any{"error": error})
 }
 
 // AboutCheckFailed says "Could not check for updates: {error}"
@@ -17802,7 +17802,7 @@ func (msgs Messages) AboutCheckFailed(error string) string {
 // AboutUpdateFound says "Ramus {version} is available."
 // in the language the app shows.
 func AboutUpdateFound(version string) string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpdateFound(version) })
+	return Catalog.Say("aboutUpdateFound", map[string]any{"version": version})
 }
 
 // AboutUpdateFound says "Ramus {version} is available."
@@ -17814,7 +17814,7 @@ func (msgs Messages) AboutUpdateFound(version string) string {
 // AboutInstallUpdate says "Install and Relaunch"
 // in the language the app shows.
 func AboutInstallUpdate() string {
-	return i18n.Say(func(l string) string { return In(l).AboutInstallUpdate() })
+	return Catalog.Say("aboutInstallUpdate", nil)
 }
 
 // AboutInstallUpdate says "Install and Relaunch"
@@ -17826,7 +17826,7 @@ func (msgs Messages) AboutInstallUpdate() string {
 // AboutInstalling says "Installing Ramus {version}…"
 // in the language the app shows.
 func AboutInstalling(version string) string {
-	return i18n.Say(func(l string) string { return In(l).AboutInstalling(version) })
+	return Catalog.Say("aboutInstalling", map[string]any{"version": version})
 }
 
 // AboutInstalling says "Installing Ramus {version}…"
@@ -17838,7 +17838,7 @@ func (msgs Messages) AboutInstalling(version string) string {
 // AboutInstallFailed says "Could not install the update: {error}"
 // in the language the app shows.
 func AboutInstallFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).AboutInstallFailed(error) })
+	return Catalog.Say("aboutInstallFailed", map[string]any{"error": error})
 }
 
 // AboutInstallFailed says "Could not install the update: {error}"
@@ -17853,7 +17853,7 @@ func (msgs Messages) AboutInstallFailed(error string) string {
 // A button at the foot of the About window that shows the licenses of Ramus
 // and of what it is built from, and the heading of that list.
 func AboutLicenses() string {
-	return i18n.Say(func(l string) string { return In(l).AboutLicenses() })
+	return Catalog.Say("aboutLicenses", nil)
 }
 
 // AboutLicenses says "Licenses"
@@ -17872,7 +17872,7 @@ func (msgs Messages) AboutLicenses() string {
 // the About window's licenses: it goes back from one license shown in full
 // to the list of them, and from the list to the app's name and version.
 func AboutBack() string {
-	return i18n.Say(func(l string) string { return In(l).AboutBack() })
+	return Catalog.Say("aboutBack", nil)
 }
 
 // AboutBack says "Back"
@@ -17888,7 +17888,7 @@ func (msgs Messages) AboutBack() string {
 // AboutLicensesFailed says "Could not read the licenses: {error}"
 // in the language the app shows.
 func AboutLicensesFailed(error string) string {
-	return i18n.Say(func(l string) string { return In(l).AboutLicensesFailed(error) })
+	return Catalog.Say("aboutLicensesFailed", map[string]any{"error": error})
 }
 
 // AboutLicensesFailed says "Could not read the licenses: {error}"
@@ -17902,7 +17902,7 @@ func (msgs Messages) AboutLicensesFailed(error string) string {
 //
 // The File menu.
 func MenuFile() string {
-	return i18n.Say(func(l string) string { return In(l).MenuFile() })
+	return Catalog.Say("menuFile", nil)
 }
 
 // MenuFile says "File"
@@ -17916,7 +17916,7 @@ func (msgs Messages) MenuFile() string {
 // MenuNewWindow says "New Window"
 // in the language the app shows.
 func MenuNewWindow() string {
-	return i18n.Say(func(l string) string { return In(l).MenuNewWindow() })
+	return Catalog.Say("menuNewWindow", nil)
 }
 
 // MenuNewWindow says "New Window"
@@ -17928,7 +17928,7 @@ func (msgs Messages) MenuNewWindow() string {
 // MenuOpenRepository says "Open Repository…"
 // in the language the app shows.
 func MenuOpenRepository() string {
-	return i18n.Say(func(l string) string { return In(l).MenuOpenRepository() })
+	return Catalog.Say("menuOpenRepository", nil)
 }
 
 // MenuOpenRepository says "Open Repository…"
@@ -17940,7 +17940,7 @@ func (msgs Messages) MenuOpenRepository() string {
 // MenuCloneRepository says "Clone Repository…"
 // in the language the app shows.
 func MenuCloneRepository() string {
-	return i18n.Say(func(l string) string { return In(l).MenuCloneRepository() })
+	return Catalog.Say("menuCloneRepository", nil)
 }
 
 // MenuCloneRepository says "Clone Repository…"
@@ -17952,7 +17952,7 @@ func (msgs Messages) MenuCloneRepository() string {
 // MenuRepositories says "Repositories…"
 // in the language the app shows.
 func MenuRepositories() string {
-	return i18n.Say(func(l string) string { return In(l).MenuRepositories() })
+	return Catalog.Say("menuRepositories", nil)
 }
 
 // MenuRepositories says "Repositories…"
@@ -17964,7 +17964,7 @@ func (msgs Messages) MenuRepositories() string {
 // MenuSettings says "Settings…"
 // in the language the app shows.
 func MenuSettings() string {
-	return i18n.Say(func(l string) string { return In(l).MenuSettings() })
+	return Catalog.Say("menuSettings", nil)
 }
 
 // MenuSettings says "Settings…"
@@ -17976,7 +17976,7 @@ func (msgs Messages) MenuSettings() string {
 // MenuCommandPalette says "Command Palette"
 // in the language the app shows.
 func MenuCommandPalette() string {
-	return i18n.Say(func(l string) string { return In(l).MenuCommandPalette() })
+	return Catalog.Say("menuCommandPalette", nil)
 }
 
 // MenuCommandPalette says "Command Palette"
@@ -17990,7 +17990,7 @@ func (msgs Messages) MenuCommandPalette() string {
 //
 // A menu item: reads the repository again.
 func MenuRefresh() string {
-	return i18n.Say(func(l string) string { return In(l).MenuRefresh() })
+	return Catalog.Say("menuRefresh", nil)
 }
 
 // MenuRefresh says "Refresh"
@@ -18007,7 +18007,7 @@ func (msgs Messages) MenuRefresh() string {
 // The File menu: closes the repository tab shown, or the window when it has
 // none.
 func MenuCloseTab() string {
-	return i18n.Say(func(l string) string { return In(l).MenuCloseTab() })
+	return Catalog.Say("menuCloseTab", nil)
 }
 
 // MenuCloseTab says "Close Tab"
@@ -18024,7 +18024,7 @@ func (msgs Messages) MenuCloseTab() string {
 //
 // The File menu: closes the window and every tab in it.
 func MenuCloseWindow() string {
-	return i18n.Say(func(l string) string { return In(l).MenuCloseWindow() })
+	return Catalog.Say("menuCloseWindow", nil)
 }
 
 // MenuCloseWindow says "Close Window"
@@ -18040,7 +18040,7 @@ func (msgs Messages) MenuCloseWindow() string {
 //
 // The app menu of the commands on the repository shown.
 func MenuRepository() string {
-	return i18n.Say(func(l string) string { return In(l).MenuRepository() })
+	return Catalog.Say("menuRepository", nil)
 }
 
 // MenuRepository says "Repository"
@@ -18056,7 +18056,7 @@ func (msgs Messages) MenuRepository() string {
 //
 // The title of the window git opens as its difftool.
 func WindowCompare(file string) string {
-	return i18n.Say(func(l string) string { return In(l).WindowCompare(file) })
+	return Catalog.Say("windowCompare", map[string]any{"file": file})
 }
 
 // WindowCompare says "Compare {file}"
@@ -18072,7 +18072,7 @@ func (msgs Messages) WindowCompare(file string) string {
 //
 // The title of the window git opens as its mergetool.
 func WindowMerge(file string) string {
-	return i18n.Say(func(l string) string { return In(l).WindowMerge(file) })
+	return Catalog.Say("windowMerge", map[string]any{"file": file})
 }
 
 // WindowMerge says "Merge {file}"
@@ -18088,7 +18088,7 @@ func (msgs Messages) WindowMerge(file string) string {
 //
 // An entry of the command log.
 func SessionFetchInBackground() string {
-	return i18n.Say(func(l string) string { return In(l).SessionFetchInBackground() })
+	return Catalog.Say("sessionFetchInBackground", nil)
 }
 
 // SessionFetchInBackground says "Fetch all remotes in the background"
@@ -18104,7 +18104,7 @@ func (msgs Messages) SessionFetchInBackground() string {
 //
 // An entry of the command log: turns on git's file system monitor.
 func SessionTurnOnMonitor() string {
-	return i18n.Say(func(l string) string { return In(l).SessionTurnOnMonitor() })
+	return Catalog.Say("sessionTurnOnMonitor", nil)
 }
 
 // SessionTurnOnMonitor says "Turn on faster status"
@@ -18120,7 +18120,7 @@ func (msgs Messages) SessionTurnOnMonitor() string {
 //
 // An entry of the command log; commit-graph is git's file.
 func SessionWriteCommitGraph() string {
-	return i18n.Say(func(l string) string { return In(l).SessionWriteCommitGraph() })
+	return Catalog.Say("sessionWriteCommitGraph", nil)
 }
 
 // SessionWriteCommitGraph says "Write commit-graph"
@@ -18137,7 +18137,7 @@ func (msgs Messages) SessionWriteCommitGraph() string {
 // An entry of the command log: deletes the refs that kept the commits of
 // pull requests reviewed and no longer open.
 func SessionForgetPulls() string {
-	return i18n.Say(func(l string) string { return In(l).SessionForgetPulls() })
+	return Catalog.Say("sessionForgetPulls", nil)
 }
 
 // SessionForgetPulls says "Remove the refs of closed pull requests"
@@ -18155,7 +18155,7 @@ func (msgs Messages) SessionForgetPulls() string {
 // An entry of the command log, shown when recording that the user trusts
 // the repository failed.
 func SessionTrust() string {
-	return i18n.Say(func(l string) string { return In(l).SessionTrust() })
+	return Catalog.Say("sessionTrust", nil)
 }
 
 // SessionTrust says "Trust this repository"
@@ -18173,7 +18173,7 @@ func (msgs Messages) SessionTrust() string {
 // Why something read of a repository is not shown: the repository closed
 // and opened again meanwhile, as when the user trusts it.
 func SessionReopened() string {
-	return i18n.Say(func(l string) string { return In(l).SessionReopened() })
+	return Catalog.Say("sessionReopened", nil)
 }
 
 // SessionReopened says "the repository was opened again while this was read"
@@ -18190,7 +18190,7 @@ func (msgs Messages) SessionReopened() string {
 //
 // An entry of the command log; name is the snapshot's.
 func SessionSnapshotNow(name string) string {
-	return i18n.Say(func(l string) string { return In(l).SessionSnapshotNow(name) })
+	return Catalog.Say("sessionSnapshotNow", map[string]any{"name": name})
 }
 
 // SessionSnapshotNow says "Snapshot: {name}"
@@ -18206,7 +18206,7 @@ func (msgs Messages) SessionSnapshotNow(name string) string {
 //
 // An entry of the command log; name is the snapshot's.
 func SessionSnapshotNowIgnored(name string) string {
-	return i18n.Say(func(l string) string { return In(l).SessionSnapshotNowIgnored(name) })
+	return Catalog.Say("sessionSnapshotNowIgnored", map[string]any{"name": name})
 }
 
 // SessionSnapshotNowIgnored says "Snapshot with ignored files: {name}"
@@ -18223,7 +18223,7 @@ func (msgs Messages) SessionSnapshotNowIgnored(name string) string {
 // The name of a snapshot taken by hand without one: the branch and the
 // commit it was taken on, and the files changed then.
 func SessionSnapshotName(branch string, commit string, changed int) string {
-	return i18n.Say(func(l string) string { return In(l).SessionSnapshotName(branch, commit, changed) })
+	return Catalog.Say("sessionSnapshotName", map[string]any{"branch": branch, "commit": commit, "changed": changed})
 }
 
 // SessionSnapshotName says "{branch} at {commit}, {changed, plural, =0 {no changed files} one {# changed file} other {# changed files}}"
@@ -18241,7 +18241,7 @@ func (msgs Messages) SessionSnapshotName(branch string, commit string, changed i
 // The name of a snapshot taken by hand without one, on a commit no branch
 // is checked out at.
 func SessionSnapshotNameDetached(commit string, changed int) string {
-	return i18n.Say(func(l string) string { return In(l).SessionSnapshotNameDetached(commit, changed) })
+	return Catalog.Say("sessionSnapshotNameDetached", map[string]any{"commit": commit, "changed": changed})
 }
 
 // SessionSnapshotNameDetached says "{commit}, {changed, plural, =0 {no changed files} one {# changed file} other {# changed files}}"
@@ -18259,7 +18259,7 @@ func (msgs Messages) SessionSnapshotNameDetached(commit string, changed int) str
 // The name of a snapshot taken by hand, without one, on a branch with no
 // commit yet.
 func SessionSnapshotNameUnborn(branch string, changed int) string {
-	return i18n.Say(func(l string) string { return In(l).SessionSnapshotNameUnborn(branch, changed) })
+	return Catalog.Say("sessionSnapshotNameUnborn", map[string]any{"branch": branch, "changed": changed})
 }
 
 // SessionSnapshotNameUnborn says "{branch}, before its first commit, {changed, plural, =0 {no changed files} one {# changed file} other {# changed files}}"
@@ -18276,7 +18276,7 @@ func (msgs Messages) SessionSnapshotNameUnborn(branch string, changed int) strin
 //
 // An entry of the command log; name is the snapshot's.
 func SessionDeleteSnapshot(name string) string {
-	return i18n.Say(func(l string) string { return In(l).SessionDeleteSnapshot(name) })
+	return Catalog.Say("sessionDeleteSnapshot", map[string]any{"name": name})
 }
 
 // SessionDeleteSnapshot says "Delete snapshot: {name}"
@@ -18293,7 +18293,7 @@ func (msgs Messages) SessionDeleteSnapshot(name string) string {
 // An entry of the command log; time is when the snapshot was taken, as
 // 2024-03-31 09:15:00.
 func SessionRestoreSnapshot(time_ string) string {
-	return i18n.Say(func(l string) string { return In(l).SessionRestoreSnapshot(time_) })
+	return Catalog.Say("sessionRestoreSnapshot", map[string]any{"time": time_})
 }
 
 // SessionRestoreSnapshot says "Restore snapshot of {time}"
@@ -18310,7 +18310,7 @@ func (msgs Messages) SessionRestoreSnapshot(time_ string) string {
 //
 // An entry of the command log; what is the change undone.
 func SessionUndo(what string) string {
-	return i18n.Say(func(l string) string { return In(l).SessionUndo(what) })
+	return Catalog.Say("sessionUndo", map[string]any{"what": what})
 }
 
 // SessionUndo says "Undo {what}"
@@ -18326,7 +18326,7 @@ func (msgs Messages) SessionUndo(what string) string {
 //
 // An entry of the command log; what is the change redone.
 func SessionRedo(what string) string {
-	return i18n.Say(func(l string) string { return In(l).SessionRedo(what) })
+	return Catalog.Say("sessionRedo", map[string]any{"what": what})
 }
 
 // SessionRedo says "Redo {what}"
@@ -18342,7 +18342,7 @@ func (msgs Messages) SessionRedo(what string) string {
 //
 // diff.tool and diff.guitool are git's settings; keep them as is.
 func SessionNoDiffTool() string {
-	return i18n.Say(func(l string) string { return In(l).SessionNoDiffTool() })
+	return Catalog.Say("sessionNoDiffTool", nil)
 }
 
 // SessionNoDiffTool says "no diff tool is set: set diff.tool or diff.guitool in git's config"
@@ -18356,7 +18356,7 @@ func (msgs Messages) SessionNoDiffTool() string {
 // SessionTooManyDiffTools says "too many diff tools are open"
 // in the language the app shows.
 func SessionTooManyDiffTools() string {
-	return i18n.Say(func(l string) string { return In(l).SessionTooManyDiffTools() })
+	return Catalog.Say("sessionTooManyDiffTools", nil)
 }
 
 // SessionTooManyDiffTools says "too many diff tools are open"
@@ -18371,7 +18371,7 @@ func (msgs Messages) SessionTooManyDiffTools() string {
 // tool is the name of the diff tool git's config names, as vimdiff;
 // diff.guitool is a git setting, kept as it is.
 func SessionDiffTerminalTool(tool string) string {
-	return i18n.Say(func(l string) string { return In(l).SessionDiffTerminalTool(tool) })
+	return Catalog.Say("sessionDiffTerminalTool", map[string]any{"tool": tool})
 }
 
 // SessionDiffTerminalTool says "the diff tool {tool} runs in a terminal, which Ramus cannot show: set diff.guitool to a tool with a window"
@@ -18386,7 +18386,7 @@ func (msgs Messages) SessionDiffTerminalTool(tool string) string {
 // SessionMergeInRange says "the commits from here to HEAD include a merge"
 // in the language the app shows.
 func SessionMergeInRange() string {
-	return i18n.Say(func(l string) string { return In(l).SessionMergeInRange() })
+	return Catalog.Say("sessionMergeInRange", nil)
 }
 
 // SessionMergeInRange says "the commits from here to HEAD include a merge"
@@ -18398,7 +18398,7 @@ func (msgs Messages) SessionMergeInRange() string {
 // SessionNoCommitsYet says "there are no commits yet"
 // in the language the app shows.
 func SessionNoCommitsYet() string {
-	return i18n.Say(func(l string) string { return In(l).SessionNoCommitsYet() })
+	return Catalog.Say("sessionNoCommitsYet", nil)
 }
 
 // SessionNoCommitsYet says "there are no commits yet"
@@ -18410,7 +18410,7 @@ func (msgs Messages) SessionNoCommitsYet() string {
 // SessionTooManyCommits says "more than {n} commits from here to HEAD"
 // in the language the app shows.
 func SessionTooManyCommits(n int) string {
-	return i18n.Say(func(l string) string { return In(l).SessionTooManyCommits(n) })
+	return Catalog.Say("sessionTooManyCommits", map[string]any{"n": n})
 }
 
 // SessionTooManyCommits says "more than {n} commits from here to HEAD"
@@ -18422,7 +18422,7 @@ func (msgs Messages) SessionTooManyCommits(n int) string {
 // SessionNotFirstParent says "this commit is not on HEAD's line of first parents"
 // in the language the app shows.
 func SessionNotFirstParent() string {
-	return i18n.Say(func(l string) string { return In(l).SessionNotFirstParent() })
+	return Catalog.Say("sessionNotFirstParent", nil)
 }
 
 // SessionNotFirstParent says "this commit is not on HEAD's line of first parents"
@@ -18436,7 +18436,7 @@ func (msgs Messages) SessionNotFirstParent() string {
 //
 // name is what was asked for, quoted.
 func SessionNoCommitNamed(name string) string {
-	return i18n.Say(func(l string) string { return In(l).SessionNoCommitNamed(name) })
+	return Catalog.Say("sessionNoCommitNamed", map[string]any{"name": name})
 }
 
 // SessionNoCommitNamed says "no commit is named {name}"
@@ -18450,7 +18450,7 @@ func (msgs Messages) SessionNoCommitNamed(name string) string {
 // SessionNotCommitted says "these lines are not committed yet"
 // in the language the app shows.
 func SessionNotCommitted() string {
-	return i18n.Say(func(l string) string { return In(l).SessionNotCommitted() })
+	return Catalog.Say("sessionNotCommitted", nil)
 }
 
 // SessionNotCommitted says "these lines are not committed yet"
@@ -18464,7 +18464,7 @@ func (msgs Messages) SessionNotCommitted() string {
 //
 // git format-patch writes no patch for a merge commit.
 func SessionMergeAsPatch() string {
-	return i18n.Say(func(l string) string { return In(l).SessionMergeAsPatch() })
+	return Catalog.Say("sessionMergeAsPatch", nil)
 }
 
 // SessionMergeAsPatch says "a merge commit cannot be saved as a patch"
@@ -18481,7 +18481,7 @@ func (msgs Messages) SessionMergeAsPatch() string {
 // Sidebar item and page title: the files locked on the repository's Git LFS
 // server.
 func RepoSectionLocks() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionLocks() })
+	return Catalog.Say("repoSectionLocks", nil)
 }
 
 // RepoSectionLocks says "LFS Locks"
@@ -18498,7 +18498,7 @@ func (msgs Messages) RepoSectionLocks() string {
 //
 // Command that shows the Git LFS locks page.
 func KeysShowLocks() string {
-	return i18n.Say(func(l string) string { return In(l).KeysShowLocks() })
+	return Catalog.Say("keysShowLocks", nil)
 }
 
 // KeysShowLocks says "Show LFS Locks"
@@ -18515,7 +18515,7 @@ func (msgs Messages) KeysShowLocks() string {
 // Placeholder and label of the field naming a file, relative to the
 // repository, to lock on the Git LFS server.
 func LocksPath() string {
-	return i18n.Say(func(l string) string { return In(l).LocksPath() })
+	return Catalog.Say("locksPath", nil)
 }
 
 // LocksPath says "File to lock"
@@ -18532,7 +18532,7 @@ func (msgs Messages) LocksPath() string {
 //
 // Button that locks the file named in the field on the Git LFS server.
 func LocksLock() string {
-	return i18n.Say(func(l string) string { return In(l).LocksLock() })
+	return Catalog.Say("locksLock", nil)
 }
 
 // LocksLock says "Lock"
@@ -18548,7 +18548,7 @@ func (msgs Messages) LocksLock() string {
 //
 // Shown when the Git LFS server holds no locks for the repository.
 func LocksNone() string {
-	return i18n.Say(func(l string) string { return In(l).LocksNone() })
+	return Catalog.Say("locksNone", nil)
 }
 
 // LocksNone says "No files are locked."
@@ -18564,7 +18564,7 @@ func (msgs Messages) LocksNone() string {
 //
 // Shown in place of the locks when git cannot run git-lfs.
 func LocksNoLFS() string {
-	return i18n.Say(func(l string) string { return In(l).LocksNoLFS() })
+	return Catalog.Say("locksNoLFS", nil)
 }
 
 // LocksNoLFS says "Git LFS is not installed. Install git-lfs to see and change file locks."
@@ -18580,7 +18580,7 @@ func (msgs Messages) LocksNoLFS() string {
 //
 // Accessibility label of the table of locked files.
 func LocksList() string {
-	return i18n.Say(func(l string) string { return In(l).LocksList() })
+	return Catalog.Say("locksList", nil)
 }
 
 // LocksList says "Locked files"
@@ -18596,7 +18596,7 @@ func (msgs Messages) LocksList() string {
 //
 // Accessibility label of a locked file's row.
 func LocksRow(path string, owner string) string {
-	return i18n.Say(func(l string) string { return In(l).LocksRow(path, owner) })
+	return Catalog.Say("locksRow", map[string]any{"path": path, "owner": owner})
 }
 
 // LocksRow says "{path}, locked by {owner}"
@@ -18612,7 +18612,7 @@ func (msgs Messages) LocksRow(path string, owner string) string {
 //
 // The owner of a lock the user holds.
 func LocksYou(owner string) string {
-	return i18n.Say(func(l string) string { return In(l).LocksYou(owner) })
+	return Catalog.Say("locksYou", map[string]any{"owner": owner})
 }
 
 // LocksYou says "{owner} (you)"
@@ -18628,7 +18628,7 @@ func (msgs Messages) LocksYou(owner string) string {
 //
 // Menu item that releases a Git LFS lock.
 func LocksUnlock() string {
-	return i18n.Say(func(l string) string { return In(l).LocksUnlock() })
+	return Catalog.Say("locksUnlock", nil)
 }
 
 // LocksUnlock says "Unlock"
@@ -18645,7 +18645,7 @@ func (msgs Messages) LocksUnlock() string {
 // Menu item that releases a Git LFS lock even when someone else holds it;
 // asks first.
 func LocksForceUnlock() string {
-	return i18n.Say(func(l string) string { return In(l).LocksForceUnlock() })
+	return Catalog.Say("locksForceUnlock", nil)
 }
 
 // LocksForceUnlock says "Force Unlock…"
@@ -18662,7 +18662,7 @@ func (msgs Messages) LocksForceUnlock() string {
 //
 // Title of the question before a lock is forced off.
 func LocksForceTitle(path string) string {
-	return i18n.Say(func(l string) string { return In(l).LocksForceTitle(path) })
+	return Catalog.Say("locksForceTitle", map[string]any{"path": path})
 }
 
 // LocksForceTitle says "Force unlock “{path}”?"
@@ -18678,7 +18678,7 @@ func (msgs Messages) LocksForceTitle(path string) string {
 //
 // Message of the question before forcing off a lock someone else holds.
 func LocksForceMessage(owner string) string {
-	return i18n.Say(func(l string) string { return In(l).LocksForceMessage(owner) })
+	return Catalog.Say("locksForceMessage", map[string]any{"owner": owner})
 }
 
 // LocksForceMessage says "{owner} holds this lock and is not told it was removed. Changes they push to the file may then conflict with others’."
@@ -18694,7 +18694,7 @@ func (msgs Messages) LocksForceMessage(owner string) string {
 //
 // Message of the question before forcing off a lock the user holds.
 func LocksForceMessageOurs() string {
-	return i18n.Say(func(l string) string { return In(l).LocksForceMessageOurs() })
+	return Catalog.Say("locksForceMessageOurs", nil)
 }
 
 // LocksForceMessageOurs says "The lock is removed even if the file has changes not committed."
@@ -18710,7 +18710,7 @@ func (msgs Messages) LocksForceMessageOurs() string {
 //
 // Button that forces a Git LFS lock off.
 func LocksForceButton() string {
-	return i18n.Say(func(l string) string { return In(l).LocksForceButton() })
+	return Catalog.Say("locksForceButton", nil)
 }
 
 // LocksForceButton says "Force Unlock"
@@ -18724,7 +18724,7 @@ func (msgs Messages) LocksForceButton() string {
 // LocksReadOnly says "Locks are read once you trust this repository."
 // in the language the app shows.
 func LocksReadOnly() string {
-	return i18n.Say(func(l string) string { return In(l).LocksReadOnly() })
+	return Catalog.Say("locksReadOnly", nil)
 }
 
 // LocksReadOnly says "Locks are read once you trust this repository."
@@ -18736,7 +18736,7 @@ func (msgs Messages) LocksReadOnly() string {
 // LocksReading says "Reading Locks…"
 // in the language the app shows.
 func LocksReading() string {
-	return i18n.Say(func(l string) string { return In(l).LocksReading() })
+	return Catalog.Say("locksReading", nil)
 }
 
 // LocksReading says "Reading Locks…"
@@ -18748,7 +18748,7 @@ func (msgs Messages) LocksReading() string {
 // LocksNotRead says "Locks Could Not Be Read"
 // in the language the app shows.
 func LocksNotRead() string {
-	return i18n.Say(func(l string) string { return In(l).LocksNotRead() })
+	return Catalog.Say("locksNotRead", nil)
 }
 
 // LocksNotRead says "Locks Could Not Be Read"
@@ -18762,7 +18762,7 @@ func (msgs Messages) LocksNotRead() string {
 //
 // Menu item of a changed file that locks it on the Git LFS server.
 func LocksLockFile() string {
-	return i18n.Say(func(l string) string { return In(l).LocksLockFile() })
+	return Catalog.Say("locksLockFile", nil)
 }
 
 // LocksLockFile says "Lock File"
@@ -18778,7 +18778,7 @@ func (msgs Messages) LocksLockFile() string {
 //
 // Menu item of a changed file that releases the user's Git LFS lock on it.
 func LocksUnlockFile() string {
-	return i18n.Say(func(l string) string { return In(l).LocksUnlockFile() })
+	return Catalog.Say("locksUnlockFile", nil)
 }
 
 // LocksUnlockFile says "Unlock File"
@@ -18795,7 +18795,7 @@ func (msgs Messages) LocksUnlockFile() string {
 // Disabled menu item of a changed file someone else holds the Git LFS lock
 // on.
 func LocksLockedBy(owner string) string {
-	return i18n.Say(func(l string) string { return In(l).LocksLockedBy(owner) })
+	return Catalog.Say("locksLockedBy", map[string]any{"owner": owner})
 }
 
 // LocksLockedBy says "Locked by {owner}"
@@ -18812,7 +18812,7 @@ func (msgs Messages) LocksLockedBy(owner string) string {
 //
 // Column of a table listing files.
 func ColumnFile() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnFile() })
+	return Catalog.Say("columnFile", nil)
 }
 
 // ColumnFile says "File"
@@ -18828,7 +18828,7 @@ func (msgs Messages) ColumnFile() string {
 //
 // Column naming who holds a lock.
 func ColumnOwner() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnOwner() })
+	return Catalog.Say("columnOwner", nil)
 }
 
 // ColumnOwner says "Owner"
@@ -18845,7 +18845,7 @@ func (msgs Messages) ColumnOwner() string {
 // Shown in place of one side of a picture's change whose content Git LFS
 // has not downloaded.
 func PatchNotFetched() string {
-	return i18n.Say(func(l string) string { return In(l).PatchNotFetched() })
+	return Catalog.Say("patchNotFetched", nil)
 }
 
 // PatchNotFetched says "Not downloaded from Git LFS"
@@ -18863,7 +18863,7 @@ func (msgs Messages) PatchNotFetched() string {
 // Sidebar item and page title: the repository's open pull requests on
 // GitHub or merge requests on GitLab.
 func RepoSectionPulls() string {
-	return i18n.Say(func(l string) string { return In(l).RepoSectionPulls() })
+	return Catalog.Say("repoSectionPulls", nil)
 }
 
 // RepoSectionPulls says "Pull Requests"
@@ -18881,7 +18881,7 @@ func (msgs Messages) RepoSectionPulls() string {
 // Sidebar item and page title of the repository's open pull requests, named
 // as its host names them.
 func PrsSection(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsSection(kind) })
+	return Catalog.Say("prsSection", map[string]any{"kind": kind})
 }
 
 // PrsSection says "{kind, select, gitlab {Merge Requests} other {Pull Requests}}"
@@ -18899,7 +18899,7 @@ func (msgs Messages) PrsSection(kind string) string {
 // Button above a pull request under review that goes back to the list of
 // them, named as its host names them.
 func PrsBackToList(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsBackToList(kind) })
+	return Catalog.Say("prsBackToList", map[string]any{"kind": kind})
 }
 
 // PrsBackToList says "{kind, select, gitlab {‹ Merge Requests} other {‹ Pull Requests}}"
@@ -18917,7 +18917,7 @@ func (msgs Messages) PrsBackToList(kind string) string {
 // Shown when GitLab refuses an approval because the merge request's head
 // changed.
 func PrsHeadMoved() string {
-	return i18n.Say(func(l string) string { return In(l).PrsHeadMoved() })
+	return Catalog.Say("prsHeadMoved", nil)
 }
 
 // PrsHeadMoved says "The merge request has new commits since it was read. Refresh it and review them before approving."
@@ -18934,7 +18934,7 @@ func (msgs Messages) PrsHeadMoved() string {
 //
 // Command that shows the pull requests page.
 func KeysShowPulls() string {
-	return i18n.Say(func(l string) string { return In(l).KeysShowPulls() })
+	return Catalog.Say("keysShowPulls", nil)
 }
 
 // KeysShowPulls says "Show Pull Requests"
@@ -18950,7 +18950,7 @@ func (msgs Messages) KeysShowPulls() string {
 //
 // Column of a pull request's title.
 func ColumnTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnTitle() })
+	return Catalog.Say("columnTitle", nil)
 }
 
 // ColumnTitle says "Title"
@@ -18966,7 +18966,7 @@ func (msgs Messages) ColumnTitle() string {
 //
 // Column of a pull request's branch.
 func ColumnBranch() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnBranch() })
+	return Catalog.Say("columnBranch", nil)
 }
 
 // ColumnBranch says "Branch"
@@ -18982,7 +18982,7 @@ func (msgs Messages) ColumnBranch() string {
 //
 // Column of what a pull request's reviews and checks add up to.
 func ColumnReview() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnReview() })
+	return Catalog.Say("columnReview", nil)
 }
 
 // ColumnReview says "Review"
@@ -18998,7 +18998,7 @@ func (msgs Messages) ColumnReview() string {
 //
 // Column of when a pull request last changed.
 func ColumnUpdated() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnUpdated() })
+	return Catalog.Say("columnUpdated", nil)
 }
 
 // ColumnUpdated says "Updated"
@@ -19014,7 +19014,7 @@ func (msgs Messages) ColumnUpdated() string {
 //
 // Column of the lines a pull request adds and deletes.
 func ColumnLines() string {
-	return i18n.Say(func(l string) string { return In(l).ColumnLines() })
+	return Catalog.Say("columnLines", nil)
 }
 
 // ColumnLines says "Lines"
@@ -19030,7 +19030,7 @@ func (msgs Messages) ColumnLines() string {
 //
 // Shown when the repository has no open pull requests.
 func PrsNone(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsNone(kind) })
+	return Catalog.Say("prsNone", map[string]any{"kind": kind})
 }
 
 // PrsNone says "{kind, select, gitlab {No open merge requests.} other {No open pull requests.}}"
@@ -19047,7 +19047,7 @@ func (msgs Messages) PrsNone(kind string) string {
 // Shown above the list when the host has more open pull requests than were
 // read.
 func PrsMore(kind string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsMore(kind, count) })
+	return Catalog.Say("prsMore", map[string]any{"kind": kind, "count": count})
 }
 
 // PrsMore says "{kind, select, gitlab {{count, plural, one {Only the most recently updated merge request is listed.} other {Only the …"
@@ -19062,7 +19062,7 @@ func (msgs Messages) PrsMore(kind string, count int) string {
 // PrsUnknownHost says "The host's command-line tool is not logged in to this host. Log it in to the host in a terminal."
 // in the language the app shows.
 func PrsUnknownHost() string {
-	return i18n.Say(func(l string) string { return In(l).PrsUnknownHost() })
+	return Catalog.Say("prsUnknownHost", nil)
 }
 
 // PrsUnknownHost says "The host's command-line tool is not logged in to this host. Log it in to the host in a terminal."
@@ -19074,7 +19074,7 @@ func (msgs Messages) PrsUnknownHost() string {
 // PrsNotFound says "The host did not find it, or it cannot be seen with the account logged in."
 // in the language the app shows.
 func PrsNotFound() string {
-	return i18n.Say(func(l string) string { return In(l).PrsNotFound() })
+	return Catalog.Say("prsNotFound", nil)
 }
 
 // PrsNotFound says "The host did not find it, or it cannot be seen with the account logged in."
@@ -19086,7 +19086,7 @@ func (msgs Messages) PrsNotFound() string {
 // PrsTimeout says "The host did not answer in time. Try again."
 // in the language the app shows.
 func PrsTimeout() string {
-	return i18n.Say(func(l string) string { return In(l).PrsTimeout() })
+	return Catalog.Say("prsTimeout", nil)
 }
 
 // PrsTimeout says "The host did not answer in time. Try again."
@@ -19098,7 +19098,7 @@ func (msgs Messages) PrsTimeout() string {
 // PrsTooLarge says "The host's answer is too large to read here. Open it on the host's page instead."
 // in the language the app shows.
 func PrsTooLarge() string {
-	return i18n.Say(func(l string) string { return In(l).PrsTooLarge() })
+	return Catalog.Say("prsTooLarge", nil)
 }
 
 // PrsTooLarge says "The host's answer is too large to read here. Open it on the host's page instead."
@@ -19110,7 +19110,7 @@ func (msgs Messages) PrsTooLarge() string {
 // PrsReadInPart says "GitHub did not give all of it: {reason}"
 // in the language the app shows.
 func PrsReadInPart(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsReadInPart(reason) })
+	return Catalog.Say("prsReadInPart", map[string]any{"reason": reason})
 }
 
 // PrsReadInPart says "GitHub did not give all of it: {reason}"
@@ -19122,7 +19122,7 @@ func (msgs Messages) PrsReadInPart(reason string) string {
 // PrsReadOnly says "Fetching the commits writes to the repository, which is read-only until you trust it."
 // in the language the app shows.
 func PrsReadOnly() string {
-	return i18n.Say(func(l string) string { return In(l).PrsReadOnly() })
+	return Catalog.Say("prsReadOnly", nil)
 }
 
 // PrsReadOnly says "Fetching the commits writes to the repository, which is read-only until you trust it."
@@ -19134,7 +19134,7 @@ func (msgs Messages) PrsReadOnly() string {
 // PrsNotLoggedIn says "{program} is not logged in to {host}. Run {program} auth login in a terminal."
 // in the language the app shows.
 func PrsNotLoggedIn(program string, host string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsNotLoggedIn(program, host) })
+	return Catalog.Say("prsNotLoggedIn", map[string]any{"program": program, "host": host})
 }
 
 // PrsNotLoggedIn says "{program} is not logged in to {host}. Run {program} auth login in a terminal."
@@ -19146,7 +19146,7 @@ func (msgs Messages) PrsNotLoggedIn(program string, host string) string {
 // PrsDraftsStale says "{count, plural, one {Your pending comment is on older commits: submit the review, or discard it, before adding to it.…"
 // in the language the app shows.
 func PrsDraftsStale(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsDraftsStale(count) })
+	return Catalog.Say("prsDraftsStale", map[string]any{"count": count})
 }
 
 // PrsDraftsStale says "{count, plural, one {Your pending comment is on older commits: submit the review, or discard it, before adding to it.…"
@@ -19158,7 +19158,7 @@ func (msgs Messages) PrsDraftsStale(count int) string {
 // PrsDraftsStaleSent says "They were written on older commits, and go on the lines they were written on."
 // in the language the app shows.
 func PrsDraftsStaleSent() string {
-	return i18n.Say(func(l string) string { return In(l).PrsDraftsStaleSent() })
+	return Catalog.Say("prsDraftsStaleSent", nil)
 }
 
 // PrsDraftsStaleSent says "They were written on older commits, and go on the lines they were written on."
@@ -19170,7 +19170,7 @@ func (msgs Messages) PrsDraftsStaleSent() string {
 // PrsDiscardDrafts says "{count, plural, one {Discard Pending Comment} other {Discard # Pending Comments}}"
 // in the language the app shows.
 func PrsDiscardDrafts(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsDiscardDrafts(count) })
+	return Catalog.Say("prsDiscardDrafts", map[string]any{"count": count})
 }
 
 // PrsDiscardDrafts says "{count, plural, one {Discard Pending Comment} other {Discard # Pending Comments}}"
@@ -19182,7 +19182,7 @@ func (msgs Messages) PrsDiscardDrafts(count int) string {
 // PrsFinishComment says "Add the comment being written, or cancel it, first."
 // in the language the app shows.
 func PrsFinishComment() string {
-	return i18n.Say(func(l string) string { return In(l).PrsFinishComment() })
+	return Catalog.Say("prsFinishComment", nil)
 }
 
 // PrsFinishComment says "Add the comment being written, or cancel it, first."
@@ -19194,7 +19194,7 @@ func (msgs Messages) PrsFinishComment() string {
 // PrsDropDraftsTitle says "{count, plural, one {Discard # unsent comment?} other {Discard # unsent comments?}}"
 // in the language the app shows.
 func PrsDropDraftsTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsDropDraftsTitle(count) })
+	return Catalog.Say("prsDropDraftsTitle", map[string]any{"count": count})
 }
 
 // PrsDropDraftsTitle says "{count, plural, one {Discard # unsent comment?} other {Discard # unsent comments?}}"
@@ -19206,7 +19206,7 @@ func (msgs Messages) PrsDropDraftsTitle(count int) string {
 // PrsDropDraftsMessage says "They are not on the host yet, and are lost once you leave the review."
 // in the language the app shows.
 func PrsDropDraftsMessage() string {
-	return i18n.Say(func(l string) string { return In(l).PrsDropDraftsMessage() })
+	return Catalog.Say("prsDropDraftsMessage", nil)
 }
 
 // PrsDropDraftsMessage says "They are not on the host yet, and are lost once you leave the review."
@@ -19218,7 +19218,7 @@ func (msgs Messages) PrsDropDraftsMessage() string {
 // PrsDropDrafts says "Discard"
 // in the language the app shows.
 func PrsDropDrafts() string {
-	return i18n.Say(func(l string) string { return In(l).PrsDropDrafts() })
+	return Catalog.Say("prsDropDrafts", nil)
 }
 
 // PrsDropDrafts says "Discard"
@@ -19233,7 +19233,7 @@ func (msgs Messages) PrsDropDrafts() string {
 // Asked before closing a tab or window, or quitting, with comments of a
 // pull request review not sent; repo is the tab's name.
 func PrsUnsentLost(count int, repo string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsUnsentLost(count, repo) })
+	return Catalog.Say("prsUnsentLost", map[string]any{"count": count, "repo": repo})
 }
 
 // PrsUnsentLost says "{count, plural, one {A comment written in the pull request review in {repo} is not sent yet, and is lost on closing.}…"
@@ -19251,7 +19251,7 @@ func (msgs Messages) PrsUnsentLost(count int, repo string) string {
 // The host understood a request and refused it; reason is the host's own
 // words.
 func PrsRejected(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsRejected(reason) })
+	return Catalog.Say("prsRejected", map[string]any{"reason": reason})
 }
 
 // PrsRejected says "The host refused it: {reason}"
@@ -19269,7 +19269,7 @@ func (msgs Messages) PrsRejected(reason string) string {
 // A comment, reply or review timed out: it may have reached the host, so
 // sending is held until the pull request is read again.
 func PrsMaybeSent(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsMaybeSent(kind) })
+	return Catalog.Say("prsMaybeSent", map[string]any{"kind": kind})
 }
 
 // PrsMaybeSent says "{kind, select, gitlab {GitLab did not answer in time, and may have taken it. The merge request is read again: look fo…"
@@ -19284,7 +19284,7 @@ func (msgs Messages) PrsMaybeSent(kind string) string {
 // PrsUpdating says "Comments show on the lines once the new commits are read."
 // in the language the app shows.
 func PrsUpdating() string {
-	return i18n.Say(func(l string) string { return In(l).PrsUpdating() })
+	return Catalog.Say("prsUpdating", nil)
 }
 
 // PrsUpdating says "Comments show on the lines once the new commits are read."
@@ -19296,7 +19296,7 @@ func (msgs Messages) PrsUpdating() string {
 // PrsHeadDiffers says "{kind, select, gitlab {The merge request's latest commit is not the one fetched, so its comments are not shown on the…"
 // in the language the app shows.
 func PrsHeadDiffers(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsHeadDiffers(kind) })
+	return Catalog.Say("prsHeadDiffers", map[string]any{"kind": kind})
 }
 
 // PrsHeadDiffers says "{kind, select, gitlab {The merge request's latest commit is not the one fetched, so its comments are not shown on the…"
@@ -19311,7 +19311,7 @@ func (msgs Messages) PrsHeadDiffers(kind string) string {
 // Above a comment being written when the pull request got new commits
 // since: it is sent on the older ones.
 func PrsStaleCompose() string {
-	return i18n.Say(func(l string) string { return In(l).PrsStaleCompose() })
+	return Catalog.Say("prsStaleCompose", nil)
 }
 
 // PrsStaleCompose says "Written on older commits: it goes on the lines it was written on."
@@ -19329,7 +19329,7 @@ func (msgs Messages) PrsStaleCompose() string {
 // Above a file's patch: review threads on lines the patch shown does not
 // hold, as in a file too large to show whole.
 func PrsUnplaced(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsUnplaced(count) })
+	return Catalog.Say("prsUnplaced", map[string]any{"count": count})
 }
 
 // PrsUnplaced says "{count, plural, one {# comment on this file cannot be shown on its line:} other {# comments on this file cannot be sh…"
@@ -19347,7 +19347,7 @@ func (msgs Messages) PrsUnplaced(count int) string {
 // In the conversation: a review thread on a file the pull request's files
 // do not list.
 func PrsCommentOn(path string, line int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsCommentOn(path, line) })
+	return Catalog.Say("prsCommentOn", map[string]any{"path": path, "line": line})
 }
 
 // PrsCommentOn says "on {path}, line {line, number, ::group-off}"
@@ -19362,7 +19362,7 @@ func (msgs Messages) PrsCommentOn(path string, line int) string {
 // PrsShallow says "{kind, select, gitlab {This clone is shallow, and lacks the commit the merge request branched off from, even fetched …"
 // in the language the app shows.
 func PrsShallow(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsShallow(kind) })
+	return Catalog.Say("prsShallow", map[string]any{"kind": kind})
 }
 
 // PrsShallow says "{kind, select, gitlab {This clone is shallow, and lacks the commit the merge request branched off from, even fetched …"
@@ -19374,7 +19374,7 @@ func (msgs Messages) PrsShallow(kind string) string {
 // PrsNoMergeBase says "{kind, select, gitlab {The merge request's commits share no history with {base}.} other {The pull request's commits s…"
 // in the language the app shows.
 func PrsNoMergeBase(kind string, base string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsNoMergeBase(kind, base) })
+	return Catalog.Say("prsNoMergeBase", map[string]any{"kind": kind, "base": base})
 }
 
 // PrsNoMergeBase says "{kind, select, gitlab {The merge request's commits share no history with {base}.} other {The pull request's commits s…"
@@ -19386,7 +19386,7 @@ func (msgs Messages) PrsNoMergeBase(kind string, base string) string {
 // PrsRenamesSkipped says "{needed, plural, =0 {Too many files changed for git to look for renames: renamed files show as deleted and added.} on…"
 // in the language the app shows.
 func PrsRenamesSkipped(needed int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsRenamesSkipped(needed) })
+	return Catalog.Say("prsRenamesSkipped", map[string]any{"needed": needed})
 }
 
 // PrsRenamesSkipped says "{needed, plural, =0 {Too many files changed for git to look for renames: renamed files show as deleted and added.} on…"
@@ -19398,7 +19398,7 @@ func (msgs Messages) PrsRenamesSkipped(needed int) string {
 // AppDiscardAndClose says "Discard and Close"
 // in the language the app shows.
 func AppDiscardAndClose() string {
-	return i18n.Say(func(l string) string { return In(l).AppDiscardAndClose() })
+	return Catalog.Say("appDiscardAndClose", nil)
 }
 
 // AppDiscardAndClose says "Discard and Close"
@@ -19410,7 +19410,7 @@ func (msgs Messages) AppDiscardAndClose() string {
 // AppDiscardAndQuit says "Discard and Quit"
 // in the language the app shows.
 func AppDiscardAndQuit() string {
-	return i18n.Say(func(l string) string { return In(l).AppDiscardAndQuit() })
+	return Catalog.Say("appDiscardAndQuit", nil)
 }
 
 // AppDiscardAndQuit says "Discard and Quit"
@@ -19422,7 +19422,7 @@ func (msgs Messages) AppDiscardAndQuit() string {
 // PrsDraftsLeft says "{count, plural, one {The review was not published, and # comment is left pending on the merge request; GitLab publish…"
 // in the language the app shows.
 func PrsDraftsLeft(count int, reason string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsDraftsLeft(count, reason) })
+	return Catalog.Say("prsDraftsLeft", map[string]any{"count": count, "reason": reason})
 }
 
 // PrsDraftsLeft says "{count, plural, one {The review was not published, and # comment is left pending on the merge request; GitLab publish…"
@@ -19434,7 +19434,7 @@ func (msgs Messages) PrsDraftsLeft(count int, reason string) string {
 // PrsSentNotApproved says "Your comments were sent, but the approval was not: {reason}"
 // in the language the app shows.
 func PrsSentNotApproved(reason string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsSentNotApproved(reason) })
+	return Catalog.Say("prsSentNotApproved", map[string]any{"reason": reason})
 }
 
 // PrsSentNotApproved says "Your comments were sent, but the approval was not: {reason}"
@@ -19449,7 +19449,7 @@ func (msgs Messages) PrsSentNotApproved(reason string) string {
 // A review that asked for no approval was published, as its drafts are gone
 // from the host, but the host's answer to it was lost.
 func PrsSentAnswerLost(kind string, reason string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsSentAnswerLost(kind, reason) })
+	return Catalog.Say("prsSentAnswerLost", map[string]any{"kind": kind, "reason": reason})
 }
 
 // PrsSentAnswerLost says "{kind, select, gitlab {Your review was sent, but GitLab's answer did not come: {reason}} other {Your review was sent,…"
@@ -19467,7 +19467,7 @@ func (msgs Messages) PrsSentAnswerLost(kind string, reason string) string {
 // Shown when the repository's pull requests are on a host the app cannot
 // review on.
 func PrsNoReview() string {
-	return i18n.Say(func(l string) string { return In(l).PrsNoReview() })
+	return Catalog.Say("prsNoReview", nil)
 }
 
 // PrsNoReview says "Pull requests can be reviewed in the app on GitHub and GitLab only."
@@ -19484,7 +19484,7 @@ func (msgs Messages) PrsNoReview() string {
 //
 // Accessibility label of the table of pull requests.
 func PrsList(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsList(kind) })
+	return Catalog.Say("prsList", map[string]any{"kind": kind})
 }
 
 // PrsList says "{kind, select, gitlab {Open merge requests} other {Open pull requests}}"
@@ -19500,7 +19500,7 @@ func (msgs Messages) PrsList(kind string) string {
 //
 // Accessibility label of a pull request's row.
 func PrsRow(ref string, title string, author string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsRow(ref, title, author) })
+	return Catalog.Say("prsRow", map[string]any{"ref": ref, "title": title, "author": author})
 }
 
 // PrsRow says "{ref} {title}, by {author}"
@@ -19516,7 +19516,7 @@ func (msgs Messages) PrsRow(ref string, title string, author string) string {
 //
 // Opens the pull request's page on the host.
 func PrsOpenInBrowser() string {
-	return i18n.Say(func(l string) string { return In(l).PrsOpenInBrowser() })
+	return Catalog.Say("prsOpenInBrowser", nil)
 }
 
 // PrsOpenInBrowser says "Open in Browser"
@@ -19532,7 +19532,7 @@ func (msgs Messages) PrsOpenInBrowser() string {
 //
 // Title of the pull request under review.
 func PrsTitle(ref string, title string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsTitle(ref, title) })
+	return Catalog.Say("prsTitle", map[string]any{"ref": ref, "title": title})
 }
 
 // PrsTitle says "{ref} {title}"
@@ -19548,7 +19548,7 @@ func (msgs Messages) PrsTitle(ref string, title string) string {
 //
 // Under the title of a pull request: who opened it and its branches.
 func PrsMeta(author string, head string, base string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsMeta(author, head, base) })
+	return Catalog.Say("prsMeta", map[string]any{"author": author, "head": head, "base": base})
 }
 
 // PrsMeta says "{author} wants to merge {head} into {base}"
@@ -19564,7 +19564,7 @@ func (msgs Messages) PrsMeta(author string, head string, base string) string {
 //
 // What a pull request's reviews add up to.
 func PrsDecision(decision string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsDecision(decision) })
+	return Catalog.Say("prsDecision", map[string]any{"decision": decision})
 }
 
 // PrsDecision says "{decision, select, approved {Approved} changes {Changes requested} other {Review required}}"
@@ -19581,7 +19581,7 @@ func (msgs Messages) PrsDecision(decision string) string {
 // Shown when the host holds more comments, reviews or threads than were
 // read.
 func PrsMoreOnHost(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsMoreOnHost(kind) })
+	return Catalog.Say("prsMoreOnHost", map[string]any{"kind": kind})
 }
 
 // PrsMoreOnHost says "{kind, select, gitlab {More comments are on the merge request's page than are shown here.} other {More comments are o…"
@@ -19598,7 +19598,7 @@ func (msgs Messages) PrsMoreOnHost(kind string) string {
 //
 // Tab of the files a pull request changes.
 func PrsFiles(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsFiles(count) })
+	return Catalog.Say("prsFiles", map[string]any{"count": count})
 }
 
 // PrsFiles says "{count, plural, one {Files (#)} other {Files (#)}}"
@@ -19614,7 +19614,7 @@ func (msgs Messages) PrsFiles(count int) string {
 //
 // Tab of a pull request's description, comments and reviews.
 func PrsConversation(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsConversation(count) })
+	return Catalog.Say("prsConversation", map[string]any{"count": count})
 }
 
 // PrsConversation says "{count, plural, one {Conversation (#)} other {Conversation (#)}}"
@@ -19630,7 +19630,7 @@ func (msgs Messages) PrsConversation(count int) string {
 //
 // Accessibility label of the list of a pull request's comments and reviews.
 func PrsConversationLabel() string {
-	return i18n.Say(func(l string) string { return In(l).PrsConversationLabel() })
+	return Catalog.Say("prsConversationLabel", nil)
 }
 
 // PrsConversationLabel says "Conversation"
@@ -19646,7 +19646,7 @@ func (msgs Messages) PrsConversationLabel() string {
 //
 // Shown while the pull request is read from the host.
 func PrsReading(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsReading(kind) })
+	return Catalog.Say("prsReading", map[string]any{"kind": kind})
 }
 
 // PrsReading says "{kind, select, gitlab {Reading the merge request…} other {Reading the pull request…}}"
@@ -19662,7 +19662,7 @@ func (msgs Messages) PrsReading(kind string) string {
 //
 // Shown while the pull request's commits are fetched and compared.
 func PrsFetching(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsFetching(kind) })
+	return Catalog.Say("prsFetching", map[string]any{"kind": kind})
 }
 
 // PrsFetching says "{kind, select, gitlab {Fetching the merge request’s commits…} other {Fetching the pull request’s commits…}}"
@@ -19679,7 +19679,7 @@ func (msgs Messages) PrsFetching(kind string) string {
 // Button that opens the dialog submitting the review; count is the comments
 // pending.
 func PrsSubmitReview(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsSubmitReview(count) })
+	return Catalog.Say("prsSubmitReview", map[string]any{"count": count})
 }
 
 // PrsSubmitReview says "{count, plural, =0 {Submit Review…} one {Submit Review (#)…} other {Submit Review (#)…}}"
@@ -19696,7 +19696,7 @@ func (msgs Messages) PrsSubmitReview(count int) string {
 //
 // Title of the dialog that submits a review.
 func PrsSubmitTitle(ref string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsSubmitTitle(ref) })
+	return Catalog.Say("prsSubmitTitle", map[string]any{"ref": ref})
 }
 
 // PrsSubmitTitle says "Submit your review of {ref}"
@@ -19712,7 +19712,7 @@ func (msgs Messages) PrsSubmitTitle(ref string) string {
 //
 // Label and placeholder of the text of a review.
 func PrsSummary() string {
-	return i18n.Say(func(l string) string { return In(l).PrsSummary() })
+	return Catalog.Say("prsSummary", nil)
 }
 
 // PrsSummary says "Summary"
@@ -19728,7 +19728,7 @@ func (msgs Messages) PrsSummary() string {
 //
 // Choice of a review that only comments.
 func PrsVerdictComment() string {
-	return i18n.Say(func(l string) string { return In(l).PrsVerdictComment() })
+	return Catalog.Say("prsVerdictComment", nil)
 }
 
 // PrsVerdictComment says "Comment"
@@ -19744,7 +19744,7 @@ func (msgs Messages) PrsVerdictComment() string {
 //
 // Choice of a review that approves the pull request.
 func PrsVerdictApprove() string {
-	return i18n.Say(func(l string) string { return In(l).PrsVerdictApprove() })
+	return Catalog.Say("prsVerdictApprove", nil)
 }
 
 // PrsVerdictApprove says "Approve"
@@ -19760,7 +19760,7 @@ func (msgs Messages) PrsVerdictApprove() string {
 //
 // Choice of a review that asks for changes.
 func PrsVerdictRequestChanges() string {
-	return i18n.Say(func(l string) string { return In(l).PrsVerdictRequestChanges() })
+	return Catalog.Say("prsVerdictRequestChanges", nil)
 }
 
 // PrsVerdictRequestChanges says "Request Changes"
@@ -19776,7 +19776,7 @@ func (msgs Messages) PrsVerdictRequestChanges() string {
 //
 // In the submit dialog: the comments on lines sent with the review.
 func PrsPendingCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsPendingCount(count) })
+	return Catalog.Say("prsPendingCount", map[string]any{"count": count})
 }
 
 // PrsPendingCount says "{count, plural, one {# pending comment goes with it.} other {# pending comments go with it.}}"
@@ -19792,7 +19792,7 @@ func (msgs Messages) PrsPendingCount(count int) string {
 //
 // Tooltip of the count of comments on a file.
 func PrsCommentCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsCommentCount(count) })
+	return Catalog.Say("prsCommentCount", map[string]any{"count": count})
 }
 
 // PrsCommentCount says "{count, plural, one {# comment} other {# comments}}"
@@ -19808,7 +19808,7 @@ func (msgs Messages) PrsCommentCount(count int) string {
 //
 // Button and label of the field replying to a review thread.
 func PrsReply() string {
-	return i18n.Say(func(l string) string { return In(l).PrsReply() })
+	return Catalog.Say("prsReply", nil)
 }
 
 // PrsReply says "Reply"
@@ -19824,7 +19824,7 @@ func (msgs Messages) PrsReply() string {
 //
 // Placeholder of the field replying to a review thread.
 func PrsReplyPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).PrsReplyPlaceholder() })
+	return Catalog.Say("prsReplyPlaceholder", nil)
 }
 
 // PrsReplyPlaceholder says "Reply…"
@@ -19840,7 +19840,7 @@ func (msgs Messages) PrsReplyPlaceholder() string {
 //
 // Marks a review thread resolved.
 func PrsResolve() string {
-	return i18n.Say(func(l string) string { return In(l).PrsResolve() })
+	return Catalog.Say("prsResolve", nil)
 }
 
 // PrsResolve says "Resolve"
@@ -19856,7 +19856,7 @@ func (msgs Messages) PrsResolve() string {
 //
 // Marks a resolved review thread open again.
 func PrsUnresolve() string {
-	return i18n.Say(func(l string) string { return In(l).PrsUnresolve() })
+	return Catalog.Say("prsUnresolve", nil)
 }
 
 // PrsUnresolve says "Unresolve"
@@ -19872,7 +19872,7 @@ func (msgs Messages) PrsUnresolve() string {
 //
 // A resolved review thread, folded.
 func PrsResolvedThread(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsResolvedThread(count) })
+	return Catalog.Say("prsResolvedThread", map[string]any{"count": count})
 }
 
 // PrsResolvedThread says "{count, plural, one {Resolved thread, # comment} other {Resolved thread, # comments}}"
@@ -19888,7 +19888,7 @@ func (msgs Messages) PrsResolvedThread(count int) string {
 //
 // Unfolds a resolved review thread.
 func PrsShow() string {
-	return i18n.Say(func(l string) string { return In(l).PrsShow() })
+	return Catalog.Say("prsShow", nil)
 }
 
 // PrsShow says "Show"
@@ -19904,7 +19904,7 @@ func (msgs Messages) PrsShow() string {
 //
 // Folds a resolved review thread again.
 func PrsHide() string {
-	return i18n.Say(func(l string) string { return In(l).PrsHide() })
+	return Catalog.Say("prsHide", nil)
 }
 
 // PrsHide says "Hide"
@@ -19920,7 +19920,7 @@ func (msgs Messages) PrsHide() string {
 //
 // Marks a comment that goes with the review when it is submitted.
 func PrsPending() string {
-	return i18n.Say(func(l string) string { return In(l).PrsPending() })
+	return Catalog.Say("prsPending", nil)
 }
 
 // PrsPending says "Pending"
@@ -19936,7 +19936,7 @@ func (msgs Messages) PrsPending() string {
 //
 // Title of a comment being written on one line.
 func PrsCommentLine(line int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsCommentLine(line) })
+	return Catalog.Say("prsCommentLine", map[string]any{"line": line})
 }
 
 // PrsCommentLine says "Comment on line {line, number, ::group-off}"
@@ -19952,7 +19952,7 @@ func (msgs Messages) PrsCommentLine(line int) string {
 //
 // Title of a comment being written on several lines.
 func PrsCommentLines(start int, line int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsCommentLines(start, line) })
+	return Catalog.Say("prsCommentLines", map[string]any{"start": start, "line": line})
 }
 
 // PrsCommentLines says "Comment on lines {start, number, ::group-off} to {line, number, ::group-off}"
@@ -19968,7 +19968,7 @@ func (msgs Messages) PrsCommentLines(start int, line int) string {
 //
 // Placeholder of a comment being written.
 func PrsCommentPlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).PrsCommentPlaceholder() })
+	return Catalog.Say("prsCommentPlaceholder", nil)
 }
 
 // PrsCommentPlaceholder says "Leave a comment"
@@ -19984,7 +19984,7 @@ func (msgs Messages) PrsCommentPlaceholder() string {
 //
 // Sends one comment on lines at once, apart from the review.
 func PrsCommentNow() string {
-	return i18n.Say(func(l string) string { return In(l).PrsCommentNow() })
+	return Catalog.Say("prsCommentNow", nil)
 }
 
 // PrsCommentNow says "Comment Now"
@@ -20000,7 +20000,7 @@ func (msgs Messages) PrsCommentNow() string {
 //
 // Keeps a comment on lines to send with the review.
 func PrsAddToReview() string {
-	return i18n.Say(func(l string) string { return In(l).PrsAddToReview() })
+	return Catalog.Say("prsAddToReview", nil)
 }
 
 // PrsAddToReview says "Add to Review"
@@ -20016,7 +20016,7 @@ func (msgs Messages) PrsAddToReview() string {
 //
 // Shown when the user starts a comment on a line outside the diff's hunks.
 func PrsNotInDiff(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsNotInDiff(kind) })
+	return Catalog.Say("prsNotInDiff", map[string]any{"kind": kind})
 }
 
 // PrsNotInDiff says "{kind, select, gitlab {GitLab takes comments only on changed lines and the lines around them.} other {GitHub takes co…"
@@ -20032,7 +20032,7 @@ func (msgs Messages) PrsNotInDiff(kind string) string {
 //
 // In the conversation: the pull request's description.
 func PrsOpened() string {
-	return i18n.Say(func(l string) string { return In(l).PrsOpened() })
+	return Catalog.Say("prsOpened", nil)
 }
 
 // PrsOpened says "opened this"
@@ -20048,7 +20048,7 @@ func (msgs Messages) PrsOpened() string {
 //
 // In the conversation: a comment.
 func PrsCommented() string {
-	return i18n.Say(func(l string) string { return In(l).PrsCommented() })
+	return Catalog.Say("prsCommented", nil)
 }
 
 // PrsCommented says "commented"
@@ -20064,7 +20064,7 @@ func (msgs Messages) PrsCommented() string {
 //
 // In the conversation: a review submitted.
 func PrsReviewed(verdict string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsReviewed(verdict) })
+	return Catalog.Say("prsReviewed", map[string]any{"verdict": verdict})
 }
 
 // PrsReviewed says "{verdict, select, approved {approved} changes {requested changes} dismissed {reviewed, dismissed} other {reviewed}}"
@@ -20081,7 +20081,7 @@ func (msgs Messages) PrsReviewed(verdict string) string {
 // In the conversation: a review thread on lines the pull request has
 // changed since.
 func PrsOutdatedOn(path string, line int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsOutdatedOn(path, line) })
+	return Catalog.Say("prsOutdatedOn", map[string]any{"path": path, "line": line})
 }
 
 // PrsOutdatedOn says "on {path}, line {line, number, ::group-off}, since changed"
@@ -20099,7 +20099,7 @@ func (msgs Messages) PrsOutdatedOn(path string, line int) string {
 // In the conversation: a review thread on a whole file, not on lines of it;
 // changed is yes when the file has changed since.
 func PrsCommentOnFile(changed string, path string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsCommentOnFile(changed, path) })
+	return Catalog.Say("prsCommentOnFile", map[string]any{"changed": changed, "path": path})
 }
 
 // PrsCommentOnFile says "{changed, select, yes {on {path}, since changed} other {on {path}}}"
@@ -20116,7 +20116,7 @@ func (msgs Messages) PrsCommentOnFile(changed string, path string) string {
 //
 // Shown for a pull request without a description.
 func PrsNoDescription() string {
-	return i18n.Say(func(l string) string { return In(l).PrsNoDescription() })
+	return Catalog.Say("prsNoDescription", nil)
 }
 
 // PrsNoDescription says "No description."
@@ -20132,7 +20132,7 @@ func (msgs Messages) PrsNoDescription() string {
 //
 // Tab of the checks of a pull request's latest commit.
 func PrsChecks(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsChecks(count) })
+	return Catalog.Say("prsChecks", map[string]any{"count": count})
 }
 
 // PrsChecks says "{count, plural, one {Checks (#)} other {Checks (#)}}"
@@ -20148,7 +20148,7 @@ func (msgs Messages) PrsChecks(count int) string {
 //
 // Names the list of a pull request's checks.
 func PrsChecksLabel() string {
-	return i18n.Say(func(l string) string { return In(l).PrsChecksLabel() })
+	return Catalog.Say("prsChecksLabel", nil)
 }
 
 // PrsChecksLabel says "Checks"
@@ -20164,7 +20164,7 @@ func (msgs Messages) PrsChecksLabel() string {
 //
 // Shown for a pull request whose latest commit has no checks.
 func PrsNoChecks() string {
-	return i18n.Say(func(l string) string { return In(l).PrsNoChecks() })
+	return Catalog.Say("prsNoChecks", nil)
 }
 
 // PrsNoChecks says "No checks ran on its latest commit."
@@ -20180,7 +20180,7 @@ func (msgs Messages) PrsNoChecks() string {
 //
 // Shown when the host holds more checks than were read.
 func PrsChecksMore(kind string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsChecksMore(kind) })
+	return Catalog.Say("prsChecksMore", map[string]any{"kind": kind})
 }
 
 // PrsChecksMore says "{kind, select, gitlab {More jobs are on the pipeline's page than are shown here.} other {More checks are on the pull …"
@@ -20196,7 +20196,7 @@ func (msgs Messages) PrsChecksMore(kind string) string {
 //
 // Where one check of a pull request stands.
 func PrsCheckState(state string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsCheckState(state) })
+	return Catalog.Say("prsCheckState", map[string]any{"state": state})
 }
 
 // PrsCheckState says "{state, select, waiting {Waiting} running {Running} passed {Passed} failed {Failed} cancelled {Cancelled} other {Skip…"
@@ -20212,7 +20212,7 @@ func (msgs Messages) PrsCheckState(state string) string {
 //
 // A check in the list, read aloud: its name and where it stands, as Passed.
 func PrsCheckRow(name string, state string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsCheckRow(name, state) })
+	return Catalog.Say("prsCheckRow", map[string]any{"name": name, "state": state})
 }
 
 // PrsCheckRow says "{name}, {state}"
@@ -20228,7 +20228,7 @@ func (msgs Messages) PrsCheckRow(name string, state string) string {
 //
 // Marks a check the base branch asks for before merging.
 func PrsCheckRequired() string {
-	return i18n.Say(func(l string) string { return In(l).PrsCheckRequired() })
+	return Catalog.Say("prsCheckRequired", nil)
 }
 
 // PrsCheckRequired says "Required"
@@ -20245,7 +20245,7 @@ func (msgs Messages) PrsCheckRequired() string {
 // Whether the host would merge the pull request now; base is its base
 // branch.
 func PrsMergeable(state string, base string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsMergeable(state, base) })
+	return Catalog.Say("prsMergeable", map[string]any{"state": state, "base": base})
 }
 
 // PrsMergeable says "{state, select, ready {Ready to merge} conflicts {Conflicts with {base}} behind {Behind {base}} blocked {Merging is b…"
@@ -20263,7 +20263,7 @@ func (msgs Messages) PrsMergeable(state string, base string) string {
 // Before the names of those asked to review a pull request and those who
 // did.
 func PrsReviewers() string {
-	return i18n.Say(func(l string) string { return In(l).PrsReviewers() })
+	return Catalog.Say("prsReviewers", nil)
 }
 
 // PrsReviewers says "Reviewers"
@@ -20280,7 +20280,7 @@ func (msgs Messages) PrsReviewers() string {
 //
 // Before the names of those a pull request is assigned to.
 func PrsAssignees() string {
-	return i18n.Say(func(l string) string { return In(l).PrsAssignees() })
+	return Catalog.Say("prsAssignees", nil)
 }
 
 // PrsAssignees says "Assignees"
@@ -20296,7 +20296,7 @@ func (msgs Messages) PrsAssignees() string {
 //
 // Names the labels of a pull request.
 func PrsLabels() string {
-	return i18n.Say(func(l string) string { return In(l).PrsLabels() })
+	return Catalog.Say("prsLabels", nil)
 }
 
 // PrsLabels says "Labels"
@@ -20312,7 +20312,7 @@ func (msgs Messages) PrsLabels() string {
 //
 // A reviewer and their latest verdict, read aloud and as a tooltip.
 func PrsReviewer(name string, state string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsReviewer(name, state) })
+	return Catalog.Say("prsReviewer", map[string]any{"name": name, "state": state})
 }
 
 // PrsReviewer says "{name}, {state, select, approved {approved} changes {requested changes} commented {commented} dismissed {review dismi…"
@@ -20328,7 +20328,7 @@ func (msgs Messages) PrsReviewer(name string, state string) string {
 //
 // In the conversation: commits pushed to the pull request.
 func PrsEventCommits(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsEventCommits(count) })
+	return Catalog.Say("prsEventCommits", map[string]any{"count": count})
 }
 
 // PrsEventCommits says "{count, plural, one {added # commit} other {added # commits}}"
@@ -20345,7 +20345,7 @@ func (msgs Messages) PrsEventCommits(count int) string {
 // In the conversation: the branch was force-pushed; from and to are
 // abbreviated commit ids.
 func PrsEventForcePushed(from string, to string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsEventForcePushed(from, to) })
+	return Catalog.Say("prsEventForcePushed", map[string]any{"from": from, "to": to})
 }
 
 // PrsEventForcePushed says "force-pushed, from {from} to {to}"
@@ -20362,7 +20362,7 @@ func (msgs Messages) PrsEventForcePushed(from string, to string) string {
 //
 // In the conversation: the pull request changed state.
 func PrsEventState(event string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsEventState(event) })
+	return Catalog.Say("prsEventState", map[string]any{"event": event})
 }
 
 // PrsEventState says "{event, select, merged {merged this} closed {closed this} reopened {reopened this} ready {marked this ready for revie…"
@@ -20378,7 +20378,7 @@ func (msgs Messages) PrsEventState(event string) string {
 //
 // In the conversation: someone was asked to review.
 func PrsEventReviewRequested(who string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsEventReviewRequested(who) })
+	return Catalog.Say("prsEventReviewRequested", map[string]any{"who": who})
 }
 
 // PrsEventReviewRequested says "requested a review from {who}"
@@ -20395,7 +20395,7 @@ func (msgs Messages) PrsEventReviewRequested(who string) string {
 // In the conversation: labels were added; labels is their names, separated
 // by commas.
 func PrsEventLabeled(count int, labels string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsEventLabeled(count, labels) })
+	return Catalog.Say("prsEventLabeled", map[string]any{"count": count, "labels": labels})
 }
 
 // PrsEventLabeled says "{count, plural, one {added the label {labels}} other {added the labels {labels}}}"
@@ -20413,7 +20413,7 @@ func (msgs Messages) PrsEventLabeled(count int, labels string) string {
 // In the conversation: labels were removed; labels is their names,
 // separated by commas.
 func PrsEventUnlabeled(count int, labels string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsEventUnlabeled(count, labels) })
+	return Catalog.Say("prsEventUnlabeled", map[string]any{"count": count, "labels": labels})
 }
 
 // PrsEventUnlabeled says "{count, plural, one {removed the label {labels}} other {removed the labels {labels}}}"
@@ -20430,7 +20430,7 @@ func (msgs Messages) PrsEventUnlabeled(count int, labels string) string {
 //
 // In the conversation: the title was changed.
 func PrsEventRenamed(from string, to string) string {
-	return i18n.Say(func(l string) string { return In(l).PrsEventRenamed(from, to) })
+	return Catalog.Say("prsEventRenamed", map[string]any{"from": from, "to": to})
 }
 
 // PrsEventRenamed says "changed the title from {from} to {to}"
@@ -20446,7 +20446,7 @@ func (msgs Messages) PrsEventRenamed(from string, to string) string {
 //
 // Adds a comment to the pull request's conversation.
 func PrsAddComment() string {
-	return i18n.Say(func(l string) string { return In(l).PrsAddComment() })
+	return Catalog.Say("prsAddComment", nil)
 }
 
 // PrsAddComment says "Comment"
@@ -20463,7 +20463,7 @@ func (msgs Messages) PrsAddComment() string {
 // Names, in a comment, a picture that has no description of its own; it is
 // a link to the picture.
 func PrsImage() string {
-	return i18n.Say(func(l string) string { return In(l).PrsImage() })
+	return Catalog.Say("prsImage", nil)
 }
 
 // PrsImage says "Image"
@@ -20481,7 +20481,7 @@ func (msgs Messages) PrsImage() string {
 // Counts, beside a pull request's conversation, the checks of its latest
 // commit that passed; it leads to the list of them all.
 func PrsChecksPassed(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsChecksPassed(count) })
+	return Catalog.Say("prsChecksPassed", map[string]any{"count": count})
 }
 
 // PrsChecksPassed says "{count, plural, one {# passed} other {# passed}}"
@@ -20500,7 +20500,7 @@ func (msgs Messages) PrsChecksPassed(count int) string {
 // there, the others that failed, run or wait; it leads to the list of them
 // all.
 func PrsChecksRest(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsChecksRest(count) })
+	return Catalog.Say("prsChecksRest", map[string]any{"count": count})
 }
 
 // PrsChecksRest says "{count, plural, one {# more} other {# more}}"
@@ -20519,7 +20519,7 @@ func (msgs Messages) PrsChecksRest(count int) string {
 // Counts, beside a pull request's conversation, the checks of its latest
 // commit that were skipped; it leads to the list of them all.
 func PrsChecksSkipped(count int) string {
-	return i18n.Say(func(l string) string { return In(l).PrsChecksSkipped(count) })
+	return Catalog.Say("prsChecksSkipped", map[string]any{"count": count})
 }
 
 // PrsChecksSkipped says "{count, plural, one {# skipped} other {# skipped}}"
@@ -20537,7 +20537,7 @@ func (msgs Messages) PrsChecksSkipped(count int) string {
 // Names, in a comment, a section that opens and closes and has no summary
 // of its own.
 func PrsFold() string {
-	return i18n.Say(func(l string) string { return In(l).PrsFold() })
+	return Catalog.Say("prsFold", nil)
 }
 
 // PrsFold says "Details"

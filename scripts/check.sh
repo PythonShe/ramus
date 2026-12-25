@@ -74,8 +74,8 @@ done
 # Network use is git's own, the user's gh or glab when the settings
 # turn pull requests on, and the update check the user asks for in the
 # About window (about.go, through mygo's updater): no package of ours
-# opens a connection, and nothing else reaches mygo's updater, network,
-# protocol or cookie modules. The askpass helper talks to the app over a
+# opens a connection, and nothing else reaches mygo's updater, network or
+# cookie modules. The askpass helper talks to the app over a
 # Unix socket, so it may import net, for "unix" sockets only. The
 # fixtures under internal/git/gittest serve tests alone, a Git LFS server
 # on the loopback among them, and the app must not link them.
@@ -87,11 +87,12 @@ if [ -n "$fixtures" ]; then
 	fail "the app links test fixtures"
 fi
 # What a package links counts, not only what it names: net/http/httputil,
-# golang.org/x/net, mygo's netimage or a client library connect as well.
-# mygo's UI links net itself, so only the packages that import net by
-# name are held to it; the main package links net/http through mygo's
-# updater, so it is held to its own imports.
-network='^(net|net/http|net/http/.*|net/rpc|net/smtp|crypto/tls|golang.org/x/net/.*|github.com/egoist/mygo/ui/netimage)$'
+# golang.org/x/net, mygo's netimage, its protocol package, its plugins that
+# connect or a client library do as well. mygo's UI links net itself, so
+# only the packages that import net by name are held to it; a release's main
+# package links net/http through mygo's updater, so it is held to its own
+# imports.
+network='^(net|net/http|net/http/.*|net/rpc|net/smtp|crypto/tls|golang.org/x/net/.*|github.com/egoist/mygo/(ui/netimage|protocol|plugins/(fetch|updater|websocket)))$'
 links=$(go list -f '{{.ImportPath}} {{join .Deps " "}}' ./internal/...) || fail "go list failed"
 [ -n "$links" ] || fail "go list named no package under internal/"
 linked=$(printf '%s\n' "$links" |
@@ -126,7 +127,7 @@ if [ -n "$named" ]; then
 	echo "$named" >&2
 	fail "mygo is imported under another name"
 fi
-reached=$(search -rn -E 'mygo\.(Updater|Network|Protocol|Cookies)\b' --include='*.go' *.go internal) || exit 1
+reached=$(search -rn -E 'mygo\.(Updater|Network|Cookies)\b' --include='*.go' *.go internal) || exit 1
 reached=$(pick "$reached" -v '_test.go:') || exit 1
 reached=$(pick "$reached" -v -E '^about\.go:[0-9]+:.*mygo\.Updater\.') || exit 1
 if [ -n "$reached" ]; then

@@ -204,3 +204,30 @@ func TestTimelineEventsAreRedacted(t *testing.T) {
 		}
 	}
 }
+
+// A link in a comment opens in the browser only as webLink allows, and
+// never through mygo's own opener, which takes what it refuses.
+func TestCommentLinksOpenOnlyPages(t *testing.T) {
+	h := newHarness(t)
+	md := h.app.markdownOptions(&prReview{repo: forge.Repo{Kind: forge.GitHub, Host: "github.com", Path: "o/r"}})
+	for dest, opens := range map[string]bool{
+		"https://example.com/a":       true,
+		"http://example.com":          true,
+		"https://me@example.com/":     false,
+		"https://github.com@evil.com": false,
+		"mailto:a@example.com":        false,
+		"file:///etc/passwd":          false,
+		"javascript:alert(1)":         false,
+		"#heading":                    false,
+		"":                            false,
+	} {
+		before := len(h.tt.OpenedURLs())
+		if !md.OnLink(dest) {
+			t.Errorf("%q is left to mygo to open", dest)
+		}
+		h.tt.Frame()
+		if opened := h.tt.OpenedURLs()[before:]; opens != slices.Equal(opened, []string{dest}) || !opens && len(opened) > 0 {
+			t.Errorf("%q opens %q", dest, opened)
+		}
+	}
+}

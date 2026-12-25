@@ -363,11 +363,14 @@ func (a *App) markdownOptions(rv *prReview) *markdown.Options {
 	site := strings.TrimSuffix(repo.Web(), "/"+repo.Path)
 	rv.md = &markdown.Options{
 		Theme: commentTheme(),
-		OnLink: func(dest string) {
+		// Always true: a link answered false mygo opens itself, by a
+		// looser rule than webLink's.
+		OnLink: func(dest string) bool {
 			if webLink(dest) {
 				a.openURL = dest
 				a.changed()
 			}
+			return true
 		},
 		Resolve: func(in parser.Inline) (string, bool) {
 			if repo.Kind != forge.GitHub {

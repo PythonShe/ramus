@@ -249,6 +249,42 @@ func TestListWholeUntilChosen(t *testing.T) {
 	}
 }
 
+// The files keep the focus a click on one gave them as its patch opens
+// beside the commit, and as the patch closes.
+func TestFilesKeepFocusAsPatchOpens(t *testing.T) {
+	h := newHarness(t)
+	r := h.repoWith()
+	r.Write("a.txt", "two\n")
+	r.Write("b.txt", "two\n")
+	r.Commit("second")
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.app.Changed()
+	h.until("open", h.shows("No local changes"))
+	h.click("Reflog")
+	h.until("the reflog", h.shows("commit: second"))
+	h.click("commit: second")
+	h.until("its detail", h.shows("2 files changed"))
+	cv := &h.app.current().reflog.detail
+	h.click("a.txt")
+	h.until("its patch", func() bool { return cv.patchOpen() })
+	h.settle()
+	first := cv.file
+	h.tt.Key(0, ui.KeyDown)
+	h.tt.Frame()
+	if cv.file != first+1 {
+		t.Fatalf("file %d chosen after Down from %d", cv.file, first)
+	}
+	h.tt.Key(0, ui.KeyEscape)
+	h.settle()
+	if cv.patchOpen() {
+		t.Fatal("the patch open after Escape")
+	}
+	if !cv.filesEl.Valid() || !ui.Untrack(cv.filesEl.FocusWithin) {
+		t.Fatal("the files lost the focus as the patch closed")
+	}
+}
+
 func TestReflogView(t *testing.T) {
 	h := newHarness(t)
 	r := h.repoWith()

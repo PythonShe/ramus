@@ -293,8 +293,9 @@ func TestHistoryCountGivesWay(t *testing.T) {
 	h.until("the whole history", func() bool { return hasExact(h, "20,001 commits") })
 	h.settle()
 	// The count is found by what it says to a screen reader, whole
-	// either way; the number alone says it whole as its tooltip too.
-	if h.describes("20,001 commits")() {
+	// either way; the number alone is the text drawn.
+	short := func() bool { return hasExact(h, "20,001") }
+	if short() {
 		t.Fatal("the number alone in a wide pane")
 	}
 	whole, _ := h.tt.Find("20,001 commits")
@@ -307,7 +308,7 @@ func TestHistoryCountGivesWay(t *testing.T) {
 		hv.detailW = (shows + gone) / 2
 		h.app.Changed()
 		h.settle()
-		if h.describes("20,001 commits")() {
+		if short() {
 			gone = hv.detailW
 		} else {
 			shows = hv.detailW
@@ -317,7 +318,7 @@ func TestHistoryCountGivesWay(t *testing.T) {
 	h.app.Changed()
 	h.settle()
 	box, _ := h.tt.Find("20,001 commits")
-	if !h.describes("20,001 commits")() || box.W >= whole.W {
+	if !short() || box.W >= whole.W {
 		t.Fatalf("the count %v wide, whole %v: not the number alone", box.W, whole.W)
 	}
 	// Cut, it would take all its room.
@@ -331,7 +332,7 @@ func TestHistoryCountGivesWay(t *testing.T) {
 	hv.detailW = 600
 	h.app.Changed()
 	h.settle()
-	if box, _ := h.tt.Find("20,001 commits"); box.W != whole.W || h.describes("20,001 commits")() {
+	if box, _ := h.tt.Find("20,001 commits"); box.W != whole.W || short() {
 		t.Fatalf("the words not back: %v wide, whole %v", box.W, whole.W)
 	}
 }

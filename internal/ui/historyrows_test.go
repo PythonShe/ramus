@@ -127,8 +127,7 @@ func TestHistoryRowLabelsFollowTheCheckout(t *testing.T) {
 		list := tb.hist.list.LayoutBounds()
 		for _, a := range h.tt.AccessAll() {
 			if a.Name == name && a.Bounds.X > list.X && a.Bounds.X < list.X+list.W && a.Bounds.Y > list.Y {
-				// Its tooltip, then what it is.
-				_, kind, _ = strings.Cut(a.Description, "\n")
+				kind = a.Description
 			}
 		}
 		return kind

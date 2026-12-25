@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"strings"
 	"testing"
 
 	"ramus/locales"
@@ -28,8 +27,7 @@ func TestCommitContainedFollowsTheCheckout(t *testing.T) {
 		list := tb.hist.list.LayoutBounds()
 		for _, a := range h.tt.AccessAll() {
 			if a.Name == name && a.Bounds.X > list.X+list.W {
-				// Its tooltip, then what it is.
-				_, kind, _ = strings.Cut(a.Description, "\n")
+				kind = a.Description
 			}
 		}
 		return kind

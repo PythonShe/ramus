@@ -347,8 +347,8 @@ func (a *App) sidebar(t *tab) {
 		})
 		return sig
 	}
-	// A section's title holds its count, which mygo's section takes once:
-	// a new count makes the section anew, its rows keyed by ref.
+	// A section's title holds its count: a new one makes the section anew,
+	// its rows keyed by ref.
 	section := func(key, heading string, open *ui.Signal[bool], refsOf func(*sideRefs) []string, prefix string) {
 		if heading == "" {
 			return
