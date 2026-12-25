@@ -17,13 +17,14 @@ import (
 // stateFiles are the files a merge, a squash merge, a cherry-pick, a
 // revert or a rebase writes in the git directory for the commands after
 // it, and a commit that ends one of them removes: the commits a merge
-// takes in and how (MERGE_HEAD, MERGE_MODE), the message the next commit
+// takes in, how and by what names, which git 2.98 writes (MERGE_HEAD,
+// MERGE_MODE, MERGE_LABELS), the message the next commit
 // starts from (MERGE_MSG, SQUASH_MSG), and rerere's record of the
 // conflicts it saw (MERGE_RR). Undo puts each back as it was before the
 // write, redo as the write left it. FETCH_HEAD is not one: what a pull
 // fetched stays fetched once its merge is undone. rerere's preimages in
 // rr-cache are its own cache, which git rerere gc empties.
-var stateFiles = []string{"MERGE_HEAD", "MERGE_MODE", "MERGE_MSG", "SQUASH_MSG", "MERGE_RR"}
+var stateFiles = []string{"MERGE_HEAD", "MERGE_MODE", "MERGE_LABELS", "MERGE_MSG", "SQUASH_MSG", "MERGE_RR"}
 
 // stateRefs are the refs of the same kind that the ref store keeps, a
 // file in the git directory or a record of a reftable: where HEAD was
