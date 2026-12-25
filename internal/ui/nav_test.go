@@ -2,6 +2,7 @@ package ui
 
 import (
 	"encoding/hex"
+	"slices"
 	"strings"
 	"testing"
 
@@ -58,26 +59,40 @@ func TestSidebarToggle(t *testing.T) {
 	h.app.Open(r.Dir)
 	h.app.Changed()
 	h.until("open", h.shows("No local changes"))
+	// dividers are the bounds of the dividers shown: the sidebar's, while
+	// it shows, then the page's own.
+	dividers := func() (at []ui.Rect) {
+		for _, a := range h.tt.AccessAll() {
+			if a.Name == "Divider" {
+				at = append(at, a.Bounds)
+			}
+		}
+		return at
+	}
+	// The width the user gave the sidebar is the one it comes back at.
+	d := dividers()[0]
+	h.tt.Drag(ui.Point{X: d.X + d.W/2, Y: d.Y + d.H/2}, ui.Point{X: d.X + d.W/2 + 60, Y: d.Y + d.H/2})
+	h.app.Changed()
+	shown := dividers()
+	if len(shown) != 2 || shown[0].X != d.X+60 {
+		t.Fatalf("the divider dragged by 60 from %v: %v", d, shown)
+	}
 	h.click("Hide Sidebar")
 	h.until("no sidebar", func() bool { return !h.tt.HasText("Repository sections") })
 	if !h.app.Settings.NoSidebar {
 		t.Fatal("the sidebar's absence is not kept")
 	}
-	// No strip is left where it was: its divider is at the window's edge.
-	if d, _ := h.tt.Find("Divider"); d.X < 0 || d.X > 1 {
-		t.Fatalf("the hidden sidebar's divider at %v, not at the window's edge", d)
+	// No strip is left where it was, nor its divider: the page starts at
+	// the window's edge, its own divider as far left as the sidebar was
+	// wide, the 1 DIP line of its divider with it.
+	line := shown[0].X + shown[0].W/2 + 0.5
+	if at := dividers(); len(at) != 1 || at[0].X != shown[1].X-line {
+		t.Fatalf("with the sidebar hidden the dividers are at %v, not %v left of %v", at, line, shown[1])
 	}
-	// Dragged out, the divider brings the sidebar back.
-	d, _ := h.tt.Find("Divider")
-	h.tt.Drag(ui.Point{X: d.X + 0.5, Y: d.Y + d.H/2}, ui.Point{X: d.X + 240, Y: d.Y + d.H/2})
-	h.app.Changed()
-	h.until("the sidebar dragged out", h.shows("Repository sections"))
-	h.click("Hide Sidebar")
-	h.until("no sidebar again", func() bool { return !h.tt.HasText("Repository sections") })
 	h.click("Show Sidebar")
 	h.until("the sidebar", h.shows("Repository sections"))
-	if d, _ := h.tt.Find("Divider"); d.X < splitPaneMin {
-		t.Fatalf("the sidebar's divider at %v", d)
+	if at := dividers(); !slices.Equal(at, shown) {
+		t.Fatalf("the sidebar came back with the dividers at %v, not %v", at, shown)
 	}
 
 	// The panes beside the sidebar stay as it comes and goes: the focus

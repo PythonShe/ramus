@@ -78,10 +78,6 @@ func (a *App) openFailed(t *tab, err error) {
 	})
 }
 
-// splitPaneMin is the width mygo's Split keeps each pane at
-// (ui/split.go splitMinPane).
-const splitPaneMin = 40
-
 // openRepoView shows tab t's repository once it is open.
 func (a *App) openRepoView(t *tab) {
 	a.keep(func() {
@@ -90,12 +86,6 @@ func (a *App) openRepoView(t *tab) {
 		if !t.expired && t.s.Queue != nil {
 			t.expired = true
 			t.s.ExpireSnapshots(time.Duration(a.Settings.WithDefaults().SnapshotDays) * 24 * time.Hour)
-		}
-		if a.Settings.NoSidebar && t.sideOut > 0 {
-			// The hidden sidebar's divider, at the window's edge, was
-			// dragged out.
-			t.sideW, t.sideOut = t.sideOut, 0
-			a.setSidebar(true)
 		}
 		// Only for the tab shown: a tab left keeps its view until the
 		// change that left it is told, and would mark itself shown.
@@ -118,34 +108,19 @@ func (a *App) openRepoView(t *tab) {
 		}
 		moved = true
 	})
-	ui.Column().Style(s.Grow(1), s.Overflow(s.Clip)).Children(func() {
+	ui.Column().Style(s.Grow(1)).Children(func() {
 		ui.Show(a.when(func() bool { return t.s.Panic != nil }), func() { a.panicBanner(t) })
 		ui.Show(a.when(func() bool { return t.s.State.Restricted }), func() { a.trustBanner(t) })
 		ui.Show(a.when(func() bool { return t.s.State.Held }), func() { a.heldBanner(t) })
 		a.operationBar(t)
 		a.forcePushOffer(t)
-		// The split stays as the sidebar hides, its pane closed: the
+		// The split stays as the sidebar hides, its pane collapsed: the
 		// panes beside it, made in another place, would start over,
-		// losing what they measured and where they scrolled. Hidden, its
-		// size is sideOut, which a drag of its divider sets.
+		// losing what they measured and where they scrolled.
 		hidden := a.when(func() bool { return a.Settings.NoSidebar })
 		size := ui.NewSignal(t.sideW)
-		ui.Watch(live(a, func() float32 {
-			if a.Settings.NoSidebar {
-				return t.sideOut
-			}
-			return t.sideW
-		}), func(v, _ float32) { size.Set(v) })
-		ui.Watch(size.Get, func(v, _ float32) {
-			if ui.Untrack(hidden) {
-				if v > 0 && t.sideOut == 0 {
-					t.sideOut = v
-					a.changed()
-				}
-				return
-			}
-			t.sideW = v
-		})
+		ui.Watch(live(a, func() float32 { return t.sideW }), func(v, _ float32) { size.Set(v) })
+		ui.Watch(size.Get, func(v, _ float32) { t.sideW = v })
 		ui.Split(size, func() {
 			ui.Show(func() bool { return !hidden() }, func() { a.sidebar(t) })
 		}, func() {
@@ -158,16 +133,7 @@ func (a *App) openRepoView(t *tab) {
 				ui.Show(func() bool { return t.nav.router.Query(entryKey) == entry }, func() { a.page(t, path) })
 				r.Title(a.text(func() string { return a.pageTitle(t) }))
 			})
-		}).Reset(220).Style(s.Grow(1), s.MarginLeft(func() float32 {
-			// mygo's Split keeps a pane 40 DIPs wide however small its
-			// size: the hidden sidebar's empty pane goes past the window's
-			// edge, its divider at it, as 0.11 laid it out. Until a pane
-			// can collapse (egoist/mygo#3559): then this margin goes.
-			if hidden() {
-				return -splitPaneMin
-			}
-			return 0
-		}))
+		}).Reset(220).Collapsed(hidden).Style(s.Grow(1))
 		a.errorBar(t)
 		a.warningBar(t)
 	})

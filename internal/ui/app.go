@@ -320,9 +320,6 @@ type tab struct {
 	// expired is set once old snapshots were cleared on open.
 	expired bool
 	sideW   float32
-	// sideOut is the width of the hidden sidebar's pane, 0 until its
-	// divider is dragged out.
-	sideOut float32
 	// listW is the width of a page's list beside what it shows of its
 	// row chosen, and listRoom the room the two had when last laid out.
 	listW, listRoom float32
