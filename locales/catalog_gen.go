@@ -7,14 +7,19 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/i18n"
+
+	// MyGo's own strings in the app's languages.
+	_ "github.com/egoist/mygo/locales/ja"
+	_ "github.com/egoist/mygo/locales/zh-Hans"
+	_ "github.com/egoist/mygo/locales/zh-Hant"
 )
 
 //go:embed *.json
 var files embed.FS
 
-// Catalog holds the messages in en, the source language, and no other
-// language. It is registered with package i18n, which makes its languages
-// the app's.
+// Catalog holds the messages in en, the source language, and ja, ko,
+// zh-Hans and zh-Hant. It is registered with package i18n, which makes its
+// languages the app's.
 var Catalog *i18n.Catalog
 
 func init() {
@@ -9383,6 +9388,42 @@ func NavToolbar() string {
 // Back and Forward.
 func (msgs Messages) NavToolbar() string {
 	return Catalog.Format(msgs.locale, "navToolbar", nil)
+}
+
+// NavBack says "Back"
+// in the language the app shows.
+//
+// Names, for its tooltip and for a screen reader, the toolbar arrow that
+// goes back to the page shown before, as in a browser.
+func NavBack() string {
+	return Catalog.Say("navBack", nil)
+}
+
+// NavBack says "Back"
+// in the language of msgs.
+//
+// Names, for its tooltip and for a screen reader, the toolbar arrow that
+// goes back to the page shown before, as in a browser.
+func (msgs Messages) NavBack() string {
+	return Catalog.Format(msgs.locale, "navBack", nil)
+}
+
+// NavForward says "Forward"
+// in the language the app shows.
+//
+// Names, for its tooltip and for a screen reader, the toolbar arrow that
+// goes forward again after Back.
+func NavForward() string {
+	return Catalog.Say("navForward", nil)
+}
+
+// NavForward says "Forward"
+// in the language of msgs.
+//
+// Names, for its tooltip and for a screen reader, the toolbar arrow that
+// goes forward again after Back.
+func (msgs Messages) NavForward() string {
+	return Catalog.Format(msgs.locale, "navForward", nil)
 }
 
 // RepoOperationInProgress says "{operation} in progress"

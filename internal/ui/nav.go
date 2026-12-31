@@ -216,7 +216,8 @@ func (a *App) navBar(t *tab) {
 		// would push the bar's other buttons along under the pointer, and
 		// the toolbar takes the face off only the buttons made with it.
 		r := t.makeRouter()
-		ui.BackButton(r)
-		ui.ForwardButton(r)
+		// mygo names both in English only.
+		ui.BackButton(r).Label(locales.NavBack).Tooltip(locales.NavBack)
+		ui.ForwardButton(r).Label(locales.NavForward).Tooltip(locales.NavForward)
 	}).Label(locales.NavToolbar())
 }

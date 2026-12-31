@@ -63,6 +63,8 @@ repositories and runs your own git.
   it, and can be restored or taken by hand at any time.
 - **Statistics**: commits by person, a calendar, heat map and treemaps.
 - **Diff and merge tool**: Ramus can be git's `difftool` and `mergetool`.
+- **Languages**: English, Simplified and Traditional Chinese, Japanese and
+  Korean, following the system's language or chosen in the settings.
 
 ## Fast on large repositories
 

@@ -33,7 +33,7 @@ Run `scripts/check.sh` before sending a change; it must pass.
 | `internal/ui/` | App state and views |
 | `internal/forge/` | GitHub and GitLab, through `gh` and `glab` |
 | `internal/cli/` | The `ramus` command line |
-| `locales/` | Every text a user reads, in `en.json` |
+| `locales/` | Every text a user reads, in `en.json`, and its translations |
 | `bench/` | The benchmarks; see [docs/benchmarks.md](docs/benchmarks.md) |
 | `assets/app-icon/` | The app icon; see its README before touching an output |
 

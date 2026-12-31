@@ -1645,6 +1645,14 @@
   "@navToolbar": {
     "description": "What assistive technology calls the toolbar holding the sidebar toggle, Back and Forward."
   },
+  "navBack": "Back",
+  "@navBack": {
+    "description": "Names, for its tooltip and for a screen reader, the toolbar arrow that goes back to the page shown before, as in a browser."
+  },
+  "navForward": "Forward",
+  "@navForward": {
+    "description": "Names, for its tooltip and for a screen reader, the toolbar arrow that goes forward again after Back."
+  },
   "repoOperationInProgress": "{operation} in progress",
   "@repoOperationInProgress": {
     "description": "The warning bar; operation is git's name for it: merge, rebase, am, cherry-pick, revert or bisect."

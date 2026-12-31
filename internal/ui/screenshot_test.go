@@ -17,7 +17,9 @@ import (
 // names the file to write. RAMUS_SCREENSHOT_REPO is the repository, which
 // is only read; RAMUS_SCREENSHOT_CLICK lists the texts to click in turn,
 // separated by "|", a commit's subject and then one of its files; and
-// RAMUS_SCREENSHOT_LIGHT asks for the light theme.
+// RAMUS_SCREENSHOT_LIGHT asks for the light theme. The texts are English,
+// which the app shows until the end; RAMUS_SCREENSHOT_LANG is the
+// language it is drawn in, as "ja".
 func TestScreenshot(t *testing.T) {
 	out, dir := os.Getenv("RAMUS_SCREENSHOT"), os.Getenv("RAMUS_SCREENSHOT_REPO")
 	if out == "" {
@@ -79,6 +81,10 @@ func TestScreenshot(t *testing.T) {
 			}
 		}
 		h.pumpFor(1500 * time.Millisecond)
+	}
+	if lang := os.Getenv("RAMUS_SCREENSHOT_LANG"); lang != "" {
+		h.tt.SetLocale(lang)
+		h.app.Changed()
 	}
 	h.pumpFor(time.Second)
 	f, err := os.Create(out)

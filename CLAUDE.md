@@ -70,9 +70,15 @@ RAMUS_FIXTURES=~/Projects/ramus-fixtures go run ./bench -runs 5 -out bench.json 
   `bench/monorepo` generates the 390k-file fixture; `docs/benchmarks.md`
   holds the method and the published numbers.
 - `locales/`: the catalog of every text a user reads, `en.json`, in ICU
-  MessageFormat; English is the only language so far. `mygo dev`, `mygo
-  build` and `go tool mygo generate` write `catalog_gen.go` from it, one
-  typed function per message; never edit that file. A message is a whole
+  MessageFormat, and its translations: Simplified and Traditional Chinese
+  (`zh-Hans.json`, `zh-Hant.json`, which zh-TW readers get), Japanese
+  (`ja.json`) and Korean (`ko.json`, which also holds mygo's own texts, as
+  `mygo.<key>`, since mygo has no Korean). A message added or changed is
+  translated in the same change, in the words developers use at work:
+  what they say in English stays in English. `go tool mygo i18n check`
+  lists those missing, which show in English. `mygo dev`, `mygo build` and `go tool mygo generate` write
+  `catalog_gen.go` from `en.json`, one typed function per message; never
+  edit that file. A message is a whole
   sentence with placeholders and ICU plurals, never pieces joined in Go.
   `TestTextComesFromTheCatalog` fails on literal text in a view. The
   engine cannot import it, so the names of its operations and git's own
