@@ -3,6 +3,8 @@ package ui
 import (
 	"bytes"
 	"fmt"
+	"path"
+	"strings"
 	"sync"
 
 	s "github.com/egoist/mygo/style"
@@ -275,6 +277,7 @@ func (a *App) setPatch(pv *patchView, res session.PatchResult) {
 		if !next.whole {
 			next.d.SetPatch(fps[0])
 		}
+		highlightMetal(next.d, fps[0])
 		next.runs = p.Runs(0)
 		next.oldAt, next.newAt = p.SideLines(0, next.whole)
 		next.endings = p.LineEndings(0)
@@ -286,6 +289,23 @@ func (a *App) setPatch(pv *patchView, res session.PatchResult) {
 			}
 		})
 	})
+}
+
+// highlightMetal highlights d, which shows p, as C++ when p is of a Metal
+// shader: mygo knows no language for .metal. Delete it, its call and its
+// test once the pinned mygo has https://github.com/egoist/mygo/pull/5091,
+// which adds the extension to C++.
+func highlightMetal(d *editor.DiffState, p editor.FilePatch) {
+	name := p.NewName
+	if name == "" {
+		name = p.OldName
+	}
+	if !strings.EqualFold(path.Ext(name), ".metal") {
+		return
+	}
+	l := editor.LanguageNamed("C++")
+	d.Old.SetLanguage(l)
+	d.New.SetLanguage(l)
 }
 
 // changeLines is the lines of the viewer's change i, as Select takes
