@@ -26,10 +26,6 @@ type statsState struct {
 	// since were not submitted.
 	again *session.StatsRequest
 	res   session.StatsResult
-	// title and bars are res's chart over time, made once per result
-	// rather than in every frame.
-	title string
-	bars  []bar
 	// counted numbers the results shown, for the charts to be made again
 	// as each comes.
 	counted int
@@ -145,9 +141,10 @@ func (a *App) activityView(t *tab) {
 		ui.Column().Style(s.Padding(spaceM, 0), s.Gap(spaceXL), s.Grow(1)).Children(func() {
 			ui.Column().Style(s.Padding(0, insetX), s.Gap(spaceXL), s.Width(s.Fill)).Children(func() {
 				// Made again with each count that comes, as the counting
-				// goes on.
+				// goes on, and in another language when that changes.
 				ui.DynamicOn(live(a, func() int { return ss.counted }), func(int) {
-					statsCharts(ss.res.Stats, ss.title, ss.bars)
+					title, bars := overTime(ss.res.Stats.Weeks, a.Now())
+					statsCharts(ss.res.Stats, title, bars)
 				})
 			})
 			a.authorTable(t)
@@ -197,9 +194,8 @@ func (a *App) countStats(t *tab) {
 func (a *App) loadStats(t *tab, req session.StatsRequest) {
 	ss := &t.stats
 	ss.err, ss.asked, ss.again, ss.loading = "", &req, nil, true
-	ss.res, ss.title, ss.bars = session.StatsResult{Req: req}, "", nil
+	ss.res = session.StatsResult{Req: req}
 	ss.counted++
-	now := a.Now()
 	t.s.LoadStats(req, func(r session.StatsResult) {
 		if reopened(r.Err) {
 			// Counted again as shown next, for the same request.
@@ -207,7 +203,6 @@ func (a *App) loadStats(t *tab, req session.StatsRequest) {
 			return
 		}
 		ss.res = r
-		ss.title, ss.bars = overTime(r.Stats.Weeks, now)
 		ss.counted++
 		ss.loading = !r.Done
 	})

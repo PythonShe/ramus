@@ -241,3 +241,25 @@ func TestStatsBranchMenuFollowsItsBranch(t *testing.T) {
 		t.Fatalf("chose %q", got)
 	}
 }
+
+// The charts are named again in the language chosen while they show.
+func TestStatsFollowTheLanguage(t *testing.T) {
+	h := newHarness(t)
+	r := h.repoWith()
+	h.trust.Set(r.GitDir(), true)
+	h.app.Open(r.Dir)
+	h.app.Changed()
+	h.until("open", h.shows("No local changes"))
+	h.click("Statistics")
+	h.until("the charts", h.shows("Commits per week"))
+	h.tt.SetLocale("ja")
+	h.app.Changed()
+	h.until("the charts in Japanese", h.shows("週ごとのコミット"))
+	if h.shows("Commits per week")() {
+		t.Error("the chart keeps its name in English")
+	}
+	// mygo's own names of the arrows are English.
+	if !h.tt.HasText("戻る") || !h.tt.HasText("進む") {
+		t.Errorf("the toolbar's arrows are not named in Japanese: %q", h.tt.Texts())
+	}
+}
