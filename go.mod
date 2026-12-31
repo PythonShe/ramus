@@ -1,13 +1,13 @@
 module ramus
 
-go 1.27.4
+go 1.27.5
 
 tool github.com/egoist/mygo/cmd/mygo
 
 require (
 	github.com/ebitengine/purego v0.11.1
-	github.com/egoist/mygo v1.0.0-beta.16
-	github.com/klauspost/compress v1.20.4
+	github.com/egoist/mygo v1.0.0-beta.19
+	github.com/klauspost/compress v1.20.5
 	golang.org/x/image v0.48.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/text v0.44.0
