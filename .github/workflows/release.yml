@@ -415,7 +415,14 @@ jobs:
           # checksums; every manifest of this version and its own
           # platform, naming files whose size and signature match.
           go run ./scripts/verifyrelease -dir "$RELEASE" "$TAG"
-          gh release upload "$TAG" "$RELEASE/SHA256SUMS" "${manifests[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          # --clobber deletes a file before it uploads its new self, so a
+          # refusal of GitHub's in between leaves the draft without
+          # manifests, and this job cannot run again on it: try again here.
+          for wait in 5 15 30 0; do
+            gh release upload "$TAG" "$RELEASE/SHA256SUMS" "${manifests[@]}" --repo "$GITHUB_REPOSITORY" --clobber && break
+            [ "$wait" != 0 ] || { echo "::error::GitHub refused the manifests four times."; exit 1; }
+            sleep "$wait"
+          done
           # Installed apps and install.sh read the manifests of the latest
           # release, and the app never asks for prereleases: a version
           # such as 1.0.0-rc.1 is published as a prerelease and never
