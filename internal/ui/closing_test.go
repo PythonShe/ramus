@@ -20,6 +20,7 @@ func (h *harness) hang(tb *tab) {
 	if _, err := tb.s.Submit(op); err != nil {
 		h.t.Fatal(err)
 	}
+	h.app.Changed()
 }
 
 // Closing a tab while a write runs there asks first, and the write is
