@@ -145,6 +145,9 @@ func TestWorktreeActions(t *testing.T) {
 		}
 	})
 	h.until("the feature worktree in the sidebar", h.shows("feature  feature"))
+	// git lists a worktree before it has checked it out, and Windows does
+	// not remove a folder git still has open.
+	h.until("the feature worktree made", func() bool { return !tb.s.Log[len(tb.s.Log)-1].Running })
 
 	// Its folder gone: choosing it offers to prune, not a failed open.
 	if err := os.RemoveAll(feature); err != nil {
