@@ -60,6 +60,7 @@ func main() {
 	if probe == "" && !mygo.App.RequestSingleInstanceLock() {
 		return // the running instance has the request
 	}
+	judgeStart()
 	dir, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil {
 		log.Fatal(err)
@@ -129,6 +130,9 @@ func main() {
 		ws.dataDir = dir
 		if files := takeUnsaved(dir); len(files) > 0 {
 			first.app.Notify(unsavedNotice(files))
+		}
+		if v := rolledBack(); v != "" {
+			first.app.Notify(locales.AppUpdateRolledBack(v))
 		}
 		go removeStale(dir)
 	}

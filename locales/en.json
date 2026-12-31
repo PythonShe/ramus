@@ -3280,6 +3280,10 @@
   "@appNotSavedAtQuit": {
     "description": "Told once at launch: the last quit gave up waiting for some of the app's own files to be written (a disk that did not answer, or was full). files is a comma-separated list of full paths, or git config --global for the git identity; count is how many."
   },
+  "appUpdateRolledBack": "Ramus {version} did not start after it was installed, so this version was put back.",
+  "@appUpdateRolledBack": {
+    "description": "Told once at launch: the first start of an update ended before it showed a window, so the version it had replaced runs again. version is the update's."
+  },
   "appEditorUnusable": "The editor in the settings, {program}, cannot be used, so files open in another: {error}",
   "@appEditorUnusable": {
     "description": "The editor the user chose is gone or is no program. program is its path."

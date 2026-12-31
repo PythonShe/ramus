@@ -33,7 +33,8 @@ RAMUS_FIXTURES=~/Projects/ramus-fixtures go run ./bench -runs 5 -out bench.json 
   mode (`RAMUS_PROBE_STARTUP`), which `scripts/coldstart` times;
   `.github/workflows/ci.yml` runs both. `about.go` is the update check, which
   the About pane of the settings runs, the app's one use of the network of its own, made
-  when the user asks: mygo's updater reads the releases of
+  when the user asks, and the undoing of an update that did not start,
+  judged before the app reads its own files: mygo's updater reads the releases of
   PythonShe/ramus, signed with an Ed25519 key and an ML-DSA-87 key, whose
   public halves are in `mygo.json`; installed apps require both
   signatures. The secret halves are the repository's

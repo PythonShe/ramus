@@ -17481,6 +17481,26 @@ func (msgs Messages) AppNotSavedAtQuit(count int, files string) string {
 	return Catalog.Format(msgs.locale, "appNotSavedAtQuit", map[string]any{"count": count, "files": files})
 }
 
+// AppUpdateRolledBack says "Ramus {version} did not start after it was installed, so this version was put back."
+// in the language the app shows.
+//
+// Told once at launch: the first start of an update ended before it showed
+// a window, so the version it had replaced runs again. version is the
+// update's.
+func AppUpdateRolledBack(version string) string {
+	return Catalog.Say("appUpdateRolledBack", map[string]any{"version": version})
+}
+
+// AppUpdateRolledBack says "Ramus {version} did not start after it was installed, so this version was put back."
+// in the language of msgs.
+//
+// Told once at launch: the first start of an update ended before it showed
+// a window, so the version it had replaced runs again. version is the
+// update's.
+func (msgs Messages) AppUpdateRolledBack(version string) string {
+	return Catalog.Format(msgs.locale, "appUpdateRolledBack", map[string]any{"version": version})
+}
+
 // AppEditorUnusable says "The editor in the settings, {program}, cannot be used, so files open in another: {error}"
 // in the language the app shows.
 //

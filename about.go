@@ -53,6 +53,19 @@ func checkUpdate(ctx context.Context) (ui.Update, error) {
 	return update{u}, nil
 }
 
+// judgeStart has mygo judge this start when it follows an update: one
+// after a start that showed no window puts the version before back and
+// opens that instead. It comes before the app reads any file of its own,
+// so that an update failing on one is undone too, and before crashes are
+// kept or reported, which is left to the version put back. It comes after
+// the single instance lock: a process that hands its request to the
+// running app and ends would pass for a start that failed.
+func judgeStart() { mygo.Updater.JudgeStart() }
+
+// rolledBack is the version of an update that was undone since the app
+// last told of one, "" for none.
+func rolledBack() string { return mygo.Updater.RolledBack() }
+
 // update is a newer version found on GitHub.
 type update struct{ u *mygo.Update }
 
