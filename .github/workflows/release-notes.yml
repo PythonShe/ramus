@@ -52,7 +52,7 @@ jobs:
         shell: bash
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          MODEL: ${{ vars.LLM_MODEL || 'claude-opus-5-5' }}
+          MODEL: ${{ vars.LLM_MODEL || 'claude-haiku-5-5' }}
           EFFORT: ${{ vars.LLM_EFFORT || 'medium' }}
           TAG: ${{ inputs.tag }}
         run: |
@@ -139,20 +139,18 @@ jobs:
           trap 'rm -f "$HEADER" "$RAW"' EXIT
           USER_TEXT=$(printf '%s\n\n%s\n\n%s' "$FIRST" "$TRUNCATED" "$COMMITS")
           # The body goes through stdin: a long range would exceed one
-          # argument's limit. A refusal is answered by the model's default
-          # fallback in the same call.
+          # argument's limit. Haiku has no server-side fallback for a
+          # refusal: the loop below asks again, then ships the fixed notes.
           request() {
             jq -n --arg model "$MODEL" --arg system "$SYSTEM" --arg text "$USER_TEXT" --arg effort "$1" '{
                 model: $model,
                 max_tokens: 64000,
                 output_config: {effort: $effort},
-                fallbacks: "default",
                 system: $system,
                 messages: [{role: "user", content: $text}]
               }' | curl -s --max-time 240 https://api.anthropic.com/v1/messages \
               -H "content-type: application/json" \
               -H "anthropic-version: 2026-10-21" \
-              -H "anthropic-beta: server-side-fallback-2026-07-01" \
               -H @"$HEADER" \
               --data-binary @- || true
           }
